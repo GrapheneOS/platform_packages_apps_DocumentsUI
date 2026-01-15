@@ -40,7 +40,6 @@ import androidx.recyclerview.selection.SelectionTracker;
 import com.android.documentsui.Injector;
 import com.android.documentsui.JobPanelController;
 import com.android.documentsui.R;
-import com.android.documentsui.approveddochandlers.ApprovedDocHandlers;
 import com.android.documentsui.approveddochandlers.ApprovedDocMenuController;
 import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.Features;
@@ -227,6 +226,10 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
     @Override
     protected void updateMoveTo(MenuItem moveTo, SelectionDetails selectionDetails) {
         boolean enabled = !selectionDetails.containsPartialFiles() && selectionDetails.canDelete();
+        if (isTrashFlowEnabled()) {
+            enabled = enabled && !selectionDetails.canRestore();
+        }
+
         if (!disableIfContentUnavailable(moveTo, selectionDetails, enabled)) {
             Menus.setEnabledAndVisible(moveTo, enabled);
         }
@@ -235,9 +238,11 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
     @Override
     protected void updateCopyTo(MenuItem copyTo, SelectionDetails selectionDetails) {
         boolean enabled =
-                !selectionDetails.containsPartialFiles()
-                        && !selectionDetails.canExtract()
-                        && !selectionDetails.canRestore();
+                !selectionDetails.containsPartialFiles() && !selectionDetails.canExtract();
+        if (isTrashFlowEnabled()) {
+            enabled = enabled && !selectionDetails.canRestore();
+        }
+
         if (!disableIfContentUnavailable(copyTo, selectionDetails, enabled)) {
             Menus.setEnabledAndVisible(copyTo, enabled);
         }
