@@ -313,7 +313,7 @@ public interface DragAndDropManager {
         // Drag events info. These are used to derive state and update drag shadow when user changes
         // Ctrl key state.
         private View mView;
-        private List<Uri> mInvalidDest;
+        private List<Uri> mInvalidDest = new ArrayList<>();
         private ClipData mClipData;
         private @Nullable RootInfo mDestRoot;
         private @Nullable DocumentInfo mDestDoc;
@@ -557,10 +557,6 @@ public interface DragAndDropManager {
             }
 
             final boolean isDragFromSameApp = isDragFromSameApp();
-            if (isDragsFromOtherAppsEnabled() && mInvalidDest == null) {
-                assert !isDragFromSameApp;
-                mInvalidDest = new ArrayList<>();
-            }
 
             if (!destItemInfo.isValidDropTarget()) {
                 updateState(STATE_NOT_ALLOWED);
@@ -622,12 +618,8 @@ public interface DragAndDropManager {
                     }
                     break;
                 case FileOperationService.OPERATION_UNKNOWN:
-                    if (isDragsFromOtherAppsEnabled()) {
-                        assert !isDragFromSameApp;
-                        state = STATE_UNKNOWN;
-                        break;
-                    }
-                // fallthrough
+                    state = STATE_UNKNOWN;
+                    break;
                 default:
                     throw new IllegalStateException("Unexpected opType: " + opType);
             }
@@ -753,7 +745,7 @@ public interface DragAndDropManager {
             // limitation.
 
             mView = null;
-            mInvalidDest = null;
+            mInvalidDest = new ArrayList<>();
             mClipData = null;
             mDestDoc = null;
             mDestRoot = null;
@@ -915,8 +907,7 @@ public interface DragAndDropManager {
                     boolean isDragFromSameApp,
                     boolean isSrcRootTrash,
                     boolean mustBeCopied) {
-                if (isDragsFromOtherAppsEnabled() && clipData == null) {
-                    assert !isDragFromSameApp;
+                if (clipData == null) {
                     return FileOperationService.OPERATION_UNKNOWN;
                 }
 
