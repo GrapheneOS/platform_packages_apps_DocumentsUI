@@ -852,7 +852,7 @@
     <!-- Dialog title shown to users when asking if they want to delete documents. -->
     <string name="delete_forever_dialog_title">Delete forever?</string>
 
-    <!-- Dialog text shown to users when asking if they want to delete documents (a confirmation). -->
+    <!-- Dialog text shown to users when asking if they want to delete documents (a confirmation). [SCREENSHOT=screen/8DynEBdBEJnNPyP] -->
     <string name="delete_forever_confirmation_message">{count, plural,
         =1 {\u201C<xliff:g id="name" example="image.jpg">{name}</xliff:g>\u201D will be deleted forever. This can\u2019t be undone.}
         other {# items will be deleted forever. This can\u2019t be undone.}
@@ -862,6 +862,18 @@
     <string name="delete_forever_from_trash_confirmation_message">{count, plural,
         =1 {\u201C<xliff:g id="name" example="image.jpg">{name}</xliff:g>\u201D will be deleted forever. This can\u2019t be undone.}
         other {# items in trash will be deleted forever. This can\u2019t be undone.}
+    }</string>
+
+    <!-- Dialog title shown to users when asking if they want to delete documents. [SCREENSHOT=screen/ARfpnGrz7H87Jid] -->
+    <string name="delete_confirmation_title_non_local_roots">{count, plural,
+        =1 {Delete item?}
+        other {Delete # items?}
+    }</string>
+
+    <!-- Dialog text shown to users when asking if they want to delete documents (a confirmation). [SCREENSHOT=screen/ARfpnGrz7H87Jid] -->
+    <string name="delete_confirmation_message_non_local_roots">{count, plural,
+        =1 {\u201C<xliff:g id="name" example="image.jpg">{name}</xliff:g>\u201D will be deleted. Depending on the location of the item, it may be moved to trash or deleted permanently.}
+        other {# items will be deleted. Depending on the location of the items, they may be moved to trash or deleted permanently.}
     }</string>
 
     <!-- Shortcut label of Images root folder -->

@@ -30,7 +30,6 @@ import androidx.fragment.app.FragmentManager;
 import com.android.documentsui.BaseActivity;
 import com.android.documentsui.DocumentsUIDialogFragment;
 import com.android.documentsui.Injector;
-import com.android.documentsui.R;
 import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.Shared;
 
@@ -46,10 +45,18 @@ public class DeleteDocumentFragment extends DocumentsUIDialogFragment {
     private static final String TAG_DELETE_DOCUMENT = "delete_document";
 
     private static final String EXTRA_IN_TRASH = "in_trash";
+    private static final String EXTRA_SHOW_NON_COMMITTAL_DELETE_MESSAGE =
+            "show_non_committal_delete_message";
 
     private List<DocumentInfo> mDocuments;
     private DocumentInfo mSrcParent;
     private boolean mInTrash;
+
+    /**
+     * Whether to show a non-committal delete message. When true, the message will be "Delete item?"
+     * instead of "Delete forever?".
+     */
+    private boolean mShowNonCommittalDeleteMessage;
 
     /**
      * Show the dialog UI.
@@ -62,7 +69,8 @@ public class DeleteDocumentFragment extends DocumentsUIDialogFragment {
             FragmentManager fm,
             List<DocumentInfo> docs,
             @Nullable DocumentInfo srcParent,
-            boolean inTrash) {
+            boolean inTrash,
+            boolean showNonCommittalDeleteMessage) {
         if (fm.isStateSaved()) {
             Log.w(TAG, "Skip show delete dialog because state saved");
             return;
@@ -72,6 +80,7 @@ public class DeleteDocumentFragment extends DocumentsUIDialogFragment {
         dialog.mDocuments = docs;
         dialog.mSrcParent = srcParent;
         dialog.mInTrash = inTrash;
+        dialog.mShowNonCommittalDeleteMessage = showNonCommittalDeleteMessage;
         dialog.show(fm, TAG_DELETE_DOCUMENT);
     }
 
@@ -87,13 +96,19 @@ public class DeleteDocumentFragment extends DocumentsUIDialogFragment {
             mSrcParent = savedInstanceState.getParcelable(Shared.EXTRA_DOC);
             mDocuments = savedInstanceState.getParcelableArrayList(Shared.EXTRA_SELECTION);
             mInTrash = savedInstanceState.getBoolean(EXTRA_IN_TRASH);
+            mShowNonCommittalDeleteMessage =
+                    savedInstanceState.getBoolean(EXTRA_SHOW_NON_COMMITTAL_DELETE_MESSAGE);
         }
 
         Context context = getActivity();
         Injector<?> injector = ((BaseActivity) getActivity()).getInjector();
 
-        String title = getString(R.string.delete_forever_dialog_title);
-        String message = injector.messages.generateDeleteMessage(mDocuments, mInTrash);
+        String title =
+                injector.messages.generateDeleteTitle(
+                        mDocuments, mInTrash, mShowNonCommittalDeleteMessage);
+        String message =
+                injector.messages.generateDeleteMessage(
+                        mDocuments, mInTrash, mShowNonCommittalDeleteMessage);
 
         final AlertDialog alertDialog =
                 new MaterialAlertDialogBuilder(context)
@@ -122,5 +137,7 @@ public class DeleteDocumentFragment extends DocumentsUIDialogFragment {
         outState.putParcelable(Shared.EXTRA_DOC, mSrcParent);
         outState.putParcelableArrayList(Shared.EXTRA_SELECTION, (ArrayList) mDocuments);
         outState.putBoolean(EXTRA_IN_TRASH, mInTrash);
+        outState.putBoolean(
+                EXTRA_SHOW_NON_COMMITTAL_DELETE_MESSAGE, mShowNonCommittalDeleteMessage);
     }
 }
