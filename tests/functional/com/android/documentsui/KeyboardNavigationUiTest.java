@@ -56,7 +56,7 @@ public class KeyboardNavigationUiTest extends ActivityTestJunit4<FilesActivity> 
     // Tests that pressing tab switches focus between the roots and directory listings.
     @Ignore
     @Test
-    public void testKeyboard_tab() throws Exception {
+    public void testKeyboard_tab() {
         bots.keyboard.pressKey(KeyEvent.KEYCODE_TAB);
         bots.roots.assertHasFocus();
         bots.keyboard.pressKey(KeyEvent.KEYCODE_TAB);
@@ -66,7 +66,7 @@ public class KeyboardNavigationUiTest extends ActivityTestJunit4<FilesActivity> 
     // Tests that arrow keys do not switch focus away from the dir list.
     @Ignore
     @Test
-    public void testKeyboard_arrowsDirList() throws Exception {
+    public void testKeyboard_arrowsDirList() {
         for (int i = 0; i < 10; i++) {
             bots.keyboard.pressKey(KeyEvent.KEYCODE_DPAD_LEFT);
             bots.directory.assertHasFocus();
@@ -79,7 +79,7 @@ public class KeyboardNavigationUiTest extends ActivityTestJunit4<FilesActivity> 
 
     @Ignore
     @Test
-    public void testKeyboard_tabFocuses() throws Exception {
+    public void testKeyboard_tabFocuses() {
         bots.roots.closeDrawer();
         if (bots.main.inFixedLayout()) {
             // Tablet devices need to press one more tab since it focuses on root list first
@@ -121,7 +121,7 @@ public class KeyboardNavigationUiTest extends ActivityTestJunit4<FilesActivity> 
     @Test
     @EnableFlags({FLAG_USE_MATERIAL3})
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
-    public void testKeyboard_controlSpaceTogglesSelection() throws Exception {
+    public void testKeyboard_controlSpaceTogglesSelection() {
         for (int i = 0; !bots.directory.anyDocumentHasFocus(); i++) {
             if (i > 99) {
                 fail("could not focus a document");
