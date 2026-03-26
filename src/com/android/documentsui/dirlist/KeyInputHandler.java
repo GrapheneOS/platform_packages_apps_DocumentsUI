@@ -75,6 +75,10 @@ public final class KeyInputHandler extends KeyboardEventListener<ItemDetails<Str
             }
         }
 
+        // `onFocusItem` invokes FocusManager's handleKey internally to handle the focus change with
+        // the navigation keys (e.g. arrow up/down to move focus up/down), so here we just need to
+        // handle the additional selection logic (e.g. do we want to add/move/clear selections or
+        // not based on the Ctrl/Shift key press).
         if (mCallbacks.onFocusItem(details, keyCode, event)) {
             // Handle range selection adjustments. Extending the selection will adjust the
             // bounds of the in-progress range selection. Each time an unshifted navigation
@@ -90,7 +94,19 @@ public final class KeyInputHandler extends KeyboardEventListener<ItemDetails<Str
                 }
             } else {
                 mSelectionHelper.endRange();
-                if (!isUseMaterial3FlagEnabled()) {
+                if (isUseMaterial3FlagEnabled()) {
+                    // When Ctrl is pressed, we do nothing about the selection (e.g. do not clear
+                    // selection because we want multiple selection, also do no move selection),
+                    // the focus still moves though (handled inside the above
+                    // `mCallbacks.onFocusItem`).
+                    if (!event.isCtrlPressed()) {
+                        mSelectionHelper.clearSelection();
+                        String focusModelId = mFocusHandler.getFocusModelId();
+                        if (focusModelId != null) {
+                            mSelectionHelper.select(focusModelId);
+                        }
+                    }
+                } else {
                     mSelectionHelper.clearSelection();
                 }
             }

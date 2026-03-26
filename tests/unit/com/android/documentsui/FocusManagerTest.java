@@ -22,6 +22,7 @@ import static com.android.documentsui.util.Material3Config.getRes;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -31,6 +32,7 @@ import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.view.View;
 import android.widget.Button;
@@ -121,9 +123,19 @@ public class FocusManagerTest {
     }
 
     @Test
+    @DisableFlags(FLAG_USE_MATERIAL3)
     public void testFocusDirectoryList_hasSelection() {
         mSelectionMgr.select("0");
         assertFalse(mManager.focusDirectoryList());
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testFocusDirectoryList_hasSelection_StillCanFocus() {
+        // When use_material3 is on, even the directory list has a file selected, we still allow the
+        // focusDirectoryList() happen.
+        mSelectionMgr.select("0");
+        assertTrue(mManager.focusDirectoryList());
     }
 
     @Test
