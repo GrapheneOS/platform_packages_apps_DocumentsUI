@@ -18,10 +18,10 @@ package com.android.documentsui.dirlist;
 
 import static android.provider.Flags.FLAG_ENABLE_SYNC_STATE;
 
-import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static junit.framework.Assert.assertFalse;
 import static junit.framework.Assert.assertTrue;
 
+import android.net.Uri;
 import android.os.Build;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -45,6 +45,7 @@ import com.android.documentsui.SelectionHelpers;
 import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.Events;
 import com.android.documentsui.base.Providers;
+import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.base.State;
 import com.android.documentsui.dirlist.DragStartListener.RuntimeDragStartListener;
 import com.android.documentsui.flags.Flags;
@@ -52,10 +53,10 @@ import com.android.documentsui.rules.OverrideFlagsRule;
 import com.android.documentsui.testing.TestDocumentsAccess;
 import com.android.documentsui.testing.TestDragAndDropManager;
 import com.android.documentsui.testing.TestEvents;
+import com.android.documentsui.testing.TestProvidersAccess;
 import com.android.documentsui.testing.TestSelectionDetails;
 import com.android.documentsui.testing.Views;
 
-import com.android.documentsui.util.FlagUtils;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -280,5 +281,38 @@ public class DragStartListenerTest {
         assertTrue(selection.size() == 2);
         assertTrue(selection.contains("1234"));
         assertTrue(selection.contains("5678"));
+    }
+
+    @Test
+    public void testOnDragEvent_FromRecents_DoesNotAddNullParentToInvalidDest() {
+        DocumentInfo recentsDoc = new DocumentInfo();
+        recentsDoc.documentId = null;
+        recentsDoc.derivedUri = Uri.parse("content://document/null");
+
+        RootInfo recentRoot = TestProvidersAccess.RECENTS;
+        State state = new State();
+        state.stack.changeRoot(recentRoot);
+
+        mListener =
+                new DragStartListener.RuntimeDragStartListener(
+                        null,
+                        state,
+                        mSelectionMgr,
+                        mSelectionDetails,
+                        (float x, float y) -> Views.createTestView(x, y),
+                        (View view) -> mViewModelId,
+                        (Selection<String> selection) -> mSrcs,
+                        (DocumentInfo docInfo) -> true,
+                        mManager,
+                        mDocsAccess);
+        mSrcs.add(mDoc);
+
+        assertTrue(mListener.onDragEvent(mEvent.build()));
+        mManager.startDragHandler.assertCalled();
+        // Verify that the generic null URI is NOT in the invalid destinations.
+        List<Uri> invalidDest = mManager.mInvalidDest;
+        assertFalse(
+                "Generic null URI should not be in invalid destinations",
+                invalidDest.contains(recentsDoc.derivedUri));
     }
 }
