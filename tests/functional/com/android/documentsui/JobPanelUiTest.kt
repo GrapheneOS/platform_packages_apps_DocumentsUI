@@ -56,7 +56,6 @@ import com.android.documentsui.services.FileOperationService.EXTRA_PROGRESS
 import com.android.documentsui.services.Job
 import com.android.documentsui.services.JobProgress
 import com.android.documentsui.testing.MutableJobProgress
-import com.android.documentsui.util.VersionUtils
 import org.hamcrest.Description
 import org.hamcrest.Matcher
 import org.hamcrest.Matchers.allOf
@@ -581,16 +580,12 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
     @Test
     @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTS_TRASH_API)
     @EnableFlags(Flags.FLAG_ENABLE_TRASH_FLOW_RO)
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     fun testOpenTrash() {
         // This test relies on the force_material3 config value being true in the out of process
         // FileOperationService, which we cannot easily force from the test.
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assumeTrue(context.resources.getBoolean(R.bool.force_material3))
-
-        // TODO(b/457843307): Verify after the SDK is finalized. This test depends on StubProvider,
-        //  which currently encounters a NoSuchMethodError when the platform flag is used.
-        assumeTrue(VersionUtils.isGreaterThanB())
 
         bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1)
         bots.main.clickToolbarItem(R.id.action_menu_move_to_trash)

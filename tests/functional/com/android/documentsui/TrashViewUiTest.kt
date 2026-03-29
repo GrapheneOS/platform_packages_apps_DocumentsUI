@@ -31,7 +31,6 @@ import com.android.documentsui.flags.Flags
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.rules.TestFilesRule
 import com.android.documentsui.testing.TestProvidersAccess.TRASH_ROOT
-import com.android.documentsui.util.VersionUtils
 import com.android.modules.utils.build.SdkLevel
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -45,7 +44,7 @@ import org.junit.Test
 @LargeTest
 @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTS_TRASH_API)
 @EnableFlags(Flags.FLAG_ENABLE_TRASH_FLOW_RO, Flags.FLAG_USE_MATERIAL3)
-@SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+@SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
 class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
 
     @get:Rule val setFlags = OverrideFlagsRule()
@@ -61,10 +60,6 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
     @Before
     @Throws(Exception::class)
     fun setUpTest() {
-        // TODO(b/457843307): Verify after the SDK is finalized. This test depends on StubProvider,
-        //  which currently encounters a NoSuchMethodError when the platform flag is used.
-        assumeTrue(VersionUtils.isGreaterThanB())
-
         if (SdkLevel.isAtLeastR()) {
             MediaStore.waitForIdle(context!!.contentResolver)
         }

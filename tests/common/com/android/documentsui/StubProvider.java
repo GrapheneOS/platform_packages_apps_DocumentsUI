@@ -28,7 +28,6 @@ import android.database.MatrixCursor;
 import android.database.MatrixCursor.RowBuilder;
 import android.graphics.Point;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.FileUtils;
@@ -45,6 +44,8 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
+
+import com.android.modules.utils.build.SdkLevel;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -1067,9 +1068,7 @@ public class StubProvider extends DocumentsProvider {
      * @return {@code true} if the trash API is available and enabled, {@code false} otherwise.
      */
     private boolean isTrashApiEnabled() {
-        // TODO(b/457843307): Replace with isAtLeastC when the new SDK is finalised.
-        //  NoSuchMethodError occurs when attempting to add the intended flag check here.
-        return Build.VERSION.SDK_INT > Build.VERSION_CODES.BAKLAVA;
+        return SdkLevel.isAtLeastC();
     }
 
     final static class RootInfo {
