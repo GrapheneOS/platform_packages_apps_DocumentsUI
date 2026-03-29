@@ -15,6 +15,8 @@
  */
 package com.android.documentsui
 
+import android.content.Context
+import android.icu.text.MessageFormat
 import android.os.Build
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsEnabled
@@ -32,6 +34,7 @@ import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.rules.TestFilesRule
 import com.android.documentsui.testing.TestProvidersAccess.TRASH_ROOT
 import com.android.modules.utils.build.SdkLevel
+import java.util.Locale
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -319,8 +322,10 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
         device!!.waitForIdle()
 
         // Verify that the restore dialog is shown.
-        bots.main.assertDialogTitle(R.string.file_open_in_trash_dialog_title)
-        bots.main.assertDialogMessage(R.string.file_open_in_trash_dialog_message)
+        val title = getFormattedString(context, R.string.file_open_in_trash_dialog_title)
+        val description = getFormattedString(context, R.string.file_open_in_trash_dialog_message)
+        bots.main.assertDialogTitle(title)
+        bots.main.assertDialogMessage(description)
 
         // Click "Cancel" and ensure the file remains in the trash.
         bots.main.clickDialogCancelButton(false)
@@ -382,8 +387,10 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
         device!!.waitForIdle()
 
         // Verify that the restore dialog is shown.
-        bots.main.assertDialogTitle(R.string.file_open_in_trash_dialog_title)
-        bots.main.assertDialogMessage(R.string.file_open_in_trash_dialog_message)
+        val title = getFormattedString(context, R.string.file_open_in_trash_dialog_title)
+        val description = getFormattedString(context, R.string.file_open_in_trash_dialog_message)
+        bots.main.assertDialogTitle(title)
+        bots.main.assertDialogMessage(description)
 
         // Click "Cancel" and ensure the file is still in the folder.
         bots.main.clickDialogCancelButton(false)
@@ -489,6 +496,11 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
         device!!.waitForIdle()
 
         return filesToTrash
+    }
+
+    private fun getFormattedString(context: Context, resId: Int, count: Int = 1): String {
+        val formatArgs = mapOf("count" to count)
+        return MessageFormat(context.getString(resId), Locale.getDefault()).format(formatArgs)
     }
 
     /**
