@@ -665,9 +665,17 @@ public class SearchViewManager implements
                 SearchFragment.dismissFragment(mFragmentManager);
             }
 
+            final boolean hadCheckedItems = mChipViewManager.hasCheckedItems();
+
             // Clear checked chips
             mChipViewManager.clearCheckedChips();
-            setCurrentSearch(null);
+            final boolean searchChanged = setCurrentSearch(null);
+
+            // If the search query didn't change, but we cleared some chips,
+            // we must manually notify the listener to reload the documents.
+            if (!searchChanged && hadCheckedItems && mListener != null) {
+                mListener.onSearchChanged(null);
+            }
         }
 
         if (mFullBar && mMenuItem != null) {
