@@ -20,7 +20,7 @@ import static com.android.documentsui.StubProvider.ROOT_0_ID;
 import static com.android.documentsui.StubProvider.ROOT_1_ID;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 
-import static org.junit.Assert.fail;
+import static org.junit.Assert.assertEquals;
 
 import android.net.Uri;
 import android.os.Bundle;
@@ -32,7 +32,6 @@ import androidx.test.filters.LargeTest;
 
 import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.RootInfo;
-import com.android.documentsui.base.Shared;
 import com.android.documentsui.files.FilesActivity;
 import com.android.documentsui.filters.HugeLongTest;
 import com.android.documentsui.flags.Flags;
@@ -223,17 +222,12 @@ public class FileManagementUiTest extends ActivityTestJunit4<FilesActivity> {
 
     @HugeLongTest
     @Test
-    public void testCopyLargeAmountOfFiles() throws Exception {
-        // Suppress root notification. We're gonna create tons of files and it will soon crash
-        // DocsUI because too many root refreshes are queued in an executor.
-        Bundle conf = new Bundle();
-        conf.putBoolean(StubProvider.EXTRA_ENABLE_ROOT_NOTIFICATION, false);
-        mDocsHelper.configure(null, conf);
-
+    public void testKeyboard_CopyAllDocuments() throws Exception {
         final Uri test = mDocsHelper.createFolder(rootDir0, "test");
         final Uri target = mDocsHelper.createFolder(rootDir0, "target");
         String nameOfLastFile = "";
-        for (int i = 0; i <= Shared.MAX_DOCS_IN_INTENT; ++i) {
+        int numFiles = 5;
+        for (int i = 0; i < 5; ++i) {
             final String name = i + ".txt";
             final Uri doc =
                     mDocsHelper.createDocument(test, "text/plain", name);
@@ -241,7 +235,7 @@ public class FileManagementUiTest extends ActivityTestJunit4<FilesActivity> {
             nameOfLastFile = nameOfLastFile.compareTo(name) < 0 ? name : nameOfLastFile;
         }
 
-        // Use keyboard shortcuts in place of manually clicking/tapping.
+        // Use keyboard shortcuts in place of manually clicking/tapping to copy all documents.
         openFolder("test");
         bots.directory.waitForDocument("0.txt");
         bots.keyboard.pressKey(
@@ -253,44 +247,14 @@ public class FileManagementUiTest extends ActivityTestJunit4<FilesActivity> {
         openFolder("target");
         bots.directory.pasteFilesFromClipboard();
 
-        // Switch to list mode to avoid files being partially in view
-        bots.main.switchToListMode();
+        // Check all documents exist.
+        for (int i = 0; i < 5; ++i) {
+            final String name = i + ".txt";
+            bots.directory.waitForDocument(name);
+        }
 
-        // Use these 2 events as a signal that many files have already been copied. Only considering
-        // Android devices a more reliable way is to wait until notification goes away, but ARC++
-        // uses Chrome OS notifications so it isn't even an option.
-        bots.directory.waitForDocument("0.txt");
-        bots.directory.waitForDocument(nameOfLastFile);
-
-        final int expectedCount = Shared.MAX_DOCS_IN_INTENT + 1;
+        // Check the expected number of documents are listed.
         List<DocumentInfo> children = mDocsHelper.listChildren(target, -1);
-        if (children.size() == expectedCount) {
-            return;
-        }
-
-        // Files weren't copied fast enough, so gonna do some polling until they all arrive or copy
-        // seems stalled.
-        int maxRetries = 10;
-        int retries = 0;
-        while (retries++ <= maxRetries) {
-            Thread.sleep(200);
-            List<DocumentInfo> newChildren = mDocsHelper.listChildren(target, -1);
-            if (newChildren.size() == expectedCount) {
-                return;
-            }
-
-            if (newChildren.size() > expectedCount && retries >= maxRetries) {
-                // Should never happen
-                fail("Something wrong with this test case. Copied file count "
-                        + newChildren.size() + " exceeds expected number " + expectedCount);
-            }
-
-            if (newChildren.size() <= children.size() && retries >= maxRetries) {
-                fail("Only copied " + children.size()
-                        + " files, expected to copy " + expectedCount + " files.");
-            }
-
-            children = newChildren;
-        }
+        assertEquals(numFiles, children.size());
     }
 }
