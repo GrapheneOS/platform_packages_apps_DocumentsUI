@@ -34,6 +34,7 @@ import static com.android.documentsui.actions.TouchscreenLongTapActionKt.touchsc
 import static com.android.documentsui.actions.TouchscreenTapActionKt.touchscreenTap;
 import static com.android.documentsui.bots.Matchers.documentMatcher;
 import static com.android.documentsui.bots.Matchers.firstDocumentMatcher;
+import static com.android.documentsui.bots.Matchers.present;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
@@ -489,6 +490,15 @@ public class DirectoryListBot extends Bots.BaseBot {
     }
 
     /**
+     * Returns a ViewInteraction representing the first document in the directory list, waiting for
+     * it to exist and scrolling to it.
+     */
+    public ViewInteraction findFirstDocument() {
+        waitForFirstDocument();
+        return onView(firstDocumentMatcher());
+    }
+
+    /**
      * Wait until a document with the given label is gone from the directory list, scrolling if
      * necessary. This is different to performing the action {@code WaitUntilGone} because that
      * assumes the document continues to exist but becomes hidden.
@@ -556,27 +566,19 @@ public class DirectoryListBot extends Bots.BaseBot {
         return null;
     }
 
-    /** Assert the document with the specified {@code label} is the focused item. */
+    /** Assert that the document with the specified {@code label} is the focused item. */
     public void assertDocumentHasFocus(String label) {
         findDocument(label).check(matches(hasFocus()));
     }
 
-    public void assertFirstDocumentHasFocus() throws UiObjectNotFoundException {
-        final UiSelector docList = findDocumentsListSelector();
-
-        // Wait for the first list item to appear
-        UiObject doc = new UiObject(docList.childSelector(new UiSelector()));
-        if (!doc.waitForExists(mTimeout)) {
-            throw new UiObjectNotFoundException("First document not found after timeout");
-        }
-
-        assertTrue(doc.isFocused());
+    /** Assert that the 0th document in the directory list is the focused item. */
+    public void assertFirstDocumentHasFocus() {
+        findFirstDocument().check(matches(hasFocus()));
     }
 
-    /** Returns whether a document is focused. */
-    public boolean anyDocumentHasFocus() throws UiObjectNotFoundException {
-        UiObject2 o = mDevice.findObject(By.res(mDirListId));
-        return (o != null) && (o.findObject(By.focused(true)) != null);
+    /** Returns whether a document currently displayed in the directory list is focused. */
+    public boolean anyDocumentHasFocus() {
+        return present(allOf(withId(R.id.item_root), hasFocus()));
     }
 
     public UiObject findDocumentsList() {
