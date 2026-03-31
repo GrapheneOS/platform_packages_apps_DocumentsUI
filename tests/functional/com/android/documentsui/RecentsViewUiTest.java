@@ -33,6 +33,7 @@ import static com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY;
 
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.not;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 
 import android.net.Uri;
@@ -44,6 +45,7 @@ import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.view.View;
+import android.widget.HorizontalScrollView;
 
 import androidx.test.filters.LargeTest;
 
@@ -570,6 +572,47 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
                                 TestFilesRule.FILE_NAME_2));
         if (bots.main.inDrawerLayout()) {
             onView(withId(R.id.breadcrumb_top_divider)).check(matches(isDisplayed()));
+        }
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3})
+    @RequiresFlagsEnabled(FLAG_USE_ALLFILES_ROOT_FOR_RECENTS)
+    public void testNoScrollbarInBreadcrumbV2() throws Exception {
+        Uri folder1 = null;
+        try {
+            DocumentsProviderHelper storageHelper = mTestFilesRule.docsHelper;
+            RootInfo primaryRoot = storageHelper.getRoot(Providers.ROOT_ID_DEVICE);
+            DocumentInfo download = storageHelper.findFile(primaryRoot.documentId, "Download");
+            assertNotNull(download);
+
+            // Create nested folders to trigger a long breadcrumb path. This should stretch beyond
+            // the screen on small layouts, e.g. phones.
+            folder1 = storageHelper.createFolder(download.derivedUri, "folder1");
+            Uri folder2 = storageHelper.createFolder(folder1, "folder2");
+            Uri folder3 = storageHelper.createFolder(folder2, "folder3");
+            String fileName = "nestedFile.txt";
+            storageHelper.createDocument(folder3, "text/plain", fileName);
+
+            // Select the nested file to get a long breadcrumb.
+            switchRoot("Recent");
+            bots.directory.selectDocument(fileName, 1);
+            bots.breadcrumb.waitForBreadcrumbVisibility(R.id.breadcrumb_view_v2, View.VISIBLE);
+
+            // Check that the HorizontalScrollView does not have a visible scroll bar.
+            onView(withId(R.id.breadcrumb_horizontal_scroll_view))
+                    .check(
+                            (view, noViewFoundException) -> {
+                                if (noViewFoundException != null) {
+                                    throw noViewFoundException;
+                                }
+                                HorizontalScrollView scrollView = (HorizontalScrollView) view;
+                                assertFalse(
+                                        "Horizontal scrollbar should be disabled",
+                                        scrollView.isHorizontalScrollBarEnabled());
+                            });
+        } finally {
+            deleteFileByUri(folder1);
         }
     }
 }
