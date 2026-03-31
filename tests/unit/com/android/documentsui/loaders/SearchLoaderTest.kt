@@ -1008,5 +1008,89 @@ class SearchLoaderTest {
             expect.that(totalLoadTime).isLessThan(5000.milliseconds)
             closeLatch.countDown()
         }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+        fun testResultsUpdateBySlowCursorDoesNotCloseFastCursor() {
+            val commonSearchString = UUID.randomUUID().toString()
+            val doc1 = environment.model.createFile("downloads-$commonSearchString")
+            val doc2 = environment.model.createFile("pickles-$commonSearchString")
+
+            val barrier = CyclicBarrier(2)
+            var result: DirectoryResult? = null
+            val firstPassWaitMs = 500L
+            val passDeltaMs = 200L
+
+            // DOWNLOADS: 300ms (Fast, before firstPassWaitMs)
+            environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]?.apply {
+                setQueryDelay(firstPassWaitMs - passDeltaMs)
+                setNextChildDocumentsReturns(doc1)
+            }
+            // PICKLES: 700ms (Slow, after firstPassWaitMs)
+            environment.mockProviders[TestProvidersAccess.PICKLES.authority]?.apply {
+                setQueryDelay(firstPassWaitMs + passDeltaMs)
+                setNextChildDocumentsReturns(doc2)
+            }
+
+            val loaderCallbacks: LoaderManager.LoaderCallbacks<DirectoryResult> =
+                object : LoaderManager.LoaderCallbacks<DirectoryResult> {
+
+                    override fun onCreateLoader(id: Int, args: Bundle?): Loader<DirectoryResult?> {
+                        return SearchLoader(
+                            activity,
+                            listOf(TestProvidersAccess.DOWNLOADS, TestProvidersAccess.PICKLES),
+                            semanticSearchRootInfo = null,
+                            TestFileTypeLookup(),
+                            contentObserver,
+                            commonSearchString,
+                            QueryOptions(
+                                10,
+                                ALL_RESULTS,
+                                null,
+                                Duration.ofMillis(firstPassWaitMs),
+                                false,
+                                null,
+                                Bundle(),
+                            ),
+                            environment.state.sortModel,
+                            Executors.newFixedThreadPool(2),
+                        )
+                    }
+
+                    override fun onLoadFinished(
+                        loader: Loader<DirectoryResult>,
+                        data: DirectoryResult?,
+                    ) {
+                        result = data
+                        barrier.await()
+                    }
+
+                    override fun onLoaderReset(loader: Loader<DirectoryResult>) {
+                        loader.reset()
+                    }
+                }
+
+            activity.supportLoaderManager
+                .restartLoader(LoaderIds.TEST, null, loaderCallbacks)
+                .startLoading()
+
+            // Wait for the first result (DOWNLOADS).
+            barrier.await()
+            val firstModel = Model(TestFeatures())
+            firstModel.update(result)
+
+            // Wait for the second result (PICKLES).
+            barrier.await()
+            // Just give the search loader time to close previous results. Unfortunately, there is
+            // no easy way to wait for the previous results to become closed.
+            Thread.sleep(500)
+
+            val secondModel = Model(TestFeatures())
+            secondModel.update(result)
+            // Try collecting names. If one of the cursors is closed, this would fail (see
+            // TestCursor.getString method).
+            val displayNames = secondModel.modelIds.map { secondModel.getDocument(it)?.displayName }
+            expect.that(displayNames).containsExactly(doc1.displayName, doc2.displayName)
+        }
     }
 }
