@@ -36,7 +36,6 @@ import static com.android.documentsui.util.Material3Config.getRes;
 
 import static junit.framework.Assert.assertEquals;
 import static junit.framework.Assert.assertNotNull;
-import static junit.framework.Assert.assertNull;
 
 import static org.hamcrest.CoreMatchers.allOf;
 import static org.hamcrest.CoreMatchers.anyOf;
@@ -75,9 +74,6 @@ import junit.framework.AssertionFailedError;
 
 import org.hamcrest.Description;
 import org.hamcrest.Matcher;
-
-import java.util.Iterator;
-import java.util.List;
 
 /**
  * A test helper class that provides support for controlling DocumentsUI activities
@@ -220,16 +216,6 @@ public class UiBot extends Bots.BaseBot {
      */
     public void assertFileTypeTriggerShows() {
         onView(withId(R.id.search_file_type_trigger)).check(matches(isDisplayed()));
-    }
-
-    public void assertMenuEnabled(int id, boolean enabled) {
-        UiObject2 menu = findMenuWithName(mContext.getString(id));
-        if (enabled) {
-            assertNotNull(menu);
-            assertEquals(enabled, menu.isEnabled());
-        } else {
-            assertNull(menu);
-        }
     }
 
     public void assertInActionMode(boolean inActionMode) {
@@ -490,26 +476,6 @@ public class UiBot extends Bots.BaseBot {
     public UiObject findMenuLabelWithName(String label) {
         UiSelector selector = new UiSelector().text(label);
         return mDevice.findObject(selector);
-    }
-
-    UiObject2 findMenuWithName(String label) {
-        UiObject2 list = mDevice.findObject(By.clazz("android.widget.ListView"));
-        List<UiObject2> menuItems = list.getChildren();
-        Iterator<UiObject2> it = menuItems.iterator();
-
-        UiObject2 menuItem = null;
-        while (it.hasNext()) {
-            menuItem = it.next();
-            UiObject2 text = menuItem.findObject(By.text(label));
-            if (text != null) {
-                return menuItem;
-            }
-        }
-        return null;
-    }
-
-    boolean hasMenuWithName(String label) {
-        return findMenuWithName(label) != null;
     }
 
     UiObject findMenuMoreOptions() {

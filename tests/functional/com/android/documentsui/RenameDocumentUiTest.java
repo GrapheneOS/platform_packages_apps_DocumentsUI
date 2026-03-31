@@ -53,7 +53,7 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
     public void testRenameEnabled_SingleSelection() throws Exception {
         bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
         bots.main.openOverflowMenu();
-        bots.main.assertMenuEnabled(R.string.menu_rename, true);
+        bots.menu.assertListMenuItemsVisibleAndEnabled(R.string.menu_rename);
 
         // Dismiss more options window
         device.pressBack();
@@ -64,7 +64,7 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
         if (VersionUtils.isAtLeastR()) {
             bots.directory.selectDocument(TestFilesRule.FILE_NAME_NO_RENAME, 1);
             bots.main.openOverflowMenu();
-            bots.main.assertMenuEnabled(R.string.menu_rename, false);
+            bots.menu.assertListMenuItemsGone(R.string.menu_rename);
 
             // Dismiss more options window
             device.pressBack();
@@ -77,7 +77,7 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
             bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
             bots.directory.selectDocument(TestFilesRule.FILE_NAME_NO_RENAME, 2);
             bots.main.openOverflowMenu();
-            bots.main.assertMenuEnabled(R.string.menu_rename, false);
+            bots.menu.assertListMenuItemsGone(R.string.menu_rename);
 
             // Dismiss more options window
             device.pressBack();
@@ -90,7 +90,7 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
             bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
             bots.directory.selectDocument(TestFilesRule.FILE_NAME_2, 2);
             bots.main.openOverflowMenu();
-            bots.main.assertMenuEnabled(R.string.menu_rename, false);
+            bots.menu.assertListMenuItemsGone(R.string.menu_rename);
 
             // Dismiss more options window
             device.pressBack();

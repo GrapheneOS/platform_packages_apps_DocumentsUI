@@ -18,14 +18,13 @@ package com.android.documentsui.bots;
 
 import static androidx.test.espresso.Espresso.onData;
 import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.RootMatchers.isPlatformPopup;
 import static androidx.test.espresso.matcher.ViewMatchers.isEnabled;
 import static androidx.test.espresso.matcher.ViewMatchers.withClassName;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
-
-import static junit.framework.Assert.assertFalse;
-import static junit.framework.Assert.assertTrue;
+import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
 import static org.hamcrest.CoreMatchers.allOf;
 import static org.hamcrest.CoreMatchers.endsWith;
@@ -34,26 +33,20 @@ import static org.hamcrest.CoreMatchers.not;
 import android.annotation.LayoutRes;
 import android.content.Context;
 import android.view.MenuItem;
-import android.widget.TextView;
 
 import androidx.annotation.IdRes;
 import androidx.annotation.StringRes;
 import androidx.test.espresso.ViewInteraction;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.UiDevice;
-import androidx.test.uiautomator.UiObject;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.UiObjectNotFoundException;
-import androidx.test.uiautomator.UiScrollable;
-import androidx.test.uiautomator.UiSelector;
 import androidx.test.uiautomator.Until;
 
 import com.android.documentsui.actions.WaitUntilVisible;
 
 import org.hamcrest.Description;
 import org.hamcrest.TypeSafeMatcher;
-
-import java.util.Map;
 
 /**
  * A test helper class that provides support for controlling menu items.
@@ -64,32 +57,6 @@ public class MenuBot extends Bots.BaseBot {
 
     public MenuBot(UiDevice device, Context context, long timeout, @LayoutRes Integer layoutId) {
         super(device, context, timeout, layoutId);
-    }
-
-    /** Attempts to find the menu item by also scrolling it into view if necessary. */
-    private boolean scrollMenuItemIntoView(String label) {
-        final UiObject2 item = mDevice.wait(Until.findObject(By.text(label)), /* timeout= */ 3000);
-        if (item != null) {
-            return true;
-        }
-
-        // Can't find the item, attempt to scroll to it instead.
-        UiSelector scrollableView = new UiSelector().scrollable(true);
-        final UiObject scrollableViewObject = mDevice.findObject(scrollableView);
-        if (!scrollableViewObject.exists()) {
-            // If there is no scrollable view available then the menu item is just not visible.
-            return false;
-        }
-
-        UiScrollable contextScroller = new UiScrollable(scrollableView);
-        try {
-            final UiObject menuItem =
-                    contextScroller.getChildByText(
-                            new UiSelector().className(TextView.class), label);
-            return menuItem != null;
-        } catch (UiObjectNotFoundException e) {
-            return false;
-        }
     }
 
     public boolean hasMenuItem(String menuLabel) {
@@ -110,19 +77,6 @@ public class MenuBot extends Bots.BaseBot {
         // Wait for the menu item to disappear from the view hierarchy.
         // This ensures the menu is closed after the click.
         mDevice.wait(Until.gone(By.text(label)), mTimeout);
-    }
-
-    /** Asserts that some menu items are present (and attempts to scroll to them if not). */
-    public void assertPresentMenuItems(Map<String, Boolean> menuStates)
-            throws UiObjectNotFoundException {
-        for (String key : menuStates.keySet()) {
-            boolean exists = scrollMenuItemIntoView(key);
-            if (menuStates.get(key)) {
-                assertTrue(key + " expected to be shown", exists);
-            } else {
-                assertFalse(key + " expected not to be shown", exists);
-            }
-        }
     }
 
     /** Finds the action menu item with the given label within the toolbar. */
@@ -151,14 +105,22 @@ public class MenuBot extends Bots.BaseBot {
     }
 
     /**
-     * Asserts that given `expectedMenuItems` are visible and enabled (and attempts to scroll to
-     * them if not in view). .
+     * Asserts that given menu items are visible and enabled (and attempts to scroll to them if not
+     * in view).
      */
     public void assertListMenuItemsVisibleAndEnabled(@StringRes int... menuItemResIds) {
         for (int id : menuItemResIds) {
             String menuLabel = mContext.getString(id);
             // Check that the menu item is enabled.
             findListMenuItem(menuLabel).check(matches(isEnabled()));
+        }
+    }
+
+    /** Asserts that given menu items are not visible. */
+    public void assertListMenuItemsGone(@StringRes int... menuItemResIds) {
+        for (int id : menuItemResIds) {
+            String menuLabel = mContext.getString(id);
+            onView(withText(menuLabel)).inRoot(isPlatformPopup()).check(doesNotExist());
         }
     }
 
