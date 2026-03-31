@@ -117,6 +117,32 @@ public class SharedInputHandler {
             return true;
         }
 
+        if (isUseMaterial3FlagEnabled()) {
+            Window window = (mActivity != null) ? mActivity.getWindow() : null;
+            View view = (window != null) ? window.getCurrentFocus() : null;
+            if (view == null) {
+                return false;
+            }
+            // Use post() to make sure the Runnable runs after the system tab handling, i.e.
+            // the tab navigation already moves the focus to the next view: we don't need
+            // to control the focus (the `return false` below makes sure the system controls
+            // that), we just need to control the additional selection logic.
+            view.post(
+                    () -> {
+                        // If the newly focused view is the directory list file row (guaranteed
+                        // by the `hasFocusedItem()` call), then we check if the newly focused
+                        // row is selected or not, if not, just clear existing selection and
+                        // select it.
+                        if (mFocusManager.hasFocusedItem()) {
+                            String focusModelId = mFocusManager.getFocusModelId();
+                            if (focusModelId != null && !mSelectionMgr.isSelected(focusModelId)) {
+                                mSelectionMgr.clearSelection();
+                                mSelectionMgr.select(focusModelId);
+                            }
+                        }
+                    });
+        }
+
         return false;
     }
 
