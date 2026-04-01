@@ -33,6 +33,10 @@ abstract class DocumentsUIDialogFragment : DialogFragment() {
     }
 
     override fun onStart() {
+        if (shouldSkipOnStart()) {
+            return
+        }
+
         super.onStart()
 
         if (!isUseMaterial3FlagEnabled()) {
@@ -41,6 +45,11 @@ abstract class DocumentsUIDialogFragment : DialogFragment() {
 
         customizeWindowWidth()
         setButtonsFocusStyle()
+    }
+
+    protected open fun shouldSkipOnStart(): Boolean {
+        val a = activity
+        return !isAdded || a == null || a.isFinishing || a.isDestroyed
     }
 
     private fun customizeWindowWidth() {
