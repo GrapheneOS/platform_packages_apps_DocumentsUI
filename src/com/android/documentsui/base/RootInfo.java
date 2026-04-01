@@ -395,7 +395,7 @@ public class RootInfo implements Durable, Parcelable, SidebarEntryItemInfo {
                 || derivedType == TYPE_SD;
     }
 
-    public boolean isPhoneStorage() {
+    public boolean isInternalStorage() {
         return derivedType == TYPE_LOCAL;
     }
 
@@ -493,7 +493,7 @@ public class RootInfo implements Durable, Parcelable, SidebarEntryItemInfo {
      * Returns true if this root supports cross profile.
      */
     public boolean supportsCrossProfile() {
-        return isLibrary() || isDownloads() || isPhoneStorage();
+        return isLibrary() || isDownloads() || isInternalStorage();
     }
 
     private Drawable loadMimeTypeIcon(Context context) {
