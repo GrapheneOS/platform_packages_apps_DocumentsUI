@@ -36,6 +36,7 @@ import com.android.documentsui.base.SidebarEntryItemInfo;
 import com.android.documentsui.base.State;
 import com.android.documentsui.base.UserId;
 import com.android.documentsui.roots.ProvidersAccess;
+import com.android.modules.utils.build.SdkLevel;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -96,10 +97,10 @@ public class TestProvidersAccess implements ProvidersAccess {
         DOWNLOADS.title = "Downloads";
         DOWNLOADS.derivedType = SidebarEntryItemInfo.TYPE_DOWNLOADS;
         DOWNLOADS.flags =
-                Root.FLAG_LOCAL_ONLY
-                        | Root.FLAG_SUPPORTS_CREATE
-                        | Root.FLAG_SUPPORTS_RECENTS
-                        | RootInfo.FLAG_QUERY_SUPPORTS_TRASH;
+                Root.FLAG_LOCAL_ONLY | Root.FLAG_SUPPORTS_CREATE | Root.FLAG_SUPPORTS_RECENTS;
+        if (SdkLevel.isAtLeastC()) {
+            DOWNLOADS.flags |= Root.FLAG_SUPPORTS_QUERY_TRASH;
+        }
         // This DocumentsProvider supports limiting the results returned
         DOWNLOADS.queryArgs = ContentResolver.QUERY_ARG_LIMIT;
         DOWNLOADS.documentId = DOWNLOADS_DOC_ID;
@@ -114,8 +115,10 @@ public class TestProvidersAccess implements ProvidersAccess {
                 Root.FLAG_LOCAL_ONLY
                         | Root.FLAG_SUPPORTS_CREATE
                         | Root.FLAG_SUPPORTS_IS_CHILD
-                        | Root.FLAG_SUPPORTS_RECENTS
-                        | RootInfo.FLAG_QUERY_SUPPORTS_TRASH;
+                        | Root.FLAG_SUPPORTS_RECENTS;
+        if (SdkLevel.isAtLeastC()) {
+            HOME.flags |= Root.FLAG_SUPPORTS_QUERY_TRASH;
+        }
 
         HAMMY = new RootInfo();
         HAMMY.userId = userId;

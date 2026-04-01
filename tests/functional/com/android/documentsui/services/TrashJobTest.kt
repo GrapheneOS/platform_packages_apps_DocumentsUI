@@ -34,9 +34,7 @@ import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.flags.Flags
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.services.FileOperationService.OPERATION_TRASH
-import com.android.documentsui.util.VersionUtils
 import com.google.common.truth.Truth.assertThat
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -44,18 +42,11 @@ import org.junit.Test
 @MediumTest
 @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTS_TRASH_API)
 @EnableFlags(Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO)
-@SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+@SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
 internal class TrashJobTest : AbstractJobTest<TrashJob>() {
     @get:Rule val setFlags = OverrideFlagsRule()
 
     @get:Rule val checkFlagsRule: CheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
-
-    override fun setUp() {
-        // TODO(b/457843307): Verify after the SDK is finalized. This test depends on StubProvider,
-        //  which currently encounters a NoSuchMethodError when the platform flag is used.
-        assumeTrue(VersionUtils.isGreaterThanB())
-        super.setUp()
-    }
 
     @Test
     fun testTrashSingleFile() {

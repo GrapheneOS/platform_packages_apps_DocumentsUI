@@ -41,7 +41,6 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.VisibleForTesting;
 
 import com.android.documentsui.IconUtils;
 import com.android.documentsui.R;
@@ -59,10 +58,6 @@ public class RootInfo implements Durable, Parcelable, SidebarEntryItemInfo {
 
     private static final String TAG = "RootInfo";
     public static final int LOAD_FROM_CONTENT_RESOLVER = -1;
-
-    // TODO(b/457843307): Delete this and use Root.FLAG_SUPPORTS_QUERY_TRASH instead when it
-    //  exists in the SDK.
-    @VisibleForTesting public static final int FLAG_QUERY_SUPPORTS_TRASH = 1 << 20;
 
     // private static final int VERSION_INIT = 1; // Not used anymore
     private static final int VERSION_DROP_TYPE = 2;

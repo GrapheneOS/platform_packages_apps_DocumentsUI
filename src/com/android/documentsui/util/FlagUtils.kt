@@ -132,8 +132,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
 
         @JvmStatic
         fun isTrashFlowEnabled(): Boolean {
-            // TODO(b/457843307): Replace with isAtLeastC when the new SDK is finalised.
-            if (!SdkLevel.isAtLeastB()) {
+            if (!SdkLevel.isAtLeastC()) {
                 return false
             }
 
