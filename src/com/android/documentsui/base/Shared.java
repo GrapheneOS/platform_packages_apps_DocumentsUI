@@ -21,6 +21,7 @@ import static android.text.TextUtils.SAFE_STRING_FLAG_TRIM;
 
 import static com.android.documentsui.ChangeIds.RESTRICT_STORAGE_ACCESS_FRAMEWORK;
 import static com.android.documentsui.base.SharedMinimal.TAG;
+import static com.android.documentsui.util.ComponentUtilsKt.isComponentEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
@@ -145,9 +146,7 @@ public final class Shared {
      */
     public static final int CHECK_ANIMATION_DURATION = 100;
 
-    /**
-     * Class name of launcher icon avtivity.
-     */
+    /** Class name of launcher icon activity. */
     public static final String LAUNCHER_TARGET_CLASS = "com.android.documentsui.LauncherActivity";
 
     /**
@@ -365,14 +364,12 @@ public final class Shared {
      */
     public static boolean isLauncherEnabled(Context context) {
         PackageManager pm = context.getPackageManager();
-        if (pm != null) {
-            final ComponentName component = new ComponentName(
-                    context.getPackageName(), LAUNCHER_TARGET_CLASS);
-            final int value = pm.getComponentEnabledSetting(component);
-            return value == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
-        }
-
-        return false;
+        if (pm == null) return false;
+        ComponentName component = new ComponentName(context, LAUNCHER_TARGET_CLASS);
+        return isUseMaterial3FlagEnabled()
+                ? isComponentEnabled(pm, component)
+                : pm.getComponentEnabledSetting(component)
+                        == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
     }
 
     public static String getDeviceName(ContentResolver resolver) {
