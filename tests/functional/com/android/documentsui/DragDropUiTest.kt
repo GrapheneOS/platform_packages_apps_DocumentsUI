@@ -38,7 +38,7 @@ class DragDropUiTest : ActivityTestJunit4<FilesActivity>() {
     @Before
     fun setUpTest() {
         mActivityScenario!!.onActivity { activity ->
-            // Set a long spring timeout to prevent the drag/drop from accidentially opening the
+            // Set a long spring timeout to prevent the drag/drop from accidentally opening the
             // drop target root or directory, to avoid the test flakiness.
             activity!!.setDragSpringTimeoutForTest(60 * 1000)
         }

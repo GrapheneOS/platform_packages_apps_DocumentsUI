@@ -1105,7 +1105,7 @@ public class RootsFragment extends Fragment {
                 updater::updateDocInfoForRoot);
     }
 
-    private Item getItem(View v) {
+    private @Nullable Item getItem(View v) {
         final int pos = (Integer) v.getTag(getRes(R.id.item_position_tag));
         return mListHandler.getItem(pos);
     }
