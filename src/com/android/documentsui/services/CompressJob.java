@@ -28,6 +28,7 @@ import android.content.ContentProviderClient;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.net.Uri;
+import android.os.DeadObjectException;
 import android.os.Messenger;
 import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
@@ -125,6 +126,14 @@ final class CompressJob extends CopyJob {
             onFileFailed(mResolvedDocs);
             return false;
         }
+    }
+
+    @Override
+    protected boolean isFatalException(Exception e) {
+        // A DeadObjectException is fatal because the
+        // single target ZIP archive cannot be recovered or resumed.
+        Throwable cause = e.getCause();
+        return cause instanceof DeadObjectException;
     }
 
     /** Generates a suitable archive name when zipping several items together. */

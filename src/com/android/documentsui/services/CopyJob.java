@@ -264,6 +264,10 @@ class CopyJob extends ResolvedResourcesJob {
         return checkSpace();
     }
 
+    protected boolean isFatalException(Exception e) {
+        return false;
+    }
+
     @Override
     void start() {
         mProgressTracker.start();
@@ -273,16 +277,25 @@ class CopyJob extends ResolvedResourcesJob {
             srcInfo = mResolvedDocs.get(i);
 
             if (DEBUG) {
-                Log.d(TAG,
-                    "Copying " + srcInfo.displayName + " (" + srcInfo.derivedUri + ")"
-                        + " to " + mDstInfo.displayName + " (" + mDstInfo.derivedUri + ")");
+                Log.d(
+                        TAG,
+                        "Copying "
+                                + srcInfo.displayName
+                                + " ("
+                                + srcInfo.derivedUri
+                                + ")"
+                                + " to "
+                                + mDstInfo.displayName
+                                + " ("
+                                + mDstInfo.derivedUri
+                                + ")");
             }
 
             try {
                 // Copying recursively to itself or one of descendants is not allowed.
                 if (mDstInfo.equals(srcInfo)
-                    || isDescendantOf(srcInfo, mDstInfo)
-                    || isRecursiveCopy(srcInfo, mDstInfo)) {
+                        || isDescendantOf(srcInfo, mDstInfo)
+                        || isRecursiveCopy(srcInfo, mDstInfo)) {
                     Log.e(TAG, "Skipping recursive copy of " + srcInfo.derivedUri);
                     onFileFailed(srcInfo);
                 } else {
@@ -291,6 +304,12 @@ class CopyJob extends ResolvedResourcesJob {
             } catch (ResourceException e) {
                 Log.e(TAG, "Failed to copy " + srcInfo.derivedUri, e);
                 onFileFailed(srcInfo);
+
+                if (isFatalException(e)) {
+                    this.cancel();
+                    Log.e(TAG, "Fatal error detected during copy. Aborting job.", e);
+                    break;
+                }
             }
         }
 
