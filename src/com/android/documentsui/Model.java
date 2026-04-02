@@ -52,7 +52,6 @@ import java.util.function.Predicate;
 /**
  * The data model for the current loaded directory.
  */
-@VisibleForTesting
 public class Model {
 
     private static final String TAG = "Model";
@@ -60,6 +59,9 @@ public class Model {
     public @Nullable String info;
     public @Nullable String error;
     public @Nullable DocumentInfo doc;
+
+    /** Keeps track if the update method has been called. */
+    private boolean mUpdated = false;
 
     private final Features mFeatures;
 
@@ -138,10 +140,10 @@ public class Model {
         mHasLimitedFunctionalityWhenOffline = false;
         mFileNames.clear();
         mSummariesUpdate.reset();
+        mUpdated = false;
         notifyUpdateListeners();
     }
 
-    @VisibleForTesting
     public void update(DirectoryResult result) {
         assert(result != null);
         if (DEBUG) {
@@ -170,6 +172,8 @@ public class Model {
                 mPositions.put(mIds[i], i);
             }
         }
+        // Remember that the model has been updated with result without error.
+        mUpdated = true;
 
         if (isSyncStateEnabled()) {
             mSyncInProgressModelIds.clear();
@@ -319,6 +323,20 @@ public class Model {
      */
     public String[] getModelIds() {
         return mIds;
+    }
+
+    /**
+     * @return Whether this model has been updated with directory result.
+     */
+    public boolean isUpdated() {
+        return mUpdated;
+    }
+
+    /**
+     * @return Whether the model is empty.
+     */
+    public boolean isEmpty() {
+        return mIds.length == 0;
     }
 
     public static class Update {

@@ -46,6 +46,8 @@ import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyResourcesManager;
 import android.content.Context;
 import android.content.pm.UserProperties;
+import android.database.Cursor;
+import android.database.MatrixCursor;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.UserHandle;
@@ -55,6 +57,7 @@ import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.provider.DocumentsContract;
 import android.util.Log;
 
 import androidx.core.util.Preconditions;
@@ -64,12 +67,14 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.documentsui.CrossProfileNoPermissionException;
 import com.android.documentsui.CrossProfileQuietModeException;
+import com.android.documentsui.DirectoryResult;
 import com.android.documentsui.Model;
 import com.android.documentsui.R;
 import com.android.documentsui.TestConfigStore;
 import com.android.documentsui.base.State;
 import com.android.documentsui.base.UserId;
 import com.android.documentsui.flags.Flags;
+import com.android.documentsui.roots.RootCursorWrapper;
 import com.android.documentsui.rules.OverrideFlagsRule;
 import com.android.documentsui.testing.TestActionHandler;
 import com.android.documentsui.testing.TestEnv;
@@ -97,6 +102,13 @@ import java.util.Map;
 @RunWith(Parameterized.class)
 public final class MessageTest {
 
+    private static final String[] sCursorColumns =
+            new String[] {
+                RootCursorWrapper.COLUMN_AUTHORITY,
+                RootCursorWrapper.COLUMN_USER_ID,
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            };
+
     private UserId mUserId = UserId.of(100);
     private Message mInflateMessage;
     private Message mHeaderMessage;
@@ -108,6 +120,7 @@ public final class MessageTest {
     private TestActionHandler mTestActionHandler;
     private final TestConfigStore mTestConfigStore = new TestConfigStore();
     private DocumentsAdapter.Environment mEnv;
+    private MatrixCursor mOneDocumentCursor;
 
     @Rule public final OverrideFlagsRule mOverrideFlagsRule = new OverrideFlagsRule();
 
@@ -165,6 +178,17 @@ public final class MessageTest {
             mInflateMessage = new Message.InflateMessage(mEnv, mDefaultCallback, mTestConfigStore);
         }
         mHeaderMessage = new Message.HeaderMessage(mEnv, mDefaultCallback, mTestConfigStore);
+        mOneDocumentCursor = new MatrixCursor(sCursorColumns);
+        MatrixCursor.RowBuilder row = mOneDocumentCursor.newRow();
+        row.add(RootCursorWrapper.COLUMN_AUTHORITY, "authority");
+        row.add(RootCursorWrapper.COLUMN_USER_ID, mUserId);
+        row.add(DocumentsContract.Document.COLUMN_DOCUMENT_ID, "file2");
+    }
+
+    private static DirectoryResult createDirectoryResult(Cursor cursor) {
+        DirectoryResult result = new DirectoryResult();
+        result.setCursor(cursor);
+        return result;
     }
 
     @Test
@@ -307,8 +331,47 @@ public final class MessageTest {
 
         // update model state to indicate loading has finished
         mEnv.getModel().setLoading(false);
+        // Make sure you call update, as otherwise isEmpty will not return true.
+        mEnv.getModel().update(createDirectoryResult(new MatrixCursor(sCursorColumns)));
         mInflateMessage.update(Model.Update.UPDATE);
         Drawable expectedDrawable = mContext.getDrawable(getRes(R.drawable.empty));
+        Assert.assertNotNull(expectedDrawable);
+        assertDrawablesEqual(mInflateMessage.getIcon(), expectedDrawable);
+        assertThat(mInflateMessage.getMessageString().toString())
+                .isEqualTo(mContext.getString(R.string.empty));
+    }
+
+    @Test
+    public void testNoItemsMessageNotShownBeforeUpdate() {
+        // mEnv.getModel() overrides reset, so we need to explicitly get the TextModel to be able to
+        // correctly manipulate the model for the purpose of this test.
+        TestModel model = ((TestModel) mEnv.getModel());
+
+        // Case 1: not yet updated.
+        model.clearIds();
+        assertFalse(model.isUpdated());
+        mInflateMessage.update(Model.Update.UPDATE);
+        // "No items" message should not be visible.
+        assertNull(mInflateMessage.getMessageString());
+        assertNull(mInflateMessage.getIcon());
+
+        // Case 2: updated but not empty.
+        model.update(createDirectoryResult(mOneDocumentCursor));
+        assertTrue(model.isUpdated());
+        assertFalse(model.isEmpty());
+        // "No items" message should not be visible.
+        mInflateMessage.update(Model.Update.UPDATE);
+        assertNull(mInflateMessage.getMessageString());
+        assertNull(mInflateMessage.getIcon());
+
+        // Case 3: Empty model.
+        model.clearIds();
+        model.update(createDirectoryResult(new MatrixCursor(sCursorColumns)));
+        assertTrue(model.isUpdated());
+        assertTrue(model.isEmpty());
+        mInflateMessage.update(Model.Update.UPDATE);
+        Drawable expectedDrawable = mContext.getDrawable(getRes(R.drawable.empty));
+        Assert.assertNotNull(expectedDrawable);
         assertDrawablesEqual(mInflateMessage.getIcon(), expectedDrawable);
         assertThat(mInflateMessage.getMessageString().toString())
                 .isEqualTo(mContext.getString(R.string.empty));
@@ -322,6 +385,7 @@ public final class MessageTest {
         mEnv.getDisplayState().stack.changeRoot(TestProvidersAccess.HOME);
         // Turn off search mode.
         ((TestEnvironment) mEnv).setInSearchMode(false);
+        mEnv.getModel().update(createDirectoryResult(new MatrixCursor(sCursorColumns)));
 
         mInflateMessage.update(Model.Update.UPDATE);
 
@@ -339,7 +403,7 @@ public final class MessageTest {
         mEnv.getDisplayState().stack.changeRoot(TestProvidersAccess.HOME);
         // Turn on search mode.
         ((TestEnvironment) mEnv).setInSearchMode(true);
-
+        mEnv.getModel().update(createDirectoryResult(new MatrixCursor(sCursorColumns)));
         mInflateMessage.update(Model.Update.UPDATE);
 
         final Drawable expectedDrawable;
@@ -361,6 +425,7 @@ public final class MessageTest {
         // Set is on trash page.
         ((TestEnvironment) mEnv).setIsOnTrashPage(true);
 
+        mEnv.getModel().update(createDirectoryResult(new MatrixCursor(sCursorColumns)));
         mInflateMessage.update(Model.Update.UPDATE);
 
         final Drawable expectedDrawable;

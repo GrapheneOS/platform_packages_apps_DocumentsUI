@@ -336,7 +336,8 @@ abstract class Message {
                 updateToInflatedErrorMessage();
             } else if (event.hasAuthenticationException()) {
                 updateToCantDisplayContentMessage();
-            } else if (mEnv.getModel().getModelIds().length == 0
+            } else if (mEnv.getModel().isUpdated()
+                    && mEnv.getModel().isEmpty()
                     && (!isSearchV2Enabled() || !mEnv.getModel().isLoading())) {
                 updateToInflatedEmptyMessage();
             }
