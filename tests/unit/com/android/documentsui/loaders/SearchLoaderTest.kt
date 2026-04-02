@@ -88,9 +88,14 @@ data class SemanticSearchProviderTestParams(
     val expectedSemanticSearch: Boolean,
     val flagsToAdd: Int = 0,
     val flagsToRemove: Int = 0,
+    val searchedRoot: RootInfo = TestProvidersAccess.HOME,
 ) {
     val expectedDisplayName: String =
-        if (expectedSemanticSearch) "found-me-on-semantic-search" else "found-me-on-downloads"
+        if (expectedSemanticSearch) {
+            "found-me-on-semantic-search"
+        } else {
+            "found-me-on-${searchedRoot.title}"
+        }
 
     override fun toString(): String = testName
 }
@@ -262,6 +267,15 @@ class SearchLoaderTest {
                         expectedSemanticSearch = false,
                         flagsToAdd = DocumentsContract.Root.FLAG_EMPTY,
                     ),
+                    // USB/SDCard roots aren't index, thus the semantic search shouldn't be used.
+                    SemanticSearchProviderTestParams(
+                        testName = "semantic_search_on_sdcard_fall_back_to_default",
+                        flagEnabled = true,
+                        resourceUri = SEMANTIC_SEARCH_PROVIDER.uri.toString(),
+                        semanticSearchError = false,
+                        expectedSemanticSearch = false,
+                        searchedRoot = TestProvidersAccess.SD_CARD,
+                    ),
                     SemanticSearchProviderTestParams(
                         testName = "semantic_search_fails_should_fall_back_to_default",
                         flagEnabled = true,
@@ -303,10 +317,11 @@ class SearchLoaderTest {
                 environment.mockProviders[SEMANTIC_SEARCH_PROVIDER.authority]
                     ?.setNextChildDocumentsReturns(semanticSearchDoc)
             }
-            // Set up a document to be returned by the DOWNLOADS provider which acts as the fallback
+            // Set up a document to be returned by the HOME provider which acts as the fallback
             // result when the LOCAL_SEARCH provider is unused.
-            val downloadedDoc = environment.model.createFile("found-me-on-downloads")
-            environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]?.apply {
+            val documentName = "found-me-on-${testParams.searchedRoot.title}"
+            val downloadedDoc = environment.model.createFile(documentName)
+            environment.mockProviders[testParams.searchedRoot.authority]?.apply {
                 setNextChildDocumentsReturns(downloadedDoc)
             }
 
@@ -322,7 +337,7 @@ class SearchLoaderTest {
             val loader =
                 SearchLoader(
                     activity,
-                    listOf(TestProvidersAccess.DOWNLOADS),
+                    listOf(testParams.searchedRoot),
                     SEMANTIC_SEARCH_PROVIDER,
                     TestFileTypeLookup(),
                     contentObserver,
@@ -343,7 +358,7 @@ class SearchLoaderTest {
             expect.that(getFileCount(result)).isEqualTo(1)
 
             val document = getDocuments(result)[0]
-            expect.that(document.authority).isEqualTo(TestProvidersAccess.DOWNLOADS.authority)
+            expect.that(document.authority).isEqualTo(testParams.searchedRoot.authority)
             expect.that(document.displayName).isEqualTo(testParams.expectedDisplayName)
 
             if (testParams.expectedSemanticSearch) {
@@ -355,8 +370,8 @@ class SearchLoaderTest {
 
                 val expectedExtraUri =
                     DocumentsContract.buildDocumentUri(
-                        TestProvidersAccess.DOWNLOADS.authority,
-                        TestProvidersAccess.DOWNLOADS.documentId,
+                        testParams.searchedRoot.authority,
+                        testParams.searchedRoot.documentId,
                     )
                 expect.that(extraUri).isEqualTo(expectedExtraUri)
             }

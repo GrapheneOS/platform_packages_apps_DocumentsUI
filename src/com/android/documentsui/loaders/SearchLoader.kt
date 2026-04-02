@@ -333,7 +333,7 @@ class SearchLoader(
             isUseLocalSearchProviderEnabled() &&
             semanticSearchRootInfo?.supportsSearch() == true &&
             !semanticSearchRootInfo.isEmpty &&
-            rootInfo.isLocalOnly
+            rootInfo.isInternalStorage()
 
     /** Gets semantic search URI if applicable, or null otherwise. */
     private fun maybeGetSemanticSearchUri(rootInfo: RootInfo): Uri? {
