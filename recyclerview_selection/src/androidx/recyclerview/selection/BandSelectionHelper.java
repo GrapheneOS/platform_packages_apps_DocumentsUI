@@ -24,6 +24,7 @@ import android.graphics.Point;
 import android.graphics.Rect;
 import android.util.Log;
 import android.view.MotionEvent;
+import android.view.View;
 
 import androidx.annotation.DrawableRes;
 import androidx.recyclerview.selection.SelectionTracker.SelectionPredicate;
@@ -202,6 +203,9 @@ class BandSelectionHelper<K> implements OnItemTouchListener, Resettable {
 
     /**
      * Processes a MotionEvent by starting, ending, or resizing the band select overlay.
+     * When {@link PointerDragEventInterceptor#onInterceptTouchEvent} intercepts the event, it's
+     * also being passed into here because {@link PointerDragEventInterceptor#onTouchEvent} is
+     * simply calling this method internally.
      */
     @Override
     public void onTouchEvent(@NonNull RecyclerView unused, @NonNull MotionEvent e) {
@@ -212,7 +216,8 @@ class BandSelectionHelper<K> implements OnItemTouchListener, Resettable {
 
         // We shouldn't get any events in this method when band select is not active,
         // but it turns out some guests show up late to the party.
-        // Probably happening when a re-layout is happening to the ReyclerView (ie. Pull-To-Refresh)
+        // Probably happening when a re-layout is happening to the RecyclerView (i.e.
+        // Pull-To-Refresh).
         if (!isActive()) {
             return;
         }
@@ -234,9 +239,7 @@ class BandSelectionHelper<K> implements OnItemTouchListener, Resettable {
     public void onRequestDisallowInterceptTouchEvent(boolean disallowIntercept) {
     }
 
-    /**
-     * Starts band select by adding the drawable to the RecyclerView's overlay.
-     */
+    /** Starts band select by adding the drawable to the RecyclerView's overlay. */
     private void startBandSelect(@NonNull MotionEvent e) {
         if (DEBUG) {
             checkState(!isActive());
@@ -264,17 +267,42 @@ class BandSelectionHelper<K> implements OnItemTouchListener, Resettable {
     }
 
     /**
-     * Resizes the band select rectangle by using the origin and the current pointer position as
-     * two opposite corners of the selection.
+     * Resizes the band select rectangle by using the origin and the current pointer position as two
+     * opposite corners of the selection.
      */
     private void resizeBand() {
-        Rect bounds = new Rect(Math.min(mOrigin.x, mCurrentPosition.x),
-                Math.min(mOrigin.y, mCurrentPosition.y),
-                Math.max(mOrigin.x, mCurrentPosition.x),
-                Math.max(mOrigin.y, mCurrentPosition.y));
+        Rect bounds =
+                new Rect(
+                        Math.min(mOrigin.x, mCurrentPosition.x),
+                        Math.min(mOrigin.y, mCurrentPosition.y),
+                        Math.max(mOrigin.x, mCurrentPosition.x),
+                        Math.max(mOrigin.y, mCurrentPosition.y));
 
         if (VERBOSE) Log.v(TAG, "Resizing band! " + bounds);
         mHost.showBand(bounds);
+        // When band rectangle changes, we want to re-calculate the last swept item (from GridModel)
+        // and focus on that item.
+        focusLastSweptItemInBand();
+    }
+
+    private void focusLastSweptItemInBand() {
+        // Why not using FocusDelegate.focusItem(ItemDetails)?
+        // * focusItem(ItemDetails) requires a ItemDetails, which can only be derived from the
+        //    MotionEvent via ItemDetailsLookup.getItemDetails(e), which is not sufficient for the
+        //    use case. Think about initiating a band selection via drag, make sure the drag sweep
+        //    some items, the drag ACTION_MOVE/ACTION_UP can happen at the empty area, where
+        //    ItemDetailsLookup.getItemDetails(e) returns nothing, but at the moment there are
+        //    still items selected. So we need to use the getPositionNearestPointer() from the
+        //    GridModel instead of deriving the ItemDetails from ItemDetailsLookup.
+        int lastSweptPos = mModel.getPositionNearestPointer();
+        if (lastSweptPos == GridModel.NOT_SET) {
+            mFocusDelegate.clearFocus();
+        } else if (mSelectionTracker.isSelected(mKeyProvider.getKey(lastSweptPos))) {
+            View itemView = mHost.getItemViewAtPos(lastSweptPos);
+            if (itemView != null) {
+                itemView.requestFocus();
+            }
+        }
     }
 
     /**
@@ -349,8 +377,8 @@ class BandSelectionHelper<K> implements OnItemTouchListener, Resettable {
     }
 
     /**
-     * Provides functionality for BandController. Exists primarily to tests that are
-     * fully isolated from RecyclerView.
+     * Provides functionality for BandController. Exists primarily to tests that are fully isolated
+     * from RecyclerView.
      *
      * @param <K> Selection key type. @see {@link StorageStrategy} for supported types.
      */
@@ -377,5 +405,10 @@ class BandSelectionHelper<K> implements OnItemTouchListener, Resettable {
          * Add a listener to be notified on scroll events.
          */
         abstract void addOnScrollListener(@NonNull OnScrollListener listener);
+
+        /**
+         * Returns the item view at a give position.
+         */
+        abstract @Nullable View getItemViewAtPos(int position);
     }
 }

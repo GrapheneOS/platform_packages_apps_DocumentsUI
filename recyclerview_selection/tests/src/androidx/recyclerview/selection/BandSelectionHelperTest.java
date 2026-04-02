@@ -23,6 +23,7 @@ import static org.junit.Assert.assertTrue;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.view.MotionEvent;
+import android.view.View;
 
 import androidx.core.util.Consumer;
 import androidx.recyclerview.selection.GridModel.GridHost;
@@ -37,6 +38,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -86,14 +88,15 @@ public class BandSelectionHelperTest {
 
         FocusDelegate<String> focusDelegate = FocusDelegate.stub();
 
-        mBandController = new BandSelectionHelper<String>(
-                mHostEnv,
-                new TestAutoScroller(),
-                mKeyProvider,
-                mTracker,
-                mBandPredicate,
-                focusDelegate,
-                operationMonitor);
+        mBandController =
+                new BandSelectionHelper<String>(
+                        mHostEnv,
+                        new TestAutoScroller(),
+                        mKeyProvider,
+                        mTracker,
+                        mBandPredicate,
+                        focusDelegate,
+                        operationMonitor);
 
         // No buttons pressed. Tests can fiddle with this as needed.
         mBaseEvent = TestEvents.builder()
@@ -281,6 +284,11 @@ public class BandSelectionHelperTest {
 
         @Override
         boolean hasView(int adapterPosition) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        @Nullable View getItemViewAtPos(int position) {
             throw new UnsupportedOperationException();
         }
     }

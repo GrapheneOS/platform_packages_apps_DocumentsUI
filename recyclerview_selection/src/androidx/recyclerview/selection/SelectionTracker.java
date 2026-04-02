@@ -900,16 +900,17 @@ public abstract class SelectionTracker<K> {
                 // necessarily models and caches list/grid information as the user's pointer
                 // interacts with the item in the RecyclerView. Selectable items that intersect
                 // with the band, both on and off screen, are selected.
-                bandHelper = BandSelectionHelper.create(
-                        mRecyclerView,
-                        scroller,
-                        mBandOverlayId,
-                        mKeyProvider,
-                        tracker,
-                        mSelectionPredicate,
-                        mBandPredicate,
-                        mFocusDelegate,
-                        mMonitor);
+                bandHelper =
+                        BandSelectionHelper.create(
+                                mRecyclerView,
+                                scroller,
+                                mBandOverlayId,
+                                mKeyProvider,
+                                tracker,
+                                mSelectionPredicate,
+                                mBandPredicate,
+                                mFocusDelegate,
+                                mMonitor);
 
                 resetMgr.addResetHandler(bandHelper);
             }
