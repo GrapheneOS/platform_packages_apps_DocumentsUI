@@ -270,7 +270,7 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
         device.waitForIdle();
         bots.main.doMove(
                 () -> {
-                    switchRoot("Downloads");
+                    EspressoBotsKt.openRoot(context, "Downloads", getActivityLayoutId());
                 });
 
         // Check: the random test file is now in Downloads.
