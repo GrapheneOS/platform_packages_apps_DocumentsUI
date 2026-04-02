@@ -20,6 +20,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.content.Context;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.view.MotionEvent;
@@ -33,7 +34,9 @@ import androidx.recyclerview.selection.testing.TestBandPredicate;
 import androidx.recyclerview.selection.testing.TestData;
 import androidx.recyclerview.selection.testing.TestEvents;
 import androidx.recyclerview.selection.testing.TestItemKeyProvider;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.RecyclerView.OnScrollListener;
+import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
@@ -58,12 +61,15 @@ public class BandSelectionHelperTest {
     private TestAdapter<String> mAdapter;
     private SelectionTracker<String> mTracker;
     TestItemKeyProvider<String> mKeyProvider;
+    private RecyclerView mRecyclerView;
 
     // Builder for all drag events. Twiddle the button's and other stuff as needed.
     TestEvents.Builder mBaseEvent;
 
     @Before
     public void setup() throws Exception {
+        Context context = ApplicationProvider.getApplicationContext();
+        mRecyclerView = new RecyclerView(context);
         mItems = TestData.createStringData(10);
         mAdapter = new TestAdapter<>();
         mAdapter.updateTestModelIds(mItems);
@@ -79,12 +85,16 @@ public class BandSelectionHelperTest {
                 SelectionPredicates.createSelectAnything(),
                 StorageStrategy.createStringStorage());
 
-        EventBridge.install(mAdapter, mTracker, mKeyProvider, new Consumer<Runnable>() {
-            @Override
-            public void accept(Runnable runnable) {
-                runnable.run();
-            }
-        });
+        EventBridge.install(
+                mAdapter,
+                mTracker,
+                mKeyProvider,
+                new Consumer<Runnable>() {
+                    @Override
+                    public void accept(Runnable runnable) {
+                        runnable.run();
+                    }
+                });
 
         FocusDelegate<String> focusDelegate = FocusDelegate.stub();
 
@@ -99,10 +109,7 @@ public class BandSelectionHelperTest {
                         operationMonitor);
 
         // No buttons pressed. Tests can fiddle with this as needed.
-        mBaseEvent = TestEvents.builder()
-                .location(1, 1)
-                .mouse()
-                .move();
+        mBaseEvent = TestEvents.builder().location(100, 100).mouse().move();
     }
 
     private boolean startBandSelect() {
@@ -111,18 +118,45 @@ public class BandSelectionHelperTest {
 
     // Allows tests to pass an event that might not start band selection.
     private boolean startBandSelect(MotionEvent e) {
-        mBandController.onInterceptTouchEvent(null, e);
+        MotionEvent downEvent =
+                TestEvents.builder().location(0, 0).mouse().primary().down().build();
+        mBandController.onInterceptTouchEvent(mRecyclerView, downEvent);
+        mBandController.onInterceptTouchEvent(mRecyclerView, e);
         return mBandController.isResetRequired();
     }
 
     private boolean stopBandSelect() {
-        mBandController.onInterceptTouchEvent(null, mBaseEvent.up().build());
+        mBandController.onInterceptTouchEvent(mRecyclerView, mBaseEvent.up().build());
         return !mBandController.isResetRequired();
     }
 
     @Test
     public void testStart() {
         assertTrue(startBandSelect());
+    }
+
+    @Test
+    public void testStart_IgnoresSmallDrag() {
+        MotionEvent moveEvent =
+                TestEvents.builder()
+                        .location(2, 2) // within touch slop
+                        .mouse()
+                        .primary()
+                        .move()
+                        .build();
+        assertFalse(startBandSelect(moveEvent));
+    }
+
+    @Test
+    public void testStart_AcceptsLargeDrag() {
+        MotionEvent moveEvent =
+                TestEvents.builder()
+                        .location(100, 100) // greater than touch slop
+                        .mouse()
+                        .primary()
+                        .move()
+                        .build();
+        assertTrue(startBandSelect(moveEvent));
     }
 
     @Test

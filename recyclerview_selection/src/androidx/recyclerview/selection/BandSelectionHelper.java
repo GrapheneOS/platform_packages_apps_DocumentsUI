@@ -25,6 +25,7 @@ import android.graphics.Rect;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 
 import androidx.annotation.DrawableRes;
 import androidx.recyclerview.selection.SelectionTracker.SelectionPredicate;
@@ -69,6 +70,10 @@ class BandSelectionHelper<K> implements OnItemTouchListener, Resettable {
     private @Nullable Point mCurrentPosition;
     private @Nullable Point mOrigin;
     private @Nullable GridModel<K> mModel;
+
+    private float mDownX = -1;
+    private float mDownY = -1;
+    private boolean mInBandRegion;
 
     /**
      * See {@link BandSelectionHelper#create}.
@@ -167,6 +172,10 @@ class BandSelectionHelper<K> implements OnItemTouchListener, Resettable {
         mModel = null;
         mOrigin = null;
 
+        mDownX = -1;
+        mDownY = -1;
+        mInBandRegion = false;
+
         mScroller.reset();
         // mLock is reset by reset manager.
     }
@@ -176,14 +185,22 @@ class BandSelectionHelper<K> implements OnItemTouchListener, Resettable {
         return isActive();
     }
 
-    private boolean shouldStart(@NonNull MotionEvent e) {
+    private boolean shouldStart(@NonNull RecyclerView rv, @NonNull MotionEvent e) {
         // b/30146357 && b/23793622. onInterceptTouchEvent does not dispatch events to onTouchEvent
         // unless the event is != ACTION_DOWN. Thus, we need to actually start band selection when
         // mouse moves.
-        return MotionEvents.isPrimaryMouseButtonPressed(e)
+        if (MotionEvents.isPrimaryMouseButtonPressed(e)
                 && MotionEvents.isActionMove(e)
-                && mBandPredicate.canInitiate(e)
-                && !isActive();
+                && mInBandRegion
+                && !isActive()) {
+            // Skip if the drag move distance is smaller than the threshold.
+            float dx = e.getX() - mDownX;
+            float dy = e.getY() - mDownY;
+            float distanceSquared = (dx * dx) + (dy * dy);
+            int touchSlop = ViewConfiguration.get(rv.getContext()).getScaledTouchSlop();
+            return distanceSquared > (touchSlop * touchSlop);
+        }
+        return false;
     }
 
     private boolean shouldStop(@NonNull MotionEvent e) {
@@ -191,13 +208,24 @@ class BandSelectionHelper<K> implements OnItemTouchListener, Resettable {
     }
 
     @Override
-    public boolean onInterceptTouchEvent(@NonNull RecyclerView unused, @NonNull MotionEvent e) {
-        if (shouldStart(e)) {
-            startBandSelect(e);
-        } else if (shouldStop(e)) {
-            endBandSelect();
+    public boolean onInterceptTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent e) {
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                mDownX = e.getX();
+                mDownY = e.getY();
+                mInBandRegion = mBandPredicate.canInitiate(e);
+                break;
+            case MotionEvent.ACTION_MOVE:
+                if (shouldStart(rv, e)) {
+                    startBandSelect(e);
+                }
+                break;
+            case MotionEvent.ACTION_UP:
+                if (shouldStop(e)) {
+                    endBandSelect();
+                }
+                break;
         }
-
         return isActive();
     }
 
