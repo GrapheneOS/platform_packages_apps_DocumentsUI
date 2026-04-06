@@ -172,10 +172,15 @@
   int downloads_label;
   int empty;
   int local_summary_provider;
+  int menu_browse;
   int menu_copy;
   int menu_copy_to_clipboard;
+  int menu_create_dir;
+  int menu_cut_to_clipboard;
+  int menu_extract_here;
   int menu_inspect;
   int menu_move;
+  int menu_open;
   int menu_open_with;
   int menu_open_in_new_window;
   int menu_permanently_delete;

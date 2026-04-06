@@ -68,9 +68,6 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 
-import java.util.HashMap;
-import java.util.Map;
-
 @LargeTest
 public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
     @Rule
@@ -156,16 +153,15 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
      * when this is true), we should now see a "Rename" option on files in Recents.
      */
     @Test
-    @RequiresFlagsEnabled({FLAG_USE_ALLFILES_ROOT_FOR_RECENTS, FLAG_USE_MATERIAL3,
-            FLAG_USE_SEARCH_V2_READ_ONLY})
-    public void testRecentFilesShowRenameOptions() throws Exception {
+    @RequiresFlagsEnabled({
+        FLAG_USE_ALLFILES_ROOT_FOR_RECENTS,
+        FLAG_USE_MATERIAL3,
+        FLAG_USE_SEARCH_V2_READ_ONLY
+    })
+    public void testRecentFilesShowRenameOptions() {
         switchRoot("Recent");
         bots.directory.rightClickDocument(TestFilesRule.FILE_NAME_2);
-
-        final Map<String, Boolean> menuItems = new HashMap<>();
-        menuItems.put("Rename", true);
-
-        bots.menu.assertPresentMenuItems(menuItems);
+        bots.menu.assertListMenuItemsVisibleAndEnabled(R.string.menu_rename);
     }
 
     /**
@@ -175,13 +171,10 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
      */
     @Test
     @DisableFlags({FLAG_USE_ALLFILES_ROOT_FOR_RECENTS})
-    public void testRecentFilesDoNotShowRenameOptions() throws Exception {
+    public void testRecentFilesDoNotShowRenameOptions() {
         switchRoot("Recent");
         bots.directory.rightClickDocument(TestFilesRule.FILE_NAME_2);
-
-        final Map<String, Boolean> menuItems = new HashMap<>();
-        menuItems.put("Rename", false);
-        bots.menu.assertPresentMenuItems(menuItems);
+        bots.menu.assertListMenuItemsGone(R.string.menu_rename);
     }
 
     @Test
@@ -298,10 +291,7 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.directory.selectDocument(testFileName, 1);
         device.waitForIdle();
         bots.main.openOverflowMenu();
-
-        final Map<String, Boolean> menuItems = new HashMap<>();
-        menuItems.put(context.getResources().getString(R.string.menu_move), false);
-        bots.menu.assertPresentMenuItems(menuItems);
+        bots.menu.assertListMenuItemsGone(R.string.menu_move);
     }
 
     private Uri createFileInDownloads(String fileName, String mimeType) throws Exception {
