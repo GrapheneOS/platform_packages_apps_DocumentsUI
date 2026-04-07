@@ -16,16 +16,19 @@
 
 package com.android.documentsui;
 
+import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
+
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 
+import androidx.annotation.StringRes;
 import androidx.test.filters.LargeTest;
 import androidx.test.uiautomator.UiObjectNotFoundException;
 
 import com.android.documentsui.files.FilesActivity;
-import com.android.documentsui.flags.Flags;
 import com.android.documentsui.rules.OverrideFlagsRule;
 import com.android.documentsui.rules.TestFilesRule;
 import com.android.documentsui.util.VersionUtils;
@@ -210,22 +213,19 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
     }
 
     @Test
-    public void testRename_EmptyFileName() throws Exception {
-        String emptyName = "";
-        bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
-
-        clickRename();
-        bots.main.setDialogText(emptyName);
-        bots.keyboard.pressEnter();
-        assertTrue(bots.main.findRenameErrorMessage(R.string.missing_rename_error).exists());
-
-        bots.main.clickDialogCancelButton(/* closeSoftKeyboard */ true);
-        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1);
-        bots.directory.assertDocumentsCount(4);
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testRename_EmptyFileName_M3() throws Exception {
+        renameToEmptyString(R.string.empty_string_rename_error);
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    @DisableFlags(FLAG_USE_MATERIAL3)
+    public void testRename_EmptyFileName_NonM3() throws Exception {
+        renameToEmptyString(R.string.missing_rename_error);
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
     public void testRename_CreateHiddenFile() throws Exception {
         bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
 
@@ -238,7 +238,7 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    @EnableFlags(FLAG_USE_MATERIAL3)
     public void testRename_ContainsInvalidCharacters() throws Exception {
         bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
 
@@ -280,6 +280,20 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
 
         bots.directory.waitForDocument(newName);
         bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.FILE_NAME_1);
+        bots.directory.assertDocumentsCount(4);
+    }
+
+    private void renameToEmptyString(@StringRes int resId) throws Exception {
+        String emptyName = "";
+        bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
+
+        clickRename();
+        bots.main.setDialogText(emptyName);
+        bots.keyboard.pressEnter();
+        assertTrue(bots.main.findRenameErrorMessage(resId).exists());
+
+        bots.main.clickDialogCancelButton(/* closeSoftKeyboard */ true);
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1);
         bots.directory.assertDocumentsCount(4);
     }
 
