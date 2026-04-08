@@ -51,6 +51,8 @@ public class KeyboardNavigationUiTest extends ActivityTestJunit4<FilesActivity> 
                             (docsHelper) -> {
                                 final RootInfo root = docsHelper.getRoot(ROOT_0_ID);
                                 docsHelper.createDocument(root, "image/png", "files1.png");
+                                docsHelper.createDocument(root, "image/png", "files2.png");
+                                docsHelper.createDocument(root, "image/png", "files3.png");
                             });
 
     // Tests that pressing tab switches focus between the roots and directory listings.
@@ -120,8 +122,88 @@ public class KeyboardNavigationUiTest extends ActivityTestJunit4<FilesActivity> 
 
     @Test
     @EnableFlags({FLAG_USE_MATERIAL3})
+    public void testKeyboard_arrowDownSelectsFirstItem() {
+        for (int i = 0; !bots.directory.anyDocumentHasFocus(); i++) {
+            if (i > 3) {
+                fail("could not focus a document after 3 arrow down press");
+            }
+            bots.keyboard.pressKey(KeyEvent.KEYCODE_DPAD_DOWN);
+        }
+
+        bots.directory.assertFirstDocumentHasFocus();
+        bots.directory.assertSelection(1);
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3})
+    public void testKeyboard_shiftArrowKeys_rangeSelection() throws Exception {
+        // Make sure it's in List mode because we are assuming files are laid out vertically when
+        // pressing arrow up/down.
+        bots.main.switchToListMode();
+
+        bots.directory.selectDocument("files2.png", 1);
+
+        // Press Shift+ArrowUp -> files1 and files2 are selected.
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.META_SHIFT_ON);
+        bots.directory.assertSelection(2);
+
+        // Press Shift+ArrowDown -> files2 are selected, files1 is unselected.
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.META_SHIFT_ON);
+        bots.directory.assertSelection(1);
+
+        // Press Shift+ArrowDown -> files2 and files3 are selected.
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.META_SHIFT_ON);
+        bots.directory.assertSelection(2);
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3})
+    public void testKeyboard_ctrlArrowKeys_moveFocus() throws Exception {
+        // Make sure it's in List mode because we are assuming files are laid out vertically when
+        // pressing arrow up/down.
+        bots.main.switchToListMode();
+
+        bots.directory.selectDocument("files1.png", 1);
+
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.META_CTRL_ON);
+        bots.directory.assertDocumentHasFocus("files2.png");
+        // It doesn't change selection, still only files1 is selected.
+        bots.directory.assertSelection(1);
+
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.META_CTRL_ON);
+        bots.directory.assertDocumentHasFocus("files3.png");
+        // It doesn't change selection, still only files1 is selected.
+        bots.directory.assertSelection(1);
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3})
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
-    public void testKeyboard_controlSpaceTogglesSelection() {
+    public void testKeyboard_ctrlArrowKeys_isolatedSelection() throws Exception {
+        // Make sure it's in List mode because we are assuming files are laid out vertically when
+        // pressing arrow up/down.
+        bots.main.switchToListMode();
+
+        bots.directory.selectDocument("files1.png", 1);
+
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.META_CTRL_ON);
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.META_CTRL_ON);
+        bots.directory.assertDocumentHasFocus("files3.png");
+        // It doesn't change selection, still only files1 is selected.
+        bots.directory.assertSelection(1);
+
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_SPACE, KeyEvent.META_CTRL_LEFT_ON);
+        // Now file3 gets added to the selection.
+        bots.directory.assertSelection(2);
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_SPACE, KeyEvent.META_CTRL_LEFT_ON);
+        // Now file3 gets removed to the selection.
+        bots.directory.assertSelection(1);
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
+    public void testKeyboard_tabNavigation_moveToDirectoryList() throws Exception {
         for (int i = 0; !bots.directory.anyDocumentHasFocus(); i++) {
             if (i > 99) {
                 fail("could not focus a document");
@@ -129,10 +211,23 @@ public class KeyboardNavigationUiTest extends ActivityTestJunit4<FilesActivity> 
             bots.keyboard.pressKey(KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_LEFT_ON);
         }
 
-        bots.directory.assertNoSelection();
-        bots.keyboard.pressKey(KeyEvent.KEYCODE_SPACE, KeyEvent.META_CTRL_LEFT_ON);
+        // There's a item in directory list focused, it should also be selected.
         bots.directory.assertSelection(1);
-        bots.keyboard.pressKey(KeyEvent.KEYCODE_SPACE, KeyEvent.META_CTRL_LEFT_ON);
-        bots.directory.assertNoSelection();
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
+    public void testKeyboard_tabNavigation_insideDirectoryList() throws Exception {
+        bots.directory.selectDocument("files1.png", 1);
+
+        // Tab navigation moves the focus and selection to the next file.
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_TAB);
+        bots.directory.assertDocumentHasFocus("files2.png");
+        bots.directory.assertSelection(1);
+
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_TAB);
+        bots.directory.assertDocumentHasFocus("files3.png");
+        bots.directory.assertSelection(1);
     }
 }

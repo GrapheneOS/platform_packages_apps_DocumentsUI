@@ -149,6 +149,12 @@ public final class FocusManager extends FocusDelegate<String> implements FocusHa
         }
     }
 
+    /**
+     * When the navigation key is pressed, and the current focus is not inside the directory list,
+     * this method is called to handle the INITIAL focus of directory list. When the focus is
+     * already inside the directory list, the navigation key press is handled by {@link
+     * com.android.documentsui.dirlist.KeyInputHandler#onKey} method.
+     */
     @Override
     public boolean focusDirectoryList() {
         if (!mScope.isValid() || mScope.adapter.getItemCount() == 0) {
@@ -158,25 +164,44 @@ public final class FocusManager extends FocusDelegate<String> implements FocusHa
             return false;
         }
 
-        // If there's a selection going on, we don't want to grant user the ability to focus
-        // on any individfocusSomethingual item to prevent ambiguity in operations (Cut selection
-        // vs. Cut focused
-        // item)
         if (mSelectionMgr.hasSelection()) {
-            if (DEBUG) {
-                Log.v(TAG, "Existing selection found. No focus will be done.");
+            if (!isUseMaterial3FlagEnabled()) {
+                // If there's a selection going on, we don't want to grant user the ability to focus
+                // on any other unselected items to prevent ambiguity in operations (Cut selection
+                // vs. Cut focused item).
+                if (DEBUG) {
+                    Log.v(TAG, "Existing selection found. No focus will be done.");
+                }
+                return false;
             }
-            return false;
+            // When use_material3 is ON, arrow up/down also moves selection, so if there's already
+            // files selected in the list and current focus is not in the list (that's when this
+            // method is invoked), we still want this initial focus/selection to happen, but we
+            // want to clear the selection first to avoid confusion.
+            mSelectionMgr.clearSelection();
         }
 
-        final int focusPos = (mScope.lastFocusPosition != RecyclerView.NO_POSITION)
-                ? mScope.lastFocusPosition
-                : mScope.layout.findFirstVisibleItemPosition();
+        final int focusPos =
+                (mScope.lastFocusPosition != RecyclerView.NO_POSITION)
+                        ? mScope.lastFocusPosition
+                        : mScope.layout.findFirstVisibleItemPosition();
         if (focusPos == RecyclerView.NO_POSITION) {
             return false;
         }
 
         focusItem(focusPos);
+        if (isUseMaterial3FlagEnabled()) {
+            // When use_material3 is ON, in addition to focusing the item, we also want this
+            // initial focus in the directory list to change selection too.
+            RecyclerView.ViewHolder holder = mScope.view.findViewHolderForAdapterPosition(focusPos);
+            // This is to bypass the test code, which uses a TestViewHolder.
+            if (holder instanceof DocumentHolder) {
+                final String modelId = ((DocumentHolder) holder).getModelId();
+                if (modelId != null) {
+                    mSelectionMgr.select(modelId);
+                }
+            }
+        }
         return true;
     }
 
