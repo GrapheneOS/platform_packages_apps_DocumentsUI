@@ -18,6 +18,9 @@ package com.android.documentsui.bots;
 
 import static androidx.test.espresso.Espresso.closeSoftKeyboard;
 import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.action.GeneralLocation.CENTER;
+import static androidx.test.espresso.action.Press.FINGER;
+import static androidx.test.espresso.action.Swipe.FAST;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.action.ViewActions.typeText;
@@ -49,6 +52,7 @@ import android.view.View;
 import androidx.annotation.IdRes;
 import androidx.annotation.StringRes;
 import androidx.test.espresso.ViewInteraction;
+import androidx.test.espresso.action.GeneralSwipeAction;
 import androidx.test.espresso.contrib.RecyclerViewActions;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.BySelector;
@@ -253,9 +257,24 @@ public class SearchBot extends Bots.BaseBot {
      * @return The view interaction corresponding to the chip with the given ID.
      */
     public ViewInteraction findChip(@StringRes int chipTextId) {
-        // In the drawer layout chips are not part of the fixed toolbar and can scroll away. Thus
-        // we need to scroll to the top of the view before we start looking for them.
-        onView(withId(R.id.dir_list)).perform(RecyclerViewActions.scrollToPosition(0));
+        // In the drawer layout chips are not part of the fixed toolbar and can scroll away. Thus,
+        // we need to scroll to the top of the view before we start looking for them. However, this
+        // may not be sufficient. To make sure we get the chips visible we drag the view down by 40%
+        // of the view height.
+        onView(withId(R.id.dir_list))
+                .perform(
+                        RecyclerViewActions.scrollToPosition(0),
+                        new GeneralSwipeAction(
+                                FAST,
+                                CENTER,
+                                view -> {
+                                    float[] xy = CENTER.calculateCoordinates(view);
+                                    // Increase the y-coordinate to move the end point
+                                    // downwards by 40% of the view's height.
+                                    xy[1] += view.getHeight() * 0.4f;
+                                    return xy;
+                                },
+                                FINGER));
         return onView(allOf(withText(chipTextId),
                 isDescendantOfA(withId(R.id.search_chip_group)))).perform(
                         new WaitUntilVisible(mTimeout)).perform(scrollTo());
