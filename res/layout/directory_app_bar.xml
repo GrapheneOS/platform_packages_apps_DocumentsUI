@@ -13,7 +13,6 @@
      See the License for the specific language governing permissions and
      limitations under the License.
 -->
-
 <com.google.android.material.appbar.AppBarLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -30,18 +29,11 @@
         app:titleEnabled="false"
         app:layout_scrollFlags="scroll|enterAlways|enterAlwaysCollapsed">
 
-        <androidx.core.widget.NestedScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <include layout="@layout/directory_header" />
-
-        </androidx.core.widget.NestedScrollView>
-
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="?android:attr/actionBarSize"
+            android:layout_height="wrap_content"
+            android:minHeight="?android:attr/actionBarSize"
             android:layout_margin="@dimen/search_bar_margin"
             android:background="?android:attr/colorBackground"
             android:theme="?actionBarTheme"
@@ -57,13 +49,26 @@
             <TextView
                 android:id="@+id/searchbar_title"
                 android:layout_width="match_parent"
-                android:layout_height="?android:attr/actionBarSize"
+                android:layout_height="wrap_content"
+                android:minHeight="?android:attr/actionBarSize"
                 android:gravity="center_vertical"
                 android:text="@string/search_bar_hint"
-                android:textAppearance="@style/SearchBarTitle" />
+                android:textAppearance="@style/SearchBarTitle"
+                android:maxLines="1"
+                android:ellipsize="end" />
 
         </androidx.appcompat.widget.Toolbar>
 
     </com.google.android.material.appbar.CollapsingToolbarLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:layout_scrollFlags="scroll|enterAlways|enterAlwaysCollapsed"
+        >
+
+        <include layout="@layout/directory_header" />
+
+    </androidx.core.widget.NestedScrollView>
 
 </com.google.android.material.appbar.AppBarLayout>
