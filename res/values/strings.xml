@@ -19,6 +19,9 @@
     <!-- Error when rename does not have any string-->
     <string name="missing_rename_error">You need to rename this</string>
 
+    <!-- Error when rename does not have any string-->
+    <string name="empty_string_rename_error">Enter a name</string>
+
     <!-- Error when rename does not have a string prior to file extension -->
     <string name="hidden_file_rename_warning">Files with "." at the beginning of their name are hidden</string>
 

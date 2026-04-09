@@ -100,7 +100,12 @@ public class FileUtils {
      * @throws InvalidNameError If the filename is invalid (empty or contains invalid characters).
      */
     public static String sanitizeFileName(String name) throws InvalidNameError {
-        name = sanitizeName(name, R.string.missing_rename_error);
+        @StringRes
+        int resId =
+                (isUseMaterial3FlagEnabled())
+                        ? R.string.empty_string_rename_error
+                        : R.string.missing_rename_error;
+        name = sanitizeName(name, resId);
 
         final int invalidCharIdx = getFirstInvalidCharIndex(name);
         if (isUseMaterial3FlagEnabled() && invalidCharIdx != -1) {
