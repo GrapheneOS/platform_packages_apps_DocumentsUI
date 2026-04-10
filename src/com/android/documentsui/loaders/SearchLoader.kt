@@ -31,6 +31,7 @@ import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.FilteringCursorWrapper
 import com.android.documentsui.base.Lookup
 import com.android.documentsui.base.RootInfo
+import com.android.documentsui.prefs.LocalPreferences
 import com.android.documentsui.roots.RootCursorWrapper
 import com.android.documentsui.sorting.SortModel
 import com.android.documentsui.util.FlagUtils.Companion.isSyncStateEnabled
@@ -333,7 +334,8 @@ class SearchLoader(
             isUseLocalSearchProviderEnabled() &&
             semanticSearchRootInfo?.supportsSearch() == true &&
             !semanticSearchRootInfo.isEmpty &&
-            rootInfo.isInternalStorage()
+            rootInfo.isInternalStorage() &&
+            LocalPreferences.isSummaryEnabled(context)
 
     /** Gets semantic search URI if applicable, or null otherwise. */
     private fun maybeGetSemanticSearchUri(rootInfo: RootInfo): Uri? {
