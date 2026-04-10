@@ -527,7 +527,13 @@ public class RootInfo implements Durable, Parcelable, SidebarEntryItemInfo {
         } else if (derivedIcon != 0) {
             return IconUtils.applyTintColor(context, derivedIcon, getRes(R.color.item_root_icon));
         } else {
-            return IconUtils.loadPackageIcon(context, userId, authority, icon, maybeShowBadge);
+            return IconUtils.loadPackageIcon(
+                    context,
+                    userId,
+                    authority,
+                    icon,
+                    maybeShowBadge,
+                    getRes(R.color.item_root_icon));
         }
     }
 
