@@ -86,6 +86,7 @@
             <item type="bool" name="show_search_bar"/>
             <item type="bool" name="show_selection_checkmark"/>
             <item type="bool" name="show_summary_consent_dialog"/>
+            <item type="bool" name="show_files_list_scrollbar"/>
             <!-- END BOOLEAN CONFIG -->
 
             <!-- START STRING CONFIG -->
