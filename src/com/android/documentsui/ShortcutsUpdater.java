@@ -15,6 +15,7 @@
  */
 package com.android.documentsui;
 
+import static com.android.documentsui.base.Shared.isLauncherEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.content.Context;
@@ -27,7 +28,6 @@ import androidx.annotation.DrawableRes;
 
 import com.android.documentsui.base.Providers;
 import com.android.documentsui.base.RootInfo;
-import com.android.documentsui.base.Shared;
 import com.android.documentsui.files.FilesActivity;
 
 import java.util.ArrayList;
@@ -48,7 +48,7 @@ public final class ShortcutsUpdater {
     }
 
     public void update(Collection<RootInfo> roots) {
-        if (!Shared.isLauncherEnabled(mContext)) {
+        if (!isLauncherEnabled(mContext)) {
             return;
         }
 

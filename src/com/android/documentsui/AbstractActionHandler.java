@@ -17,7 +17,12 @@
 package com.android.documentsui;
 
 import static android.content.ContentResolver.wrap;
+import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+import static android.content.pm.PackageManager.DONT_KILL_APP;
 
+import static com.android.documentsui.base.Shared.LAUNCHER_TARGET_CLASS;
+import static com.android.documentsui.base.Shared.isLauncherEnabled;
 import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.util.FlagUtils.isDesktopFileHandlingFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isGetInfoDialogEnabled;
@@ -973,13 +978,12 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
     public void switchLauncherIcon() {
         PackageManager pm = mActivity.getPackageManager();
         if (pm != null) {
-            final boolean enalbled = Shared.isLauncherEnabled(mActivity);
-            ComponentName component = new ComponentName(
-                    mActivity.getPackageName(), Shared.LAUNCHER_TARGET_CLASS);
-            pm.setComponentEnabledSetting(component, enalbled
-                            ? PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-                            : PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    PackageManager.DONT_KILL_APP);
+            pm.setComponentEnabledSetting(
+                    new ComponentName(mActivity.getPackageName(), LAUNCHER_TARGET_CLASS),
+                    isLauncherEnabled(mActivity)
+                            ? COMPONENT_ENABLED_STATE_DISABLED
+                            : COMPONENT_ENABLED_STATE_ENABLED,
+                    DONT_KILL_APP);
         }
     }
 
