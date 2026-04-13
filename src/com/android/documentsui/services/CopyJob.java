@@ -306,7 +306,6 @@ class CopyJob extends ResolvedResourcesJob {
                 onFileFailed(srcInfo);
 
                 if (isFatalException(e)) {
-                    this.cancel();
                     Log.e(TAG, "Fatal error detected during copy. Aborting job.", e);
                     break;
                 }
