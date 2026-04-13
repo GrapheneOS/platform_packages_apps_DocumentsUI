@@ -236,7 +236,7 @@ public class SidebarBot extends Bots.BaseBot {
     }
 
     public void assertHasFocus() {
-        assertHasFocus(mRootListId);
+        assertFocus(mRootListId, /* hasFocus= */ true);
     }
 
     /** Returns whether a root is focused. */

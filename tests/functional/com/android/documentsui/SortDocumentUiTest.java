@@ -282,7 +282,7 @@ public class SortDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
         // Tab in reverse order until the sort icon is the focus (this avoids tabbing through the
         // roots list which is quite long in tests).
         while (!bots.sort.isSortIconFocused()) {
-            bots.keyboard.pressKey(KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_LEFT_ON);
+            bots.keyboard.pressKey(KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_ON);
         }
 
         // Press enter on the sort icon and ensure the sort direction is changed.

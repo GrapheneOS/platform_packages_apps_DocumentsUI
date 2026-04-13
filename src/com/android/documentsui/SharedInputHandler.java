@@ -17,7 +17,9 @@ package com.android.documentsui;
 
 import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+import static com.android.documentsui.util.Material3Config.getRes;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -87,7 +89,7 @@ public class SharedInputHandler {
                 return onBack();
 
             case KeyEvent.KEYCODE_TAB:
-                return onTab();
+                return onTab(event.isShiftPressed());
 
             case KeyEvent.KEYCODE_SEARCH:
                 mSearchKeyboardShortcutExecutor.run();
@@ -107,7 +109,7 @@ public class SharedInputHandler {
         }
     }
 
-    private boolean onTab() {
+    private boolean onTab(boolean isShift) {
         if (!mFeatures.isSystemKeyboardNavigationEnabled()) {
             // Tab toggles focus on the navigation drawer.
             // This should only be called in pre-O devices, since O has built-in keyboard
@@ -123,24 +125,33 @@ public class SharedInputHandler {
             if (view == null) {
                 return false;
             }
-            // Use post() to make sure the Runnable runs after the system tab handling, i.e.
-            // the tab navigation already moves the focus to the next view: we don't need
-            // to control the focus (the `return false` below makes sure the system controls
-            // that), we just need to control the additional selection logic.
-            view.post(
-                    () -> {
-                        // If the newly focused view is the directory list file row (guaranteed
-                        // by the `hasFocusedItem()` call), then we check if the newly focused
-                        // row is selected or not, if not, just clear existing selection and
-                        // select it.
-                        if (mFocusManager.hasFocusedItem()) {
-                            String focusModelId = mFocusManager.getFocusModelId();
-                            if (focusModelId != null && !mSelectionMgr.isSelected(focusModelId)) {
-                                mSelectionMgr.clearSelection();
-                                mSelectionMgr.select(focusModelId);
-                            }
-                        }
-                    });
+            int direction = isShift ? View.FOCUS_BACKWARD : View.FOCUS_FORWARD;
+            if (mFocusManager.hasFocusedItem()) {
+                // When an item is already focused in the directory list (guaranteed by the
+                // `hasFocusedItem()` call), instead of doing the system default tab navigation
+                // (e.g. move the focus to the next item), tab press should move the focus out of
+                // the list. This is because when tabbing into the directory list, the file is both
+                // selected and focused, if the user wants to keep the selected file and tab to
+                // the app bar to do certain file operations (e.g. Delete/Share or the 3-dot menu),
+                // tabbing out of the directory list is the only way to make it possible.
+                // Note: the user can still use arrow up/down to move the selection/focus inside the
+                // directory list (handled by FocusManger.handleKey).
+                return mFocusManager.focusOutOfDirectoryList(direction);
+            } else {
+                // If the next view to be focused is in the directory list, we want to utilize the
+                // existing focusDirectoryList() to handle which item to focus (i.e. will focus on
+                // the last focused item if it exists, other the first visible item).
+                // Note: SuppressLint because focusSearch accepts FOCUS_FORWARD/FOCUS_BACKWARD.
+                @SuppressLint("WrongConstant")
+                View viewToBeFocused = view.focusSearch(direction);
+                View directoryListView = mActivity.findViewById(getRes(R.id.dir_list));
+                // Here we only check if the view is a direct child of the directory list, which is
+                // based on the fact that no sub views inside the file item is focusable, which is
+                // the case when use_material3 is ON.
+                if (viewToBeFocused != null && viewToBeFocused.getParent() == directoryListView) {
+                    return mFocusManager.focusDirectoryList();
+                }
+            }
         }
 
         return false;
