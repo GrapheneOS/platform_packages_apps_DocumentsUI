@@ -40,6 +40,7 @@ import com.android.documentsui.flags.Flags.FLAG_CLOUD_FEATURES
 import com.android.documentsui.flags.Flags.FLAG_USE_LOCAL_SEARCH_PROVIDER
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY
+import com.android.documentsui.prefs.LocalPreferences
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.sorting.SortModel
 import com.android.documentsui.testing.TestFeatures
@@ -82,13 +83,13 @@ fun createQueryArgs(vararg mimeTypes: String): Bundle {
 
 data class SemanticSearchProviderTestParams(
     val testName: String,
-    val flagEnabled: Boolean,
-    val resourceUri: String,
-    val semanticSearchError: Boolean,
-    val expectedSemanticSearch: Boolean,
+    val flagEnabled: Boolean = true,
+    val consentStatus: Int = LocalPreferences.CONSENT_ACCEPTED,
+    val searchedRoot: RootInfo = TestProvidersAccess.HOME,
     val flagsToAdd: Int = 0,
     val flagsToRemove: Int = 0,
-    val searchedRoot: RootInfo = TestProvidersAccess.HOME,
+    val semanticSearchError: Boolean = false,
+    val expectedSemanticSearch: Boolean,
 ) {
     val expectedDisplayName: String =
         if (expectedSemanticSearch) {
@@ -239,47 +240,36 @@ class SearchLoaderTest {
                 listOf(
                     SemanticSearchProviderTestParams(
                         testName = "happy_path_should_use_semantic_search_provider",
-                        flagEnabled = true,
-                        resourceUri = SEMANTIC_SEARCH_PROVIDER.uri.toString(),
-                        semanticSearchError = false,
                         expectedSemanticSearch = true,
+                    ),
+                    SemanticSearchProviderTestParams(
+                        testName = "consent_rejected_should_fall_back_to_default",
+                        consentStatus = LocalPreferences.CONSENT_REJECTED,
+                        expectedSemanticSearch = false,
                     ),
                     SemanticSearchProviderTestParams(
                         testName = "flag_disabled_should_fall_back_to_default",
                         flagEnabled = false,
-                        resourceUri = SEMANTIC_SEARCH_PROVIDER.uri.toString(),
-                        semanticSearchError = false,
                         expectedSemanticSearch = false,
                     ),
                     SemanticSearchProviderTestParams(
                         testName = "semantic_search_unsupported_should_fall_back_to_default",
-                        flagEnabled = true,
-                        resourceUri = SEMANTIC_SEARCH_PROVIDER.uri.toString(),
-                        semanticSearchError = false,
-                        expectedSemanticSearch = false,
                         flagsToRemove = DocumentsContract.Root.FLAG_SUPPORTS_SEARCH,
+                        expectedSemanticSearch = false,
                     ),
                     SemanticSearchProviderTestParams(
                         testName = "semantic_search_empty_should_fall_back_to_default",
-                        flagEnabled = true,
-                        resourceUri = SEMANTIC_SEARCH_PROVIDER.uri.toString(),
-                        semanticSearchError = false,
-                        expectedSemanticSearch = false,
                         flagsToAdd = DocumentsContract.Root.FLAG_EMPTY,
+                        expectedSemanticSearch = false,
                     ),
                     // USB/SDCard roots aren't index, thus the semantic search shouldn't be used.
                     SemanticSearchProviderTestParams(
                         testName = "semantic_search_on_sdcard_fall_back_to_default",
-                        flagEnabled = true,
-                        resourceUri = SEMANTIC_SEARCH_PROVIDER.uri.toString(),
-                        semanticSearchError = false,
-                        expectedSemanticSearch = false,
                         searchedRoot = TestProvidersAccess.SD_CARD,
+                        expectedSemanticSearch = false,
                     ),
                     SemanticSearchProviderTestParams(
                         testName = "semantic_search_fails_should_fall_back_to_default",
-                        flagEnabled = true,
-                        resourceUri = SEMANTIC_SEARCH_PROVIDER.uri.toString(),
                         semanticSearchError = true,
                         expectedSemanticSearch = false,
                     ),
@@ -305,7 +295,10 @@ class SearchLoaderTest {
             // OverrideFlagsRule will restore the flag to its original state after the test.
             FlagUtils.getInstance()
                 .setOverride(FLAG_USE_LOCAL_SEARCH_PROVIDER, testParams.flagEnabled)
-            activity.resources.setLocalSearchProvider(testParams.resourceUri)
+
+            val mockPrefs = activity.getSharedPreferences("any", 0)
+            whenever(mockPrefs.getBoolean(LocalPreferences.KEY_SUMMARY_ENABLED, false))
+                .thenReturn(testParams.consentStatus == LocalPreferences.CONSENT_ACCEPTED)
 
             // Set up a document to be returned by the SEMANTIC_SEARCH provider when it is used,
             // or an error if it should fail.

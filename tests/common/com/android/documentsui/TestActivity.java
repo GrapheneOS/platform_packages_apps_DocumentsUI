@@ -35,6 +35,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.IntentSender;
+import android.content.SharedPreferences;
 import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
@@ -133,6 +134,14 @@ public abstract class TestActivity extends AbstractBase {
         loaderManager = new TestLoaderManager();
         supportLoaderManager = new TestSupportLoaderManager();
         finishedHandler = new TestEventHandler<>();
+
+        SharedPreferences mockPrefs = Mockito.mock(SharedPreferences.class);
+        SharedPreferences.Editor mockEditor =
+                Mockito.mock(SharedPreferences.Editor.class, Mockito.RETURNS_SELF);
+        Mockito.when(mockPrefs.edit()).thenReturn(mockEditor);
+        Mockito.when(mockEditor.commit()).thenReturn(true);
+
+        doReturn(mockPrefs).when(this).getSharedPreferences(anyString(), anyInt());
 
         // Setup some methods which cannot be overridden.
         try {
