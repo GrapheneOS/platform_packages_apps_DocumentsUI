@@ -33,6 +33,7 @@ import static junit.framework.Assert.assertFalse;
 import static junit.framework.Assert.assertTrue;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -52,10 +53,14 @@ import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.provider.DocumentsContract;
 import android.text.TextUtils;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.SearchView;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -232,6 +237,36 @@ public final class SearchViewManagerTest {
         doReturn(isLocalSearch).when(spyRoot).isLocalSearch(any());
 
         return spyRoot;
+    }
+
+    private EditText setupDockedSearch() {
+        Menu menu = mock(Menu.class);
+        MenuItem searchMenuItem = mock(MenuItem.class);
+        SearchView searchView = mock(SearchView.class);
+
+        MenuItem dockedSearchItem = mock(MenuItem.class);
+        View dockedSearchView = mock(View.class);
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        EditText dockedSearchEditText = spy(new EditText(context));
+        View dockedSearchClear = mock(View.class);
+
+        when(menu.findItem(anyInt())).thenAnswer(invocation -> {
+            int id = invocation.getArgument(0);
+            if (id == R.id.option_menu_docked_search) {
+                return dockedSearchItem;
+            }
+            return searchMenuItem;
+        });
+
+        when(searchMenuItem.getActionView()).thenReturn(searchView);
+        when(dockedSearchItem.getActionView()).thenReturn(dockedSearchView);
+        when(dockedSearchView.findViewById(R.id.docked_search_text))
+                .thenReturn(dockedSearchEditText);
+        when(dockedSearchView.findViewById(R.id.docked_search_clear))
+                .thenReturn(dockedSearchClear);
+
+        mSearchViewManager.install(menu, true, false, true);
+        return dockedSearchEditText;
     }
 
     @Test
@@ -683,5 +718,28 @@ public final class SearchViewManagerTest {
 
         mSearchViewManager.cancelSearch();
         assertThat(mSearchViewManager.getCurrentSearch()).isNull();
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3})
+    public void testQueryClearedAndFocusLostWhenDockedSearchCancelled() {
+        EditText dockedSearchEditText = setupDockedSearch();
+        dockedSearchEditText.setText("query");
+        doReturn(true).when(dockedSearchEditText).hasFocus();
+
+        assertTrue(mSearchViewManager.cancelSearch());
+
+        assertEquals("", dockedSearchEditText.getText().toString());
+        verify(dockedSearchEditText).clearFocus();
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3})
+    public void testNoChangesReportedOnCancellingEmptyDockedSearch() {
+        EditText dockedSearchEditText = setupDockedSearch();
+        dockedSearchEditText.setText("");
+        doReturn(false).when(dockedSearchEditText).hasFocus();
+
+        assertFalse(mSearchViewManager.cancelSearch());
     }
 }
