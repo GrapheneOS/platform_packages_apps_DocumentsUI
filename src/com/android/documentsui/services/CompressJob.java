@@ -176,7 +176,7 @@ final class CompressJob extends CopyJob {
         }
 
         // Remove the archive file in case of an error.
-        if ((!isFinished() || isCanceled()) && mArchiveUri != null) {
+        if ((!isFinished() || isCanceled() || hasFailures()) && mArchiveUri != null) {
             try {
                 DocumentsContract.deleteDocument(appContext.getContentResolver(), mArchiveUri);
             } catch (Exception e) {
