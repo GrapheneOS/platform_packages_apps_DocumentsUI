@@ -31,21 +31,15 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeTrue;
 import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import android.app.Activity;
 import android.app.DownloadManager;
 import android.app.PendingIntent;
-import android.content.ClipData;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.net.Uri;
@@ -76,10 +70,8 @@ import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.DocumentStack;
 import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.base.Shared;
-import com.android.documentsui.base.SidebarEntryItemInfo;
 import com.android.documentsui.flags.Flags;
 import com.android.documentsui.rules.OverrideFlagsRule;
-import com.android.documentsui.testing.ClipDatas;
 import com.android.documentsui.testing.DocumentStackAsserts;
 import com.android.documentsui.testing.Roots;
 import com.android.documentsui.testing.TestActivityConfig;
@@ -91,16 +83,12 @@ import com.android.documentsui.testing.TestPeekViewManager;
 import com.android.documentsui.testing.TestProvidersAccess;
 import com.android.documentsui.testing.UserManagers;
 import com.android.documentsui.ui.TestDialogController;
-import com.android.documentsui.util.VersionUtils;
 import com.android.modules.utils.build.SdkLevel;
 
 import com.google.common.collect.Lists;
 
-import kotlin.Triple;
-
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -962,63 +950,6 @@ public class ActionHandlerTest {
         assertEquals(TestEnv.FILE_ARCHIVE.derivedUri, mHandler.getToSelect());
 
         mActivity.refreshCurrentRootAndDirectory.assertCalled();
-    }
-
-    // Ignoring the test because it uses hidden api DragEvent#obtain() and changes to the api is
-    // causing failure on older base builds
-    // TODO: b/343206763 remove dependence on hidden api
-    @Ignore
-    @Test
-    public void testDragAndDrop_OnReadOnlyRoot() throws Exception {
-        assumeTrue(VersionUtils.isAtLeastS());
-        RootInfo root = new RootInfo(); // root by default has no SUPPORT_CREATE flag
-        DragEvent event = DragEvent.obtain(DragEvent.ACTION_DROP, 1, 1, 0, 0, 0, 0, null, null,
-                null, null, null, true);
-        assertFalse(mHandler.dropOn(event, root));
-        verifyNoMoreInteractions(mMockRequestPermissionsHandler);
-    }
-
-    // Ignoring the test because it uses hidden api DragEvent#obtain() and changes to the api is
-    // causing failure on older base builds
-    // TODO: b/343206763 remove dependence on hidden api
-    @Ignore
-    @Test
-    public void testDragAndDrop_OnLibraryRoot() throws Exception {
-        assumeTrue(VersionUtils.isAtLeastS());
-        DragEvent event = DragEvent.obtain(DragEvent.ACTION_DROP, 1, 1, 0, 0, 0, 0, null, null,
-                null, null, null, true);
-        assertFalse(mHandler.dropOn(event, TestProvidersAccess.RECENTS));
-        verifyNoMoreInteractions(mMockRequestPermissionsHandler);
-    }
-
-    // Ignoring the test because it uses hidden api DragEvent#obtain() and changes to the api is
-    // causing failure on older base builds
-    // TODO: b/343206763 remove dependence on hidden api
-    @Ignore
-    @Test
-    public void testDragAndDrop_DropsOnWritableRoot() throws Exception {
-        assumeTrue(VersionUtils.isAtLeastS());
-        // DragEvent gets recycled in Android, so it is possible that by the time the callback is
-        // called, event.getLocalState() and event.getClipData() returns null. This tests to ensure
-        // our Clipper is getting the original CipData passed in.
-        Object localState = new Object();
-        ClipData clipData = ClipDatas.createTestClipData();
-        DragEvent event = DragEvent.obtain(DragEvent.ACTION_DROP, 1, 1, 0, 0, 0, 0, localState,
-                null, clipData, null, null, true);
-
-        final Permissions permissions = mock(Permissions.class);
-        doReturn(permissions).when(mMockRequestPermissionsHandler).apply(mActivity, event);
-
-        mHandler.dropOn(event, TestProvidersAccess.DOWNLOADS);
-        event.recycle();
-
-        final Triple<Permissions, ClipData, SidebarEntryItemInfo> actual =
-                mDragAndDropManager.dropOnRootHandler.getLastValue();
-
-        assertNotNull(actual);
-        assertSame(permissions, actual.getFirst());
-        assertSame(clipData, actual.getSecond());
-        assertSame(TestProvidersAccess.DOWNLOADS, actual.getThird());
     }
 
     @Test
