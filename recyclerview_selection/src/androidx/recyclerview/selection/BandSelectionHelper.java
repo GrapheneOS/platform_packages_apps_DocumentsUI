@@ -71,9 +71,7 @@ class BandSelectionHelper<K> implements OnItemTouchListener, Resettable {
     private @Nullable Point mOrigin;
     private @Nullable GridModel<K> mModel;
 
-    private float mDownX = -1;
-    private float mDownY = -1;
-    private boolean mInBandRegion;
+    private MotionEvent mDownEvent = null;
 
     /**
      * See {@link BandSelectionHelper#create}.
@@ -172,9 +170,7 @@ class BandSelectionHelper<K> implements OnItemTouchListener, Resettable {
         mModel = null;
         mOrigin = null;
 
-        mDownX = -1;
-        mDownY = -1;
-        mInBandRegion = false;
+        mDownEvent = null;
 
         mScroller.reset();
         // mLock is reset by reset manager.
@@ -191,11 +187,11 @@ class BandSelectionHelper<K> implements OnItemTouchListener, Resettable {
         // mouse moves.
         if (MotionEvents.isPrimaryMouseButtonPressed(e)
                 && MotionEvents.isActionMove(e)
-                && mInBandRegion
+                && (mDownEvent != null)
                 && !isActive()) {
             // Skip if the drag move distance is smaller than the threshold.
-            float dx = e.getX() - mDownX;
-            float dy = e.getY() - mDownY;
+            float dx = e.getX() - mDownEvent.getX();
+            float dy = e.getY() - mDownEvent.getY();
             float distanceSquared = (dx * dx) + (dy * dy);
             int touchSlop = ViewConfiguration.get(rv.getContext()).getScaledTouchSlop();
             return distanceSquared > (touchSlop * touchSlop);
@@ -211,13 +207,11 @@ class BandSelectionHelper<K> implements OnItemTouchListener, Resettable {
     public boolean onInterceptTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent e) {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                mDownX = e.getX();
-                mDownY = e.getY();
-                mInBandRegion = mBandPredicate.canInitiate(e);
+                mDownEvent = mBandPredicate.canInitiate(e) ? MotionEvent.obtain(e) : null;
                 break;
             case MotionEvent.ACTION_MOVE:
                 if (shouldStart(rv, e)) {
-                    startBandSelect(e);
+                    startBandSelect(mDownEvent);
                 }
                 break;
             case MotionEvent.ACTION_UP:

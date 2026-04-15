@@ -240,12 +240,31 @@ public class BandSelectionHelperTest {
         assertTrue(stopBandSelect());
     }
 
+    @Test
+    public void testBandBounds_usesDownEventAsOrigin() {
+        MotionEvent downEvent =
+                TestEvents.builder().location(10, 10).mouse().primary().down().build();
+        MotionEvent moveEvent =
+                TestEvents.builder().location(100, 100).mouse().primary().move().build();
+
+        mBandController.onInterceptTouchEvent(mRecyclerView, downEvent);
+        mBandController.onInterceptTouchEvent(mRecyclerView, moveEvent);
+        // Call onTouchEvent to trigger resizeBand() which updates the band bound in showBand() so
+        // we can do the assertion with `mBandBound` in TestHostEnvironment.
+        mBandController.onTouchEvent(mRecyclerView, moveEvent);
+
+        mHostEnv.assertBandShown(true);
+        // Assert the band bound is from the down event coordinates to the move event coordinates.
+        assertEquals(new Rect(10, 10, 100, 100), mHostEnv.mBandBounds);
+    }
+
     // GridHost extends BandHost. We satisfy both by implementing GridHost.
     private final class TestHostEnvironment extends GridHost<String> {
 
         private final List<OnScrollListener> mScrollListeners = new ArrayList<>();
         private boolean mBandShown;
         private boolean mBandHidden;
+        Rect mBandBounds;
 
         @Override
         GridModel<String> createGridModel() {
@@ -258,6 +277,7 @@ public class BandSelectionHelperTest {
         @Override
         void showBand(@NonNull Rect rect) {
             mBandShown = true;
+            mBandBounds = rect;
         }
 
         // Asserts that a call was made to hide the band.
@@ -293,7 +313,8 @@ public class BandSelectionHelperTest {
 
         @Override
         Point createAbsolutePoint(@NonNull Point relativePoint) {
-            throw new UnsupportedOperationException();
+            // Simply return the same point for testing.
+            return new Point(relativePoint);
         }
 
         @Override

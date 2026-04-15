@@ -63,7 +63,7 @@ public class BandSelectionUiTest extends ActivityTestJunit4<FilesActivity> {
         Rect startDir = bots.directory.findDocumentBounds(TestFilesRule.DIR_NAME_1);
         Point start = new Point(dirListBounds.right - getScaledEdgeGap(), startDir.centerY());
         Point end = new Point(dirListBounds.left + 1, dirListBounds.bottom - 1);
-        bots.gesture.bandSelection(start, end);
+        bots.gesture.bandSelection(start, end, false);
 
         bots.directory.assertSelection(4);
     }
@@ -97,12 +97,16 @@ public class BandSelectionUiTest extends ActivityTestJunit4<FilesActivity> {
             docsInTopRow++;
         }
 
+        // With the RELEASE_DOCUMENTSUI_RECYCLERVIEW_SELECTION_LOCAL_FORK flag (and its bug fixes),
+        // this can be false or true. Without that flag, it can only be false.
+        boolean startWithABigMovement = false;
+
         // Perform drag and assert that the number of docs in the top row is selected.
         if (context.getResources().getConfiguration().getLayoutDirection()
                 == View.LAYOUT_DIRECTION_RTL) {
-            bots.gesture.bandSelection(endPoint, startPoint);
+            bots.gesture.bandSelection(endPoint, startPoint, startWithABigMovement);
         } else {
-            bots.gesture.bandSelection(startPoint, endPoint);
+            bots.gesture.bandSelection(startPoint, endPoint, startWithABigMovement);
         }
         bots.directory.assertSelection(docsInTopRow);
     }
