@@ -259,8 +259,8 @@ public class SearchBot extends Bots.BaseBot {
     public ViewInteraction findChip(@StringRes int chipTextId) {
         // In the drawer layout chips are not part of the fixed toolbar and can scroll away. Thus,
         // we need to scroll to the top of the view before we start looking for them. However, this
-        // may not be sufficient. To make sure we get the chips visible we drag the view down by 40%
-        // of the view height.
+        // may not be sufficient. To make sure we get the chips visible we drag the view down by the
+        // height of the chips row and the toolbar showing the number of selected files.
         onView(withId(R.id.dir_list))
                 .perform(
                         RecyclerViewActions.scrollToPosition(0),
@@ -268,11 +268,11 @@ public class SearchBot extends Bots.BaseBot {
                                 FAST,
                                 CENTER,
                                 view -> {
-                                    float[] xy = CENTER.calculateCoordinates(view);
-                                    // Increase the y-coordinate to move the end point
-                                    // downwards by 40% of the view's height.
-                                    xy[1] += view.getHeight() * 0.4f;
-                                    return xy;
+                                    float[] center = CENTER.calculateCoordinates(view);
+                                    float density =
+                                            mContext.getResources().getDisplayMetrics().density;
+                                    float scrollDistancePx = (48 + 48) * density;
+                                    return new float[] {center[0], center[1] + scrollDistancePx};
                                 },
                                 FINGER));
         return onView(allOf(withText(chipTextId),
