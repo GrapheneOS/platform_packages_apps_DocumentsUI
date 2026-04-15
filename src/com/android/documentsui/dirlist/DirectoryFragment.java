@@ -567,6 +567,11 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
                     }
                 });
 
+        // Set a vertical scrollbar on the files directory list if required.
+        boolean showFilesListScrollbar =
+                getResources().getBoolean(R.bool.show_files_list_scrollbar);
+        mRecView.setVerticalScrollBarEnabled(showFilesListScrollbar);
+
         mRefreshLayout = (SwipeRefreshLayout) mRootView.findViewById(getRes(R.id.refresh_layout));
         mRefreshLayout.setOnRefreshListener(this);
         mRecView.setItemAnimator(new DirectoryItemAnimator());
