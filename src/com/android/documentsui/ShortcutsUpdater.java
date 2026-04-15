@@ -16,6 +16,7 @@
 package com.android.documentsui;
 
 import static com.android.documentsui.base.Shared.isLauncherEnabled;
+import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.content.Context;
@@ -81,6 +82,10 @@ public final class ShortcutsUpdater {
      */
     private List<ShortcutInfo> getDeviceShortcuts(Collection<RootInfo> roots) {
         List<ShortcutInfo> devices = new ArrayList<>();
+        if (isUseMaterial3FlagEnabled()) {
+            return devices;
+        }
+
         for (RootInfo root : roots) {
             String id = root.getUri().toString();
             // TODO: Hook up third party providers. For now, there may be dupes when
