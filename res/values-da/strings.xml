@@ -17,6 +17,7 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="missing_rename_error" msgid="9098952207447981103">"Angiv et nyt navn"</string>
+    <string name="empty_string_rename_error" msgid="2758796092556148316">"Angiv et navn"</string>
     <string name="hidden_file_rename_warning" msgid="5427365657393208836">"Filer med . i starten af deres navn er skjult"</string>
     <string name="rename_invalid_character" msgid="5795828095376129943">"Ugyldigt tegn: "</string>
     <string name="add_folder_name_error" msgid="6014615052491406810">"Du skal tilføje navnet på en mappe"</string>
