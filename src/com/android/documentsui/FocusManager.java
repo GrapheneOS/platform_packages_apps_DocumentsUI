@@ -23,6 +23,7 @@ import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
+import android.annotation.SuppressLint;
 import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.os.Handler;
@@ -205,6 +206,22 @@ public final class FocusManager extends FocusDelegate<String> implements FocusHa
         return true;
     }
 
+    @Override
+    public boolean focusOutOfDirectoryList(int direction) {
+        if (mScope.view == null) {
+            return false;
+        }
+
+        // Temporarily block the child focusability before doing focus search, because we want to
+        // find the focusable view before/after the directory list, not inside the directory list.
+        int descendantFocusability = mScope.view.getDescendantFocusability();
+        mScope.view.setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        View nextFocus = mScope.view.focusSearch(direction);
+        mScope.view.setDescendantFocusability(descendantFocusability);
+
+        return (nextFocus != null) && nextFocus.requestFocus();
+    }
+
     /*
      * Attempts to reset focus on the item corresponding to {@code mPendingFocusId} if it exists and
      * has a valid position in the adapter. It then automatically resets {@code mPendingFocusId}.
@@ -342,6 +359,8 @@ public final class FocusManager extends FocusDelegate<String> implements FocusHa
             // off while performing the focus search.
             // TODO: Revisit this when RV focus issues are resolved.
             mScope.view.setFocusable(false);
+            // Note: SuppressLint because focusSearch accepts FOCUS_FORWARD/FOCUS_BACKWARD.
+            @SuppressLint("WrongConstant")
             View targetView = view.focusSearch(searchDir);
             mScope.view.setFocusable(true);
             // TargetView can be null, for example, if the user pressed <down> at the bottom

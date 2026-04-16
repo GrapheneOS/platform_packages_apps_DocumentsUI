@@ -25,6 +25,7 @@ import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.isEnabled;
 import static androidx.test.espresso.matcher.ViewMatchers.isNotEnabled;
 import static androidx.test.espresso.matcher.ViewMatchers.isRoot;
+import static androidx.test.espresso.matcher.ViewMatchers.isSelected;
 import static androidx.test.espresso.matcher.ViewMatchers.withContentDescription;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withSubstring;
@@ -571,6 +572,13 @@ public class DirectoryListBot extends Bots.BaseBot {
         findDocument(label).check(matches(hasFocus()));
     }
 
+    /** Assert that the documents with the specified {@code labels} are selected. */
+    public void assertDocumentsSelected(String... labels) {
+        for (String label : labels) {
+            findDocument(label).check(matches(isSelected()));
+        }
+    }
+
     /** Assert that the 0th document in the directory list is the focused item. */
     public void assertFirstDocumentHasFocus() {
         findFirstDocument().check(matches(hasFocus()));
@@ -591,8 +599,14 @@ public class DirectoryListBot extends Bots.BaseBot {
                 .childSelector(new UiSelector().resourceId(mDirListId));
     }
 
+    /** Assert that the directory list or its descendants are focused. */
     public void assertHasFocus() {
-        assertHasFocus(mDirListId);
+        assertFocus(mDirListId, /* hasFocus= */ true);
+    }
+
+    /** Assert that neither directory list nor its descendants are focused. */
+    public void assertHasNoFocus() {
+        assertFocus(mDirListId, /* hasFocus= */ false);
     }
 
     /** Assert that 0 things are selected. */
