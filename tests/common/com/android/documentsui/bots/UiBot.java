@@ -25,6 +25,7 @@ import static androidx.test.espresso.matcher.RootMatchers.isPlatformPopup;
 import static androidx.test.espresso.matcher.ViewMatchers.hasFocus;
 import static androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
+import static androidx.test.espresso.matcher.ViewMatchers.isRoot;
 import static androidx.test.espresso.matcher.ViewMatchers.withClassName;
 import static androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
@@ -67,6 +68,7 @@ import androidx.test.uiautomator.UiSelector;
 import androidx.test.uiautomator.Until;
 
 import com.android.documentsui.R;
+import com.android.documentsui.actions.WaitUntilDoesNotExist;
 import com.android.documentsui.actions.WaitUntilExistsInRecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
@@ -485,6 +487,11 @@ public class UiBot extends Bots.BaseBot {
                 mTimeout);
         if (button == null) throw new UiObjectNotFoundException("Cannot find a 'Cancel' button");
         button.click();
+    }
+
+    /** Waits for the dialog to disappear. */
+    public void waitForDialogToDisappear() {
+        onView(isRoot()).perform(new WaitUntilDoesNotExist(withId(android.R.id.button2), mTimeout));
     }
 
     public UiObject findMenuLabelWithName(String label) {

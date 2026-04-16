@@ -37,7 +37,13 @@ class NavigationBot(device: UiDevice, context: Context, timeout: Long, @LayoutRe
     /** Read and store all roots and shortcuts currently available in the providers cache. */
     private fun cacheRoots() {
         val providersCache = getProvidersCache(mContext)
-        val roots = providersCache.getRootsBlocking()
+        val roots = providersCache.getRootsBlocking().toMutableList()
+        roots.add(providersCache.getRecentsRoot(UserId.DEFAULT_USER))
+        val trashRoot = providersCache.getTrashRoot(UserId.DEFAULT_USER)
+        if (trashRoot != null) {
+            roots.add(trashRoot)
+        }
+
         val shortcuts = providersCache.getShortcutsForUser(UserId.DEFAULT_USER)
         cachedRoots = AllRoots(roots, shortcuts)
     }
