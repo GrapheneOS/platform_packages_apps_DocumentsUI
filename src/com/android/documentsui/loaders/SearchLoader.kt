@@ -442,7 +442,7 @@ class SearchLoader(
         observer.setPaused(true)
         val previousQueryResults = queryResults.copyOf()
         queryResults.fill(null)
-        executor.execute {
+        executorService.execute {
             for (data in previousQueryResults) {
                 val cursor = data?.cursor
                 if (cursor != null) {
