@@ -37,7 +37,9 @@ import com.android.documentsui.LockingContentObserver
 import com.android.documentsui.Model
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.RootInfo
+import com.android.documentsui.base.Shared
 import com.android.documentsui.flags.Flags.FLAG_CLOUD_FEATURES
+import com.android.documentsui.flags.Flags.FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER
 import com.android.documentsui.flags.Flags.FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API
 import com.android.documentsui.flags.Flags.FLAG_USE_LOCAL_SEARCH_PROVIDER
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
@@ -66,6 +68,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.measureTime
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Ignore
@@ -1131,6 +1135,33 @@ class SearchLoaderTest {
             expect.that(getFileCount(result)).isEqualTo(1)
             val docs = getDocuments(result)
             expect.that(docs[0].displayName).isEqualTo("recent.txt")
+        }
+
+        @Test
+        @EnableFlags(
+            FLAG_USE_SEARCH_V2_READ_ONLY,
+            FLAG_USE_MATERIAL3,
+            FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER,
+        )
+        fun testLoadInBackground_applyAsyncQueryArgs() {
+            val loader =
+                SearchLoader(
+                    activity,
+                    listOf(SearchableLocation(TestProvidersAccess.DOWNLOADS)), // System provider
+                    null,
+                    TestFileTypeLookup(),
+                    contentObserver,
+                    "query",
+                    QueryOptions(10, ALL_RESULTS, null, null, false, null, Bundle()),
+                    environment.state.sortModel,
+                    executor,
+                )
+            loader.loadInBackground()
+
+            val lastArgs =
+                environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]?.lastQueryArgs
+            assertNotNull(lastArgs)
+            assertTrue(lastArgs!!.getBoolean(Shared.QUERY_ARG_USE_ASYNC))
         }
 
         @Test

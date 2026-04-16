@@ -33,7 +33,9 @@ import com.android.documentsui.ContentLock
 import com.android.documentsui.DirectoryResult
 import com.android.documentsui.archives.ArchivesProvider
 import com.android.documentsui.base.DocumentInfo
+import com.android.documentsui.base.Shared
 import com.android.documentsui.flags.Flags.FLAG_CLOUD_FEATURES
+import com.android.documentsui.flags.Flags.FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY
 import com.android.documentsui.rules.OverrideFlagsRule
@@ -449,6 +451,31 @@ class FolderLoaderTest {
                 arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
                 capturedQueryArgs!!.getStringArray(ContentResolver.QUERY_ARG_SORT_COLUMNS),
             )
+        }
+
+        @Test
+        @EnableFlags(
+            FLAG_USE_SEARCH_V2_READ_ONLY,
+            FLAG_USE_MATERIAL3,
+            FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER,
+        )
+        fun testLoadInBackground_applyAsyncQueryArgs() {
+            val loader =
+                FolderLoader(
+                    activity,
+                    TestFileTypeLookup(),
+                    contentLock,
+                    TestProvidersAccess.DOWNLOADS, // System provider
+                    null,
+                    queryOptions,
+                    environment.state.sortModel,
+                )
+            loader.startLoading()
+            loader.loadInBackground()
+
+            val lastArgs = mockProvider.lastQueryArgs
+            assertNotNull(lastArgs)
+            assertTrue(lastArgs!!.getBoolean(Shared.QUERY_ARG_USE_ASYNC))
         }
 
         @Test

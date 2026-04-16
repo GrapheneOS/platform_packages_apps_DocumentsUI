@@ -55,6 +55,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 Flags.FLAG_INCLUDE_REMOTE_ROOTS_IN_RECENTS,
                 Flags.FLAG_STOP_COPY_ON_EXCEPTION,
                 Flags.FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API,
+                Flags.FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER,
             )
 
         @JvmStatic
@@ -323,6 +324,18 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
             // TODO(b/488948336): Guard this by the minor API version of Android C once it's
             // available.
             return flag && isSearchV2Enabled() && enableDocumentsproviderSearchByDocumentApi()
+        }
+
+        @JvmStatic
+        fun isDocumentsProviderAsyncSequenceNumberEnabled(): Boolean {
+            val flag =
+                getInstance()
+                    .overrides
+                    .getOrDefault(
+                        Flags.FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER,
+                        Flags.documentsproviderAsyncSequenceNumber(),
+                    )
+            return flag && isSearchV2Enabled()
         }
     }
 

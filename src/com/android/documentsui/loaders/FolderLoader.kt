@@ -105,6 +105,7 @@ class FolderLoader(
                 Bundle().apply {
                     putAll(options.otherQueryArgs)
                     sortModel.addQuerySortArgs(this)
+                    applyAsyncQueryArgs(root.authority, this)
                 }
             cursor = queryLocation(root, folderChildrenUri, queryArgs)
         } catch (e: Exception) {
