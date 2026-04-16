@@ -15,12 +15,14 @@
  */
 package com.android.documentsui.ui
 
+import android.content.Context
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.provider.DocumentsContract.Document.MIME_TYPE_DIR
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.documentsui.OperationDialogFragment.DIALOG_TYPE_CONVERTED
 import com.android.documentsui.OperationDialogFragment.DIALOG_TYPE_FAILURE
 import com.android.documentsui.base.DocumentInfo
@@ -36,6 +38,9 @@ import com.android.documentsui.services.FileOperationService.OPERATION_RESTORE
 import com.android.documentsui.services.FileOperationService.OPERATION_TRASH
 import com.android.documentsui.services.FileOperationService.OPERATION_UNKNOWN
 import com.google.common.truth.Truth.assertThat
+import java.util.Locale
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,9 +50,26 @@ import org.junit.runner.RunWith
 class MessageBuilderTest() {
     @get:Rule val setFlags = OverrideFlagsRule()
 
-    private val context =
-        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
-    private val messageBuilder = MessageBuilder(context)
+    private lateinit var context: Context
+    private lateinit var messageBuilder: MessageBuilder
+    private lateinit var originalConfigLocale: Locale
+
+    @Before
+    fun setUp() {
+        val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
+        originalConfigLocale = targetContext.resources.configuration.locales[0]
+
+        val config = targetContext.resources.configuration
+        config.setLocale(Locale.US)
+        context = targetContext.createConfigurationContext(config)
+        messageBuilder = MessageBuilder(context)
+    }
+
+    @After
+    fun tearDown() {
+        val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
+        targetContext.resources.configuration.setLocale(originalConfigLocale)
+    }
 
     @Test
     fun generateDeleteMessage() {
