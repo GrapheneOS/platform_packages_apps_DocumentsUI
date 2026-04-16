@@ -296,7 +296,7 @@ open class SummaryProviderManager(
     }
 
     /** Returns true if we should show the consent dialog proactively at start up. */
-    fun shouldShowStartupConsent(): Boolean {
+    fun shouldShowStartupConsent(fragmentManager: FragmentManager): Boolean {
         if (!isUseFileSummaryEnabled()) {
             return false
         }
@@ -306,6 +306,12 @@ open class SummaryProviderManager(
             overrideShowConsentDialog
                 ?: context.resources.getBoolean(R.bool.show_summary_consent_dialog)
         if (!showConsent) {
+            return false
+        }
+
+        val existingDialog = fragmentManager.findFragmentByTag(SummaryConsentFragment.TAG)
+        if (existingDialog != null) {
+            // The dialog has been shown but the user has not selected an option yet.
             return false
         }
 

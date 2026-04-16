@@ -22,11 +22,13 @@ import android.net.Uri
 import android.os.Bundle
 import android.platform.test.annotations.EnableFlags
 import android.provider.DocumentsContract
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
+import com.android.documentsui.SummaryConsentFragment
 import com.android.documentsui.TestSummaryProvider
 import com.android.documentsui.archives.ArchivesProvider
 import com.android.documentsui.base.DocumentInfo
@@ -46,6 +48,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mock
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 
@@ -58,6 +61,7 @@ class SummaryProviderManagerTest {
 
     private lateinit var context: Context
     private lateinit var contentResolver: ContentResolver
+    @Mock private lateinit var fragmentManager: FragmentManager
     private val TEST_SUMMARY_PROVIDER =
         "content://${TestSummaryProvider.AUTHORITY}/root/summary-root"
 
@@ -71,6 +75,11 @@ class SummaryProviderManagerTest {
         contentResolver = context.contentResolver
 
         setSummaryConsent(false)
+
+        fragmentManager =
+            mock<FragmentManager> {
+                on { findFragmentByTag(SummaryConsentFragment.TAG) } doReturn null
+            }
     }
 
     /**
@@ -233,7 +242,7 @@ class SummaryProviderManagerTest {
         manager.state.first { it is SummaryProviderState.Available }
 
         manager.setShowConsentDialogForTest(false)
-        manager.onShowSummaryMenuClicked(mock<FragmentManager>())
+        manager.onShowSummaryMenuClicked(fragmentManager)
 
         assertThat(LocalPreferences.isSummaryEnabled(context)).isTrue()
         manager.stop()
@@ -277,7 +286,7 @@ class SummaryProviderManagerTest {
         manager.state.first { it is SummaryProviderState.Available }
 
         manager.setConsentMessage("Test Title", "Test Message", showConsent = true)
-        manager.onShowSummaryMenuClicked(mock<FragmentManager>())
+        manager.onShowSummaryMenuClicked(fragmentManager)
 
         assertThat(LocalPreferences.getSummaryConsent(context))
             .isEqualTo(LocalPreferences.CONSENT_ACCEPTED)
@@ -303,7 +312,7 @@ class SummaryProviderManagerTest {
         manager.setConsentMessage("Test Title", "Test Message", showConsent = true)
 
         // Simulate user clicking on the menu to enable the summary column.
-        manager.onShowSummaryMenuClicked(mock<FragmentManager>())
+        manager.onShowSummaryMenuClicked(fragmentManager)
 
         assertThat(LocalPreferences.getSummaryConsent(context))
             .isEqualTo(LocalPreferences.CONSENT_DEFERRED)
@@ -311,7 +320,7 @@ class SummaryProviderManagerTest {
         assertThat(LocalPreferences.getSummaryConsentTimestamp(context)).isEqualTo(0L)
         // Currently we don't implement the defer/expire logic, so it's always disabled when user
         // defers.
-        assertThat(manager.shouldShowStartupConsent()).isFalse()
+        assertThat(manager.shouldShowStartupConsent(fragmentManager)).isFalse()
         manager.stop()
     }
 
@@ -323,7 +332,24 @@ class SummaryProviderManagerTest {
         // Force the bool config to true, to enable the consent flow.
         manager.setShowConsentDialogForTest(true)
 
-        assertThat(manager.shouldShowStartupConsent()).isTrue()
+        assertThat(manager.shouldShowStartupConsent(fragmentManager)).isTrue()
+    }
+
+    @Test
+    fun testShouldShowStartupConsent_FragmentAlreadyExists_returnsFalse() = runTestWithTimeout {
+        LocalPreferences.setSummaryConsent(context, LocalPreferences.CONSENT_UNKNOWN)
+        val manager =
+            SummaryProviderManager(context, backgroundScope, Uri.parse(TEST_SUMMARY_PROVIDER))
+        // Force the bool config to true, to enable the consent flow.
+        manager.setShowConsentDialogForTest(true)
+
+        // Mock the dialog fragment to already exist.
+        val mockFragmentManager =
+            mock<FragmentManager> {
+                on { findFragmentByTag(SummaryConsentFragment.TAG) } doReturn mock<Fragment>()
+            }
+
+        assertThat(manager.shouldShowStartupConsent(mockFragmentManager)).isFalse()
     }
 
     @Test
@@ -334,7 +360,7 @@ class SummaryProviderManagerTest {
         // Force the bool config to true, to enable the consent flow.
         manager.setShowConsentDialogForTest(true)
 
-        assertThat(manager.shouldShowStartupConsent()).isFalse()
+        assertThat(manager.shouldShowStartupConsent(fragmentManager)).isFalse()
     }
 
     @Test
@@ -345,7 +371,7 @@ class SummaryProviderManagerTest {
         // Force the bool config to true, to enable the consent flow.
         manager.setShowConsentDialogForTest(true)
 
-        assertThat(manager.shouldShowStartupConsent()).isFalse()
+        assertThat(manager.shouldShowStartupConsent(fragmentManager)).isFalse()
     }
 
     @Test
@@ -355,7 +381,7 @@ class SummaryProviderManagerTest {
             SummaryProviderManager(context, backgroundScope, Uri.parse(TEST_SUMMARY_PROVIDER))
         manager.setShowConsentDialogForTest(true)
 
-        assertThat(manager.shouldShowStartupConsent()).isFalse()
+        assertThat(manager.shouldShowStartupConsent(fragmentManager)).isFalse()
     }
 
     @Test
