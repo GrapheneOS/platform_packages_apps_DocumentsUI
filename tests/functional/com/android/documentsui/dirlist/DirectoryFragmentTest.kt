@@ -15,6 +15,7 @@
  */
 package com.android.documentsui.dirlist
 
+import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.Application
 import android.content.BroadcastReceiver
@@ -23,6 +24,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.MatrixCursor
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
@@ -53,7 +55,10 @@ import com.android.documentsui.MenuManager
 import com.android.documentsui.ProfileTabsController
 import com.android.documentsui.R
 import com.android.documentsui.SelectionBarController
+import com.android.documentsui.base.DocumentInfo
+import com.android.documentsui.base.DocumentStack
 import com.android.documentsui.base.NetworkMonitor
+import com.android.documentsui.base.PathExtractor
 import com.android.documentsui.base.State.MODE_GRID
 import com.android.documentsui.base.State.MODE_LIST
 import com.android.documentsui.flags.Flags
@@ -469,6 +474,79 @@ class DirectoryFragmentTest {
             assertThat(fragment.onRefreshCalled).isFalse()
         }
     }
+
+    @Test
+    fun testGetParentFolderStackReturnsCurrentStack() {
+        val doc = DocumentInfo()
+        `when`(activity.isSearching).thenReturn(false)
+        `when`(activity.isInRecents).thenReturn(false)
+
+        val result = fragment.getParentFolderStack(doc)
+
+        assertThat(result).isEqualTo(env.state.stack)
+    }
+
+    @Test
+    fun testGetParentFolderStackWhenSearchingReturnsPoppedStack() {
+        `when`(activity.isSearching).thenReturn(true)
+        val doc = DocumentInfo().apply { derivedUri = Uri.parse("content://authority/doc/1") }
+        val fullStack = DocumentStack()
+        fullStack.push(
+            DocumentInfo().apply { derivedUri = Uri.parse("content://authority/doc/0") }
+        ) // parent
+        fullStack.push(doc) // doc itself
+
+        val pathExtractor =
+            object : PathExtractor(activity, mock(ProvidersAccess::class.java)) {
+                override fun getDocumentStack(docInfo: DocumentInfo): DocumentStack {
+                    return fullStack
+                }
+            }
+
+        fragment.setPathExtractor(pathExtractor)
+
+        val result = fragment.getParentFolderStack(doc)
+
+        assertThat(result.size()).isEqualTo(1)
+        assertThat(result.peek()).isNotEqualTo(doc)
+    }
+
+    @Test
+    fun testGetParentFolderStackInRecentsReturnsPoppedStack() {
+        `when`(activity.isInRecents).thenReturn(true)
+        val doc = DocumentInfo().apply { derivedUri = Uri.parse("content://authority/doc/1") }
+        val fullStack = DocumentStack()
+        fullStack.push(
+            DocumentInfo().apply { derivedUri = Uri.parse("content://authority/doc/0") }
+        ) // parent
+        fullStack.push(doc) // doc itself
+
+        val pathExtractor =
+            object : PathExtractor(activity, mock(ProvidersAccess::class.java)) {
+                override fun getDocumentStack(docInfo: DocumentInfo): DocumentStack {
+                    return fullStack
+                }
+            }
+
+        fragment.setPathExtractor(pathExtractor)
+
+        val result = fragment.getParentFolderStack(doc)
+
+        assertThat(result.size()).isEqualTo(1)
+        assertThat(result.peek()).isNotEqualTo(doc)
+    }
+
+    @Test
+    fun testGetParentFolderStackWhenSearchingWithoutPathExtractorReturnsCurrentStack() {
+        `when`(activity.isSearching).thenReturn(true)
+        val doc = DocumentInfo()
+
+        fragment.setPathExtractor(null)
+
+        val result = fragment.getParentFolderStack(doc)
+
+        assertThat(result).isEqualTo(env.state.stack)
+    }
 }
 
 // DirectoryFragment requires a valid activity, use this class to provide a fake one for it so we
@@ -507,6 +585,17 @@ class DirectoryFragmentWithActivity(
 
     val jobProgressObserver: BroadcastReceiver
         get() {
+            @SuppressLint("VisibleForTests")
             return this.mJobProgressObserver
         }
+
+    public override fun getParentFolderStack(doc: DocumentInfo): DocumentStack {
+        @SuppressLint("VisibleForTests")
+        return super.getParentFolderStack(doc)
+    }
+
+    fun setPathExtractor(pathExtractor: PathExtractor?) {
+        @SuppressLint("VisibleForTests")
+        this.mPathExtractor = pathExtractor
+    }
 }

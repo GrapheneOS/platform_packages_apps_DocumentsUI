@@ -72,7 +72,7 @@ open class PathExtractor(
      *
      * @throws NoSuchElementException if the stack extraction fails.
      */
-    fun getDocumentStack(docInfo: DocumentInfo): DocumentStack {
+    open fun getDocumentStack(docInfo: DocumentInfo): DocumentStack {
         // MediaDocumentsProvider URIs need special treatment to obtain real path.
         val uri = tryGetExternalStorageUri(context, docInfo.derivedUri)
         val authority = uri.authority ?: docInfo.authority
