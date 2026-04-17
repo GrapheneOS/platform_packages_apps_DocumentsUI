@@ -103,9 +103,18 @@ final class MouseInputHandler<K> extends MotionInputHandler<K> {
 
             case ItemDetails.SELECTION_HOTSPOT_INSIDE_TOGGLE_MULTI:
                 if (!mSelectionTracker.isSelected(key)) {
-                    selectItem(item);
+                    // Even when there's multiple items selected, we still want to force the focus.
+                    // Think about the Ctrl+Click non-continuous selection scenario, we want the
+                    // last clicked item to have focus.
+                    selectItem(item, /* forceFocus= */ true);
                 } else if (mSelectionTracker.deselect(key)) {
-                    mFocusDelegate.clearFocus();
+                    // In multiple selection mode, even after deselection, we still want to focus on
+                    // this last clicked item. Think about the Ctrl+Click scenario, even though
+                    // the last click deselects the item, making it focused so users can use
+                    // Ctrl+Arrow to pick up the non-continuous selection process.
+                    // Note: this is also consistent with the deselection happens in the below
+                    // SELECTION_HOTSPOT_INSIDE_TOGGLE_SOLO scenario.
+                    mFocusDelegate.focusItem(item);
                 }
                 return;
 
