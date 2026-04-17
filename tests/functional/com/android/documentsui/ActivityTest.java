@@ -37,6 +37,7 @@ import android.view.MotionEvent;
 
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.Configurator;
+import androidx.test.uiautomator.StaleObjectException;
 import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.UiObject2;
 
@@ -141,9 +142,13 @@ public abstract class ActivityTest<T extends Activity> extends ActivityInstrumen
 
         if (otherAppViews != null && !otherAppViews.isEmpty()) {
             for (UiObject2 view : otherAppViews) {
-                String pkg = view.getApplicationPackage();
-                if (pkg != null) {
-                    packagesToClose.add(pkg);
+                try {
+                    String pkg = view.getApplicationPackage();
+                    if (pkg != null) {
+                        packagesToClose.add(pkg);
+                    }
+                } catch (StaleObjectException e) {
+                    Log.d(TAG, "Object became stale while getting package name, skipping.");
                 }
             }
         }
