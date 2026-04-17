@@ -48,7 +48,7 @@ public class FingerSelectionUiTest extends ActivityTestJunit4<FilesActivity> {
         Point start = new Point(firstDocBounds.centerX(), firstDocBounds.centerY());
         // End is center of file1
         Point end = new Point(dirListBounds.right, dirListBounds.bottom);
-        bots.gesture.fingerSelection(start, end);
+        bots.gesture.fingerSelection(start, end, false);
 
         bots.directory.assertSelection(3);
     }
