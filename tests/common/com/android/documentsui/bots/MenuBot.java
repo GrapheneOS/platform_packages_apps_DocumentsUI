@@ -26,6 +26,8 @@ import static androidx.test.espresso.matcher.ViewMatchers.withClassName;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
+import static com.android.documentsui.actions.TouchscreenTapActionKt.touchscreenTap;
+
 import static org.hamcrest.CoreMatchers.allOf;
 import static org.hamcrest.CoreMatchers.endsWith;
 import static org.hamcrest.CoreMatchers.not;
@@ -39,9 +41,6 @@ import androidx.annotation.StringRes;
 import androidx.test.espresso.ViewInteraction;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.UiDevice;
-import androidx.test.uiautomator.UiObject2;
-import androidx.test.uiautomator.UiObjectNotFoundException;
-import androidx.test.uiautomator.Until;
 
 import com.android.documentsui.actions.WaitUntilVisible;
 
@@ -67,16 +66,9 @@ public class MenuBot extends Bots.BaseBot {
         return mDevice.findObject(By.desc(menuDesc)) != null;
     }
 
-    public void clickMenuItem(String label) throws UiObjectNotFoundException {
-        final UiObject2 item = mDevice.wait(Until.findObject(By.text(label)), mTimeout);
-        if (item == null) {
-            throw new UiObjectNotFoundException("Cannot find the '" + label + "' menu item");
-        }
-        item.click();
-
-        // Wait for the menu item to disappear from the view hierarchy.
-        // This ensures the menu is closed after the click.
-        mDevice.wait(Until.gone(By.text(label)), mTimeout);
+    /** Clicks the menu item with the given label. */
+    public void clickMenuItem(String label) {
+        findListMenuItem(label).perform(touchscreenTap());
     }
 
     /** Finds the action menu item with the given label within the toolbar. */
