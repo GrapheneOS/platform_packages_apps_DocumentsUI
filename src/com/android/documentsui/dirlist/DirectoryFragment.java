@@ -269,7 +269,7 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
     private Handler mHandler;
     private Runnable mProviderTestRunnable;
 
-    private @Nullable PathExtractor mPathExtractor;
+    @VisibleForTesting protected @Nullable PathExtractor mPathExtractor;
     private @Nullable String mSelectedItemKey = null;
 
     private AtomicInteger mVersion = new AtomicInteger(0);
@@ -1199,17 +1199,31 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
         final DocumentInfo doc = mModel.getDocument(key);
         if (doc == null || !doc.isArchive()) return false;
 
-        final DocumentInfo dir = mState.stack.peek();
+        final DocumentStack stack = getParentFolderStack(doc);
+        final DocumentInfo dir = stack.peek();
+
         if (!dir.isCreateSupported()) {
-            Log.e(TAG, "Cannot extract archive in read-only folder");
+            Log.e(TAG, "Cannot extract archive in read-only folder " + redact(dir));
             Snackbars.showError(mActivity, R.string.cannot_extract_in_read_only_folder);
             return true;
         }
 
         final MutableSelection<String> selected = new MutableSelection<>();
         selected.add(key);
-        transferDocuments(selected, mState.stack, OPERATION_UNPACK);
+        transferDocuments(selected, stack, OPERATION_UNPACK);
         return true;
+    }
+
+    /** Gets the DocumentStack of the parent folder of the given document. */
+    @VisibleForTesting
+    protected DocumentStack getParentFolderStack(DocumentInfo doc) {
+        DocumentStack stack = mState.stack;
+        if ((mActivity.isSearching() || mActivity.isInRecents()) && mPathExtractor != null) {
+            // Get the stack of the folder containing the archive to extract.
+            stack = mPathExtractor.getDocumentStack(doc);
+            stack.pop();
+        }
+        return stack;
     }
 
     public void onViewModeChanged() {
