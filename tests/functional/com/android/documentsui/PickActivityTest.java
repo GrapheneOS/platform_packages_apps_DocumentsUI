@@ -251,7 +251,7 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
 
     @Test
     @EnableFlags(Flags.FLAG_USE_MATERIAL3)
-    public void testContextMenu_getInfo() throws UiObjectNotFoundException {
+    public void testContextMenu_getInfo() {
         // Right click FILE_NAME_1 to trigger get info.
         bots.directory.rightClickDocument(TestFilesRule.FILE_NAME_1);
         bots.menu.clickMenuItem(context.getString(R.string.menu_inspect));
@@ -273,14 +273,13 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
         bots.directory.rightClickDocument(TestFilesRule.FILE_NAME_1);
         bots.menu.clickMenuItem(context.getString(R.string.menu_permanently_delete));
         bots.main.clickDialogOkButton(/* closeSoftKeyboard */ false);
-        device.waitForIdle();
 
         // Assert the file is gone.
         bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.FILE_NAME_1);
     }
 
     @Test
-    public void testContextMenu_zip() throws UiObjectNotFoundException {
+    public void testContextMenu_zip() {
         // We can't use EnableFlags here because: @EnableFlags(FLAG_USE_MATERIAL3) will override
         // the M3 flag to true thus the isZipNgFlagEnabled() is also true, but the override doesn't
         // affect the CompressJob service, which internally use the flag name to control the zipped
@@ -293,7 +292,6 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
         // Right click FILE_NAME_1 to trigger zip.
         bots.directory.rightClickDocument(TestFilesRule.FILE_NAME_1);
         bots.menu.clickMenuItem(context.getString(R.string.menu_zip));
-        device.waitForIdle();
 
         // Assert a zip file is created.
         bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1);
