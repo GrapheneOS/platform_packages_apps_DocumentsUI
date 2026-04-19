@@ -467,6 +467,12 @@ public abstract class MenuManager {
     }
 
     protected void updateModePicker(MenuItem grid, MenuItem list) {
+        if (mState.stack.isTrashRoot() && mFilesCountSupplier.getAsInt() == 0) {
+            Menus.setEnabledAndVisible(grid, false);
+            Menus.setEnabledAndVisible(list, false);
+            return;
+        }
+
         // The order of enabling disabling menu item in wrong order removed accessibility focus.
         if (mState.derivedMode != State.MODE_LIST) {
             Menus.setEnabledAndVisible(list, mState.derivedMode != State.MODE_LIST);

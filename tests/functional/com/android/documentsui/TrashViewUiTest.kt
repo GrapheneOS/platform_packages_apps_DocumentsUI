@@ -448,6 +448,51 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
         bots.directory.waitForDocument(fileToRestore)
     }
 
+    /** Verifies that the sort header visibility is correct across Trash and normal roots. */
+    @Test
+    fun testSortHeaderVisibility_TrashAndNormalRoots() {
+        // Material 3 is required for recursive folder deletion in the background service
+        // process, which cannot inherit programmatic flag overrides from the test.
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assumeTrue(context.resources.getBoolean(R.bool.force_material3))
+
+        // Normal root with content -> Visible
+        bots.roots.openRoot(ROOT_0_ID)
+        device!!.waitForIdle()
+        bots.main.switchToListMode()
+        bots.sort.assertHeaderShow()
+
+        // Move the test folder to trash
+        moveFolderToTrash()
+        device!!.waitForIdle()
+
+        // Normal root is now empty -> Still Visible
+        bots.sort.assertHeaderShow()
+
+        // Trash root now has content -> Visible
+        switchRoot(trashTitle)
+        device!!.waitForIdle()
+        bots.main.switchToListMode()
+        bots.sort.assertHeaderShow()
+
+        // Empty the trash
+        switchRoot(trashTitle)
+        device!!.waitForIdle()
+        bots.main.clickEmptyTrashNowButton()
+        device!!.waitForIdle()
+        bots.main.clickDialogOkButton(false)
+        device!!.waitForIdle()
+
+        // Trash root is empty again -> Hidden
+        bots.sort.assertHeaderHide()
+
+        // Normal root is still empty -> Still Visible
+        bots.roots.openRoot(ROOT_0_ID)
+        device!!.waitForIdle()
+        bots.main.switchToListMode()
+        bots.sort.assertHeaderShow()
+    }
+
     /**
      * Navigates into the test directory, selects a subset of files, and moves them to the trash.
      *

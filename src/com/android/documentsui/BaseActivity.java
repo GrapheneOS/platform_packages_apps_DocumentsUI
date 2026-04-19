@@ -990,7 +990,7 @@ public abstract class BaseActivity
         } else {
             mInjector.actionModeController.finishActionMode();
         }
-        mSortController.onViewModeChanged(mState.derivedMode);
+        mSortController.onViewModeChanged(mState.derivedMode, shouldHideTableHeader());
 
         if (!isSearchV2Enabled()) {
             // Clear entire backstack and start in new root
@@ -1038,7 +1038,7 @@ public abstract class BaseActivity
         } else {
             mInjector.actionModeController.finishActionMode();
         }
-        mSortController.onViewModeChanged(mState.derivedMode);
+        mSortController.onViewModeChanged(mState.derivedMode, shouldHideTableHeader());
 
         updateColumnHeaders(shortcut.getRoot());
 
@@ -1245,7 +1245,7 @@ public abstract class BaseActivity
         }
 
         invalidateOptionsMenu();
-        mSortController.onViewModeChanged(mState.derivedMode);
+        mSortController.onViewModeChanged(mState.derivedMode, shouldHideTableHeader());
         mSearchManager.updateChips(getCurrentRoot().derivedMimeTypes);
         mAppsRowManager.updateView(this);
     }
@@ -1323,7 +1323,7 @@ public abstract class BaseActivity
             dir.onViewModeChanged();
         }
 
-        mSortController.onViewModeChanged(mode);
+        mSortController.onViewModeChanged(mode, shouldHideTableHeader());
     }
 
     /**
@@ -1555,6 +1555,13 @@ public abstract class BaseActivity
         return mProviders;
     }
 
+    /**
+     * @return true if the table header (unit bar) should be hidden for the current root.
+     */
+    public boolean shouldHideTableHeader() {
+        return getCurrentRoot().isTrash() && mInjector.getModel().isEmpty();
+    }
+
     @VisibleForTesting
     public void addEventListener(EventListener listener) {
         mEventListeners.add(listener);
@@ -1568,6 +1575,7 @@ public abstract class BaseActivity
     @VisibleForTesting
     public void notifyDirectoryLoaded(Uri uri) {
         updateColumnHeaders(mState.stack.getRoot());
+        mSortController.onViewModeChanged(mState.derivedMode, shouldHideTableHeader());
         for (EventListener listener : mEventListeners) {
             listener.onDirectoryLoaded(uri);
         }
