@@ -236,7 +236,7 @@ public class FileManagementUiTest extends ActivityTestJunit4<FilesActivity> {
         }
 
         // Use keyboard shortcuts in place of manually clicking/tapping to copy all documents.
-        openFolder("test");
+        bots.directory.openDocument("test");
         bots.directory.waitForDocument("0.txt");
         bots.keyboard.pressKey(
                 KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_LEFT_ON | KeyEvent.META_CTRL_ON);
@@ -244,7 +244,7 @@ public class FileManagementUiTest extends ActivityTestJunit4<FilesActivity> {
                 KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_LEFT_ON | KeyEvent.META_CTRL_ON);
 
         switchRoot(ROOT_0_ID);
-        openFolder("target");
+        bots.directory.openDocument("target");
         bots.directory.pasteFilesFromClipboard();
 
         // Check all documents exist.
