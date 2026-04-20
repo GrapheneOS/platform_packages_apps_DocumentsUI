@@ -565,8 +565,12 @@ public interface DragAndDropManager {
 
             if (mDestRoot.isTrash()) {
                 // If it's a trash root then check whether files are allowed to be trashed.
-                if (destDoc != null
-                        && !isValidDestination(destItemInfo, destDoc.derivedUri, mInvalidDest)) {
+                boolean isValidDest =
+                        (destDoc != null)
+                                ? isValidDestination(destItemInfo, destDoc.derivedUri, mInvalidDest)
+                                : mIsFilesSupportTrash;
+
+                if (!isValidDest) {
                     updateState(STATE_NOT_ALLOWED);
                     return STATE_NOT_ALLOWED;
                 }
@@ -777,8 +781,7 @@ public interface DragAndDropManager {
             // document (a folder in this case), which is not allowed for the trash root.
             if (isTrashFlowEnabled()
                     && sidebarEntryItemInfo.getRoot().isTrash()
-                    && dstUri.getAuthority() != null
-                    && !mIsFilesSupportTrash) {
+                    && (!mIsFilesSupportTrash || dstUri.getAuthority() != null)) {
                 return false;
             }
 

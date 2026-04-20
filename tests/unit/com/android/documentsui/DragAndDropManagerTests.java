@@ -1724,6 +1724,55 @@ public class DragAndDropManagerTests {
     @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    public void testUpdateState_UpdatesToNotAllowed_WhenDropOnTrashRoot_NoTrashSupport() {
+        mManager.startDrag(
+                mStartDragView,
+                Arrays.asList(TestEnv.FILE_APK),
+                TestProvidersAccess.DOWNLOADS,
+                Arrays.asList(TestEnv.FOLDER_0.derivedUri, TestEnv.FILE_APK.derivedUri),
+                mDetails,
+                mIconHelper,
+                TestEnv.FOLDER_0,
+                CAN_DRAG_AND_DROP,
+                mDocs);
+
+        final @State int state =
+                mManager.updateState(mUpdateShadowView, TestProvidersAccess.TRASH_ROOT, null);
+
+        assertEquals(DragAndDropManager.STATE_NOT_ALLOWED, state);
+        assertStateUpdated(DragAndDropManager.STATE_NOT_ALLOWED);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    public void testUpdateState_UpdatesToNotAllowed_WhenDropOnTrashRoot_NoTrashSupport_MultiFile() {
+        mManager.startDrag(
+                mStartDragView,
+                Arrays.asList(TestEnv.FILE_SUPPORTS_TRASH, TestEnv.FILE_APK),
+                TestProvidersAccess.DOWNLOADS,
+                Arrays.asList(
+                        TestEnv.FOLDER_0.derivedUri,
+                        TestEnv.FILE_SUPPORTS_TRASH.derivedUri,
+                        TestEnv.FILE_APK.derivedUri),
+                mDetails,
+                mIconHelper,
+                TestEnv.FOLDER_0,
+                CAN_DRAG_AND_DROP,
+                mDocs);
+
+        final @State int state =
+                mManager.updateState(mUpdateShadowView, TestProvidersAccess.TRASH_ROOT, null);
+
+        assertEquals(DragAndDropManager.STATE_NOT_ALLOWED, state);
+        assertStateUpdated(DragAndDropManager.STATE_NOT_ALLOWED);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
     public void testUpdateState_UpdatesToNotAllowed_WhenDropOnDocumentInTrash() {
         mManager.startDrag(
                 mStartDragView,
