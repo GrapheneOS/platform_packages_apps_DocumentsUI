@@ -21,10 +21,13 @@ import static android.provider.DocumentsContract.QUERY_ARG_FILE_SIZE_OVER;
 import static android.provider.DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER;
 import static android.provider.DocumentsContract.QUERY_ARG_MIME_TYPES;
 import static android.provider.DocumentsContract.Root.FLAG_SUPPORTS_SEARCH;
+import static android.provider.Flags.FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API;
 import static android.provider.Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API;
 
 import static com.android.documentsui.base.State.ACTION_GET_CONTENT;
+import static com.android.documentsui.flags.Flags.FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
+import static com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -90,6 +93,7 @@ import org.junit.runner.RunWith;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -649,6 +653,48 @@ public final class SearchViewManagerTest {
     }
 
     @Test
+    @EnableFlags({
+        FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API,
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3
+    })
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)
+    public void testSupportsDocumentSubtreeSearch_subfolder_showMenu() throws Exception {
+        RootInfo root = spy(new RootInfo());
+        root.flags = FLAG_SUPPORTS_SEARCH;
+        DocumentInfo doc = new DocumentInfo();
+        doc.flags = DocumentInfo.FLAG_SUPPORTS_SUBTREE_SEARCH;
+        DocumentStack stack = new DocumentStack(root, new DocumentInfo(), doc);
+
+        mSearchViewManager.showMenu(stack);
+
+        assertTrue(mSearchMenuItem.isVisible());
+    }
+
+    @Test
+    @EnableFlags({
+        FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API,
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3
+    })
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)
+    public void testSupportsDocumentSubtreeSearch_subfolder_showMenuFallback() throws Exception {
+        RootInfo root = spy(new RootInfo());
+        root.flags = FLAG_SUPPORTS_SEARCH;
+        DocumentInfo doc = new DocumentInfo();
+        // The root supports search but this document doesn't
+        doc.flags = 0;
+        DocumentStack stack = new DocumentStack(root, new DocumentInfo(), doc);
+
+        mSearchViewManager.showMenu(stack);
+
+        // Search should be visible as fallback to root search even if document doesn't support it.
+        assertTrue(mSearchMenuItem.isVisible());
+    }
+
+    @Test
     @DisableFlags({Flags.FLAG_USE_SEARCH_V2_READ_ONLY})
     public void testNotSupportsSearch_notShowMenuAndChips() throws Exception {
         RootInfo root = spy(new RootInfo());
@@ -705,7 +751,82 @@ public final class SearchViewManagerTest {
         mSearchOptionsController.onLocationSelected(SearchLocationOption.EVERYWHERE.getValue());
         mSearchOptionsController.notifyOptionsChangeListener();
 
-        assertThat(mSearchViewManager.getSearchRoots(roots, stack)).containsExactly(externalRoot);
+        assertThat(mSearchViewManager.getSearchLocations(roots, stack))
+                .containsExactly(new SearchableLocation(externalRoot));
+    }
+
+    @Test
+    @EnableFlags({
+        FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API,
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3
+    })
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)
+    public void testGetSearchLocations_withChipsInSearchableFolder_returnsFolderLocation() {
+        RootInfo root = new RootInfo();
+        root.authority = "auth";
+        root.rootId = "root";
+        root.flags = FLAG_SUPPORTS_SEARCH;
+
+        DocumentInfo doc = new DocumentInfo();
+        doc.authority = "auth";
+        doc.documentId = "doc";
+        doc.flags = DocumentInfo.FLAG_SUPPORTS_SUBTREE_SEARCH;
+
+        DocumentStack stack = new DocumentStack(root, doc);
+
+        // Mock that a chip is checked
+        when(mSearchChipViewManager.hasCheckedItems()).thenReturn(true);
+
+        // Update the current root/stack in search manager
+        mSearchViewManager.setCurrentRoot(stack);
+
+        Collection<RootInfo> roots = Collections.singletonList(root);
+        Collection<SearchableLocation> locations =
+                mSearchViewManager.getSearchLocations(roots, stack);
+
+        assertThat(locations).hasSize(1);
+        SearchableLocation location = locations.iterator().next();
+        assertEquals(root, location.getRootInfo());
+        assertEquals(doc, location.getDocumentInfoForSubtree());
+    }
+
+    @Test
+    @EnableFlags({
+        FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API,
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3
+    })
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)
+    public void testGetSearchLocations_withChipsInNonSearchableFolder_returnsRootLocation() {
+        RootInfo root = new RootInfo();
+        root.authority = "auth";
+        root.rootId = "root";
+        root.flags = FLAG_SUPPORTS_SEARCH;
+
+        DocumentInfo doc = new DocumentInfo();
+        doc.authority = "auth";
+        doc.documentId = "doc";
+        doc.flags = 0; // No search support
+
+        DocumentStack stack = new DocumentStack(root, doc);
+
+        // Mock that a chip is checked
+        when(mSearchChipViewManager.hasCheckedItems()).thenReturn(true);
+
+        // Update the current root/stack in search manager
+        mSearchViewManager.setCurrentRoot(stack);
+
+        Collection<RootInfo> roots = Collections.singletonList(root);
+        Collection<SearchableLocation> locations =
+                mSearchViewManager.getSearchLocations(roots, stack);
+
+        assertThat(locations).hasSize(1);
+        SearchableLocation location = locations.iterator().next();
+        assertEquals(root, location.getRootInfo());
+        assertEquals(null, location.getDocumentInfoForSubtree());
     }
 
     @Test

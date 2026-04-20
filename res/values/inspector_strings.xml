@@ -124,6 +124,8 @@
     <string name="debug_supports_remove" translatable="false">Supports remove</string>
     <!-- String label for developer/debug file details, specifying that a file can be renamed. -->
     <string name="debug_supports_rename" translatable="false">Supports rename</string>
+    <!-- String label for developer/debug file details, specifying that a file supports searching within. -->
+    <string name="debug_supports_search" translatable="false">Supports search</string>
     <!-- String label for developer/debug file details, specifying that a file supports the "settings" feature. -->
     <string name="debug_supports_settings" translatable="false">Supports settings</string>
     <!-- String label for developer/debug file details, specifying that a file has a viewable thumbnail. -->

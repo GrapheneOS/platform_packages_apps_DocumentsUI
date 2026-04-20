@@ -996,6 +996,9 @@
     <!-- Search location selector placeholder for everywhere -->
     <string name="search_location_everywhere">Everywhere</string>
 
+    <!-- Search location selector placeholder for this folder -->
+    <string name="search_location_this_folder">This folder</string>
+
     <!-- Search last modified time selector any time-->
     <string name="search_last_modified_any_time">Any time</string>
 

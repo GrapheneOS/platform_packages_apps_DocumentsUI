@@ -105,6 +105,7 @@ import com.android.documentsui.loaders.SearchLoader;
 import com.android.documentsui.loaders.TrashFileLoader;
 import com.android.documentsui.peek.PeekViewManager;
 import com.android.documentsui.queries.SearchViewManager;
+import com.android.documentsui.queries.SearchableLocation;
 import com.android.documentsui.roots.GetDocumentTask;
 import com.android.documentsui.roots.LoadFirstRootTask;
 import com.android.documentsui.roots.LoadRootTask;
@@ -1558,7 +1559,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
             // search is performed. Thus before creating a loader we update the search view
             // manager with the current root. Search view manager then is ready to act
             // appropriately, once it gets notified about search starting.
-            mSearchMgr.setCurrentRoot(root);
+            mSearchMgr.setCurrentRoot(stack);
 
             if (mState.stack.isTrashTopLevel()) {
                 return createTrashFileLoader(mActivity, initialUser);
@@ -1607,7 +1608,8 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                 final LockingContentObserver observer = new LockingContentObserver(
                         mContentLock, AbstractActionHandler.this::loadDocumentsForCurrentStack);
                 Collection<RootInfo> roots = mProviders.getMatchingRootsBlocking(mState);
-                Collection<RootInfo> searchableRoots = mSearchMgr.getSearchRoots(roots, stack);
+                Collection<SearchableLocation> searchableLocations =
+                        mSearchMgr.getSearchLocations(roots, stack);
                 @Nullable
                 RootInfo localSearchRoot =
                         roots.stream()
@@ -1616,7 +1618,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                                 .orElse(null);
                 return new SearchLoader(
                         mActivity,
-                        searchableRoots,
+                        searchableLocations,
                         localSearchRoot,
                         mInjector.fileTypeLookup,
                         observer,

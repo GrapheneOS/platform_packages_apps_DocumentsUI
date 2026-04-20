@@ -352,6 +352,14 @@ public class DocumentInfo implements Durable, Parcelable {
         return (flags & Document.FLAG_SUPPORTS_RENAME) != 0;
     }
 
+    // TODO(b/488948336): Use the exported API version once the flag has fully rolled out.
+    public static final int FLAG_SUPPORTS_SUBTREE_SEARCH = 1 << 18;
+
+    /** Whether the Document supports searching with it provided as context. */
+    public boolean supportsSubtreeSearch() {
+        return (flags & FLAG_SUPPORTS_SUBTREE_SEARCH) != 0;
+    }
+
     public boolean isSettingsSupported() {
         return (flags & Document.FLAG_SUPPORTS_SETTINGS) != 0;
     }

@@ -18,6 +18,7 @@ package com.android.documentsui.util
 
 import android.content.flags.Flags.enableContentProviderClientAnrOnCancel
 import android.provider.Flags.enableDocumentsTrashApi
+import android.provider.Flags.enableDocumentsproviderSearchByDocumentApi
 import android.provider.Flags.enableSyncState
 import android.util.Log
 import com.android.documentsui.flags.Flags
@@ -53,6 +54,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 Flags.FLAG_GET_INFO_DIALOG,
                 Flags.FLAG_INCLUDE_REMOTE_ROOTS_IN_RECENTS,
                 Flags.FLAG_STOP_COPY_ON_EXCEPTION,
+                Flags.FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API,
             )
 
         @JvmStatic
@@ -297,6 +299,30 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
             return getInstance()
                 .overrides
                 .getOrDefault(Flags.FLAG_STOP_COPY_ON_EXCEPTION, Flags.stopCopyOnException())
+        }
+
+        @JvmStatic
+        fun isSubtreeSearchEnabled(): Boolean {
+            // This API will be released in the minor Android C API release. However that hasn't
+            // been finalized just yet. Oddly on Android U the
+            // enableDocumentsproviderSearchByDocumentApi method throws a NoSuchMethodError when
+            // attempting to call it which it doesn't exhibit on other versions. So let's guard by
+            // the nearest known version so we get at least some test coverage (i.e. HEAD) and
+            // follow up later to make this SDK version the correct one once it finalizes.
+            if (!SdkLevel.isAtLeastC()) {
+                return false
+            }
+
+            val flag =
+                getInstance()
+                    .overrides
+                    .getOrDefault(
+                        Flags.FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API,
+                        Flags.useDocumentsproviderSearchByDocumentApi(),
+                    )
+            // TODO(b/488948336): Guard this by the minor API version of Android C once it's
+            // available.
+            return flag && isSearchV2Enabled() && enableDocumentsproviderSearchByDocumentApi()
         }
     }
 
