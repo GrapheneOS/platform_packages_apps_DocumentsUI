@@ -67,6 +67,7 @@ import androidx.test.uiautomator.Until;
 
 import com.android.documentsui.R;
 import com.android.documentsui.actions.WaitUntilExistsInRecyclerView;
+import com.android.documentsui.actions.WaitUntilGoneFromRecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 
@@ -549,9 +550,13 @@ public class UiBot extends Bots.BaseBot {
         return allOf(ViewMatchers.withId(R.id.item_root), ViewMatchers.hasDescendant(textMessage));
     }
 
-    /** Asserts that the "You're offline" banner does not exist. */
+    /**
+     * Asserts that the "You're offline" banner does not exist, waiting for it to be gone from the
+     * recycler view if necessary.
+     */
     public void assertOfflineBannerDoesNotExist() {
-        onView(getOfflineBannerMatcher()).check(doesNotExist());
+        onView(withId(R.id.dir_list))
+                .perform(new WaitUntilGoneFromRecyclerView(getOfflineBannerMatcher(), mTimeout));
     }
 
     /** Asserts that the "You're offline" banner is currently visible. */

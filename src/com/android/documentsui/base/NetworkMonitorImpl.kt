@@ -19,28 +19,34 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.annotation.MainThread
 import com.android.documentsui.base.NetworkMonitorImpl.Companion.defaultIsCurrentlyOnline
 import com.google.common.annotations.VisibleForTesting
 
 /**
  * Default implementation of [NetworkMonitor].
  *
- * The `isCurrentlyOnlineFun` is a function used to determine if the network is currently online
- * based on the `NetworkCapabilities`. Only test code will should set this method.
+ * The [isCurrentlyOnlineFun] is a function used to determine if the network is currently online
+ * based on the [NetworkCapabilities]. Only test code will should set this method.
+ *
+ * Synchronize access to the [isOnline] property and the [networkListeners] list with the UI thread.
+ *
+ * State change notifications are debounced to prevent rapid directory list reloading.
  */
 open class NetworkMonitorImpl(
     context: Context,
     private val isCurrentlyOnlineFun: (NetworkCapabilities) -> Boolean,
+    private val debounceDelayMs: Long = DEBOUNCE_DELAY_MS,
+    private val handler: HandlerWrapper = HandlerWrapper(Handler(Looper.getMainLooper())),
 ) : NetworkMonitor {
 
     /** Secondary constructor that defaults to using [defaultIsCurrentlyOnline]. */
     constructor(context: Context) : this(context, ::defaultIsCurrentlyOnline)
 
     override var isOnline: Boolean = false
-
-    private val handler = android.os.Handler(Looper.getMainLooper())
 
     private val connectivityManager: ConnectivityManager? =
         context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE)
@@ -64,6 +70,7 @@ open class NetworkMonitorImpl(
             }
         }
 
+    @MainThread
     override fun init() {
         if (connectivityManager == null) {
             Log.e(TAG, "ConnectivityManager service not available.")
@@ -80,27 +87,44 @@ open class NetworkMonitorImpl(
         if (connectivityManager != null) {
             connectivityManager.unregisterNetworkCallback(networkCallback)
         }
+        handler.post { networkListeners.clear() }
     }
 
     override fun addNetworkListener(listener: NetworkMonitor.NetworkListener) {
-        networkListeners.add(listener)
-    }
-
-    override fun removeNetworkListener(listener: NetworkMonitor.NetworkListener) {
-        networkListeners.remove(listener)
-    }
-
-    private fun onStateChanged(newIsOnline: Boolean) {
-        if (newIsOnline != isOnline) {
-            isOnline = newIsOnline
-            for (listener in networkListeners) {
-                handler.post { listener.onNetworkStateChanged(isOnline) }
+        handler.post {
+            if (!networkListeners.contains(listener)) {
+                networkListeners.add(listener)
+                listener.onNetworkStateChanged(isOnline)
             }
         }
     }
 
+    override fun removeNetworkListener(listener: NetworkMonitor.NetworkListener) {
+        handler.post { networkListeners.remove(listener) }
+    }
+
+    @VisibleForTesting
+    fun onStateChanged(newIsOnline: Boolean) {
+        // Use a token and postDelayed to debounce rapid state changes.
+        handler.removeCallbacksAndMessages(HANDLER_TOKEN)
+        handler.postDelayed(
+            {
+                if (newIsOnline != isOnline) {
+                    isOnline = newIsOnline
+                    for (listener in networkListeners) {
+                        listener.onNetworkStateChanged(isOnline)
+                    }
+                }
+            },
+            HANDLER_TOKEN,
+            debounceDelayMs,
+        )
+    }
+
     companion object {
         private const val TAG = "NetworkMonitorImpl"
+        @VisibleForTesting const val HANDLER_TOKEN = "NETWORK_STATE_DEBOUNCE_TOKEN"
+        @VisibleForTesting const val DEBOUNCE_DELAY_MS = 50L
 
         fun defaultIsCurrentlyOnline(capabilities: NetworkCapabilities): Boolean {
             return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
