@@ -334,7 +334,7 @@ class SearchLoader(
             isUseLocalSearchProviderEnabled() &&
             semanticSearchRootInfo?.supportsSearch() == true &&
             !semanticSearchRootInfo.isEmpty &&
-            rootInfo.isInternalStorage() &&
+            (rootInfo.isLocalProvider() || rootInfo.isRecents()) &&
             LocalPreferences.isSummaryEnabled(context)
 
     /** Gets semantic search URI if applicable, or null otherwise. */
