@@ -682,8 +682,8 @@ class SyncStateUiTest : ActivityTestJunit4<BaseActivity>() {
         )
 
         // Navigate out of TestCloudProvider and back in.
-        bots.roots.openRoot(StubProvider.ROOT_1_ID)
-        bots.roots.openRoot(TestCloudProvider.NAME)
+        switchRoot(StubProvider.ROOT_1_ID)
+        switchRoot(TestCloudProvider.NAME)
 
         // The upload icon should still be present.
         bots.directory.assertObjectsEventuallyAppearOnDocument(
