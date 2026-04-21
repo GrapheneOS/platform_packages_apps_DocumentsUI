@@ -29,6 +29,7 @@ import static org.hamcrest.CoreMatchers.allOf;
 
 import android.annotation.LayoutRes;
 import android.content.Context;
+import android.util.Log;
 import android.view.View;
 import android.view.View.Visibility;
 import android.view.ViewGroup;
@@ -63,7 +64,7 @@ import java.util.function.Predicate;
  */
 public class BreadBot extends Bots.BaseBot {
 
-    private final String mBreadCrumbId;
+    private static final String TAG = "BreadBot";
 
     /** A view assertion that extract the path and checks it against the given predicate. */
     private static class PathViewAssertion implements ViewAssertion {
@@ -154,7 +155,6 @@ public class BreadBot extends Bots.BaseBot {
 
     public BreadBot(UiDevice device, Context context, long timeout, @LayoutRes Integer layoutId) {
         super(device, context, timeout, layoutId);
-        mBreadCrumbId = mTargetPackage + ":id/horizontal_breadcrumb";
     }
 
     public void clickItem(String label) {
@@ -209,6 +209,7 @@ public class BreadBot extends Bots.BaseBot {
             getHorizontalEntry(label).check(matches(isDisplayed()));
             return true;
         } catch (Throwable t) {
+            Log.d(TAG, "Fail to find horizontal entry " + label + ": " + t);
             return false;
         }
     }
