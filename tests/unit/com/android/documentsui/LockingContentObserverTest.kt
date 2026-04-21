@@ -31,16 +31,74 @@ class LockingContentObserverTest {
     fun testPausing() {
         val lock = ContentLock()
         val observer = LockingContentObserver(lock) { ++runCount }
+
+        // Post changes while not paused.
         observer.onChange(false)
         assertThat(runCount).isEqualTo(1)
-
-        observer.setPaused(true)
-        observer.onChange(false)
-        // Still 1, no increase expected.
-        assertThat(runCount).isEqualTo(1)
-
-        observer.setPaused(false)
         observer.onChange(false)
         assertThat(runCount).isEqualTo(2)
+
+        // Pause the observer and verify that pausing it does not trigger extra notification.
+        observer.setPaused(true)
+        assertThat(runCount).isEqualTo(2)
+
+        // While paused, multiple notifications are noted, but not posted.
+        observer.onChange(false)
+        observer.onChange(false)
+        assertThat(runCount).isEqualTo(2)
+
+        // Unpause the observer, and check that one extra notification has been posted.
+        observer.setPaused(false)
+        // Unpausing sends one notification for all suppressed notifications (2 above).
+        assertThat(runCount).isEqualTo(3)
+
+        // Unpause it again, and check that no extra notifications were generated.
+        observer.setPaused(false)
+        assertThat(runCount).isEqualTo(3)
+    }
+
+    @Test
+    fun testLocked() {
+        val lock = ContentLock()
+        val observer = LockingContentObserver(lock) { ++runCount }
+
+        lock(lock)
+        observer.onChange(false)
+        // Count should be 0 because lock is active.
+        assertThat(runCount).isEqualTo(0)
+
+        unlock(lock)
+        // Now it should be 1.
+        assertThat(runCount).isEqualTo(1)
+    }
+
+    @Test
+    fun testMultipleOnChangeWhileLocked() {
+        val lock = ContentLock()
+        val observer = LockingContentObserver(lock) { ++runCount }
+
+        lock(lock)
+        observer.onChange(false)
+        observer.onChange(false)
+        observer.onChange(false)
+        assertThat(runCount).isEqualTo(0)
+
+        unlock(lock)
+        // It should still be 1, because ContentLock only remembers the last one.
+        assertThat(runCount).isEqualTo(1)
+    }
+
+    private fun lock(lock: ContentLock) {
+        val monitor = lock.monitor
+        val method = monitor.javaClass.getDeclaredMethod("start")
+        method.isAccessible = true
+        method.invoke(monitor)
+    }
+
+    private fun unlock(lock: ContentLock) {
+        val monitor = lock.monitor
+        val method = monitor.javaClass.getDeclaredMethod("stop")
+        method.isAccessible = true
+        method.invoke(monitor)
     }
 }

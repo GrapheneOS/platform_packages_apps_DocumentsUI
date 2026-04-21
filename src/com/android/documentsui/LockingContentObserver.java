@@ -34,6 +34,9 @@ public final class LockingContentObserver extends ContentObserver {
     private final ContentLock mLock;
     private final Runnable mContentChangedCallback;
 
+    /** Remembers if we blocked some notification so that we can post them, once unblocked. */
+    private final AtomicBoolean mHasPending = new AtomicBoolean(false);
+
     /** Remembers if the change notifications are paused. */
     private final AtomicBoolean mPaused = new AtomicBoolean(false);
 
@@ -45,12 +48,21 @@ public final class LockingContentObserver extends ContentObserver {
 
     /**
      * Sets whether this observer is paused or not. In the paused state the change notifications are
-     * not propagated at all.
+     * not propagated. However, the observer remembers if it ignored any notifications. Once
+     * unpaused, if any notifications were suppressed, a single onChange notification, for all those
+     * suppressed notifications, is generated.
      *
      * @param paused Whether or not the observer is paused.
      */
     public void setPaused(boolean paused) {
-        mPaused.set(paused);
+        if (mPaused.compareAndSet(!paused, paused)) {
+            if (mHasPending.compareAndSet(true, false)) {
+                if (DEBUG) {
+                    Log.d(TAG, "Triggering a pending request.");
+                }
+                onChange(true);
+            }
+        }
     }
 
     @Override
@@ -64,6 +76,7 @@ public final class LockingContentObserver extends ContentObserver {
             if (DEBUG) {
                 Log.d(TAG, "Change dropped due to pause.");
             }
+            mHasPending.set(true);
             return;
         }
         if (DEBUG) {
