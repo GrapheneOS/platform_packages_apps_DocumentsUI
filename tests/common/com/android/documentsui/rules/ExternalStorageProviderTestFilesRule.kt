@@ -43,6 +43,8 @@ class ExternalStorageProviderTestFilesRule(private val skipCreation: Boolean = f
     override fun createDefault() {
         val root0: RootInfo = docsHelper.getRoot(Providers.ROOT_ID_DEVICE)
 
+        // Cleanup the folder before creation.
+        cleanupTemporaryFiles()
         // All files are stored under a single directory to make it easier to have a known starting
         // state (by deleting that directory).
         val temporaryDirectory = docsHelper.createFolder(root0, TEMPORARY_FILES_DIR_NAME)
