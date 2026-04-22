@@ -144,9 +144,10 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
         initInjector();
         super.onCreate(icicle);
 
+        FragmentManager fm = getSupportFragmentManager();
         if (mInjector.getSummaryProviderManager() != null
-                && mInjector.getSummaryProviderManager().shouldShowStartupConsent()) {
-            mInjector.getSummaryProviderManager().showStartupConsent(getSupportFragmentManager());
+                && mInjector.getSummaryProviderManager().shouldShowStartupConsent(fm)) {
+            mInjector.getSummaryProviderManager().showStartupConsent(fm);
         }
 
         DocumentClipper clipper = DocumentsApplication.getDocumentClipper(this);
