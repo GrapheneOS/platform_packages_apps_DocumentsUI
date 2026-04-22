@@ -450,10 +450,6 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
         }
 
         intent.setComponent(handler);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        if (isDesktopFileHandlingFlagEnabled()) {
-            intent.addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
-        }
         return intent;
     }
 

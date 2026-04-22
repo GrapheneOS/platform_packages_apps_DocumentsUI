@@ -16,7 +16,11 @@
 
 package com.android.documentsui.approveddochandlers
 
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -46,6 +50,7 @@ class ApprovedDocMenuController(
     private val scope: CoroutineScope,
     private val viewModel: ApprovedDocHandlers,
     private val injector: Injector<*>,
+    private val context: Context,
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
 ) {
     @Volatile private var menuRef: WeakReference<Menu>? = null
@@ -63,6 +68,7 @@ class ApprovedDocMenuController(
 
         // The maximum number of buttons to show in the action bar as agreed in the design.
         public const val NUMBER_OF_BUTTONS = 1
+
         // The maximum number of menu items to show in the menu as agreed in the design.
         public const val NUMBER_OF_MENU_ITEMS = 2
     }
@@ -139,6 +145,10 @@ class ApprovedDocMenuController(
             val newIntent = injector.actions.createApprovedHandlerIntent(component)
             if (newIntent != null) {
                 item.intent = newIntent
+                item.setOnMenuItemClickListener {
+                    openApproved(newIntent)
+                    true
+                }
                 item.isEnabled = handler.isEnabled
                 // Update the label in case it has changed due to package changes.
                 item.title = handler.label
@@ -148,8 +158,11 @@ class ApprovedDocMenuController(
                 val isActionButton = handler in actionButtonHandlers
                 item.icon = if (isActionButton) handler.icon else null
                 item.setShowAsAction(
-                    if (isActionButton) MenuItem.SHOW_AS_ACTION_IF_ROOM
-                    else MenuItem.SHOW_AS_ACTION_NEVER
+                    if (isActionButton) {
+                        MenuItem.SHOW_AS_ACTION_IF_ROOM
+                    } else {
+                        MenuItem.SHOW_AS_ACTION_NEVER
+                    }
                 )
                 foundComponents.add(component)
             } else {
@@ -175,14 +188,35 @@ class ApprovedDocMenuController(
             val handler = targetHandlersMap[handlerComponent]!!
             val item = menu.add(HANDLER_GROUP_ID, View.generateViewId(), Menu.NONE, handler.label)
             item.intent = intent
+            item.setOnMenuItemClickListener {
+                openApproved(intent)
+                true
+            }
             item.isEnabled = handler.isEnabled
 
             val isActionButton = handler in actionButtonHandlers
             item.icon = if (isActionButton) handler.icon else null
             item.setShowAsAction(
-                if (isActionButton) MenuItem.SHOW_AS_ACTION_IF_ROOM
-                else MenuItem.SHOW_AS_ACTION_NEVER
+                if (isActionButton) {
+                    MenuItem.SHOW_AS_ACTION_IF_ROOM
+                } else {
+                    MenuItem.SHOW_AS_ACTION_NEVER
+                }
             )
+        }
+    }
+
+    private fun openApproved(intent: Intent) {
+        val user = injector.actions.selectedUser
+        try {
+            user.startActivityAsUser(context, intent)
+        } catch (e: ActivityNotFoundException) {
+            Log.e(
+                "ApprovedDocMenuController",
+                "Failed to start approved handler for ${intent.component}",
+                e,
+            )
+            injector.dialogs.showNoApplicationFoundToast()
         }
     }
 }

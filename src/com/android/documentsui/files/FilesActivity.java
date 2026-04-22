@@ -171,11 +171,13 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
                             })
                     .get(ApprovedDocHandlers.class);
 
-            approvedDocMenuController = new ApprovedDocMenuController(
-                    LifecycleOwnerKt.getLifecycleScope(this),
-                    approvedDocHandlers,
-                    mInjector,
-                    Dispatchers.getMain().getImmediate());
+            approvedDocMenuController =
+                    new ApprovedDocMenuController(
+                            LifecycleOwnerKt.getLifecycleScope(this),
+                            approvedDocHandlers,
+                            mInjector,
+                            this,
+                            Dispatchers.getMain().getImmediate());
         }
 
         mInjector.focusManager =

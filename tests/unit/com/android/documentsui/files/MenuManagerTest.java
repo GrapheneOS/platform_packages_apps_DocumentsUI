@@ -27,9 +27,8 @@ import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isVisualSignalsFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
-import static kotlinx.coroutines.test.TestCoroutineDispatchersKt.StandardTestDispatcher;
 
-import static android.os.Process.myUid;
+import static kotlinx.coroutines.test.TestCoroutineDispatchersKt.StandardTestDispatcher;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -38,7 +37,6 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.inOrder;
@@ -47,15 +45,11 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
 import android.annotation.SuppressLint;
-import android.content.BroadcastReceiver;
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.content.pm.LauncherApps;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Build;
-import android.os.Handler;
 import android.os.Process;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -69,7 +63,6 @@ import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.testing.TestLifecycleOwner;
 import androidx.recyclerview.selection.SelectionTracker;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.filters.SmallTest;
 
@@ -87,6 +80,8 @@ import com.android.documentsui.dirlist.SummaryProviderManager;
 import com.android.documentsui.dirlist.SummaryProviderState;
 import com.android.documentsui.dirlist.TestData;
 import com.android.documentsui.flags.Flags;
+import com.android.documentsui.rules.InstantTaskExecutorRule;
+import com.android.documentsui.rules.MainDispatcherRule;
 import com.android.documentsui.rules.OverrideFlagsRule;
 import com.android.documentsui.testing.TestActionHandler;
 import com.android.documentsui.testing.TestDirectoryDetails;
@@ -101,26 +96,22 @@ import com.android.documentsui.testing.TestResources;
 import com.android.documentsui.testing.TestSearchViewManager;
 import com.android.documentsui.testing.TestSelectionDetails;
 
-import com.android.documentsui.rules.InstantTaskExecutorRule;
-import com.android.documentsui.rules.MainDispatcherRule;
-
 import kotlinx.coroutines.CoroutineScopeKt;
 import kotlinx.coroutines.Dispatchers;
 import kotlinx.coroutines.test.TestCoroutineScheduler;
 import kotlinx.coroutines.test.TestDispatcher;
 
-import org.mockito.InOrder;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mockito;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
+import org.mockito.Mockito;
 
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
 @SmallTest
@@ -367,9 +358,13 @@ public final class MenuManagerTest {
         mApprovedDocHandlers =
                 new ApprovedDocHandlers(
                         activity.getApplicationContext(), activity.injector, testDispatcher);
-        mApprovedDocMenuController = new ApprovedDocMenuController(
-                CoroutineScopeKt.CoroutineScope(testDispatcher),
-                mApprovedDocHandlers, activity.injector, testDispatcher);
+        mApprovedDocMenuController =
+                new ApprovedDocMenuController(
+                        CoroutineScopeKt.CoroutineScope(testDispatcher),
+                        mApprovedDocHandlers,
+                        activity.injector,
+                        activity,
+                        testDispatcher);
 
         mSummaryProviderManager =
                 spy(
