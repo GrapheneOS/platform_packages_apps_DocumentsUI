@@ -243,6 +243,11 @@ class SearchLoaderTest {
                         expectedSemanticSearch = true,
                     ),
                     SemanticSearchProviderTestParams(
+                        testName = "recents_should_use_semantic_search_provider",
+                        searchedRoot = TestProvidersAccess.RECENTS,
+                        expectedSemanticSearch = true,
+                    ),
+                    SemanticSearchProviderTestParams(
                         testName = "consent_rejected_should_fall_back_to_default",
                         consentStatus = LocalPreferences.CONSENT_REJECTED,
                         expectedSemanticSearch = false,

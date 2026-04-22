@@ -468,7 +468,7 @@ public class RootInfo implements Durable, Parcelable, SidebarEntryItemInfo {
 
     /** Return true if the root is one of the local providers. */
     public boolean isLocalProvider() {
-        return isExternalStorage()
+        return isInternalStorage()
                 || isDownloads()
                 || isImages()
                 || isVideos()
