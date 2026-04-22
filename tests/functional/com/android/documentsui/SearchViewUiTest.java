@@ -609,7 +609,7 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
     @EnableFlags({FLAG_USE_MATERIAL3, FLAG_USE_SEARCH_V2_READ_ONLY})
     public void testEmptyQueryShowsDirectoryListing() throws UiObjectNotFoundException {
         // Assert that we are in the correct location.
-        bots.breadcrumb.assertItemsPresent(ROOT_0_ID);
+        bots.breadcrumb.pathEqualsTo(ROOT_0_ID);
         // Check the default content.
         assertDefaultContentOfTestDir0();
         // Open search, make sure query input field has focus.
