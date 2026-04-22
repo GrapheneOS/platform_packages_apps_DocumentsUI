@@ -135,12 +135,31 @@ public class StubProvider extends DocumentsProvider {
         for (String rootId : rootIds) {
             // Make a subdir in the cache dir for each root.
             final File file = new File(getContext().getCacheDir(), rootId);
+            // Although removeChildrenRecursively() above removes all the children, but the
+            // deletion can fail, so we still check the existence of the root directory here.
+            if (file.exists()) {
+                // File exists, delete it first.
+                Log.i(TAG, "Root path exists @ " + file.getAbsolutePath() + ", trying to delete");
+                if (file.delete()) {
+                    Log.i(
+                            TAG,
+                            "Successfully deleted the preexisting root @ "
+                                    + file.getAbsolutePath());
+                } else {
+                    throw new IllegalStateException(
+                            "Failed to delete the preexisting root @ " + file.getAbsolutePath());
+                }
+            }
+            // File doesn't exist or gets cleaned up above, create new one.
             if (file.mkdir()) {
-                Log.i(TAG, "Created new root directory @ " + file.getPath());
+                Log.i(TAG, "Created new root directory @ " + file.getAbsolutePath());
+            } else {
+                throw new IllegalStateException(
+                        "Failed to create root directory @ " + file.getAbsolutePath());
             }
             final RootInfo rootInfo = new RootInfo(file, getSize(rootId));
 
-            if(rootId.equals(ROOT_1_ID)) {
+            if (rootId.equals(ROOT_1_ID)) {
                 rootInfo.setSearchEnabled(false);
             }
 
@@ -937,7 +956,9 @@ public class StubProvider extends DocumentsProvider {
             if (childFile.isDirectory()) {
                 removeChildrenRecursively(childFile);
             }
-            childFile.delete();
+            if (!childFile.delete()) {
+                Log.e(TAG, "Failed to delete " + childFile.getAbsolutePath());
+            }
         }
     }
 
