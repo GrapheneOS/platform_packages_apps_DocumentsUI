@@ -161,3 +161,11 @@ flag {
     is_fixed_read_only: true
 }
 
+flag {
+    name: "stop_copy_on_exception"
+    namespace: "documentsui"
+    description: "Enables stopping a copy job immediately upon any exception"
+    bug: "500859561"
+    is_fixed_read_only: true
+}
+

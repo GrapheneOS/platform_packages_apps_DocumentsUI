@@ -52,6 +52,7 @@ import com.android.documentsui.util.FlagUtils.Companion.isIncludeRemoteRootsInRe
 import com.android.documentsui.util.FlagUtils.Companion.isMovingContentIntoPrivateSpaceEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isSearchV2Enabled
 import com.android.documentsui.util.FlagUtils.Companion.isSingleClickToSelectEnabled
+import com.android.documentsui.util.FlagUtils.Companion.isStopCopyOnException
 import com.android.documentsui.util.FlagUtils.Companion.isSupportVisibleBackgroundUserFlagEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isSyncStateEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isTrashFlowEnabled
@@ -355,6 +356,7 @@ abstract class ActivityTestJunit4<T : Activity?> {
             "Flag isIncludeRemoteRootsInRecentsEnabled() = " +
                 "${isIncludeRemoteRootsInRecentsEnabled()}",
         )
+        Log.d(TAG, "Flag isStopCopyOnException() = ${isStopCopyOnException()}")
     }
 
     private fun logLocales() {

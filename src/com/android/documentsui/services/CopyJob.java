@@ -36,6 +36,7 @@ import static com.android.documentsui.services.FileOperationService.EXTRA_OPERAT
 import static com.android.documentsui.services.FileOperationService.MESSAGE_FINISH;
 import static com.android.documentsui.services.FileOperationService.MESSAGE_PROGRESS;
 import static com.android.documentsui.services.FileOperationService.OPERATION_COPY;
+import static com.android.documentsui.util.FlagUtils.isStopCopyOnException;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isVisualSignalsFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
@@ -265,6 +266,11 @@ class CopyJob extends ResolvedResourcesJob {
     }
 
     protected boolean isFatalException(Exception e) {
+        // To be replaced with conditional logic once visual signals are updated to include
+        // partial success
+        if (isStopCopyOnException()) {
+            return true;
+        }
         return false;
     }
 
@@ -306,6 +312,10 @@ class CopyJob extends ResolvedResourcesJob {
                 onFileFailed(srcInfo);
 
                 if (isFatalException(e)) {
+                    // Add any subsequent files that we will not attempt to copy to the failed list
+                    if (i + 1 < mResolvedDocs.size()) {
+                        onFileFailed(mResolvedDocs.subList(i + 1, mResolvedDocs.size()));
+                    }
                     Log.e(TAG, "Fatal error detected during copy. Aborting job.", e);
                     break;
                 }
@@ -740,7 +750,9 @@ class CopyJob extends ResolvedResourcesJob {
                 if (DEBUG) {
                     Log.d(TAG, "Cleaning up failed operation leftovers.");
                 }
-                mSignal.cancel();
+                if (!isStopCopyOnException()) {
+                    mSignal.cancel();
+                }
                 try {
                     deleteDocument(dest, destParent);
                 } catch (ResourceException e) {

@@ -20,14 +20,19 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.Messenger
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.documentsui.base.DocumentStack
 import com.android.documentsui.base.Features
 import com.android.documentsui.clipping.UrisSupplier
+import com.android.documentsui.flags.Flags.FLAG_STOP_COPY_ON_EXCEPTION
+import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.testing.TestFeatures
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
@@ -36,6 +41,7 @@ import org.mockito.Mockito
 @SmallTest
 @RunWith(JUnit4::class)
 class CopyJobTestKt {
+    @get:Rule val overrideFlagsRule: OverrideFlagsRule = OverrideFlagsRule()
 
     private lateinit var context: Context
     private lateinit var listener: Job.Listener
@@ -57,8 +63,16 @@ class CopyJobTestKt {
     }
 
     @Test
+    @DisableFlags(FLAG_STOP_COPY_ON_EXCEPTION)
     fun testIsFatalException_defaultsToFalse() {
         val job = CopyJob(context, listener, "test-id", stack, srcs, messenger, features)
         assertThat(job.isFatalException(Exception())).isFalse()
+    }
+
+    @Test
+    @EnableFlags(FLAG_STOP_COPY_ON_EXCEPTION)
+    fun testIsFatalException_defaultsToTrue() {
+        val job = CopyJob(context, listener, "test-id", stack, srcs, messenger, features)
+        assertThat(job.isFatalException(Exception())).isTrue()
     }
 }

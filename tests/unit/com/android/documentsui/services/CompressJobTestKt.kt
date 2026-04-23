@@ -68,18 +68,10 @@ class CompressJobTestKt {
     }
 
     @Test
-    fun testIsFatalException_regularIOExceptionIsNotFatal() {
-        val job = CompressJob(context, listener, "test-id", stack, srcs, messenger, features)
-        val reNonFatal = ResourceException("Non-fatal error", IOException("IO error"))
-
-        assertThat(job.isFatalException(reNonFatal)).isFalse()
-    }
-
-    @Test
-    fun testIsFatalException_noCauseIsNotFatal() {
+    fun testIsFatalException_noCauseIsFatal() {
         val job = CompressJob(context, listener, "test-id", stack, srcs, messenger, features)
         val reNoCause = ResourceException("No cause")
 
-        assertThat(job.isFatalException(reNoCause)).isFalse()
+        assertThat(job.isFatalException(reNoCause)).isTrue()
     }
 }
