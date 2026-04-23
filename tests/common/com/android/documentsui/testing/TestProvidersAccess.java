@@ -70,15 +70,18 @@ public class TestProvidersAccess implements ProvidersAccess {
     public static final RootInfo SD_CARD;
     public static final RootInfo LOCAL_SEARCH;
     public static final ShortcutInfo HOME_SCREEN_SHORTCUT;
+    public static final ShortcutInfo SCREENSHOTS_SHORTCUT;
     public static final ShortcutInfo LIVE_IMAGES_SHORTCUT;
     public static final ShortcutInfo TEST_SHORTCUT;
     private static final int HOME_SCREEN_ICON_RES_ID =
             getRes(R.drawable.ic_root_homescreen);
+    private static final int SCREENSHOTS_ICON_RES_ID = 7;
     private static final int LIVE_IMAGES_ICON_RES_ID = 12;
     private static final int TEST_ICON_RES_ID = 15;
     // Some DocumentsProviders including DOWNLOADS have Root DOCUMENT_ID == ROOT_ID
     private static final String DOWNLOADS_DOC_ID = Providers.ROOT_ID_DOWNLOADS;
     private static final String HOME_SCREEN_DOC_ID = "primary%3AHome screen";
+    private static final String SCREENSHOTS_DOC_ID = "primary%3APictures%2FScreenshots";
     public static final String LIVE_IMAGES_DOC_ID = "images_root%3ALive images";
     public static final String TEST_SHORTCUT_DOC_ID = "pepper%3ATest Shortcut";
     public static final String HOME_SCREEN_GERMAN_TITLE = "Startbildschirm";
@@ -243,6 +246,15 @@ public class TestProvidersAccess implements ProvidersAccess {
                         Providers.HOME_SCREEN_SHORTCUT_TITLE,
                         HOME_SCREEN_ICON_RES_ID);
         HOME_SCREEN_SHORTCUT.setDocumentId(HOME_SCREEN_DOC_ID);
+
+        SCREENSHOTS_SHORTCUT =
+                new ShortcutInfo(
+                        EXTERNALSTORAGE,
+                        "primary:Pictures/",
+                        Providers.SCREENSHOTS_SHORTCUT_TITLE,
+                        Providers.SCREENSHOTS_SHORTCUT_TITLE,
+                        SCREENSHOTS_ICON_RES_ID);
+        SCREENSHOTS_SHORTCUT.setDocumentId(SCREENSHOTS_DOC_ID);
 
         LIVE_IMAGES_SHORTCUT =
                 new ShortcutInfo(

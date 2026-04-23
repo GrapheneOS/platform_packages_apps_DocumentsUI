@@ -105,6 +105,7 @@ public class RootsFragmentTest {
         TestProvidersAccess.AUDIO.title,
         TestProvidersAccess.DOCUMENT.title,
         TestProvidersAccess.DOWNLOADS.title,
+        TestProvidersAccess.SCREENSHOTS_SHORTCUT.getTitle(),
         TestProvidersAccess.LIVE_IMAGES_SHORTCUT.getTitle(),
         TestProvidersAccess.TEST_SHORTCUT.getTitle(),
         "" /* SpacerItem */,
@@ -130,6 +131,7 @@ public class RootsFragmentTest {
             TestProvidersAccess.RECENTS.title,
             TestProvidersAccess.HOME_SCREEN_SHORTCUT.getTitle(),
             TestProvidersAccess.DOWNLOADS.title,
+            TestProvidersAccess.SCREENSHOTS_SHORTCUT.getTitle(),
             TestProvidersAccess.LIVE_IMAGES_SHORTCUT.getTitle(),
             TestProvidersAccess.TEST_SHORTCUT.getTitle(),
             "" /* SpacerItem */,
@@ -591,6 +593,7 @@ public class RootsFragmentTest {
     private List<ShortcutInfo> createFakeShortcutInfoList() {
         return Arrays.asList(
                 TestProvidersAccess.HOME_SCREEN_SHORTCUT,
+                TestProvidersAccess.SCREENSHOTS_SHORTCUT,
                 TestProvidersAccess.LIVE_IMAGES_SHORTCUT,
                 TestProvidersAccess.TEST_SHORTCUT);
     }
