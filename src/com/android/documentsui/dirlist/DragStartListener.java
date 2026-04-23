@@ -199,6 +199,10 @@ interface DragStartListener {
                 // type, e.g. move or copy (Check `mMustBeCopied` in DragAndDropManager).
                 if (isUseMaterial3FlagEnabled()) {
                     mSelectionMgr.select(modelId);
+                    final View childView = mViewFinder.findView(event.getX(), event.getY());
+                    if (childView != null) {
+                        childView.requestFocus();
+                    }
                 }
             }
             return selection;
