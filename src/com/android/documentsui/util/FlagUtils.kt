@@ -52,6 +52,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 Flags.FLAG_USE_NEW_OPEN_WITH,
                 Flags.FLAG_GET_INFO_DIALOG,
                 Flags.FLAG_INCLUDE_REMOTE_ROOTS_IN_RECENTS,
+                Flags.FLAG_STOP_COPY_ON_EXCEPTION,
             )
 
         @JvmStatic
@@ -289,6 +290,13 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                         Flags.includeRemoteRootsInRecents(),
                     )
             return flag && isSearchV2Enabled()
+        }
+
+        @JvmStatic
+        fun isStopCopyOnException(): Boolean {
+            return getInstance()
+                .overrides
+                .getOrDefault(Flags.FLAG_STOP_COPY_ON_EXCEPTION, Flags.stopCopyOnException())
         }
     }
 

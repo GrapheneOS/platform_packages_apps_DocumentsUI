@@ -130,10 +130,9 @@ final class CompressJob extends CopyJob {
 
     @Override
     protected boolean isFatalException(Exception e) {
-        // A DeadObjectException is fatal because the
-        // single target ZIP archive cannot be recovered or resumed.
-        Throwable cause = e.getCause();
-        return cause instanceof DeadObjectException;
+        // Any failure during compression is fatal.
+        // There is no concept of partial success during compression.
+        return true;
     }
 
     /** Generates a suitable archive name when zipping several items together. */
