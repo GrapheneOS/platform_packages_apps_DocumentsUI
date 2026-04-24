@@ -44,7 +44,7 @@ public class ConfirmFragment extends DocumentsUIDialogFragment {
 
     public static final String CONFIRM_TYPE = "type";
     public static final int TYPE_OVERWRITE = 1;
-    public static final int TYPE_OEPN_TREE = 2;
+    public static final int TYPE_OPEN_TREE = 2;
 
     private ActionHandler<PickActivity> mActions;
     private DocumentInfo mTarget;
@@ -82,7 +82,7 @@ public class ConfirmFragment extends DocumentsUIDialogFragment {
                             mActions.finishPicking(mTarget.getDocumentUri());
                         });
                 break;
-            case TYPE_OEPN_TREE:
+            case TYPE_OPEN_TREE:
                 final Uri treeUri = mTarget.getTreeDocumentUri();
                 final BaseActivity activity = (BaseActivity) getActivity();
                 final String target = activity.getCurrentTitle();

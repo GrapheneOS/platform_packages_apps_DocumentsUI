@@ -475,7 +475,7 @@ public class ActionHandler<T extends FragmentActivity & Addons> extends Abstract
         Uri result;
         switch (mState.action) {
             case ACTION_OPEN_TREE:
-                mInjector.dialogs.confirmAction(fm, pickTarget, ConfirmFragment.TYPE_OEPN_TREE);
+                mInjector.dialogs.confirmAction(fm, pickTarget, ConfirmFragment.TYPE_OPEN_TREE);
                 break;
             case ACTION_PICK_COPY_DESTINATION:
                 result = pickTarget.derivedUri;
