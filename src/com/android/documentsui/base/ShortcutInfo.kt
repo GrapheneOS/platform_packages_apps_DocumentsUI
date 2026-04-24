@@ -75,6 +75,12 @@ class ShortcutInfo() : SidebarEntryItemInfo, Durable, Parcelable {
                     root.authority.equals(Providers.AUTHORITY_STORAGE)
             ) {
                 return SidebarEntryItemInfo.TYPE_DOWNLOADS
+            } else if (
+                folderTitle.equals(Providers.SCREENSHOTS_SHORTCUT_TITLE) &&
+                    parentDirDocumentId.equals("primary:Pictures/") &&
+                    root.authority.equals(Providers.AUTHORITY_STORAGE)
+            ) {
+                return SidebarEntryItemInfo.TYPE_SCREENSHOTS
             } else {
                 return SidebarEntryItemInfo.TYPE_SHORTCUT_OTHER
             }

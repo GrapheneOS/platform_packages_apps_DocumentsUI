@@ -44,14 +44,15 @@ interface SidebarEntryItemInfo : Comparable<SidebarEntryItemInfo> {
         const val TYPE_AUDIO: Int = 5
         const val TYPE_DOCUMENTS: Int = 6
         const val TYPE_DOWNLOADS: Int = 7
-        const val TYPE_LOCAL: Int = 8
-        const val TYPE_MTP: Int = 9
-        const val TYPE_SD: Int = 10
-        const val TYPE_USB: Int = 11
-        const val TYPE_TRASH: Int = 12
-        const val TYPE_FILES: Int = 13
-        const val TYPE_ROOT_OTHER: Int = 14
-        const val TYPE_SHORTCUT_OTHER: Int = 15
+        const val TYPE_SCREENSHOTS: Int = 8
+        const val TYPE_LOCAL: Int = 9
+        const val TYPE_MTP: Int = 10
+        const val TYPE_SD: Int = 11
+        const val TYPE_USB: Int = 12
+        const val TYPE_TRASH: Int = 13
+        const val TYPE_FILES: Int = 14
+        const val TYPE_ROOT_OTHER: Int = 15
+        const val TYPE_SHORTCUT_OTHER: Int = 16
     }
 
     @IntDef(
@@ -63,6 +64,7 @@ interface SidebarEntryItemInfo : Comparable<SidebarEntryItemInfo> {
         TYPE_AUDIO,
         TYPE_DOCUMENTS,
         TYPE_DOWNLOADS,
+        TYPE_SCREENSHOTS,
         TYPE_LOCAL,
         TYPE_MTP,
         TYPE_SD,
