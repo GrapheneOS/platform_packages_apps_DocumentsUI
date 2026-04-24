@@ -38,7 +38,7 @@ public class TestDialogController implements DialogController {
     private boolean mShowOperationUnsupported;
     private boolean mShowShareOverLimit;
     private DocumentInfo mTarget;
-    private int mConfrimType;
+    private int mConfirmType;
 
     public TestDialogController() {
     }
@@ -96,7 +96,7 @@ public class TestDialogController implements DialogController {
     @Override
     public void confirmAction(FragmentManager fm, DocumentInfo pickTarget, int type) {
         mTarget = pickTarget;
-        mConfrimType = type;
+        mConfirmType = type;
     }
 
     public void assertNoFileFailures() {
@@ -146,12 +146,12 @@ public class TestDialogController implements DialogController {
 
     public void assertOverwriteConfirmed(DocumentInfo expected) {
         Assert.assertEquals(expected, mTarget);
-        Assert.assertEquals(ConfirmFragment.TYPE_OVERWRITE, mConfrimType);
+        Assert.assertEquals(ConfirmFragment.TYPE_OVERWRITE, mConfirmType);
     }
 
     public void assertDocumentTreeConfirmed(DocumentInfo expected) {
         Assert.assertEquals(expected, mTarget);
-        Assert.assertEquals(ConfirmFragment.TYPE_OEPN_TREE, mConfrimType);
+        Assert.assertEquals(ConfirmFragment.TYPE_OPEN_TREE, mConfirmType);
     }
 
     public void assertOperationNotAllowedForShortcutsShown() {
