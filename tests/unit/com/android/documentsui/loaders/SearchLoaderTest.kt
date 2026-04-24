@@ -24,6 +24,7 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.provider.DocumentsContract
+import android.provider.Flags.FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API
 import android.provider.Flags.FLAG_ENABLE_SYNC_STATE
 import androidx.core.os.BundleCompat
 import androidx.loader.app.LoaderManager
@@ -37,10 +38,12 @@ import com.android.documentsui.Model
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.RootInfo
 import com.android.documentsui.flags.Flags.FLAG_CLOUD_FEATURES
+import com.android.documentsui.flags.Flags.FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API
 import com.android.documentsui.flags.Flags.FLAG_USE_LOCAL_SEARCH_PROVIDER
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY
 import com.android.documentsui.prefs.LocalPreferences
+import com.android.documentsui.queries.SearchableLocation
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.sorting.SortModel
 import com.android.documentsui.testing.TestFeatures
@@ -48,6 +51,7 @@ import com.android.documentsui.testing.TestFileTypeLookup
 import com.android.documentsui.testing.TestProvidersAccess
 import com.android.documentsui.util.FlagUtils
 import com.google.common.truth.Expect
+import com.google.common.truth.Truth.assertThat
 import java.time.Duration
 import java.util.Locale
 import java.util.UUID
@@ -175,6 +179,8 @@ class SearchLoaderTest {
 
         @get:Rule val setFlags = OverrideFlagsRule()
 
+        @get:Rule val checkFlags = DeviceFlagsValueProvider.createCheckFlagsRule()
+
         @get:Rule val expect: Expect = Expect.create()
 
         @Before
@@ -199,13 +205,13 @@ class SearchLoaderTest {
                     testParams.otherArgs,
                 )
 
-            val rootInfoList = listOf(TestProvidersAccess.DOWNLOADS)
+            val searchableLocations = listOf(SearchableLocation(TestProvidersAccess.DOWNLOADS))
 
             val loader =
                 SearchLoader(
                     activity,
-                    rootInfoList,
-                    semanticSearchRootInfo = null,
+                    searchableLocations,
+                    null,
                     TestFileTypeLookup(),
                     contentObserver,
                     testParams.query,
@@ -215,6 +221,54 @@ class SearchLoaderTest {
                 )
             val directoryResult = loader.loadInBackground()
             expect.that(getFileCount(directoryResult)).isEqualTo(testParams.expectedCount)
+        }
+
+        @Test
+        @EnableFlags(
+            FLAG_USE_SEARCH_V2_READ_ONLY,
+            FLAG_USE_MATERIAL3,
+            FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API,
+        )
+        @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+        @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)
+        fun testLoadInBackground_withSubtreeSearch() {
+            val root = TestProvidersAccess.HOME
+            val mockProvider = environment.mockProviders[root.authority]!!
+
+            val flags =
+                (DocumentsContract.Document.FLAG_SUPPORTS_WRITE or
+                    DocumentsContract.Document.FLAG_SUPPORTS_DELETE or
+                    DocumentsContract.Document.FLAG_SUPPORTS_RENAME or
+                    DocumentInfo.FLAG_SUPPORTS_SUBTREE_SEARCH)
+            val folder = environment.model.createFolder("subtree-folder", flags)
+            mockProvider.setNextExpectedQueryDocumentCall(folder)
+
+            val docs = createDocuments(1)
+            mockProvider.setNextChildDocumentsReturns(*docs)
+
+            val searchableLocations = listOf(SearchableLocation(root, folder))
+            val query = "sample"
+            val queryOptions =
+                QueryOptions(10, ALL_RESULTS, null, null, true, arrayOf("*/*"), Bundle())
+
+            val loader =
+                SearchLoader(
+                    activity,
+                    searchableLocations,
+                    null,
+                    TestFileTypeLookup(),
+                    contentObserver,
+                    query,
+                    queryOptions,
+                    environment.state.sortModel,
+                    executor,
+                )
+
+            loader.loadInBackground()
+
+            // Verify that the provider was queried with the correct folder ID
+            val lastParentId = mockProvider.lastSubtreeSearchParentDocumentId
+            assertThat(lastParentId).isEqualTo(folder.documentId)
         }
     }
 
@@ -332,10 +386,12 @@ class SearchLoaderTest {
                     SEMANTIC_SEARCH_PROVIDER.flags and testParams.flagsToRemove.inv()
             }
 
+            val searchableLocations = listOf(SearchableLocation(testParams.searchedRoot))
+
             val loader =
                 SearchLoader(
                     activity,
-                    listOf(testParams.searchedRoot),
+                    searchableLocations,
                     SEMANTIC_SEARCH_PROVIDER,
                     TestFileTypeLookup(),
                     contentObserver,
@@ -425,9 +481,10 @@ class SearchLoaderTest {
                 setQueryDelay(queryDelayMs)
                 setCloseLatch(closeLatch)
             }
+            val searchableLocations = listOf(SearchableLocation(TestProvidersAccess.DOWNLOADS))
             return SearchLoader(
                 activity,
-                listOf(TestProvidersAccess.DOWNLOADS),
+                searchableLocations,
                 null,
                 TestFileTypeLookup(),
                 contentObserver,
@@ -473,11 +530,16 @@ class SearchLoaderTest {
             // Set up the sort model so that results are sorted by their name.
             val sortModel = SortModel.createModel()
             sortModel.setDefaultDimension(SortModel.SORT_DIMENSION_ID_TITLE)
+            val searchableLocations =
+                listOf(
+                    SearchableLocation(TestProvidersAccess.PICKLES),
+                    SearchableLocation(TestProvidersAccess.HOME),
+                )
             val loader =
                 SearchLoader(
                     activity,
-                    listOf(TestProvidersAccess.PICKLES, TestProvidersAccess.HOME),
-                    semanticSearchRootInfo = null,
+                    searchableLocations,
+                    null,
                     TestFileTypeLookup(),
                     contentObserver,
                     "document-",
@@ -519,11 +581,16 @@ class SearchLoaderTest {
                     *generateDocuments(2, 1, arrayOf("png", "avi"))
                 )
             }
+            val searchableLocations =
+                listOf(
+                    SearchableLocation(TestProvidersAccess.PICKLES),
+                    SearchableLocation(TestProvidersAccess.HOME),
+                )
             val loader =
                 SearchLoader(
                     activity,
-                    listOf(TestProvidersAccess.PICKLES, TestProvidersAccess.HOME),
-                    semanticSearchRootInfo = null,
+                    searchableLocations,
+                    null,
                     TestFileTypeLookup(),
                     contentObserver,
                     "document",
@@ -559,11 +626,13 @@ class SearchLoaderTest {
                 setNextChildDocumentsReturns(doc1, doc2)
             }
 
+            val searchableLocations = listOf(SearchableLocation(TestProvidersAccess.DOWNLOADS))
+
             val hideHiddenLoader =
                 SearchLoader(
                     activity,
-                    listOf(TestProvidersAccess.DOWNLOADS),
-                    semanticSearchRootInfo = null,
+                    searchableLocations,
+                    null,
                     TestFileTypeLookup(),
                     contentObserver,
                     commonSearchString,
@@ -578,8 +647,8 @@ class SearchLoaderTest {
             val showHiddenLoader =
                 SearchLoader(
                     activity,
-                    listOf(TestProvidersAccess.DOWNLOADS),
-                    semanticSearchRootInfo = null,
+                    searchableLocations,
+                    null,
                     TestFileTypeLookup(),
                     contentObserver,
                     commonSearchString,
@@ -598,11 +667,13 @@ class SearchLoaderTest {
                 setThrownRuntimeMessage("Testing exception throwing")
             }
 
+            val searchableLocations = listOf(SearchableLocation(TestProvidersAccess.DOWNLOADS))
+
             val loader =
                 SearchLoader(
                     activity,
-                    listOf(TestProvidersAccess.DOWNLOADS),
-                    semanticSearchRootInfo = null,
+                    searchableLocations,
+                    null,
                     TestFileTypeLookup(),
                     contentObserver,
                     "query",
@@ -658,14 +729,16 @@ class SearchLoaderTest {
                 object : LoaderManager.LoaderCallbacks<DirectoryResult> {
 
                     override fun onCreateLoader(id: Int, args: Bundle?): Loader<DirectoryResult?> {
+                        val searchableLocations =
+                            listOf(
+                                SearchableLocation(TestProvidersAccess.DOWNLOADS),
+                                SearchableLocation(TestProvidersAccess.PICKLES),
+                                SearchableLocation(TestProvidersAccess.HOME),
+                            )
                         return SearchLoader(
                             activity,
-                            listOf(
-                                TestProvidersAccess.DOWNLOADS,
-                                TestProvidersAccess.PICKLES,
-                                TestProvidersAccess.HOME,
-                            ),
-                            semanticSearchRootInfo = null,
+                            searchableLocations,
+                            null,
                             TestFileTypeLookup(),
                             contentObserver,
                             commonSearchString,
@@ -843,11 +916,12 @@ class SearchLoaderTest {
         @RequiresFlagsEnabled(FLAG_ENABLE_SYNC_STATE)
         @EnableFlags(FLAG_CLOUD_FEATURES, FLAG_USE_MATERIAL3)
         fun testHasLimitedFunctionalityWhenOffline_isSet_whenOnlyRootIsCloud_andNoDocs() {
+            val searchableLocations = listOf(SearchableLocation(TestProvidersAccess.getCloudRoot()))
             val loader =
                 SearchLoader(
                     activity,
-                    listOf(TestProvidersAccess.getCloudRoot()),
-                    semanticSearchRootInfo = null,
+                    searchableLocations,
+                    null,
                     TestFileTypeLookup(),
                     contentObserver,
                     "document",
@@ -881,11 +955,12 @@ class SearchLoaderTest {
                     *generateDocuments(2, 1, arrayOf("png"))
                 )
             }
+            val searchableLocations = listOf(SearchableLocation(TestProvidersAccess.getCloudRoot()))
             val loader =
                 SearchLoader(
                     activity,
-                    listOf(TestProvidersAccess.getCloudRoot()),
-                    semanticSearchRootInfo = null,
+                    searchableLocations,
+                    null,
                     TestFileTypeLookup(),
                     contentObserver,
                     "document",
@@ -919,11 +994,16 @@ class SearchLoaderTest {
                     *generateDocuments(2, 1, arrayOf("png"))
                 )
             }
+            val searchableLocations =
+                listOf(
+                    SearchableLocation(TestProvidersAccess.getCloudRoot()),
+                    SearchableLocation(TestProvidersAccess.DOWNLOADS),
+                )
             val loader =
                 SearchLoader(
                     activity,
-                    listOf(TestProvidersAccess.getCloudRoot(), TestProvidersAccess.DOWNLOADS),
-                    semanticSearchRootInfo = null,
+                    searchableLocations,
+                    null,
                     TestFileTypeLookup(),
                     contentObserver,
                     "document",
@@ -960,11 +1040,16 @@ class SearchLoaderTest {
                     *generateDocuments(2, 1, arrayOf("png"))
                 )
             }
+            val searchableLocations =
+                listOf(
+                    SearchableLocation(TestProvidersAccess.getCloudRoot()),
+                    SearchableLocation(TestProvidersAccess.DOWNLOADS),
+                )
             val loader =
                 SearchLoader(
                     activity,
-                    listOf(TestProvidersAccess.getCloudRoot(), TestProvidersAccess.DOWNLOADS),
-                    semanticSearchRootInfo = null,
+                    searchableLocations,
+                    null,
                     TestFileTypeLookup(),
                     contentObserver,
                     "document",
@@ -1051,8 +1136,11 @@ class SearchLoaderTest {
                     override fun onCreateLoader(id: Int, args: Bundle?): Loader<DirectoryResult?> {
                         return SearchLoader(
                             activity,
-                            listOf(TestProvidersAccess.DOWNLOADS, TestProvidersAccess.PICKLES),
-                            semanticSearchRootInfo = null,
+                            listOf(
+                                SearchableLocation(TestProvidersAccess.DOWNLOADS),
+                                SearchableLocation(TestProvidersAccess.PICKLES),
+                            ),
+                            null,
                             TestFileTypeLookup(),
                             contentObserver,
                             commonSearchString,

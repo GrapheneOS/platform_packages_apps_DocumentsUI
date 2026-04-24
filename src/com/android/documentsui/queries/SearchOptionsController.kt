@@ -23,9 +23,11 @@ import android.view.View
 import androidx.annotation.IdRes
 import androidx.annotation.MenuRes
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.os.BundleCompat
 import androidx.core.view.iterator
 import com.android.documentsui.MetricConsts
 import com.android.documentsui.R
+import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.RootInfo
 import com.android.documentsui.util.FlagUtils
 import com.android.documentsui.util.Material3Config.Companion.getRes
@@ -57,6 +59,7 @@ class SearchOptionsController(private val container: View?) {
     // the user is located at the time search is opened. This does not change while the search
     // options are visible.
     private var currentRoot: RootInfo? = null
+    private var currentFolder: DocumentInfo? = null
 
     // Keeps the name of the last seen root. If the application is restarted, and the new set
     // root is
@@ -67,6 +70,7 @@ class SearchOptionsController(private val container: View?) {
         val FILE_TYPE_KEY = "${SearchOptionsController::class.qualifiedName}:fileType"
         val LAST_MODIFIED_KEY = "${SearchOptionsController::class.qualifiedName}:lastModified"
         val CURRENT_ROOT_KEY = "${SearchOptionsController::class.qualifiedName}:currentRoot"
+        val CURRENT_FOLDER_KEY = "${SearchOptionsController::class.qualifiedName}:currentFolder"
 
         val DEFAULT_LAST_MODIFIED = LastModifiedOption.ANY_TIME
         val DEFAULT_FILE_TYPE = FileTypeOption.ANY_TYPE
@@ -249,8 +253,12 @@ class SearchOptionsController(private val container: View?) {
         }
         // If the locationOption is the top folder, update the location trigger text.
         val chip = container.findViewById<Chip>(getRes(R.id.search_location_trigger))
-        if (chip != null && locationOption == SearchLocationOption.ROOT_FOLDER) {
-            chip.text = getRootFolderFallbackText(container.context)
+        if (chip != null) {
+            if (locationOption == SearchLocationOption.ROOT_FOLDER) {
+                chip.text = getRootFolderTextOrFallback(container.context)
+            } else if (locationOption == SearchLocationOption.THIS_FOLDER) {
+                chip.text = getThisFolderTextOrFallback(container.context)
+            }
         }
         updateLastModifiedChip()
         val typeChip = container.findViewById<Chip>(getRes(R.id.search_file_type_trigger))
@@ -269,34 +277,53 @@ class SearchOptionsController(private val container: View?) {
      * Returns the text to be shown in the root folder. This method uses the current root's title,
      * if available, otherwise falls back to the hardcoded default.
      */
-    private fun getRootFolderFallbackText(context: Context): String {
+    private fun getRootFolderTextOrFallback(context: Context): String {
         return currentRoot?.title ?: context.getString(R.string.search_location_root_folder)
     }
 
     /**
-     * Records a root on which search options act. This method does nothing if the search option
-     * container is not set up (pre V2 search), or the set root is the same as the current root. The
-     * latter is done to prevent resetting of the locationOption, which is set to the root folder
-     * (top folder) the first time the root is changed. This method always returns the currently set
+     * Returns the text to be shown in the current folder. This method uses the current folder's
+     * name, if available, otherwise falls back to the hardcoded default.
+     */
+    private fun getThisFolderTextOrFallback(context: Context): String {
+        return currentFolder?.displayName ?: context.getString(R.string.search_location_this_folder)
+    }
+
+    /**
+     * Records the root and an optional folder scope on which search options act. This method does
+     * nothing if the search option container is not set up (pre V2 search), or the set searchable
+     * location is the same as the current one. The latter is done to prevent resetting of the
+     * locationOption, which is set to the root folder (top folder) or the current folder the first
+     * time the searchable location is changed. This method always returns the currently set
      * location option, so that the caller can keep in sync with what is known to this controller.
      *
-     * @return The location option for the set root.
+     * @return The location option for the set searchable location.
      */
-    fun setRoot(root: RootInfo?): SearchLocationOption {
+    fun setSearchableLocation(root: RootInfo?, folder: DocumentInfo?): SearchLocationOption {
         if (container == null) {
             return locationOption
         }
-        if (currentRoot == root) {
+        if (currentRoot == root && currentFolder == folder) {
             // Copy root, as currentRoot may be a partial root, restored from a bundle.
             currentRoot = root
-            // If this root was already set, do nothing. We wish to react to the first setting of
-            // a new root by adjusting location and last modified options. However, if the user
-            // changes the location option we get another call to setRoot(). Yet in such a case we
-            // must not adjust the location, but rather rely on the user set value.
+            currentFolder = folder
+            // If this searchable location was already set, do nothing. We wish to react to the
+            // first setting of a new searchable location by adjusting location and last modified
+            // options. However, if the user changes the location option we get another call to
+            // setSearchableLocation(). Yet in such a case we must not adjust the location, but
+            // rather rely on the user set value.
             return locationOption
         }
         currentRoot = root
-        locationOption = SearchLocationOption.ROOT_FOLDER
+        currentFolder = folder
+
+        locationOption =
+            if (root != null && SearchableLocation(root, folder).supportsSubtreeSearch) {
+                SearchLocationOption.THIS_FOLDER
+            } else {
+                SearchLocationOption.ROOT_FOLDER
+            }
+
         lastModifiedOption = getLastModifiedForRoot(root)
         return locationOption
     }
@@ -330,7 +357,13 @@ class SearchOptionsController(private val container: View?) {
             val selectedValue = getSelectedMenuOption(menuRes)
             for (menuItem in menu) {
                 if (menuItem.itemId == R.id.root_folder_option) {
-                    menuItem.title = getRootFolderFallbackText(chip.context)
+                    menuItem.title = getRootFolderTextOrFallback(chip.context)
+                }
+                if (menuItem.itemId == R.id.this_folder_option) {
+                    menuItem.title = getThisFolderTextOrFallback(chip.context)
+                    menuItem.isVisible =
+                        FlagUtils.isSubtreeSearchEnabled() &&
+                            currentFolder?.supportsSubtreeSearch() == true
                 }
                 if (menuItem.itemId != selectedValue) {
                     menuItem.icon = null
@@ -355,6 +388,9 @@ class SearchOptionsController(private val container: View?) {
         if (currentRoot != null) {
             bundle.putParcelable(CURRENT_ROOT_KEY, currentRoot)
         }
+        if (currentFolder != null) {
+            bundle.putParcelable(CURRENT_FOLDER_KEY, currentFolder)
+        }
     }
 
     /** Restores the values of the options from the given bundle. */
@@ -370,6 +406,8 @@ class SearchOptionsController(private val container: View?) {
         }
         fileTypeOption = retrieveEnum(FILE_TYPE_KEY, bundle, DEFAULT_FILE_TYPE)
         lastModifiedOption = retrieveEnum(LAST_MODIFIED_KEY, bundle, DEFAULT_LAST_MODIFIED)
-        currentRoot = bundle.getParcelable(CURRENT_ROOT_KEY)
+        currentRoot = BundleCompat.getParcelable(bundle, CURRENT_ROOT_KEY, RootInfo::class.java)
+        currentFolder =
+            BundleCompat.getParcelable(bundle, CURRENT_FOLDER_KEY, DocumentInfo::class.java)
     }
 }

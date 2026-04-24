@@ -17,15 +17,23 @@
 package com.android.documentsui.queries
 
 import android.content.Context
+import android.os.Build
 import android.os.Bundle
 import android.platform.test.annotations.EnableFlags
+import android.platform.test.annotations.RequiresFlagsEnabled
+import android.platform.test.flag.junit.DeviceFlagsValueProvider
+import android.provider.Flags.FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API
 import android.widget.LinearLayout
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.documentsui.MetricConsts
+import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.RootInfo
 import com.android.documentsui.base.UserId
+import com.android.documentsui.flags.Flags.FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API
+import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.google.common.truth.Truth.assertThat
@@ -49,6 +57,8 @@ class TestSearchOptionsListener : SearchOptionsListener {
 @SmallTest
 class SearchOptionsControllerTest {
     @get:Rule val setFlags = OverrideFlagsRule()
+
+    @get:Rule val checkFlags = DeviceFlagsValueProvider.createCheckFlagsRule()
 
     lateinit var context: Context
     lateinit var controller: SearchOptionsController
@@ -131,7 +141,7 @@ class SearchOptionsControllerTest {
                 rootId = "root-123"
             }
 
-        controller.setRoot(root)
+        controller.setSearchableLocation(root, null)
         controller.onFileTypeSelected(expectedTypeOption.value)
         controller.onLocationSelected(expectedLocationOption.value)
         controller.onLastModifiedSelected(expectedModifiedOption.value)
@@ -146,12 +156,13 @@ class SearchOptionsControllerTest {
         assertThat(controller.onLocationSelected(SearchLocationOption.ROOT_FOLDER.value)).isTrue()
         assertThat(controller.onLastModifiedSelected(LastModifiedOption.LAST_7_DAYS.value)).isTrue()
         assertThat(
-                controller.setRoot(
+                controller.setSearchableLocation(
                     RootInfo().apply {
                         userId = UserId.of(102)
                         authority = "another-root-authority"
                         rootId = "root-456"
-                    }
+                    },
+                    null,
                 )
             )
             .isEqualTo(SearchLocationOption.ROOT_FOLDER)
@@ -169,18 +180,72 @@ class SearchOptionsControllerTest {
         controller.setOptionChangeListener(listener)
         controller.notifyOptionsChangeListener()
         // Setting root back to the current root does not modify the location.
-        assertThat(controller.setRoot(root)).isEqualTo(SearchLocationOption.EVERYWHERE)
+        assertThat(controller.setSearchableLocation(root, null))
+            .isEqualTo(SearchLocationOption.EVERYWHERE)
 
         // However, if we set to a different root, the location goes back to ROOT_FOLDER.
         assertThat(
-                controller.setRoot(
+                controller.setSearchableLocation(
                     RootInfo().apply {
                         userId = UserId.of(102)
                         authority = "some-other-authority"
                         rootId = "root-789"
-                    }
+                    },
+                    null,
                 )
             )
             .isEqualTo(SearchLocationOption.ROOT_FOLDER)
+    }
+
+    @Test
+    @EnableFlags(
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3,
+        FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API,
+    )
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)
+    fun testSetSearchableLocation_defaultsToThisFolder() {
+        val root =
+            RootInfo().apply {
+                authority = "root-authority"
+                rootId = "root-123"
+            }
+        val folder =
+            DocumentInfo().apply {
+                authority = "root-authority"
+                documentId = "folder-123"
+                flags = DocumentInfo.FLAG_SUPPORTS_SUBTREE_SEARCH
+            }
+
+        val location = controller.setSearchableLocation(root, folder)
+
+        assertEquals(SearchLocationOption.THIS_FOLDER, location)
+    }
+
+    @Test
+    @EnableFlags(
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3,
+        FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API,
+    )
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)
+    fun testSetSearchableLocation_defaultsToRootFolder_whenNoSubtreeSearchSupport() {
+        val root =
+            RootInfo().apply {
+                authority = "root-authority"
+                rootId = "root-123"
+            }
+        val folder =
+            DocumentInfo().apply {
+                authority = "root-authority"
+                documentId = "folder-123"
+                flags = 0 // No search support
+            }
+
+        val location = controller.setSearchableLocation(root, folder)
+
+        assertEquals(SearchLocationOption.ROOT_FOLDER, location)
     }
 }

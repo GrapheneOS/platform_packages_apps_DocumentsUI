@@ -65,8 +65,10 @@ import com.android.documentsui.base.State;
 import com.android.documentsui.base.UserId;
 import com.android.modules.utils.build.SdkLevel;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 import java.util.Timer;
 import java.util.TimerTask;
@@ -610,15 +612,18 @@ public class SearchViewManager implements
     }
 
     /**
-     * Sets the current root for which searches may be executed. This is part of SearchV2 and
-     * has no effect otherwise. For SearchV2 the current root is used to extract the root
-     * title in the dropdown options.
-     * @param root The current root that may be searched.
+     * Sets the current root for which searches may be executed. This is part of SearchV2 and has no
+     * effect otherwise. For SearchV2 the current root is used to extract the root title in the
+     * dropdown options.
+     *
+     * @param stack The current document stack.
      */
-    public void setCurrentRoot(RootInfo root) {
+    public void setCurrentRoot(DocumentStack stack) {
         if (isSearchV2Enabled()) {
             if (mSearchOptionsController != null) {
-                mLocationOption = mSearchOptionsController.setRoot(root);
+                mLocationOption =
+                        mSearchOptionsController.setSearchableLocation(
+                                stack.getRoot(), stack.peek());
             }
         }
     }
@@ -1051,16 +1056,16 @@ public class SearchViewManager implements
     }
 
     /**
-     * For the given set of roots, and the current state of the document stack, it returns a list
-     * of searchable folders. This method uses the state of the search options to narrow down
-     * the list of folders to the one that the user asks to be searched.
+     * For the given set of roots, and the current state of the document stack, it returns a list of
+     * searchable locations. This method uses the state of the search options to narrow down the
+     * list of locations to the one that the user asks to be searched.
      *
      * @param roots The starting list of potentially searchable roots.
      * @param stack The current state of the document stack.
-     * @return A list of searchable roots that should be searched based on the search options.
+     * @return A list of searchable locations that should be searched based on the search options.
      */
-    public Collection<RootInfo> getSearchRoots(Collection<RootInfo> roots,
-            DocumentStack stack) {
+    public Collection<SearchableLocation> getSearchLocations(
+            Collection<RootInfo> roots, DocumentStack stack) {
         if (mLocationOption == null || stack.getRoot() == null) {
             // If we don't know where to search, search nowhere.
             return Collections.emptyList();
@@ -1072,18 +1077,33 @@ public class SearchViewManager implements
                         .filter(r -> r.rootId != null && r.authority != null && r.supportsSearch());
         if (mLocationOption == SearchLocationOption.EVERYWHERE) {
             // If the current location is everywhere get all searchable roots.
-            return getAllSearchableRoots(core);
+            Collection<RootInfo> allSearchableRoots = getAllSearchableRoots(core);
+            List<SearchableLocation> locations = new ArrayList<>(allSearchableRoots.size());
+            for (RootInfo root : allSearchableRoots) {
+                locations.add(new SearchableLocation(root));
+            }
+            return Collections.unmodifiableList(locations);
         }
         if (stack.isRecents()) {
             // For recents use recent roots that match current recent root user ID.
-            return getRecentRoots(core, stack.getRoot().userId);
+            Collection<RootInfo> recentRoots = getRecentRoots(core, stack.getRoot().userId);
+            List<SearchableLocation> locations = new ArrayList<>(recentRoots.size());
+            for (RootInfo root : recentRoots) {
+                locations.add(new SearchableLocation(root));
+            }
+            return Collections.unmodifiableList(locations);
         }
+
+        if (mLocationOption == SearchLocationOption.THIS_FOLDER) {
+            return Collections.singletonList(new SearchableLocation(stack.getRoot(), stack.peek()));
+        }
+
         if (mLocationOption != SearchLocationOption.ROOT_FOLDER) {
             throw new IllegalStateException(
                     "Unhandled location option " + mLocationOption.name());
         }
         // Just search current root.
-        return Collections.singletonList(stack.getRoot());
+        return Collections.singletonList(new SearchableLocation(stack.getRoot()));
     }
 
     private void showNonSearchOptionMenus(boolean show) {

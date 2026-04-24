@@ -169,3 +169,11 @@ flag {
     is_fixed_read_only: true
 }
 
+flag {
+    name: "use_documentsprovider_search_by_document_api"
+    namespace: "documentsui"
+    description: "Enables sub-tree search in roots that support scoping search to the current document"
+    bug: "488948336"
+    is_fixed_read_only: true
+}
+

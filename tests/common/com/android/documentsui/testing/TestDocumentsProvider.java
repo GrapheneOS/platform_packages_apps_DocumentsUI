@@ -89,8 +89,17 @@ public class TestDocumentsProvider extends DocumentsProvider {
     /** Maps from document ID to a summary, that will be used when querying for summaries. */
     private final Map<String, String> mNextSummaries = new HashMap<>();
 
+    /**
+     * Maps from document ID to a DocumentInfo. Previously queryDocument was coupled to summaries,
+     * this allows setting full metadata directly for specific calls while maintaining fallback.
+     */
+    private final Map<String, DocumentInfo> mExpectedQueryDocuments = new HashMap<>();
+
     /** The last query args passed to {@link #queryChildDocuments()}. */
     private @Nullable Bundle mLastQueryArgs = null;
+
+    /** The last parent document ID passed to subtree search. */
+    private @Nullable String mLastSubtreeSearchParentDocumentId = null;
 
     /** Latch used to block cursor close operations. */
     private CountDownLatch mCloseLatch = null;
@@ -112,6 +121,19 @@ public class TestDocumentsProvider extends DocumentsProvider {
 
     public void setLastQueryArgs(@Nullable Bundle lastQueryArgs) {
         mLastQueryArgs = lastQueryArgs;
+    }
+
+    /**
+     * Registers a document to be returned by a subsequent queryDocument call, enabling explicit
+     * metadata testing for scoped searches.
+     */
+    public void setNextExpectedQueryDocumentCall(DocumentInfo doc) {
+        mExpectedQueryDocuments.put(doc.documentId, doc);
+    }
+
+    @Nullable
+    public String getLastSubtreeSearchParentDocumentId() {
+        return mLastSubtreeSearchParentDocumentId;
     }
 
     /**
@@ -150,6 +172,10 @@ public class TestDocumentsProvider extends DocumentsProvider {
             throws FileNotFoundException {
         maybeThrowException();
         maybeDelayQueryResults();
+
+        if (mExpectedQueryDocuments.containsKey(documentId)) {
+            return createDocumentsCursor(mExpectedQueryDocuments.get(documentId));
+        }
 
         if (projection == null) {
             projection = new String[] {Document.COLUMN_DOCUMENT_ID, Document.COLUMN_SUMMARY};
@@ -317,6 +343,21 @@ public class TestDocumentsProvider extends DocumentsProvider {
         Log.d(TAG, "Delivering " + cursor.getCount() + " results");
         cursor.setCloseLatch(mCloseLatch);
         return cursor;
+    }
+
+    @Override
+    public Cursor querySearchDocuments(
+            @NonNull String parentDocumentId,
+            @Nullable String[] projection,
+            @NonNull Bundle queryArgs,
+            @Nullable CancellationSignal signal)
+            throws FileNotFoundException {
+        mLastSubtreeSearchParentDocumentId = parentDocumentId;
+        mLastQueryArgs = queryArgs;
+
+        // Arbitrarily pass "root" as the rootId, since the current test implementation
+        // returns search results provided by the test without validating the root ID.
+        return querySearchDocuments("root", projection, queryArgs);
     }
 
     @Override

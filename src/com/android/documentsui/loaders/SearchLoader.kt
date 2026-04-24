@@ -32,6 +32,7 @@ import com.android.documentsui.base.FilteringCursorWrapper
 import com.android.documentsui.base.Lookup
 import com.android.documentsui.base.RootInfo
 import com.android.documentsui.prefs.LocalPreferences
+import com.android.documentsui.queries.SearchableLocation
 import com.android.documentsui.roots.RootCursorWrapper
 import com.android.documentsui.sorting.SortModel
 import com.android.documentsui.util.FlagUtils.Companion.isSyncStateEnabled
@@ -74,7 +75,7 @@ internal data class QueryResult(var rootInfo: RootInfo, var cursor: Cursor? = nu
  */
 class SearchLoader(
     context: Context,
-    private val rootInfoList: Collection<RootInfo>,
+    private val searchableLocations: Collection<SearchableLocation>,
     private val semanticSearchRootInfo: RootInfo?,
     mimeTypeLookup: Lookup<String, String>,
     private val observer: LockingContentObserver,
@@ -152,14 +153,14 @@ class SearchLoader(
     private val searchTaskList = mutableListOf<SearchTask>()
 
     // The results cursors, set by search task as they become available.
-    private val queryResults = Array<QueryResult?>(rootInfoList.size) { null }
+    private val queryResults = Array<QueryResult?>(searchableLocations.size) { null }
 
     // Indicates if the first pass for results is done. This is used to prevent tasks
     // that completed before the deadline from forcing content change calls.
     private var firstPassDone = AtomicBoolean(false)
 
     // A latch that counts the number of tasks done. Used to check if all tasks are completed.
-    private var countDownLatch = CountDownLatch(rootInfoList.size)
+    private var countDownLatch = CountDownLatch(searchableLocations.size)
 
     // Creates a directory result object corresponding to the current parameters of the loader.
     override fun loadInBackground(): DirectoryResult? {
@@ -345,18 +346,32 @@ class SearchLoader(
         return semanticSearchRootInfo?.let { rootToSearchUri(it.uri, query) }
     }
 
-    private fun buildSearchDocumentsUri(rootInfo: RootInfo): Uri =
-        DocumentsContract.buildSearchDocumentsUri(rootInfo.authority, rootInfo.rootId, query)
+    private fun buildSearchDocumentsUri(location: SearchableLocation): Uri {
+        val subtreeUri = location.documentInfoForSubtree?.derivedUri
+        if (location.supportsSubtreeSearch && subtreeUri != null) {
+            return DocumentsContract.buildSearchDocumentsUri(subtreeUri, query)
+        }
+        return DocumentsContract.buildSearchDocumentsUri(
+            location.rootInfo.authority,
+            location.rootInfo.rootId,
+            query,
+        )
+    }
 
-    private fun createContentProviderQuery(rootInfo: RootInfo): List<Uri> {
-        val semanticSearchUri = maybeGetSemanticSearchUri(rootInfo)
+    private fun createContentProviderQuery(location: SearchableLocation): List<Uri> {
+        val semanticSearchUri = maybeGetSemanticSearchUri(location.rootInfo)
 
         return if (isRecentQuery()) {
-            listOf(DocumentsContract.buildRecentDocumentsUri(rootInfo.authority, rootInfo.rootId))
+            listOf(
+                DocumentsContract.buildRecentDocumentsUri(
+                    location.rootInfo.authority,
+                    location.rootInfo.rootId,
+                )
+            )
         } else if (semanticSearchUri != null) {
-            listOf(semanticSearchUri, buildSearchDocumentsUri(rootInfo))
+            listOf(semanticSearchUri, buildSearchDocumentsUri(location))
         } else {
-            listOf(buildSearchDocumentsUri(rootInfo))
+            listOf(buildSearchDocumentsUri(location))
         }
     }
 
@@ -405,16 +420,18 @@ class SearchLoader(
     /** Helper function that sets the list of search tasks for the given countdown latch. */
     private fun createSearchTaskList(rejectBeforeTimestamp: Long, countDownLatch: CountDownLatch) {
         searchTaskList.clear()
-        for ((index, rootInfo) in rootInfoList.withIndex()) {
+        for ((index, location) in searchableLocations.withIndex()) {
             if (isLoadInBackgroundCanceled) {
                 break
             }
             // Create a task that will set the cursor, once query call completes.
-            val searchUris = createContentProviderQuery(rootInfo)
-            val queryArgs = createQueryArgs(rootInfo, rejectBeforeTimestamp)
+            val searchUris = createContentProviderQuery(location)
+            val queryArgs = createQueryArgs(location.rootInfo, rejectBeforeTimestamp)
             sortModel.addQuerySortArgs(queryArgs)
             debugLog("querying ${searchUris.map { it.authority }}")
-            searchTaskList.add(SearchTask(rootInfo, searchUris, queryArgs, index, countDownLatch))
+            searchTaskList.add(
+                SearchTask(location.rootInfo, searchUris, queryArgs, index, countDownLatch)
+            )
         }
     }
 
@@ -453,6 +470,6 @@ class SearchLoader(
         }
         searchTaskList.clear()
         firstPassDone.set(false)
-        countDownLatch = CountDownLatch(rootInfoList.size)
+        countDownLatch = CountDownLatch(searchableLocations.size)
     }
 }
