@@ -23,6 +23,7 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.provider.Flags.FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API
+import android.view.View
 import android.widget.LinearLayout
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
@@ -42,6 +43,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.spy
 
 class TestSearchOptionsListener : SearchOptionsListener {
@@ -247,5 +249,52 @@ class SearchOptionsControllerTest {
         val location = controller.setSearchableLocation(root, folder)
 
         assertEquals(SearchLocationOption.ROOT_FOLDER, location)
+    }
+
+    @Test
+    @EnableFlags(
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3,
+        FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API,
+    )
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)
+    fun testSetSearchableLocation_recalculatesLocationWhenNotVisible() {
+        val root =
+            RootInfo().apply {
+                authority = "root-authority"
+                rootId = "root-123"
+            }
+        val folder =
+            DocumentInfo().apply {
+                authority = "root-authority"
+                documentId = "folder-123"
+                flags = DocumentInfo.FLAG_SUPPORTS_SUBTREE_SEARCH
+            }
+
+        var location = controller.setSearchableLocation(root, folder)
+        assertEquals(SearchLocationOption.THIS_FOLDER, location)
+
+        doReturn(true).`when`(container).isShown
+        doReturn(View.VISIBLE).`when`(container).visibility
+        controller.onLocationSelected(SearchLocationOption.EVERYWHERE.value)
+
+        controller.hide()
+        doReturn(View.GONE).`when`(container).visibility
+
+        val newRoot =
+            RootInfo().apply {
+                authority = "root-authority"
+                rootId = "root-123"
+            }
+        val newFolder =
+            DocumentInfo().apply {
+                authority = "root-authority"
+                documentId = "folder-123"
+                flags = DocumentInfo.FLAG_SUPPORTS_SUBTREE_SEARCH
+            }
+        location = controller.setSearchableLocation(newRoot, newFolder)
+
+        assertEquals(SearchLocationOption.THIS_FOLDER, location)
     }
 }
