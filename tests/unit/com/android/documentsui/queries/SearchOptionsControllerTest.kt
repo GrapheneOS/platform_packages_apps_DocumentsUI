@@ -30,6 +30,7 @@ import androidx.test.filters.SdkSuppress
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.documentsui.MetricConsts
+import com.android.documentsui.R
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.RootInfo
 import com.android.documentsui.base.UserId
@@ -37,6 +38,7 @@ import com.android.documentsui.flags.Flags.FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY
 import com.android.documentsui.rules.OverrideFlagsRule
+import com.android.documentsui.testing.TestMenu
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -249,6 +251,68 @@ class SearchOptionsControllerTest {
         val location = controller.setSearchableLocation(root, folder)
 
         assertEquals(SearchLocationOption.ROOT_FOLDER, location)
+    }
+
+    @Test
+    @EnableFlags(
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3,
+        FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API,
+    )
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)
+    fun testUpdateMenu_hidesThisFolder_whenAtRoot() {
+        val root =
+            RootInfo().apply {
+                authority = "root-authority"
+                rootId = "root-123"
+                documentId = "doc-root"
+            }
+        val folder =
+            DocumentInfo().apply {
+                authority = "root-authority"
+                documentId = "doc-root"
+                flags = DocumentInfo.FLAG_SUPPORTS_SUBTREE_SEARCH
+            }
+
+        controller.setSearchableLocation(root, folder)
+
+        val menu = TestMenu.create(R.id.root_folder_option, R.id.this_folder_option)
+        controller.updateMenu(menu, SearchLocationOption.ROOT_FOLDER.value, context)
+
+        val thisFolderItem = menu.findItem(R.id.this_folder_option)
+        assertEquals(false, thisFolderItem.isVisible)
+    }
+
+    @Test
+    @EnableFlags(
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3,
+        FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API,
+    )
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)
+    fun testUpdateMenu_showsThisFolder_whenInSubfolder() {
+        val root =
+            RootInfo().apply {
+                authority = "root-authority"
+                rootId = "root-123"
+                documentId = "doc-root"
+            }
+        val folder =
+            DocumentInfo().apply {
+                authority = "root-authority"
+                documentId = "folder-456"
+                flags = DocumentInfo.FLAG_SUPPORTS_SUBTREE_SEARCH
+            }
+
+        controller.setSearchableLocation(root, folder)
+
+        val menu = TestMenu.create(R.id.root_folder_option, R.id.this_folder_option)
+        controller.updateMenu(menu, SearchLocationOption.THIS_FOLDER.value, context)
+
+        val thisFolderItem = menu.findItem(R.id.this_folder_option)
+        assertEquals(true, thisFolderItem.isVisible)
     }
 
     @Test

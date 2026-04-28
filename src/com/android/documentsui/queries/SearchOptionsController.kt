@@ -18,6 +18,7 @@ package com.android.documentsui.queries
 import android.content.Context
 import android.os.Bundle
 import android.provider.DocumentsContract
+import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import androidx.annotation.IdRes
@@ -354,22 +355,27 @@ class SearchOptionsController(private val container: View?) {
                 callback(menuItem.itemId)
                 false
             }
-            val selectedValue = getSelectedMenuOption(menuRes)
-            for (menuItem in menu) {
-                if (menuItem.itemId == R.id.root_folder_option) {
-                    menuItem.title = getRootFolderTextOrFallback(chip.context)
-                }
-                if (menuItem.itemId == R.id.this_folder_option) {
-                    menuItem.title = getThisFolderTextOrFallback(chip.context)
-                    menuItem.isVisible =
-                        FlagUtils.isSubtreeSearchEnabled() &&
-                            currentFolder?.supportsSubtreeSearch() == true
-                }
-                if (menuItem.itemId != selectedValue) {
-                    menuItem.icon = null
-                }
-            }
+            updateMenu(menu, getSelectedMenuOption(menuRes), chip.context)
             show()
+        }
+    }
+
+    /** Updates the menu item titles and visibility. */
+    fun updateMenu(menu: Menu, selectedValue: Int, context: Context) {
+        for (menuItem in menu) {
+            if (menuItem.itemId == R.id.root_folder_option) {
+                menuItem.title = getRootFolderTextOrFallback(context)
+            }
+            if (menuItem.itemId == R.id.this_folder_option) {
+                menuItem.title = getThisFolderTextOrFallback(context)
+                menuItem.isVisible =
+                    FlagUtils.isSubtreeSearchEnabled() &&
+                        currentFolder?.supportsSubtreeSearch() == true &&
+                        currentRoot?.documentId != currentFolder?.documentId
+            }
+            if (menuItem.itemId != selectedValue) {
+                menuItem.icon = null
+            }
         }
     }
 
