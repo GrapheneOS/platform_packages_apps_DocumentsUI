@@ -360,6 +360,7 @@
     <string name="search_bar_clear" msgid="2072000748823434188">"Text löschen"</string>
     <string name="search_location_root_folder" msgid="4280523560213522303">"Stammordner"</string>
     <string name="search_location_everywhere" msgid="747799487494833887">"Überall"</string>
+    <string name="search_location_this_folder" msgid="6458835123175563013">"Dieser Ordner"</string>
     <string name="search_last_modified_any_time" msgid="6027501367865939696">"Beliebiger Zeitpunkt"</string>
     <string name="search_last_modified_1_day" msgid="7775353928859139915">"Heute"</string>
     <string name="search_last_modified_2_days" msgid="7885735119033678756">"Gestern"</string>
