@@ -24,6 +24,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.documentsui.flags.Flags.FLAG_DESKTOP_UX_PHASE_2_RO
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
+import com.android.documentsui.queries.LastModifiedOption
 import com.android.documentsui.rules.OverrideFlagsRule
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -57,6 +58,29 @@ class FilteringCursorWrapperTest {
         cursor.addRow(
             arrayOf("file2_inside_dot_folder", "primary:folder2/.dot_folder/file_inside_dot_folder")
         )
+    }
+
+    @Test
+    fun testFilterLastModified() {
+        cursor = MatrixCursor(arrayOf(Document.COLUMN_DISPLAY_NAME, Document.COLUMN_LAST_MODIFIED))
+        val now = System.currentTimeMillis()
+        val oneHourAgo = now - 3600 * 1000
+        val twoDaysAgo = now - LastModifiedOption.LAST_2_DAYS.millis
+        val sevenDaysAgo = now - LastModifiedOption.LAST_7_DAYS.millis
+
+        cursor.addRow(arrayOf("recent.txt", oneHourAgo))
+        cursor.addRow(arrayOf("old.txt", twoDaysAgo))
+        cursor.addRow(arrayOf("ancient.txt", sevenDaysAgo))
+
+        wrapper = FilteringCursorWrapper(cursor)
+
+        // Filter: Last 24 hours
+        val rejectBefore = now - LastModifiedOption.LAST_DAY.millis
+        wrapper.filterLastModified(rejectBefore)
+
+        assertEquals(1, wrapper.count)
+        wrapper.moveToFirst()
+        assertEquals("recent.txt", wrapper.getString(0))
     }
 
     @Test

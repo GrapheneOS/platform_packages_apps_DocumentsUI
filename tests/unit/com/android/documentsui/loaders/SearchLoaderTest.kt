@@ -43,6 +43,7 @@ import com.android.documentsui.flags.Flags.FLAG_USE_LOCAL_SEARCH_PROVIDER
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY
 import com.android.documentsui.prefs.LocalPreferences
+import com.android.documentsui.queries.LastModifiedOption
 import com.android.documentsui.queries.SearchableLocation
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.sorting.SortModel
@@ -1070,6 +1071,66 @@ class SearchLoaderTest {
             expect.that(result.cursor.count).isEqualTo(3)
             // No cloud files present.
             expect.that(result.hasLimitedFunctionalityWhenOffline).isTrue()
+        }
+
+        /**
+         * Verifies that the SearchLoader manually filters results when a provider is "lazy" and
+         * ignores the query arguments (specifically last modified).
+         */
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+        fun testManualFallbackForLazyProvider() {
+            val now = System.currentTimeMillis()
+            val recentDoc =
+                environment.model.createFile("recent.txt").apply {
+                    lastModified = now - 1000 // 1 second ago
+                }
+            val oldDoc =
+                environment.model.createFile("old.txt").apply {
+                    lastModified = now - 2 * 24 * 3600 * 1000L // 2 days ago
+                }
+
+            val mockProvider = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
+            // Provider returns BOTH files, ignoring any filter we might send
+            mockProvider.setNextChildDocumentsReturns(recentDoc, oldDoc)
+
+            // User selects "Today"
+            val oneDayAgo = now - LastModifiedOption.LAST_DAY.millis
+            val bundle =
+                Bundle().apply {
+                    putLong(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER, oneDayAgo)
+                }
+
+            val queryOptions =
+                QueryOptions(
+                    maxResults = 10,
+                    maxResultsPerRoot = ALL_RESULTS,
+                    maxLastModifiedDelta = null,
+                    maxQueryTime = null,
+                    showHidden = false,
+                    acceptableMimeTypes = null,
+                    otherQueryArgs = bundle,
+                )
+
+            val loader =
+                SearchLoader(
+                    activity,
+                    listOf(SearchableLocation(TestProvidersAccess.DOWNLOADS)),
+                    null,
+                    TestFileTypeLookup(),
+                    contentObserver,
+                    "",
+                    queryOptions,
+                    environment.state.sortModel,
+                    executor,
+                )
+
+            val result = loader.loadInBackground()
+
+            // Result should only contain the recent file because of manual fallback filtering
+            expect.that(getFileCount(result)).isEqualTo(1)
+            val docs = getDocuments(result)
+            expect.that(docs[0].displayName).isEqualTo("recent.txt")
         }
 
         @Test

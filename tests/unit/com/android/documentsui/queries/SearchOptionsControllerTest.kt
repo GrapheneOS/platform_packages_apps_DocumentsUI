@@ -22,6 +22,7 @@ import android.os.Bundle
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
+import android.provider.DocumentsContract
 import android.provider.Flags.FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API
 import android.widget.LinearLayout
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -37,6 +38,8 @@ import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.google.common.truth.Truth.assertThat
+import java.time.LocalDate
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -195,6 +198,37 @@ class SearchOptionsControllerTest {
                 )
             )
             .isEqualTo(SearchLocationOption.ROOT_FOLDER)
+    }
+
+    @Test
+    fun testLastModifiedAccuracy() {
+        controller.onLastModifiedSelected(LastModifiedOption.LAST_DAY.value)
+        val queryArgs = controller.getOptionsQueryArgs()
+        val threshold = queryArgs.getLong(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER)
+
+        val zone = ZoneId.systemDefault()
+        val expected = LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()
+
+        assertThat(threshold).isEqualTo(expected)
+    }
+
+    @Test
+    fun testAllLastModifiedOptions() {
+        val zone = ZoneId.systemDefault()
+        val todayStart = LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()
+
+        for (option in enumValues<LastModifiedOption>()) {
+            if (option == LastModifiedOption.ANY_TIME) continue
+
+            controller.onLastModifiedSelected(option.value)
+            val queryArgs = controller.getOptionsQueryArgs()
+            val threshold = queryArgs.getLong(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER)
+
+            val expectedOffset = option.millis - (24 * 3600 * 1000L)
+            val expectedThreshold = todayStart - expectedOffset
+
+            assertThat(threshold).isEqualTo(expectedThreshold)
+        }
     }
 
     @Test

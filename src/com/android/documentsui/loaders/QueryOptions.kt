@@ -16,6 +16,7 @@
 package com.android.documentsui.loaders
 
 import android.os.Bundle
+import android.provider.DocumentsContract
 import java.time.Duration
 import java.util.Objects
 
@@ -70,15 +71,22 @@ data class QueryOptions(
 
     /**
      * Helper method that computes the earliest valid last modified timestamp. Converts last
-     * modified duration to milliseconds past now. If the maxLastModifiedDelta is negative this
-     * method returns 0L.
+     * modified duration to milliseconds past now. It also checks if the bundle of other query
+     * arguments contains a last modified restriction. If both are present, the more restrictive
+     * (the later) timestamp is returned.
      */
-    fun getRejectBeforeTimestamp() =
-        if (maxLastModifiedDelta == null) {
-            0L
-        } else {
-            System.currentTimeMillis() - maxLastModifiedDelta.toMillis()
-        }
+    fun getRejectBeforeTimestamp(): Long {
+        val deltaTimestamp =
+            if (maxLastModifiedDelta == null) {
+                0L
+            } else {
+                System.currentTimeMillis() - maxLastModifiedDelta.toMillis()
+            }
+        val bundleTimestamp =
+            otherQueryArgs.getLong(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER, 0L)
+
+        return Math.max(deltaTimestamp, bundleTimestamp)
+    }
 
     /**
      * Helper function that indicates if query time is unlimited. Due to internal reliance on Java's

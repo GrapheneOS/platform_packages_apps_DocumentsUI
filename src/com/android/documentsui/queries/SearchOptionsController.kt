@@ -34,6 +34,7 @@ import com.android.documentsui.util.Material3Config.Companion.getRes
 import com.google.android.material.chip.Chip
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.time.Duration.Companion.days
 
 /**
  * Retrieves an enum of the given type. This wraps the deprecated API, on which we must rely due to
@@ -209,11 +210,12 @@ class SearchOptionsController(private val container: View?) {
     private fun getLastModifiedQueryArgs(): Bundle {
         val bundle = Bundle()
         if (lastModifiedOption != LastModifiedOption.ANY_TIME) {
-            bundle.putLong(
-                DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER,
-                LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() -
-                    lastModifiedOption.millis,
-            )
+            val zone = ZoneId.systemDefault()
+            val todayStart = LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()
+
+            // To get a range of "N days" including today, we go back (N - 1) days from 12 AM today.
+            val offset = lastModifiedOption.millis - 1.days.inWholeMilliseconds
+            bundle.putLong(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER, todayStart - offset)
         }
         return bundle
     }
