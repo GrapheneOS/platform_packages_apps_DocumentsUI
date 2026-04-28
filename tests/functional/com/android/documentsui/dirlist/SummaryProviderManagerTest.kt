@@ -325,6 +325,34 @@ class SummaryProviderManagerTest {
     }
 
     @Test
+    fun testOnShowSummaryMenuClicked_mismatchPreferenceAndState_entersEnableFlow() =
+        runTestWithTimeout {
+            setSummaryProviderEnabled(enabled = false)
+            setSummaryConsent(enabled = true)
+
+            var dialogShown = false
+            val manager =
+                SummaryProviderManager(
+                    context,
+                    backgroundScope,
+                    Uri.parse(TEST_SUMMARY_PROVIDER),
+                    { _, _, _, callbacks ->
+                        dialogShown = true
+                        callbacks.onEnable()
+                    },
+                )
+            manager.start()
+            manager.state.first { it is SummaryProviderState.Available && !it.isUserEnabled }
+
+            manager.setConsentMessage("Test Title", "Test Message", showConsent = true)
+            manager.onShowSummaryMenuClicked(fragmentManager)
+
+            assertThat(dialogShown).isTrue()
+            assertThat(LocalPreferences.isSummaryEnabled(context)).isTrue()
+            manager.stop()
+        }
+
+    @Test
     fun testShouldShowStartupConsent_InitialState_returnsTrue() = runTestWithTimeout {
         LocalPreferences.setSummaryConsent(context, LocalPreferences.CONSENT_UNKNOWN)
         val manager =

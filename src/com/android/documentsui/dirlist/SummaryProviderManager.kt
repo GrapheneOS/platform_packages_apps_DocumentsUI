@@ -355,7 +355,18 @@ open class SummaryProviderManager(
      * it disables it. Otherwise, it shows the consent dialog.
      */
     fun onShowSummaryMenuClicked(fragmentManager: FragmentManager) {
-        if (LocalPreferences.isSummaryEnabled(context)) {
+        val currentState = state.value
+
+        // The menu can only switch the user consent when the provider is available.
+        if (currentState !is SummaryProviderState.Available) {
+            Log.w(
+                TAG,
+                "Ignoring show/hide summary menu click because provider state is: $currentState",
+            )
+            return
+        }
+
+        if (currentState.isUserEnabled) {
             // Disabling the summary column.
             userSwitchSummaryDisabled()
             return
