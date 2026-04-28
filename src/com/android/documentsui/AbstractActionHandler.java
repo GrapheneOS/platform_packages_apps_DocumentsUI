@@ -1061,11 +1061,17 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
             parentDocumentInfo = null;
         }
 
+        // For non-local roots or Recents, we show a non-committal delete message because
+        // we don't know if the file will be deleted forever or moved to trash.
+        boolean showNonCommittalDeleteMessage =
+                !mState.stack.isLocalOnlyRoot() || mState.stack.isRecents();
+
         DeleteDocumentFragment.show(
                 mActivity.getSupportFragmentManager(),
                 mModel.getDocuments(selection),
                 parentDocumentInfo,
-                mState.stack.isTrashRoot());
+                mState.stack.isTrashRoot(),
+                showNonCommittalDeleteMessage);
     }
 
     @Override
