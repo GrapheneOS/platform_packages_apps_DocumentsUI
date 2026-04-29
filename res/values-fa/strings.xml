@@ -42,7 +42,7 @@
     <string name="manage_device" msgid="329180710072251010">"مدیریت دستگاه"</string>
     <string name="menu_open" msgid="9092138100049759315">"باز"</string>
     <string name="menu_open_with" msgid="5507647065467520229">"باز کردن با"</string>
-    <string name="menu_open_in_new_window" msgid="6686563636123311276">"باز کردن در پنجرهٔ جدید"</string>
+    <string name="menu_open_in_new_window" msgid="6686563636123311276">"باز کردن در پنجره جدید"</string>
     <string name="menu_save" msgid="5195367497138965168">"ذخیره"</string>
     <string name="menu_share" msgid="4307140947108068356">"هم‌رسانی"</string>
     <string name="menu_delete" msgid="1022254131543256626">"حذف"</string>
@@ -360,6 +360,7 @@
     <string name="search_bar_clear" msgid="2072000748823434188">"پاک کردن نوشتار"</string>
     <string name="search_location_root_folder" msgid="4280523560213522303">"پوشه ریشه"</string>
     <string name="search_location_everywhere" msgid="747799487494833887">"همه‌ جا"</string>
+    <string name="search_location_this_folder" msgid="6458835123175563013">"این پوشه"</string>
     <string name="search_last_modified_any_time" msgid="6027501367865939696">"هر زمانی"</string>
     <string name="search_last_modified_1_day" msgid="7775353928859139915">"امروز"</string>
     <string name="search_last_modified_2_days" msgid="7885735119033678756">"دیروز"</string>
