@@ -133,9 +133,40 @@ final class ListDocumentHolder extends DocumentHolder {
             mIconLayout.setPointerIcon(null);
         }
 
+        if (isUseMaterial3FlagEnabled()) {
+            View itemRoot = itemView.findViewById(getRes(R.id.item_root));
+            if (!isNarrowLayout() && (itemRoot != null) && (mTitleContainer != null)) {
+                // For wide (not narrow) layout, we shift some padding from the outer view
+                // (itemRoot) to the inner view (mTitleContainer) so that the parts of the
+                // directory list (the "Name column") that are draggable (in the inDragRegion
+                // sense) have no vertical gaps.
+
+                int ltr = (itemView.getLayoutDirection() == View.LAYOUT_DIRECTION_LTR) ? 1 : 0;
+                int rtl = 1 - ltr;
+
+                int irL = itemRoot.getPaddingLeft();
+                int irT = itemRoot.getPaddingTop();
+                int irR = itemRoot.getPaddingRight();
+                int irB = itemRoot.getPaddingBottom();
+                itemRoot.setPadding(irL * rtl, 0, irR * ltr, 0);
+                itemRoot.setMinimumHeight(0);
+
+                int tcL = mTitleContainer.getPaddingLeft();
+                int tcT = mTitleContainer.getPaddingTop();
+                int tcR = mTitleContainer.getPaddingRight();
+                int tcB = mTitleContainer.getPaddingBottom();
+                mTitleContainer.setPadding(
+                        tcL + (irL * ltr), tcT + irT, tcR + (irR * rtl), tcB + irB);
+            }
+        }
+
         if (SdkLevel.isAtLeastT() && !mConfigStore.isPrivateSpaceInDocsUIEnabled()) {
             setUpdatableWorkProfileIcon(context);
         }
+    }
+
+    private boolean isNarrowLayout() {
+        return mMetadataView != null;
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -238,6 +269,19 @@ final class ListDocumentHolder extends DocumentHolder {
         // If itemView is activated = selected, then whole region is interactive
         if (itemView.isActivated()) {
             return true;
+        }
+
+        if (isUseMaterial3FlagEnabled()) {
+            if (isNarrowLayout()) {
+                return true;
+            }
+            int[] coords = new int[2];
+            mTitleContainer.getLocationOnScreen(coords);
+            int x = (int) event.getRawX() - coords[0];
+            int y = (int) event.getRawY() - coords[1];
+            int w = mTitleContainer.getWidth();
+            int h = mTitleContainer.getHeight();
+            return (0 <= x) && (x < w) && (0 <= y) && (y < h);
         }
 
         // Do everything in global coordinates - it makes things simpler.
@@ -375,7 +419,7 @@ final class ListDocumentHolder extends DocumentHolder {
                 mDetails.setVisibility(View.GONE);
             }
         } else {
-            if (mMetadataView != null) {
+            if (isNarrowLayout()) {
                 // In narrow list view, mMetadataView consolidates the metadata info.
                 boolean hasDetails = false;
 
