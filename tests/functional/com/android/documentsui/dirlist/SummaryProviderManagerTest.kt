@@ -25,6 +25,7 @@ import android.provider.DocumentsContract
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
+import androidx.lifecycle.Observer
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
@@ -43,6 +44,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
@@ -320,6 +322,7 @@ class SummaryProviderManagerTest {
         assertThat(LocalPreferences.getSummaryConsentTimestamp(context)).isEqualTo(0L)
         // Currently we don't implement the defer/expire logic, so it's always disabled when user
         // defers.
+        manager.setStateForTest(SummaryProviderState.Available(isUserEnabled = false))
         assertThat(manager.shouldShowStartupConsent(fragmentManager)).isFalse()
         manager.stop()
     }
@@ -331,8 +334,54 @@ class SummaryProviderManagerTest {
             SummaryProviderManager(context, backgroundScope, Uri.parse(TEST_SUMMARY_PROVIDER))
         // Force the bool config to true, to enable the consent flow.
         manager.setShowConsentDialogForTest(true)
+        manager.setStateForTest(SummaryProviderState.Available(isUserEnabled = false))
 
         assertThat(manager.shouldShowStartupConsent(fragmentManager)).isTrue()
+    }
+
+    @Test
+    fun testShouldShowStartupConsent_NotAvailableYet_returnsFalse() = runTestWithTimeout {
+        LocalPreferences.setSummaryConsent(context, LocalPreferences.CONSENT_UNKNOWN)
+        val manager =
+            SummaryProviderManager(context, backgroundScope, Uri.parse(TEST_SUMMARY_PROVIDER))
+        manager.setShowConsentDialogForTest(true)
+
+        // Specifically keep it Initializing.
+        manager.setStateForTest(SummaryProviderState.Initializing)
+
+        assertThat(manager.shouldShowStartupConsent(fragmentManager)).isFalse()
+    }
+
+    @Test
+    fun testStateLiveData_emitsCorrectValues() = runTestWithTimeout {
+        val manager =
+            SummaryProviderManager(context, backgroundScope, Uri.parse(TEST_SUMMARY_PROVIDER))
+        manager.setStateForTest(SummaryProviderState.Initializing)
+
+        val liveData = manager.stateLiveData
+        val observer = Observer<SummaryProviderState> {}
+
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+        // LiveData enforces main thread access for these functions.
+        instrumentation.runOnMainSync { liveData.observeForever(observer) }
+
+        try {
+            runCurrent()
+            instrumentation.runOnMainSync {
+                assertThat(liveData.value).isEqualTo(SummaryProviderState.Initializing)
+            }
+
+            manager.setStateForTest(SummaryProviderState.Available(isUserEnabled = true))
+            runCurrent()
+
+            instrumentation.runOnMainSync {
+                assertThat(liveData.value)
+                    .isEqualTo(SummaryProviderState.Available(isUserEnabled = true))
+            }
+        } finally {
+            instrumentation.runOnMainSync { liveData.removeObserver(observer) }
+        }
     }
 
     @Test
@@ -342,6 +391,7 @@ class SummaryProviderManagerTest {
             SummaryProviderManager(context, backgroundScope, Uri.parse(TEST_SUMMARY_PROVIDER))
         // Force the bool config to true, to enable the consent flow.
         manager.setShowConsentDialogForTest(true)
+        manager.setStateForTest(SummaryProviderState.Available(isUserEnabled = false))
 
         // Mock the dialog fragment to already exist.
         val mockFragmentManager =
@@ -359,6 +409,7 @@ class SummaryProviderManagerTest {
             SummaryProviderManager(context, backgroundScope, Uri.parse(TEST_SUMMARY_PROVIDER))
         // Force the bool config to true, to enable the consent flow.
         manager.setShowConsentDialogForTest(true)
+        manager.setStateForTest(SummaryProviderState.Available(isUserEnabled = false))
 
         assertThat(manager.shouldShowStartupConsent(fragmentManager)).isFalse()
     }
@@ -370,6 +421,7 @@ class SummaryProviderManagerTest {
             SummaryProviderManager(context, backgroundScope, Uri.parse(TEST_SUMMARY_PROVIDER))
         // Force the bool config to true, to enable the consent flow.
         manager.setShowConsentDialogForTest(true)
+        manager.setStateForTest(SummaryProviderState.Available(isUserEnabled = false))
 
         assertThat(manager.shouldShowStartupConsent(fragmentManager)).isFalse()
     }
@@ -380,6 +432,7 @@ class SummaryProviderManagerTest {
         val manager =
             SummaryProviderManager(context, backgroundScope, Uri.parse(TEST_SUMMARY_PROVIDER))
         manager.setShowConsentDialogForTest(true)
+        manager.setStateForTest(SummaryProviderState.Available(isUserEnabled = false))
 
         assertThat(manager.shouldShowStartupConsent(fragmentManager)).isFalse()
     }
