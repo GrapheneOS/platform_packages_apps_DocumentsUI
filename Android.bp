@@ -46,7 +46,7 @@ java_library {
     name: "docsui-change-ids",
     srcs: ["src/com/android/documentsui/ChangeIds.java"],
     libs: ["app-compat-annotations"],
-    min_sdk_version: "30",
+    defaults: ["mainline-module-lowest-min-sdk-version"],
     sdk_version: "system_current",
 }
 
@@ -105,7 +105,7 @@ java_defaults {
     },
 
     sdk_version: "system_current",
-    min_sdk_version: "30",
+    defaults: ["mainline-module-lowest-min-sdk-version"],
 }
 
 platform_compat_config {
@@ -185,7 +185,10 @@ android_library {
 android_app {
     name: "DocumentsUI",
 
-    defaults: ["documentsui_defaults"],
+    defaults: [
+        "documentsui_defaults",
+        "mainline-module-lowest-min-sdk-version",
+    ],
 
     manifest: "AndroidManifest.xml",
 
@@ -202,9 +205,5 @@ android_app {
 
     required: ["privapp_whitelist_com.android.documentsui"],
 
-    min_sdk_version: select(release_flag("RELEASE_DEPRECATE_MAINLINE_R_SUPPORT"), {
-        true: "31",
-        default: "30",
-    }),
     updatable: true,
 }
