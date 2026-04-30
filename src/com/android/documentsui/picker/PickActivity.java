@@ -289,6 +289,7 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
         mSharedInputHandler =
                 new SharedInputHandler(
                         this,
+                        DocumentsApplication.getDragAndDropManager(this),
                         mInjector.focusManager,
                         mInjector.selectionMgr,
                         mInjector.searchManager::cancelSearch,
