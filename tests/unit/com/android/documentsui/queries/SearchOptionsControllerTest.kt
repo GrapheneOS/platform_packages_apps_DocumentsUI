@@ -39,6 +39,7 @@ import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.testing.TestMenu
+import com.google.android.material.chip.Chip
 import com.google.common.truth.Truth.assertThat
 import java.time.LocalDate
 import java.time.ZoneId
@@ -345,5 +346,27 @@ class SearchOptionsControllerTest {
 
         val thisFolderItem = menu.findItem(R.id.this_folder_option)
         assertEquals(true, thisFolderItem.isVisible)
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+    fun testSetLastModifiedOption() {
+        controller.setLastModifiedOption(LastModifiedOption.LAST_30_DAYS)
+        controller.notifyOptionsChangeListener()
+        assertEquals(optionsListener.optionsState!!.lastModified, LastModifiedOption.LAST_30_DAYS)
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+    fun testShow_EverywhereSetsChipText() {
+        context.setTheme(R.style.DocumentsDefaultTheme)
+        val chip = Chip(context)
+        chip.id = R.id.search_location_trigger
+        container.addView(chip)
+
+        controller.onLocationSelected(SearchLocationOption.EVERYWHERE.value)
+        controller.show()
+
+        assertEquals(context.getString(R.string.search_location_everywhere), chip.text.toString())
     }
 }

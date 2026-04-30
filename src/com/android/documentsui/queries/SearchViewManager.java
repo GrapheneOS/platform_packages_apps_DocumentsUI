@@ -17,6 +17,7 @@
 package com.android.documentsui.queries;
 
 import static com.android.documentsui.base.SharedMinimal.DEBUG;
+import static com.android.documentsui.base.State.ACTION_BROWSE;
 import static com.android.documentsui.base.State.ACTION_GET_CONTENT;
 import static com.android.documentsui.base.State.ACTION_OPEN;
 import static com.android.documentsui.base.State.ActionType;
@@ -63,6 +64,7 @@ import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.base.Shared;
 import com.android.documentsui.base.State;
 import com.android.documentsui.base.UserId;
+import com.android.documentsui.util.FlagUtils;
 import com.android.modules.utils.build.SdkLevel;
 
 import java.util.ArrayList;
@@ -185,22 +187,40 @@ public class SearchViewManager implements
     }
 
     /**
-     * Parse the query content from Intent. If the action is not {@link State#ACTION_GET_CONTENT} or
-     * {@link State#ACTION_OPEN}, don't perform search.
+     * Parse the query content from Intent. If the action is not {@link State#ACTION_GET_CONTENT},
+     * {@link State#ACTION_OPEN}, or {@link State#ACTION_BROWSE} (when everywhere search intent
+     * launch is enabled), don't perform search.
      *
      * @param intent the intent to parse.
      * @param action the action to check.
      * @return True, if get the query content from the intent. Otherwise, false.
      */
     public boolean parseQueryContentFromIntent(Intent intent, @ActionType int action) {
-        if (action == ACTION_OPEN || action == ACTION_GET_CONTENT) {
+        if (action == ACTION_OPEN
+                || action == ACTION_GET_CONTENT
+                || (FlagUtils.isLaunchSearchFromIntentEnabled() && action == ACTION_BROWSE)) {
             final String queryString = intent.getStringExtra(Intent.EXTRA_CONTENT_QUERY);
             if (!TextUtils.isEmpty(queryString)) {
                 mQueryContentFromIntent = queryString;
+                if (FlagUtils.isLaunchSearchFromIntentEnabled() && action == ACTION_BROWSE) {
+                    mLocationOption = SearchLocationOption.EVERYWHERE;
+                }
                 return true;
             }
         }
         return false;
+    }
+
+    /** Initialize search options when launching search from intent. */
+    public void initializeSearchFromIntent(@ActionType int action) {
+        setCurrentSearch(mQueryContentFromIntent);
+        if (FlagUtils.isLaunchSearchFromIntentEnabled() && action == ACTION_BROWSE) {
+            if (isSearching() && mSearchOptionsController != null) {
+                mSearchOptionsController.onLocationSelected(
+                        SearchLocationOption.EVERYWHERE.getValue());
+                mSearchOptionsController.setLastModifiedOption(LastModifiedOption.ANY_TIME);
+            }
+        }
     }
 
     /**
@@ -942,9 +962,11 @@ public class SearchViewManager implements
 
     /**
      * Get the query content from intent.
+     *
      * @return If has query content, return the query content. Otherwise, return null
      * @see #parseQueryContentFromIntent(Intent, int)
      */
+    @VisibleForTesting
     public String getQueryContentFromIntent() {
         return mQueryContentFromIntent;
     }

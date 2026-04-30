@@ -25,6 +25,7 @@ import static android.provider.Flags.FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOC
 import static android.provider.Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API;
 
 import static com.android.documentsui.base.State.ACTION_GET_CONTENT;
+import static com.android.documentsui.flags.Flags.FLAG_LAUNCH_SEARCH_FROM_INTENT;
 import static com.android.documentsui.flags.Flags.FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 import static com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY;
@@ -76,6 +77,7 @@ import com.android.documentsui.base.DocumentStack;
 import com.android.documentsui.base.EventHandler;
 import com.android.documentsui.base.Providers;
 import com.android.documentsui.base.RootInfo;
+import com.android.documentsui.base.State;
 import com.android.documentsui.flags.Flags;
 import com.android.documentsui.queries.SearchViewManager.SearchManagerListener;
 import com.android.documentsui.rules.OverrideFlagsRule;
@@ -291,6 +293,73 @@ public final class SearchViewManagerTest {
 
         mSearchViewManager.parseQueryContentFromIntent(intent, ACTION_GET_CONTENT);
         assertEquals(queryString, mSearchViewManager.getQueryContentFromIntent());
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_LAUNCH_SEARCH_FROM_INTENT})
+    public void testParseQueryContent_ActionBrowse_FlagEnabled_ParsesQueryAndSetsEverywhere() {
+        final String queryString = "query";
+        Intent intent = new Intent();
+        intent.putExtra(Intent.EXTRA_CONTENT_QUERY, queryString);
+
+        mSearchViewManager.parseQueryContentFromIntent(intent, State.ACTION_BROWSE);
+        assertEquals(queryString, mSearchViewManager.getQueryContentFromIntent());
+
+        RootInfo mediaRoot = createSpyRoot(Providers.AUTHORITY_MEDIA, "images", false);
+        RootInfo downloadsRoot = createSpyRoot(Providers.AUTHORITY_DOWNLOADS, "downloads", false);
+        RootInfo externalRoot = createSpyRoot(Providers.AUTHORITY_STORAGE, "primary", false);
+        RootInfo localSearchRoot =
+                createSpyRoot("com.android.documentsui.testing.localsearch", "local_search", true);
+
+        Collection<RootInfo> roots =
+                List.of(mediaRoot, downloadsRoot, externalRoot, localSearchRoot);
+        DocumentInfo nestedFolder = new DocumentInfo();
+        nestedFolder.authority = Providers.AUTHORITY_DOWNLOADS;
+        nestedFolder.documentId = "xyz:Nested";
+        DocumentStack stack = new DocumentStack(downloadsRoot, nestedFolder);
+
+        assertThat(mSearchViewManager.getSearchLocations(roots, stack))
+                .containsExactly(new SearchableLocation(externalRoot));
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_LAUNCH_SEARCH_FROM_INTENT})
+    public void testParseQueryContent_ActionBrowse_SetsAnyTimeForEverywhere() {
+        final String queryString = "query";
+        Intent intent = new Intent();
+        intent.putExtra(Intent.EXTRA_CONTENT_QUERY, queryString);
+
+        // Trigger the intent launch everywhere search
+        mSearchViewManager.parseQueryContentFromIntent(intent, State.ACTION_BROWSE);
+
+        RootInfo recentRoot = createSpyRoot(Providers.AUTHORITY_MEDIA, "recents", false);
+        recentRoot.flags = FLAG_SUPPORTS_SEARCH;
+        doReturn(true).when(recentRoot).isRecents(); // Mock as Recent root
+        DocumentStack stack = new DocumentStack(recentRoot, new DocumentInfo());
+
+        // This triggers setCurrentRoot
+        mSearchViewManager.setCurrentRoot(stack);
+
+        // Simulate BaseActivity's initial everywhere intent launch configuration
+        mSearchViewManager.initializeSearchFromIntent(State.ACTION_BROWSE);
+
+        // Make sure SearchV2 dropdown options are visible so buildQueryArgs() uses them
+        mSearchOptionsController.show();
+
+        final Bundle queryArgs = mSearchViewManager.buildQueryArgs();
+        // Since EVERYWHERE forces ANY_TIME, QUERY_ARG_LAST_MODIFIED_AFTER must be ABSENT
+        assertFalse(queryArgs.containsKey(QUERY_ARG_LAST_MODIFIED_AFTER));
+    }
+
+    @Test
+    @DisableFlags({FLAG_LAUNCH_SEARCH_FROM_INTENT})
+    public void testParseQueryContent_ActionBrowse_FlagDisabled_DoesNotParse() {
+        final String queryString = "query";
+        Intent intent = new Intent();
+        intent.putExtra(Intent.EXTRA_CONTENT_QUERY, queryString);
+
+        mSearchViewManager.parseQueryContentFromIntent(intent, State.ACTION_BROWSE);
+        assertTrue(mSearchViewManager.getQueryContentFromIntent() == null);
     }
 
     @Test
