@@ -39,7 +39,7 @@
                 android:id="@+id/message_container"
                 android:layout_height="wrap_content"
                 android:layout_width="match_parent"
-                android:minHeight="60dp"
+                android:minHeight="84dp"
                 android:gravity="center_vertical"
                 android:orientation="vertical">
 
@@ -60,7 +60,6 @@
                     <LinearLayout
                         android:layout_height="wrap_content"
                         android:layout_width="match_parent"
-                        android:minHeight="48dp"
                         android:gravity="center_vertical"
                         android:orientation="vertical">
 
