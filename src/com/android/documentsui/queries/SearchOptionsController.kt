@@ -306,7 +306,7 @@ class SearchOptionsController(private val container: View?) {
         if (container == null) {
             return locationOption
         }
-        if (currentRoot == root && currentFolder == folder && isVisible()) {
+        if (currentRoot == root && currentFolder == folder) {
             // Copy root, as currentRoot may be a partial root, restored from a bundle.
             currentRoot = root
             currentFolder = folder
