@@ -835,12 +835,14 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
         // Construction of the input handlers is non trivial, so to keep logic clear,
         // and code flexible, and DirectoryFragment small, the construction has been
         // moved off into a separate class.
-        InputHandlers handlers = new InputHandlers(
-                mActions,
-                mSelectionMgr,
-                selectionPredicate,
-                mFocusManager,
-                mRecView);
+        InputHandlers handlers =
+                new InputHandlers(
+                        mActions,
+                        mSelectionMgr,
+                        selectionPredicate,
+                        mFocusManager,
+                        mRecView,
+                        this::tryUnpackArchive);
 
         // This little guy gets added to each Holder, so that we can be notified of key events
         // on RecyclerView items.
@@ -1181,6 +1183,17 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
             return mActions.openItem(item, VIEW_TYPE_REGULAR, VIEW_TYPE_NONE);
         }
         return mActions.openItem(item, VIEW_TYPE_PREVIEW, VIEW_TYPE_REGULAR);
+    }
+
+    /**
+     * Helper method to attempt unpacking an archive when an item is activated via keyboard. This
+     * keeps the InputHandlers instantiation clean while maintaining encapsulation.
+     */
+    private boolean tryUnpackArchive(ItemDetails<String> item) {
+        if (item instanceof DocumentItemDetails) {
+            return startUnpackingArchive((DocumentItemDetails) item);
+        }
+        return false;
     }
 
     /**

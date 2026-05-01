@@ -26,6 +26,7 @@ import static com.android.documentsui.util.FlagUtils.isUseNewOpenWithEnabled;
 
 import android.view.KeyEvent;
 
+import androidx.annotation.Nullable;
 import androidx.recyclerview.selection.ItemDetailsLookup.ItemDetails;
 import androidx.recyclerview.selection.SelectionTracker;
 import androidx.recyclerview.selection.SelectionTracker.SelectionPredicate;
@@ -33,6 +34,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.RecyclerView.ViewHolder;
 
 import com.android.documentsui.ActionHandler;
+
+import java.util.function.Predicate;
 
 /**
  * Helper class dedicated to building gesture input handlers. The construction
@@ -47,13 +50,15 @@ final class InputHandlers {
     private SelectionPredicate<String> mSelectionPredicate;
     private FocusHandler mFocusHandler;
     private RecyclerView mRecView;
+    private @Nullable Predicate<ItemDetails<String>> mUnpackArchiveHandler;
 
     InputHandlers(
             ActionHandler actions,
             SelectionTracker<String> selectionHelper,
             SelectionPredicate<String> selectionPredicate,
             FocusHandler focusHandler,
-            RecyclerView recView) {
+            RecyclerView recView,
+            @Nullable Predicate<ItemDetails<String>> unpackArchiveHandler) {
 
         checkArgument(actions != null);
         checkArgument(selectionHelper != null);
@@ -66,6 +71,7 @@ final class InputHandlers {
         mSelectionPredicate = selectionPredicate;
         mFocusHandler = focusHandler;
         mRecView = recView;
+        mUnpackArchiveHandler = unpackArchiveHandler;
     }
 
     KeyInputHandler createKeyHandler() {
@@ -81,6 +87,11 @@ final class InputHandlers {
                             case KeyEvent.KEYCODE_ENTER:
                             case KeyEvent.KEYCODE_DPAD_CENTER:
                             case KeyEvent.KEYCODE_BUTTON_A:
+                                if (mUnpackArchiveHandler != null
+                                        && mUnpackArchiveHandler.test(item)) {
+                                    return true;
+                                }
+
                                 // This was reverted as desktop file handling was rolling out until
                                 // we have default file opening apps out-of-the box.
                                 // Since the default file opening app uses a build flag, we're using
