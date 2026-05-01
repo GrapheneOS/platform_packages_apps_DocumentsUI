@@ -54,14 +54,7 @@
   ],
   "desktop-postsubmit": [
     {
-      "name": "DocumentsUIGoogleTests",
-      "options": [
-        {
-          // TODO(b/485385945): Temporarily disable this on desktop to see if
-          // crashes stop.
-          "exclude-filter": "com.android.documentsui.SyncStateUiTest"
-        }
-      ]
+      "name": "DocumentsUIGoogleTests"
     },
     {
       "name": "DocumentsUIGoogleDesktopFileOpeningTests"
