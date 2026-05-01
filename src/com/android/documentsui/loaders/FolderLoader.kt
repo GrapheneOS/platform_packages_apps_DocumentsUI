@@ -16,9 +16,11 @@
 package com.android.documentsui.loaders
 
 import android.content.ContentProviderClient
+import android.content.ContentResolver
 import android.content.Context
 import android.database.Cursor
 import android.net.Uri
+import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.OperationCanceledException
 import android.os.RemoteException
@@ -99,7 +101,12 @@ class FolderLoader(
         }
         var cursor: Cursor? = null
         try {
-            cursor = queryLocation(root, folderChildrenUri, options.otherQueryArgs)
+            val queryArgs =
+                Bundle().apply {
+                    putAll(options.otherQueryArgs)
+                    sortModel.addQuerySortArgs(this)
+                }
+            cursor = queryLocation(root, folderChildrenUri, queryArgs)
         } catch (e: Exception) {
             result.exception = e
         } finally {
@@ -109,6 +116,7 @@ class FolderLoader(
             cursor = emptyCursor()
             result.setClient(null)
         }
+        observer.setPaused(true)
         cursor.registerContentObserver(observer)
 
         val filteredCursor = FilteringCursorWrapper(cursor)
@@ -117,7 +125,12 @@ class FolderLoader(
         if (rejectBeforeTimestamp > 0L) {
             filteredCursor.filterLastModified(rejectBeforeTimestamp)
         }
-        val sortedCursor = sortModel.sortCursor(filteredCursor, mimeTypeLookup)
+        val sortedCursor =
+            if (cursor.extras.containsKey(ContentResolver.QUERY_ARG_SORT_COLUMNS)) {
+                filteredCursor
+            } else {
+                sortModel.sortCursor(filteredCursor, mimeTypeLookup)
+            }
 
         result.doc = listedDir ?: DocumentInfo()
         result.cursor = sortedCursor
@@ -126,6 +139,12 @@ class FolderLoader(
             result.hasLimitedFunctionalityWhenOffline = root.hasLimitedFunctionalityWhenOffline()
         }
         return result
+    }
+
+    /** Delivers results and unpauses the notifications. */
+    override fun deliverResult(result: DirectoryResult?) {
+        super.deliverResult(result)
+        observer.setPaused(false)
     }
 
     /**
