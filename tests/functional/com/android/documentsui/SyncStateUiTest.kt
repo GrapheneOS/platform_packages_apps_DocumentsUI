@@ -29,6 +29,7 @@ import androidx.annotation.StringRes
 import androidx.test.core.app.ActivityScenario
 import androidx.test.filters.SdkSuppress
 import com.android.documentsui.filters.HugeLongTest
+import com.android.documentsui.filters.IsolatedShard
 import com.android.documentsui.flags.Flags
 import com.android.documentsui.picker.PickActivity
 import com.android.documentsui.rules.OverrideFlagsRule
@@ -45,6 +46,7 @@ import org.junit.runners.Parameterized
 @RequiresFlagsEnabled(FLAG_ENABLE_SYNC_STATE)
 @EnableFlags(Flags.FLAG_CLOUD_FEATURES, Flags.FLAG_USE_MATERIAL3)
 @HugeLongTest
+@IsolatedShard
 class SyncStateUiTest : ActivityTestJunit4<BaseActivity>() {
     @JvmField @Parameterized.Parameter(0) var isListView: Boolean = false
     @JvmField @Parameterized.Parameter(1) var isInPicker: Boolean = false
