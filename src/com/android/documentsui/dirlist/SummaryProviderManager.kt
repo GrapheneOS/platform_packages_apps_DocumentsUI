@@ -119,6 +119,9 @@ open class SummaryProviderManager(
     private val _state = MutableStateFlow<SummaryProviderState>(SummaryProviderState.Initializing)
     val state: StateFlow<SummaryProviderState> = _state
 
+    /** LiveData version of the state flow, used for safe observing in Java. */
+    val stateLiveData: LiveData<SummaryProviderState> = state.asLiveData()
+
     // Override for tests.
     private var overrideConsentTitle: String? = null
     private var overrideConsentMessage: String? = null
@@ -297,6 +300,9 @@ open class SummaryProviderManager(
 
     /** Returns true if we should show the consent dialog proactively at start up. */
     fun shouldShowStartupConsent(fragmentManager: FragmentManager): Boolean {
+        if (state.value !is SummaryProviderState.Available) {
+            return false
+        }
         if (!isUseFileSummaryEnabled()) {
             return false
         }

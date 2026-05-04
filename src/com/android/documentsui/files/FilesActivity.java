@@ -44,6 +44,7 @@ import androidx.annotation.CallSuper;
 import androidx.annotation.RequiresApi;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.LifecycleOwnerKt;
+import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.selection.Selection;
@@ -81,6 +82,8 @@ import com.android.documentsui.clipping.DocumentClipper;
 import com.android.documentsui.dirlist.AnimationView.AnimationType;
 import com.android.documentsui.dirlist.AppsRowManager;
 import com.android.documentsui.dirlist.DirectoryFragment;
+import com.android.documentsui.dirlist.SummaryProviderManager;
+import com.android.documentsui.dirlist.SummaryProviderState;
 import com.android.documentsui.services.FileOperationService;
 import com.android.documentsui.sidebar.RootsFragment;
 import com.android.documentsui.ui.DialogController;
@@ -144,10 +147,25 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
         initInjector();
         super.onCreate(icicle);
 
-        FragmentManager fm = getSupportFragmentManager();
-        if (mInjector.getSummaryProviderManager() != null
-                && mInjector.getSummaryProviderManager().shouldShowStartupConsent(fm)) {
-            mInjector.getSummaryProviderManager().showStartupConsent(fm);
+        final SummaryProviderManager summaryProviderManager = mInjector.getSummaryProviderManager();
+        if (summaryProviderManager != null) {
+            summaryProviderManager
+                    .getStateLiveData()
+                    .observe(
+                            this,
+                            new Observer<SummaryProviderState>() {
+                                @Override
+                                public void onChanged(SummaryProviderState state) {
+                                    if (state instanceof SummaryProviderState.Initializing) {
+                                        return;
+                                    }
+                                    summaryProviderManager.getStateLiveData().removeObserver(this);
+                                    FragmentManager fm = getSupportFragmentManager();
+                                    if (summaryProviderManager.shouldShowStartupConsent(fm)) {
+                                        summaryProviderManager.showStartupConsent(fm);
+                                    }
+                                }
+                            });
         }
 
         DocumentClipper clipper = DocumentsApplication.getDocumentClipper(this);
