@@ -1960,12 +1960,28 @@ public final class MenuManagerTest {
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
     public void testActionMenu_canRestoreFromTrash_enabled() {
         selectionDetails.canRestore = false;
+        selectionDetails.canDelete = true;
         mgr.updateActionMenu(testMenu, selectionDetails);
         mActionModeRestoreFromTrash.assertDisabledAndInvisible();
+        // Cut, Copy and MoveTo are always visible
+        if (shouldShowCopyCutMenus()) {
+            mActionModeCut.assertEnabledAndVisible();
+            mActionModeCopy.assertEnabledAndVisible();
+        } else {
+            actionModeMoveTo.assertEnabledAndVisible();
+            actionModeCopyTo.assertEnabledAndVisible();
+        }
 
         selectionDetails.canRestore = true;
         mgr.updateActionMenu(testMenu, selectionDetails);
         mActionModeRestoreFromTrash.assertEnabledAndVisible();
+        if (shouldShowCopyCutMenus()) {
+            mActionModeCut.assertDisabledAndInvisible();
+            mActionModeCopy.assertDisabledAndInvisible();
+        } else {
+            actionModeMoveTo.assertDisabledAndInvisible();
+            actionModeCopyTo.assertDisabledAndInvisible();
+        }
     }
 
     @Test
@@ -1974,13 +1990,29 @@ public final class MenuManagerTest {
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
     public void testActionMenu_canRestoreFromTrash_disabled() {
         selectionDetails.canRestore = false;
+        selectionDetails.canDelete = true;
         mgr.updateActionMenu(testMenu, selectionDetails);
         mActionModeRestoreFromTrash.assertDisabledAndInvisible();
+        if (shouldShowCopyCutMenus()) {
+            mActionModeCut.assertEnabledAndVisible();
+            mActionModeCopy.assertEnabledAndVisible();
+        } else {
+            actionModeMoveTo.assertEnabledAndVisible();
+            actionModeCopyTo.assertEnabledAndVisible();
+        }
 
         selectionDetails.canRestore = true;
         mgr.updateActionMenu(testMenu, selectionDetails);
         mActionModeRestoreFromTrash.assertDisabledAndInvisible();
+        if (shouldShowCopyCutMenus()) {
+            mActionModeCut.assertEnabledAndVisible();
+            mActionModeCopy.assertEnabledAndVisible();
+        } else {
+            actionModeMoveTo.assertEnabledAndVisible();
+            actionModeCopyTo.assertEnabledAndVisible();
+        }
     }
+
 
     @Test
     @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
