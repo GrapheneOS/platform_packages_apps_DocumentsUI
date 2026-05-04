@@ -1165,6 +1165,7 @@ public class ActionHandlerTest {
         assertEquals(Intent.ACTION_SEND, intent.getAction());
         assertEquals(testComponent, intent.getComponent());
         assertTrue(intent.hasCategory(DocumentsContract.CATEGORY_APPROVED_DOCUMENT_HANDLER));
+        assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, intent.getFlags());
     }
 
     @Test

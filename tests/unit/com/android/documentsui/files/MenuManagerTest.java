@@ -358,9 +358,13 @@ public final class MenuManagerTest {
         mApprovedDocHandlers =
                 new ApprovedDocHandlers(
                         activity.getApplicationContext(), activity.injector, testDispatcher);
-        mApprovedDocMenuController = new ApprovedDocMenuController(
-                CoroutineScopeKt.CoroutineScope(testDispatcher),
-                mApprovedDocHandlers, activity.injector, testDispatcher);
+        mApprovedDocMenuController =
+                new ApprovedDocMenuController(
+                        CoroutineScopeKt.CoroutineScope(testDispatcher),
+                        mApprovedDocHandlers,
+                        activity.injector,
+                        activity,
+                        testDispatcher);
 
         mSummaryProviderManager =
                 spy(
