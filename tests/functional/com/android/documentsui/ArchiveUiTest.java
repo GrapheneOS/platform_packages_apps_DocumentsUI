@@ -70,6 +70,15 @@ public class ArchiveUiTest extends ActivityTestJunit4<FilesActivity> {
 
     @Test
     @EnableFlags({FLAG_USE_MATERIAL3, FLAG_ZIP_NG_RO})
+    public void extractArchiveViaEnterKey() throws Exception {
+        createArchiveInRootDir0();
+        bots.directory.selectDocument("archive.zip", 1);
+        bots.keyboard.pressEnter();
+        assertExtractedArchive();
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_ZIP_NG_RO})
     public void cannotExtractArchiveInReadOnlyFolder() {
         switchRoot("ResourcesProvider");
         bots.directory.openDocument("archive.zip");
