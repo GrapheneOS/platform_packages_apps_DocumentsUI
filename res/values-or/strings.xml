@@ -305,6 +305,8 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"ସବୁଦିନ ପାଇଁ ଡିଲିଟ କରିବେ?"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{“<xliff:g id="NAME">{name}</xliff:g>”କୁ ସବୁଦିନ ପାଇଁ ଡିଲିଟ କରିଦିଆଯିବ। ଏହାକୁ ଅନଡୁ କରାଯାଇପାରିବ ନାହିଁ।}other{# ଆଇଟମକୁ ସବୁଦିନ ପାଇଁ ଡିଲିଟ କରିଦିଆଯିବ। ଏହାକୁ ଅନଡୁ କରାଯାଇପାରିବ ନାହିଁ।}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{“<xliff:g id="NAME">{name}</xliff:g>”କୁ ସବୁଦିନ ପାଇଁ ଡିଲିଟ କରିଦିଆଯିବ। ଏହାକୁ ଅନଡୁ କରାଯାଇପାରିବ ନାହିଁ।}other{ଟ୍ରାସରେ ଥିବା # ଆଇଟମକୁ ସବୁଦିନ ପାଇଁ ଡିଲିଟ କରିଦିଆଯିବ। ଏହାକୁ ଅନଡୁ କରାଯାଇପାରିବ ନାହିଁ।}}"</string>
+    <string name="delete_confirmation_title_non_local_roots" msgid="4716959317322789376">"{count,plural, =1{ଆଇଟମକୁ ଡିଲିଟ କରିବେ?}other{# ଆଇଟମକୁ ଡିଲିଟ କରିବେ?}}"</string>
+    <string name="delete_confirmation_message_non_local_roots" msgid="4481530122766703061">"{count,plural, =1{“<xliff:g id="NAME">{name}</xliff:g>”କୁ ଡିଲିଟ କରିଦିଆଯିବ। ଆଇଟମର ଲୋକେସନ ଉପରେ ନିର୍ଭର କରି ଏହାକୁ ଟ୍ରାସକୁ ମୁଭ କରାଯାଇପାରେ କିମ୍ବା ସ୍ଥାୟୀ ଭାବେ ଡିଲିଟ କରାଯାଇପାରେ।}other{# ଆଇଟମକୁ ଡିଲିଟ କରାଯିବ। ଆଇଟମଗୁଡ଼ିକର ଲୋକେସନ ଉପରେ ନିର୍ଭର କରି ସେଗୁଡ଼ିକୁ ଟ୍ରାସକୁ ମୁଭ କରାଯାଇପାରେ କିମ୍ବା ସ୍ଥାୟୀ ଭାବେ ଡିଲିଟ କରାଯାଇପାରେ।}}"</string>
     <string name="images_shortcut_label" msgid="2545168016070493574">"ଇମେଜ୍‌"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"ବ୍ରାଉଜ୍‍ କରିବା ପାଇଁ ସଂଗ୍ରହ ଖୋଲିପାରିବ ନାହିଁ। ଫାଇଲ୍‍ ଖରାପ ହୋଇଯାଇଥାଇପାରେ, କିମ୍ବା ଏହାର ଫର୍ମାଟ୍ ସପୋର୍ଟ କରୁନାହିଁ।"</string>
     <string name="name_conflict" msgid="28407269328862986">"ଏହି ନାମରେ ଗୋଟିଏ ଫାଇଲ୍‍ ପୂର୍ବରୁ ରହିଛି।"</string>
