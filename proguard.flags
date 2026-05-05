@@ -139,6 +139,7 @@
   int table_header;
   int tabs;
   int tabs_container;
+  int thumbnail;
   int toolbar;
 }
 -keep class com.android.documentsui.R$layout {
