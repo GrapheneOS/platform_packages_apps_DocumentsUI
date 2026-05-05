@@ -81,9 +81,7 @@ public class FileManagementUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.main.setDialogText(newFolderName);
         device.waitForIdle();
 
-        // Pressing enter to commit the new folder creation and close the dialog. Note:
-        // pressEnter() doesn't work here, we need an actual keyboard press to trigger focus
-        // change.
+        // Pressing enter to commit the new folder creation and close the dialog.
         bots.keyboard.pressKey(KeyEvent.KEYCODE_ENTER);
 
         bots.directory.waitForDocument(newFolderName);
@@ -112,9 +110,7 @@ public class FileManagementUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.main.setDialogText(newFolderName);
         device.waitForIdle();
 
-        // Pressing enter to commit the new folder creation and close the dialog. Note:
-        // pressEnter() doesn't work here, we need an actual keyboard press to trigger focus
-        // change.
+        // Pressing enter to commit the new folder creation and close the dialog.
         bots.keyboard.pressKey(KeyEvent.KEYCODE_ENTER);
 
         String trimmedName = newFolderName.trim();

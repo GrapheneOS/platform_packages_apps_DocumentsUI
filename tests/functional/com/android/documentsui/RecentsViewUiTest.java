@@ -215,7 +215,7 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
         }
 
         bots.search.setInputText(testFileName);
-        bots.keyboard.pressEnter();
+        bots.keyboard.pressImeActionButtonOnEditText();
 
         // When SearchV2 is disabled, the old loaders are used: check that they're not picking up
         // anything from the new "all files" root if it's enabled in MediaProvider. If they were,

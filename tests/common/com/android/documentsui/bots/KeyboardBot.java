@@ -51,15 +51,16 @@ public class KeyboardBot extends Bots.BaseBot {
         return inputManager.isAcceptingText();
     }
 
-    public void pressEnter() {
-      //TODO: There seems to be a bug on N/Espresso that makes pressing Enter not work
-      // This is a temporary workaround that somehow works
-      // See b/28399576
-        onView(isAssignableFrom(EditText.class)).perform(pressImeActionButton());
-    }
-
     public void pressKey(int keyCode) {
         mDevice.pressKeyCode(keyCode);
+    }
+
+    /** Press the IME action button on the EditText. */
+    public void pressImeActionButtonOnEditText() {
+        // TODO: There seems to be a bug on N/Espresso that makes pressing Enter not work
+        // This is a temporary workaround that somehow works
+        // See b/28399576
+        onView(isAssignableFrom(EditText.class)).perform(pressImeActionButton());
     }
 
     public void pressKey(int keyCode, int metaState) {
