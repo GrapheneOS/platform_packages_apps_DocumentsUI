@@ -24,6 +24,7 @@ import com.android.documentsui.AllRoots
 import com.android.documentsui.BaseActivity
 import com.android.documentsui.DocumentsApplication.getProvidersCache
 import com.android.documentsui.base.UserId
+import junit.framework.TestCase.assertNotNull
 
 /**
  * A bot responsible for programmatic navigation within the DocumentsUI application. Bypasses UI
@@ -75,6 +76,36 @@ class NavigationBot(device: UiDevice, context: Context, timeout: Long, @LayoutRe
             scenario.onActivity { activity -> activity.onShortcutPicked(shortcuts[0]) }
         } else {
             throw AssertionError("Root with label '$label' not found across all providers.")
+        }
+
+        // Ensure UI thread finishes updating prior to returning to avoid race conditions
+        mDevice.waitForIdle()
+        mBots.main.waitForWindowTitle(label)
+    }
+
+    /**
+     * Programmatically opens and enters a new folder with the given label.
+     *
+     * @param label The label of the folder to open.
+     * @param scenario The active ActivityScenario required to call the activity methods.
+     * @throws AssertionError if the folder with the given label is not found in the current
+     *   directory.
+     */
+    fun openFolder(label: String, scenario: ActivityScenario<out BaseActivity>?) {
+        assertNotNull("mActivityScenario is null. Ensure launchActivity() has run.", scenario)
+        mBots.directory.waitForDocument(label)
+        scenario?.onActivity { activity ->
+            val model = activity.injector.model
+            val folder =
+                model.modelIds
+                    .mapNotNull { model.getDocument(it) }
+                    .find { it.isDirectory && it.displayName == label }
+
+            if (folder != null) {
+                activity.injector.actions.openContainerDocument(folder)
+            } else {
+                throw AssertionError("Folder with label '$label' not found in current directory.")
+            }
         }
 
         // Ensure UI thread finishes updating prior to returning to avoid race conditions
