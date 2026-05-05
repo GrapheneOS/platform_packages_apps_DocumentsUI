@@ -15,17 +15,20 @@
  */
 package com.android.documentsui.loaders
 
+import android.content.ContentResolver
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
+import android.provider.DocumentsContract
 import android.provider.Flags.FLAG_ENABLE_SYNC_STATE
 import androidx.loader.app.LoaderManager
 import androidx.loader.content.Loader
 import androidx.test.filters.SdkSuppress
 import androidx.test.filters.SmallTest
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.documentsui.ContentLock
 import com.android.documentsui.DirectoryResult
 import com.android.documentsui.archives.ArchivesProvider
@@ -34,12 +37,16 @@ import com.android.documentsui.flags.Flags.FLAG_CLOUD_FEATURES
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY
 import com.android.documentsui.rules.OverrideFlagsRule
+import com.android.documentsui.sorting.SortDimension
+import com.android.documentsui.sorting.SortModel
+import com.android.documentsui.testing.TestCursor
 import com.android.documentsui.testing.TestDocumentsProvider
 import com.android.documentsui.testing.TestFileTypeLookup
 import com.android.documentsui.testing.TestProvidersAccess
 import com.google.common.truth.Truth.assertThat
 import java.time.Duration
 import java.util.concurrent.CountDownLatch
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -56,7 +63,7 @@ import org.mockito.Mockito
 private const val TOTAL_FILE_COUNT = 10
 
 @RunWith(Enclosed::class)
-class FolderLoaderTest() {
+class FolderLoaderTest {
 
     @RunWith(Parameterized::class)
     @SmallTest
@@ -379,6 +386,124 @@ class FolderLoaderTest() {
             val directoryResult = loader.loadInBackground()
             assertNotNull(directoryResult)
             assertFalse(directoryResult!!.hasLimitedFunctionalityWhenOffline)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+        fun testLoadInBackground_passesMergedQueryArgs() {
+            val rootFolderInfo = DocumentInfo()
+            rootFolderInfo.authority = TestProvidersAccess.DOWNLOADS.authority
+            rootFolderInfo.userId = TestProvidersAccess.DOWNLOADS.userId
+
+            // Set the sort options.
+            val sortModel = SortModel.createModel()
+            sortModel.sortByUser(
+                SortModel.SORT_DIMENSION_ID_TITLE,
+                SortDimension.SORT_DIRECTION_ASCENDING,
+            )
+            // Add other query args to verify that they are preserved.
+            queryOptions.otherQueryArgs.putString("test_arg_1", "value_1")
+
+            // Setup provider to capture queryArgs
+            var capturedQueryArgs: Bundle? = null
+            val targetContext = InstrumentationRegistry.getInstrumentation().getTargetContext()
+            val provider =
+                object :
+                    TestDocumentsProvider(targetContext, TestProvidersAccess.DOWNLOADS.authority) {
+                    override fun queryChildDocuments(
+                        parentDocumentId: String?,
+                        projection: Array<out String>?,
+                        queryArgs: Bundle?,
+                    ): android.database.Cursor {
+                        capturedQueryArgs = queryArgs
+                        return super.queryChildDocuments(parentDocumentId, projection, queryArgs)
+                    }
+                }
+            provider.setNextChildDocumentsReturns(*createDocuments(1))
+            environment.contentResolver.addProvider(
+                TestProvidersAccess.DOWNLOADS.authority,
+                provider,
+            )
+
+            val loader =
+                FolderLoader(
+                    activity,
+                    TestFileTypeLookup(),
+                    contentLock,
+                    TestProvidersAccess.DOWNLOADS,
+                    rootFolderInfo,
+                    queryOptions,
+                    sortModel,
+                )
+
+            loader.loadInBackground()
+
+            // Verify merged args
+            assertNotNull(capturedQueryArgs)
+            assertEquals("value_1", capturedQueryArgs!!.getString("test_arg_1"))
+            assertEquals(
+                ContentResolver.QUERY_SORT_DIRECTION_ASCENDING,
+                capturedQueryArgs!!.getInt(ContentResolver.QUERY_ARG_SORT_DIRECTION),
+            )
+            assertArrayEquals(
+                arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+                capturedQueryArgs!!.getStringArray(ContentResolver.QUERY_ARG_SORT_COLUMNS),
+            )
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+        fun testLoadInBackground_skipsLocalSort_whenProviderReportsSorted() {
+            val rootFolderInfo = DocumentInfo()
+            rootFolderInfo.authority = TestProvidersAccess.DOWNLOADS.authority
+            rootFolderInfo.userId = TestProvidersAccess.DOWNLOADS.userId
+
+            // Setup a cursor that reports it is already sorted.
+            val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+            val cursor = TestCursor(columns)
+            val extras = Bundle()
+            extras.putStringArray(
+                ContentResolver.QUERY_ARG_SORT_COLUMNS,
+                arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+            )
+            cursor.extras = extras
+
+            val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
+
+            // Setup the mock provider to return this cursor.
+            val provider =
+                object :
+                    TestDocumentsProvider(targetContext, TestProvidersAccess.DOWNLOADS.authority) {
+                    override fun queryChildDocuments(
+                        parentDocumentId: String?,
+                        projection: Array<out String>?,
+                        queryArgs: Bundle?,
+                    ): android.database.Cursor {
+                        return cursor
+                    }
+                }
+            environment.contentResolver.addProvider(
+                TestProvidersAccess.DOWNLOADS.authority,
+                provider,
+            )
+
+            val spySortModel = Mockito.spy(environment.state.sortModel)
+
+            val loader =
+                FolderLoader(
+                    activity,
+                    TestFileTypeLookup(),
+                    contentLock,
+                    TestProvidersAccess.DOWNLOADS,
+                    rootFolderInfo,
+                    queryOptions,
+                    spySortModel,
+                )
+
+            val result = loader.loadInBackground()
+            assertNotNull(result)
+            // Verify that sortCursor was NOT called.
+            Mockito.verify(spySortModel, Mockito.never()).sortCursor(Mockito.any(), Mockito.any())
         }
 
         @Test
