@@ -17,7 +17,6 @@
 package com.android.documentsui.files;
 
 import static android.provider.Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API;
-import static android.provider.Flags.FLAG_ENABLE_SYNC_STATE;
 
 import static com.android.documentsui.testing.IntentAsserts.assertHasAction;
 import static com.android.documentsui.testing.IntentAsserts.assertHasExtraIntent;
@@ -267,8 +266,7 @@ public class ActionHandlerTest {
     }
 
     @Test
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-    @RequiresFlagsEnabled({FLAG_ENABLE_SYNC_STATE})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     @EnableFlags({Flags.FLAG_CLOUD_FEATURES, Flags.FLAG_USE_MATERIAL3})
     public void testCutSelectedDocuments_ContainsUnavailableDocument() {
         mEnv.populateStack();
@@ -284,8 +282,7 @@ public class ActionHandlerTest {
     }
 
     @Test
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-    @RequiresFlagsEnabled({FLAG_ENABLE_SYNC_STATE})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     @EnableFlags({Flags.FLAG_CLOUD_FEATURES, Flags.FLAG_USE_MATERIAL3})
     public void testCutSelectedDocuments_ContainsUnavailableDocument_AndAvailableDocument() {
         mEnv.populateStack();
@@ -302,8 +299,7 @@ public class ActionHandlerTest {
     }
 
     @Test
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-    @RequiresFlagsEnabled({FLAG_ENABLE_SYNC_STATE})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     @DisableFlags(Flags.FLAG_CLOUD_FEATURES)
     public void testCutSelectedDocuments_ContainsUnavailableDocument_FeatureFlagDisabled() {
         mEnv.populateStack();
@@ -339,8 +335,7 @@ public class ActionHandlerTest {
     }
 
     @Test
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-    @RequiresFlagsEnabled({FLAG_ENABLE_SYNC_STATE})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     @EnableFlags({Flags.FLAG_CLOUD_FEATURES, Flags.FLAG_USE_MATERIAL3})
     public void testCopySelectedDocuments_ContainsUnavailableDocument() {
         mEnv.populateStack();
@@ -356,8 +351,7 @@ public class ActionHandlerTest {
     }
 
     @Test
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-    @RequiresFlagsEnabled({FLAG_ENABLE_SYNC_STATE})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     @EnableFlags({Flags.FLAG_CLOUD_FEATURES, Flags.FLAG_USE_MATERIAL3})
     public void testCopySelectedDocuments_ContainsUnavailableDocument_AndAvailableDocument() {
         mEnv.populateStack();
@@ -374,8 +368,7 @@ public class ActionHandlerTest {
     }
 
     @Test
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-    @RequiresFlagsEnabled({FLAG_ENABLE_SYNC_STATE})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     @DisableFlags(Flags.FLAG_CLOUD_FEATURES)
     public void testCopySelectedDocuments_ContainsUnavailableDocument_FeatureFlagDisabled() {
         mEnv.populateStack();

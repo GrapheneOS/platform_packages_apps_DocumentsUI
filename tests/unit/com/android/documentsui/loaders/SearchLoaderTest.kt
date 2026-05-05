@@ -25,7 +25,6 @@ import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.provider.DocumentsContract
 import android.provider.Flags.FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API
-import android.provider.Flags.FLAG_ENABLE_SYNC_STATE
 import androidx.core.os.BundleCompat
 import androidx.loader.app.LoaderManager
 import androidx.loader.content.Loader
@@ -917,8 +916,7 @@ class SearchLoaderTest {
         }
 
         @Test
-        @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-        @RequiresFlagsEnabled(FLAG_ENABLE_SYNC_STATE)
+        @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
         @EnableFlags(FLAG_CLOUD_FEATURES, FLAG_USE_MATERIAL3)
         fun testHasLimitedFunctionalityWhenOffline_isSet_whenOnlyRootIsCloud_andNoDocs() {
             val searchableLocations = listOf(SearchableLocation(TestProvidersAccess.getCloudRoot()))
@@ -950,8 +948,7 @@ class SearchLoaderTest {
         }
 
         @Test
-        @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-        @RequiresFlagsEnabled(FLAG_ENABLE_SYNC_STATE)
+        @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
         @EnableFlags(FLAG_CLOUD_FEATURES, FLAG_USE_MATERIAL3)
         fun testHasLimitedFunctionalityWhenOffline_isSet_whenOnlyRootIsCloud_andDocsReturned() {
             // Have the cloud root return documents.
@@ -989,8 +986,7 @@ class SearchLoaderTest {
         }
 
         @Test
-        @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-        @RequiresFlagsEnabled(FLAG_ENABLE_SYNC_STATE)
+        @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
         @EnableFlags(FLAG_CLOUD_FEATURES, FLAG_USE_MATERIAL3)
         fun testHasLimitedFunctionalityWhenOffline_isNotSet_whenMultipleRoots_butNoCloudDocs() {
             // Have only the Downloads root return documents.
@@ -1032,8 +1028,7 @@ class SearchLoaderTest {
         }
 
         @Test
-        @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-        @RequiresFlagsEnabled(FLAG_ENABLE_SYNC_STATE)
+        @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
         @EnableFlags(FLAG_CLOUD_FEATURES, FLAG_USE_MATERIAL3)
         fun testHasLimitedFunctionalityWhenOffline_isSet_whenMultipleRoots_andCloudDocs() {
             // Have the cloud root return docs.

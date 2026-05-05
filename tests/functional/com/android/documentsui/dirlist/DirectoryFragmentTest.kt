@@ -31,7 +31,6 @@ import android.os.Looper
 import android.os.SystemClock
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
-import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.provider.DocumentsContract
 import android.view.LayoutInflater
@@ -349,8 +348,7 @@ class DirectoryFragmentTest {
     }
 
     @Test
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-    @RequiresFlagsEnabled(android.provider.Flags.FLAG_ENABLE_SYNC_STATE)
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     @EnableFlags(Flags.FLAG_CLOUD_FEATURES, FLAG_USE_MATERIAL3)
     fun testAddsNetworkListener() {
         verify(networkMonitor).addNetworkListener(any())

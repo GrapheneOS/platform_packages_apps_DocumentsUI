@@ -18,7 +18,6 @@ package com.android.documentsui;
 
 import static android.provider.DocumentsContract.EXTERNAL_STORAGE_PROVIDER_AUTHORITY;
 import static android.provider.Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API;
-import static android.provider.Flags.FLAG_ENABLE_SYNC_STATE;
 
 import static com.android.documentsui.flags.Flags.FLAG_CLOUD_FEATURES;
 import static com.android.documentsui.flags.Flags.FLAG_HOME_SCREEN_FILES_RO;
@@ -302,8 +301,7 @@ public class DragAndDropManagerTests {
     }
 
     @Test
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-    @RequiresFlagsEnabled({FLAG_ENABLE_SYNC_STATE})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     @EnableFlags({Flags.FLAG_CLOUD_FEATURES, Flags.FLAG_USE_MATERIAL3})
     public void testStartDrag_CannotDragAndDrop_StillStartsDrag() {
         mManager.startDrag(
@@ -2218,8 +2216,7 @@ public class DragAndDropManagerTests {
     }
 
     @Test
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-    @RequiresFlagsEnabled({FLAG_ENABLE_SYNC_STATE})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     @EnableFlags({Flags.FLAG_CLOUD_FEATURES, Flags.FLAG_USE_MATERIAL3})
     public void testDrop_onRoot_Fails_WhenCannotDragAndDrop() {
         mActions.nextRootDocument = TestEnv.FOLDER_1;
@@ -2297,8 +2294,7 @@ public class DragAndDropManagerTests {
     }
 
     @Test
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-    @RequiresFlagsEnabled({FLAG_ENABLE_SYNC_STATE})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     @EnableFlags({Flags.FLAG_CLOUD_FEATURES, Flags.FLAG_USE_MATERIAL3})
     public void testDrop_onTarget_Fails_WhenCannotDragAndDrop() {
         mManager.startDrag(
@@ -2328,8 +2324,7 @@ public class DragAndDropManagerTests {
     }
 
     @Test
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-    @RequiresFlagsEnabled({FLAG_ENABLE_SYNC_STATE})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     @DisableFlags(FLAG_CLOUD_FEATURES)
     public void testDrop_onTarget_Succeeds_WhenCannotDragAndDrop_FeatureFlagDisabled()
             throws Exception {
@@ -2391,8 +2386,7 @@ public class DragAndDropManagerTests {
     }
 
     @Test
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-    @RequiresFlagsEnabled({FLAG_ENABLE_SYNC_STATE})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     @EnableFlags({Flags.FLAG_CLOUD_FEATURES, Flags.FLAG_USE_MATERIAL3})
     public void testUpdateState_UpdatesToNotAllowed_WhenCannotDragAndDrop() {
         mManager.startDrag(
@@ -2418,8 +2412,7 @@ public class DragAndDropManagerTests {
     }
 
     @Test
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-    @RequiresFlagsEnabled({FLAG_ENABLE_SYNC_STATE})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     @DisableFlags(FLAG_CLOUD_FEATURES)
     public void testUpdateState_UpdatesToMove_WhenCannotDragAndDrop_FeatureFlagDisabled() {
         mManager.startDrag(

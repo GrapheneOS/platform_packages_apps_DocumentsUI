@@ -20,10 +20,8 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.platform.test.annotations.EnableFlags
-import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.provider.DocumentsContract
-import android.provider.Flags.FLAG_ENABLE_SYNC_STATE
 import androidx.loader.app.LoaderManager
 import androidx.loader.content.Loader
 import androidx.test.filters.SdkSuppress
@@ -341,8 +339,7 @@ class FolderLoaderTest {
         }
 
         @Test
-        @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-        @RequiresFlagsEnabled(FLAG_ENABLE_SYNC_STATE)
+        @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
         @EnableFlags(FLAG_CLOUD_FEATURES, FLAG_USE_MATERIAL3)
         fun testHasLimitedFunctionalityWhenOffline_isSet_whenRootIsCloud() {
             val rootFolderInfo = DocumentInfo()
@@ -366,8 +363,7 @@ class FolderLoaderTest {
         }
 
         @Test
-        @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-        @RequiresFlagsEnabled(FLAG_ENABLE_SYNC_STATE)
+        @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
         @EnableFlags(FLAG_CLOUD_FEATURES, FLAG_USE_MATERIAL3)
         fun testHasLimitedFunctionalityWhenOffline_isNotSet_whenRootIsDownloads() {
             val rootFolderInfo = DocumentInfo()
