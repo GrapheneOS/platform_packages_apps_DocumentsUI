@@ -305,6 +305,8 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"Definitief verwijderen?"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{<xliff:g id="NAME">{name}</xliff:g> wordt definitief verwijderd. Je kunt dit niet ongedaan maken.}other{# items worden definitief verwijderd. Je kunt dit niet ongedaan maken.}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{<xliff:g id="NAME">{name}</xliff:g> wordt definitief verwijderd. Je kunt dit niet ongedaan maken.}other{# items in de prullenbak worden definitief verwijderd. Je kunt dit niet ongedaan maken.}}"</string>
+    <string name="delete_confirmation_title_non_local_roots" msgid="4716959317322789376">"{count,plural, =1{Item verwijderen?}other{# items verwijderen?}}"</string>
+    <string name="delete_confirmation_message_non_local_roots" msgid="4481530122766703061">"{count,plural, =1{<xliff:g id="NAME">{name}</xliff:g> wordt verwijderd. Afhankelijk van de locatie van het item kan het naar de prullenbak worden verplaatst of definitief worden verwijderd.}other{# items worden verwijderd. Afhankelijk van de locatie van de items kunnen ze naar de prullenbak worden verplaatst of definitief worden verwijderd.}}"</string>
     <string name="images_shortcut_label" msgid="2545168016070493574">"Afbeeldingen"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"Archief kan niet worden geopend voor browsen. Het bestand is mogelijk beschadigd of heeft een niet-ondersteunde indeling."</string>
     <string name="name_conflict" msgid="28407269328862986">"Er bestaat al een bestand met deze naam."</string>

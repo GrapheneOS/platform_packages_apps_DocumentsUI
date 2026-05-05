@@ -305,6 +305,8 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"Queres eliminar para sempre este contido?"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{\"<xliff:g id="NAME">{name}</xliff:g>\" eliminarase para sempre. Esta acción non se pode desfacer.}other{Eliminaranse para sempre # elementos. Esta acción non se pode desfacer.}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{\"<xliff:g id="NAME">{name}</xliff:g>\" eliminarase para sempre. Esta acción non se pode desfacer.}other{# elementos da papeleira eliminaranse para sempre. Esta acción non se pode desfacer.}}"</string>
+    <string name="delete_confirmation_title_non_local_roots" msgid="4716959317322789376">"{count,plural, =1{Queres eliminar o elemento?}other{Queres eliminar # elementos?}}"</string>
+    <string name="delete_confirmation_message_non_local_roots" msgid="4481530122766703061">"{count,plural, =1{“<xliff:g id="NAME">{name}</xliff:g>” eliminarase. Dependendo da súa localización, pode que o elemento se envíe á papeleira ou que se suprima de forma permanente.}other{Eliminaranse # elementos. Dependendo da súa localización, pode que se envíen á papeleira ou que se supriman de forma permanente.}}"</string>
     <string name="images_shortcut_label" msgid="2545168016070493574">"Imaxes"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"Non se pode abrir o ficheiro para examinalo. É posible que estea danado ou que teña un formato non compatible."</string>
     <string name="name_conflict" msgid="28407269328862986">"Xa existe un ficheiro con este nome."</string>

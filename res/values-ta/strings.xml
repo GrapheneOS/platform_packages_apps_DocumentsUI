@@ -305,6 +305,8 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"நிரந்தரமாக நீக்கவா?"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{“<xliff:g id="NAME">{name}</xliff:g>” நிரந்தரமாக நீக்கப்படும். இதைச் செயல்தவிர்க்க முடியாது.}other{# ஆவணங்கள் நிரந்தரமாக நீக்கப்படும். இதைச் செயல்தவிர்க்க முடியாது.}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{“<xliff:g id="NAME">{name}</xliff:g>” நிரந்தரமாக நீக்கப்படும். இதைச் செயல்தவிர்க்க முடியாது.}other{\'நீக்கியவை\' ஃபோல்டரில் உள்ள # ஆவணங்கள் நிரந்தரமாக நீக்கப்படும். இதைச் செயல்தவிர்க்க முடியாது.}}"</string>
+    <string name="delete_confirmation_title_non_local_roots" msgid="4716959317322789376">"{count,plural, =1{ஆவணத்தை நீக்கவா?}other{# ஆவணங்களை நீக்கவா?}}"</string>
+    <string name="delete_confirmation_message_non_local_roots" msgid="4481530122766703061">"{count,plural, =1{“<xliff:g id="NAME">{name}</xliff:g>” நீக்கப்படும். ஆவணம் சேமிக்கப்பட்டுள்ள இடத்தைப் பொறுத்து, அது \'நீக்கியவை\' ஃபோல்டருக்கு நகர்த்தப்படலாம் அல்லது நிரந்தரமாக நீக்கப்படலாம்.}other{# ஆவணங்கள் நீக்கப்படும். ஆவணங்கள் சேமிக்கப்பட்டுள்ள இடத்தைப் பொறுத்து, அவை \'நீக்கியவை\' ஃபோல்டருக்கு நகர்த்தப்படலாம் அல்லது நிரந்தரமாக நீக்கப்படலாம்.}}"</string>
     <string name="images_shortcut_label" msgid="2545168016070493574">"Images"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"உலாவலுக்கான காப்பகத்தைத் திறக்க முடியவில்லை. ஃபைல் சிதைந்துவிட்டது அல்லது ஆதரிக்கப்படாத வடிவத்தில் உள்ளது."</string>
     <string name="name_conflict" msgid="28407269328862986">"இதே பெயருள்ள ஃபைல் ஏற்கனவே உள்ளது."</string>
