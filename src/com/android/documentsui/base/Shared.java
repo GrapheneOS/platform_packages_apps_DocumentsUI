@@ -108,6 +108,21 @@ public final class Shared {
      */
     public static final String EXTRA_DOC = "document";
 
+    /**
+     * Optional boolean included in a directory {@link Cursor#getExtras()} to initiate an
+     * asynchronous query. This is passed on the first request to the system DocumentsProviders to
+     * force asynchronous loading to allow for the binder thread to be released whilst long-running
+     * listings happen.
+     */
+    public static final String QUERY_ARG_USE_ASYNC = "android:query-arg-use-async";
+
+    /**
+     * Bundle key for the requery sequence number. This is provided by the system DocumentsProviders
+     * on the Cursor from the first result and can be used to requery the DocumentsProvider to get
+     * the fully populated Cursor once the background thread has finished populating it.
+     */
+    public static final String QUERY_ARG_REQUERY_SEQUENCE = "android:query-arg-requery-sequence";
+
     /** Extra flag used to store the summary of a document. */
     public static final String EXTRA_SUMMARY = "com.android.documentsui.SUMMARY";
 

@@ -177,3 +177,11 @@ flag {
     is_fixed_read_only: true
 }
 
+flag {
+    name: "documentsprovider_async_sequence_number"
+    namespace: "documentsui"
+    description: "Enables async sequence number support for DocumentsProvider queries in SearchV2."
+    bug: "495129247"
+    is_fixed_read_only: true
+}
+

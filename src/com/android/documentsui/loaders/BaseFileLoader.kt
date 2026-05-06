@@ -30,9 +30,12 @@ import androidx.loader.content.AsyncTaskLoader
 import com.android.documentsui.DirectoryResult
 import com.android.documentsui.DocumentsApplication
 import com.android.documentsui.base.Lookup
+import com.android.documentsui.base.Providers
 import com.android.documentsui.base.RootInfo
+import com.android.documentsui.base.Shared
 import com.android.documentsui.base.SharedMinimal.DEBUG
 import com.android.documentsui.roots.RootCursorWrapper
+import com.android.documentsui.util.FlagUtils.Companion.isDocumentsProviderAsyncSequenceNumberEnabled
 
 val FILE_ENTRY_COLUMNS =
     arrayOf(
@@ -90,10 +93,17 @@ abstract class BaseFileLoader(
 
     companion object {
         const val TAG = "SearchV2"
+        const val EMPTY_SEQUENCE_NUMBER = -1
         var instanceCounter = 0
     }
 
     val myInstance = ++instanceCounter
+
+    /**
+     * The sequence number to be used for a re-query if the previous result was still loading and
+     * contained a sequence number.
+     */
+    private var lastRequerySequence = EMPTY_SEQUENCE_NUMBER
 
     /**
      * The cancellation signal passed to the `client.query()` method that allows us to notify the
@@ -107,6 +117,25 @@ abstract class BaseFileLoader(
     protected fun debugLog(message: String, e: Exception? = null) {
         if (DEBUG) {
             Log.d(TAG, "${this::class.simpleName}#$myInstance: $message", e)
+        }
+    }
+
+    /** Applies the async query arguments if applicable. */
+    protected fun applyAsyncQueryArgs(authority: String?, queryArgs: Bundle) {
+        if (
+            authority == null ||
+                !isDocumentsProviderAsyncSequenceNumberEnabled() ||
+                !Providers.isSystemProvider(authority)
+        ) {
+            return
+        }
+
+        queryArgs.putBoolean(Shared.QUERY_ARG_USE_ASYNC, true)
+        if (lastRequerySequence != EMPTY_SEQUENCE_NUMBER) {
+            debugLog(
+                "applyAsyncQueryArgs - applying QUERY_ARG_REQUERY_SEQUENCE: $lastRequerySequence"
+            )
+            queryArgs.putInt(Shared.QUERY_ARG_REQUERY_SEQUENCE, lastRequerySequence)
         }
     }
 
@@ -128,6 +157,30 @@ abstract class BaseFileLoader(
             closeResult(result)
             return
         }
+
+        // Downstream system DocumentsProviders support async loading by returning a sequence number
+        // if we (DocumentsUI) have passed QUERY_ARG_USE_ASYNC. Capture the sequence number from the
+        // result if it's still loading. This ensures the same sequence is used for subsequent
+        // re-query.
+        val extras = result?.cursor?.extras
+        if (isDocumentsProviderAsyncSequenceNumberEnabled() && extras != null) {
+            if (extras.getBoolean(DocumentsContract.EXTRA_LOADING, false)) {
+                val seq = extras.getInt(Shared.QUERY_ARG_REQUERY_SEQUENCE, EMPTY_SEQUENCE_NUMBER)
+                if (seq != EMPTY_SEQUENCE_NUMBER) {
+                    debugLog("deliverResult - captured sequence from extras: $seq")
+                    lastRequerySequence = seq
+                }
+            } else {
+                if (lastRequerySequence != EMPTY_SEQUENCE_NUMBER) {
+                    debugLog(
+                        "deliverResult - loading complete," +
+                            "resetting sequence number (was: $lastRequerySequence)"
+                    )
+                }
+                lastRequerySequence = EMPTY_SEQUENCE_NUMBER
+            }
+        }
+
         val oldResult: DirectoryResult? = storedResult
         storedResult = result
 

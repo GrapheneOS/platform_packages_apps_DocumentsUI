@@ -46,6 +46,7 @@ import com.android.documentsui.files.FilesActivity
 import com.android.documentsui.prefs.LocalPreferences
 import com.android.documentsui.util.FlagUtils.Companion.isDesktopFileHandlingFlagEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isDesktopUxPhase2FlagEnabled
+import com.android.documentsui.util.FlagUtils.Companion.isDocumentsProviderAsyncSequenceNumberEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isGetInfoDialogEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isHomeScreenFilesFlagEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isIncludeRemoteRootsInRecentsEnabled
@@ -361,6 +362,11 @@ abstract class ActivityTestJunit4<T : Activity?> {
         )
         Log.d(TAG, "Flag isStopCopyOnException() = ${isStopCopyOnException()}")
         Log.d(TAG, "Flag isSubtreeSearchEnabled() = ${isSubtreeSearchEnabled()}")
+        Log.d(
+            TAG,
+            "Flag isDocumentsProviderAsyncSequenceNumberEnabled() = " +
+                "${isDocumentsProviderAsyncSequenceNumberEnabled()}",
+        )
     }
 
     private fun logLocales() {
