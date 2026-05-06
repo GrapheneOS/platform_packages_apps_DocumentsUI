@@ -244,7 +244,10 @@ public class FileManagementUiTest extends ActivityTestJunit4<FilesActivity> {
                 KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_LEFT_ON | KeyEvent.META_CTRL_ON);
 
         switchRoot(ROOT_0_ID);
-        bots.directory.openDocument("target");
+
+        // Do not use openDocument here as it can select target instead of opening it.
+        bots.navigation.openFolder("target", mActivityScenario);
+
         bots.directory.pasteFilesFromClipboard();
 
         // Check all documents exist.
