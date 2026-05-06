@@ -38,6 +38,7 @@ import android.platform.test.annotations.DesktopTest;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.provider.DocumentsContract;
+import android.view.KeyEvent;
 
 import androidx.annotation.StringRes;
 import androidx.lifecycle.Lifecycle;
@@ -441,5 +442,26 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
         // The Cancel (button2) and Select (button1) buttons should not exist.
         bots.picker.checkCancelButtonDoesNotExist();
         bots.picker.checkPickButtonDoesNotExist();
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3})
+    public void testPickFilesFragment_PressEscape_DismissesPicker() throws Exception {
+        device.waitForIdle();
+
+        // Simulate pressing the physical Escape key
+        device.pressKeyCode(KeyEvent.KEYCODE_ESCAPE);
+
+        device.waitForIdle();
+
+        // Wait briefly for the dismissal animation/lifecycle to complete
+        SystemClock.sleep(3000);
+
+        // Verify that the result is CANCELED (since no file was picked)
+        Instrumentation.ActivityResult result = mActivityScenario.getResult();
+        assertThat(result.getResultCode()).isEqualTo(Activity.RESULT_CANCELED);
+
+        // Verify that the picker activity is fully destroyed
+        assertThat(mActivityScenario.getState()).isEqualTo(Lifecycle.State.DESTROYED);
     }
 }
