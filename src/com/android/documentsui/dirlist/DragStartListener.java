@@ -148,7 +148,7 @@ interface DragStartListener {
 
             final DocumentInfo parent = mState.stack.peek();
             // In case of Recents root, the derivedUri is not valid
-            if (!mState.stack.isRecents()) {
+            if (!mState.stack.isRecents() && !isUseMaterial3FlagEnabled()) {
                 invalidDest.add(parent.derivedUri);
             }
 
