@@ -470,7 +470,6 @@ class FolderLoaderTest {
                     queryOptions,
                     environment.state.sortModel,
                 )
-            loader.startLoading()
             loader.loadInBackground()
 
             val lastArgs = mockProvider.lastQueryArgs
