@@ -291,6 +291,7 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
         mSharedInputHandler =
                 new SharedInputHandler(
                         this,
+                        DocumentsApplication.getDragAndDropManager(this),
                         mInjector.focusManager,
                         mInjector.selectionMgr,
                         mInjector.searchManager::cancelSearch,

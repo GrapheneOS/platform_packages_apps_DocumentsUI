@@ -18,6 +18,7 @@ package com.android.documentsui
 
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
+import android.view.KeyEvent
 import androidx.test.filters.LargeTest
 import com.android.documentsui.StubProvider.ROOT_1_ID
 import com.android.documentsui.files.FilesActivity
@@ -62,9 +63,7 @@ class DragDropUiTest : ActivityTestJunit4<FilesActivity>() {
         bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1)
     }
 
-    @Test
-    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
-    fun testDragAndDropToDifferentRoot_fileIsCopiedAndSelected() {
+    fun testDragAndDropToDifferentRoot_useMaterial3(cancel: Boolean) {
         assumeTrue("skip drag and drop test for DrawerLayout", !bots.main.inDrawerLayout())
 
         // Root_0 is selected by default.
@@ -73,15 +72,41 @@ class DragDropUiTest : ActivityTestJunit4<FilesActivity>() {
         val srcBounds = bots.directory.findDocumentBounds(TestFilesRule.FILE_NAME_1)
         val dst = bots.roots.findRoot(ROOT_1_ID)
 
-        bots.gesture.dragAndDrop(srcBounds, dst.bounds)
+        // bots.gesture.dragAndDrop(srcBounds, dst.bounds)
+        bots.gesture.dragAndDrop(
+            srcBounds,
+            dst.bounds,
+            {
+                if (cancel) {
+                    bots.keyboard.pressKey(KeyEvent.KEYCODE_ESCAPE)
+                }
+            },
+        )
 
-        // The drop will trigger a copy because it's to a different root so the original file still
-        // exists and selected.
-        bots.directory.assertSelection(1)
+        // Go to the new root and assert the file was copied / not-copied.
+        if (cancel) {
+            switchRoot(ROOT_1_ID)
+            bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.FILE_NAME_1)
+        } else {
+            // The drop will trigger a copy because it's to a different root so the original file
+            // still exists and selected.
+            bots.directory.assertSelection(1)
 
-        // Go to the new root and assert the file was copied.
-        switchRoot(ROOT_1_ID)
-        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1)
+            switchRoot(ROOT_1_ID)
+            bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1)
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    fun testDragAndDropToDifferentRoot_fileIsCopiedAndSelected() {
+        testDragAndDropToDifferentRoot_useMaterial3(false)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    fun testDragAndDropToDifferentRoot_canceled() {
+        testDragAndDropToDifferentRoot_useMaterial3(true)
     }
 
     @Test

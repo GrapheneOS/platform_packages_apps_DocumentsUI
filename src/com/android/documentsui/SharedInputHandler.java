@@ -42,6 +42,7 @@ public class SharedInputHandler {
     private static final String TAG = "SharedInputHandler";
 
     private final Activity mActivity;
+    private final DragAndDropManager mDragAndDropManager;
     private final FocusHandler mFocusManager;
     private final Procedure mSearchCanceler;
     private final Procedure mDirPopper;
@@ -52,6 +53,7 @@ public class SharedInputHandler {
 
     public SharedInputHandler(
             Activity activity,
+            DragAndDropManager dragAndDropManager,
             FocusHandler focusHandler,
             SelectionTracker<String> selectionMgr,
             Procedure searchCanceler,
@@ -60,6 +62,7 @@ public class SharedInputHandler {
             DrawerController drawer,
             Runnable searchKeyboardShortcutExecutor) {
         mActivity = activity;
+        mDragAndDropManager = dragAndDropManager;
         mFocusManager = focusHandler;
         mSearchCanceler = searchCanceler;
         mSelectionMgr = selectionMgr;
@@ -205,6 +208,9 @@ public class SharedInputHandler {
         }
 
         if (isUseMaterial3FlagEnabled()) {
+            if ((mDragAndDropManager != null) && mDragAndDropManager.cancelDragAndDrop()) {
+                return true;
+            }
             mFocusManager.clearFocus();
         }
 

@@ -86,7 +86,17 @@ public class GestureBot extends Bots.BaseBot {
         Configurator.getInstance().setToolType(toolType);
     }
 
+    /** Simulates a drag-and-drop from source to destination. */
     public void dragAndDrop(Rect source, Rect destination) throws Exception {
+        dragAndDrop(source, destination, null);
+    }
+
+    /**
+     * Simulates a drag-and-drop from source to destination. If almostDoneRunnable is non-null then
+     * it will be run() just before the final simulated MotionEvent.ACTION_UP.
+     */
+    public void dragAndDrop(Rect source, Rect destination, Runnable almostDoneRunnable)
+            throws Exception {
         int toolType = Configurator.getInstance().getToolType();
         Configurator.getInstance().setToolType(MotionEvent.TOOL_TYPE_MOUSE);
 
@@ -95,6 +105,7 @@ public class GestureBot extends Bots.BaseBot {
                 source.centerY(),
                 destination.centerX(),
                 destination.centerY(),
+                almostDoneRunnable,
                 BAND_SELECTION_DEFAULT_STEPS,
                 MotionEvent.BUTTON_PRIMARY,
                 false,
@@ -113,6 +124,7 @@ public class GestureBot extends Bots.BaseBot {
                 start.y,
                 end.x,
                 end.y,
+                null,
                 BAND_SELECTION_DEFAULT_STEPS,
                 MotionEvent.BUTTON_PRIMARY,
                 false,
@@ -130,6 +142,7 @@ public class GestureBot extends Bots.BaseBot {
                 start.y,
                 end.x,
                 end.y,
+                null,
                 BAND_SELECTION_DEFAULT_STEPS,
                 MotionEvent.BUTTON_PRIMARY,
                 true,
@@ -157,6 +170,7 @@ public class GestureBot extends Bots.BaseBot {
             int downY,
             int upX,
             int upY,
+            Runnable almostDoneRunnable,
             int steps,
             int button,
             boolean fingerSelection,
@@ -185,6 +199,10 @@ public class GestureBot extends Bots.BaseBot {
             // become completely dependent on the speed of the system and results
             // may vary on different devices. This guarantees at minimum we have
             // a preset delay.
+            SystemClock.sleep(MOTION_EVENT_INJECTION_DELAY_MILLIS);
+        }
+        if (almostDoneRunnable != null) {
+            almostDoneRunnable.run();
             SystemClock.sleep(MOTION_EVENT_INJECTION_DELAY_MILLIS);
         }
         touchUp(upX, upY);

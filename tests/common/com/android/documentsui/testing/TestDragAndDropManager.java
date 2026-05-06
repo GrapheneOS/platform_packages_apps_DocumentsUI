@@ -98,6 +98,11 @@ public class TestDragAndDropManager implements DragAndDropManager {
     }
 
     @Override
+    public boolean cancelDragAndDrop() {
+        return false;
+    }
+
+    @Override
     public boolean drop(
             @Nullable Permissions permissions,
             ClipData clipData,

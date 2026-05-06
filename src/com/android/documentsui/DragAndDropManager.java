@@ -112,8 +112,8 @@ public interface DragAndDropManager {
     }
 
     @IntDef({
-        STATE_NOT_ALLOWED,
         STATE_UNKNOWN,
+        STATE_NOT_ALLOWED,
         STATE_MOVE,
         STATE_COPY,
         STATE_TRASH,
@@ -121,6 +121,7 @@ public interface DragAndDropManager {
     })
     @Retention(RetentionPolicy.SOURCE)
     @interface State {}
+
     int STATE_UNKNOWN = 0;
     int STATE_NOT_ALLOWED = 1;
     int STATE_MOVE = 2;
@@ -197,6 +198,13 @@ public interface DragAndDropManager {
      * @return true if initiated from Files app.
      */
     boolean isDragFromSameApp();
+
+    /**
+     * Cancels any in-progress drag-and-drop started by this app.
+     *
+     * @return whether a drag was in-progress before it was canceled.
+     */
+    boolean cancelDragAndDrop();
 
     /**
      * Drops items onto the root.
@@ -656,7 +664,19 @@ public interface DragAndDropManager {
          */
         @VisibleForTesting
         void updateDragShadow(View v) {
-            v.updateDragShadow(mShadowBuilder);
+            if (v != null) {
+                v.updateDragShadow(mShadowBuilder);
+            }
+        }
+
+        @Override
+        public boolean cancelDragAndDrop() {
+            if (mView == null) {
+                return false;
+            }
+            mView.cancelDragAndDrop();
+            resetState(null);
+            return true;
         }
 
         @Override
