@@ -588,6 +588,14 @@ public class UiBot extends Bots.BaseBot {
     }
 
     /**
+     * Asserts that the "Empty Trash" banner does not exist.
+     */
+    public void assertEmptyTrashBannerDoesNotExist() {
+        onView(withText(mContext.getString(R.string.empty_trash_banner_message)))
+                .check(doesNotExist());
+    }
+
+    /**
      * Asserts whether the "Empty Trash" button is enabled or disabled.
      *
      * @param enabled Expected enabled state of the button.

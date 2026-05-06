@@ -127,8 +127,8 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
         // Verify that the previously trashed files are now gone.
         trashedFileNames.forEach { bots.directory.waitUntilDocumentDoesNotExist(it) }
 
-        // Verify that Empty trash bin button is disabled.
-        bots.main.assertEmptyTrashNowButtonEnabled(false)
+        // Verify that the empty trash banner is completely removed.
+        bots.main.assertEmptyTrashBannerDoesNotExist()
     }
 
     /** Tests that permanently deleting selected items from the Trash view works correctly. */
