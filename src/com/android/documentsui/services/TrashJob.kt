@@ -19,6 +19,7 @@ package com.android.documentsui.services
 import android.app.Notification
 import android.content.ContentResolver
 import android.content.Context
+import android.media.MediaPlayer
 import android.os.DeadObjectException
 import android.provider.DocumentsContract
 import android.util.Log
@@ -119,6 +120,20 @@ class TrashJob(
             if (isCanceled) {
                 return
             }
+        }
+        if (!hasFailures()) {
+            playTrashSound()
+        }
+    }
+
+    private fun playTrashSound() {
+        try {
+            MediaPlayer.create(service, R.raw.trash)?.apply {
+                setOnCompletionListener { mp -> mp.release() }
+                start()
+            } ?: Log.w(TAG, "Failed to create MediaPlayer for trash sound")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to play trash sound", e)
         }
     }
 
