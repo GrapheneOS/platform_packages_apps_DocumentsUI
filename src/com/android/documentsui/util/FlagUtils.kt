@@ -19,7 +19,6 @@ package com.android.documentsui.util
 import android.content.flags.Flags.enableContentProviderClientAnrOnCancel
 import android.provider.Flags.enableDocumentsTrashApi
 import android.provider.Flags.enableDocumentsproviderSearchByDocumentApi
-import android.provider.Flags.enableSyncState
 import android.util.Log
 import com.android.documentsui.flags.Flags
 import com.android.modules.utils.build.SdkLevel
@@ -157,25 +156,10 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
 
         @JvmStatic
         fun isSyncStateEnabled(): Boolean {
-            // An SDK check shouldn't be required (go/android-api-flagging-faq#api-finalization)
-            // because enableSyncState() should default to false when it doesn't exist on the
-            // current SDK version on the device. However, this doesn't work on Android U
-            // (API level 34) and a NoSuchMethodError will be thrown if enableSyncState() is called.
-            // This sync state API is targeting API level 37, however the version bump hasn't
-            // occurred yet so guard to ensure that the API level is at least 36 (Android B).
-            // TODO(b/458129770): Replace with isAtLeastC when the new SDK is finalised.
-            if (!SdkLevel.isAtLeastB()) {
+            // The static sync state constants are in the finalized SDK 37, so they should be
+            // guarded with an SDK check (go/android-api-flagging-faq#api-finalization).
+            if (!SdkLevel.isAtLeastC()) {
                 Log.w(TAG, "SDK version is too low for the sync state feature")
-                return false
-            }
-
-            // The API flag that guards the static sync state constants needs to be enabled. If this
-            // function doesn't exist on the current SDK version on the device, it will default to
-            // false (on Android versions that are not U).
-            // TODO(b/469214605): After API 37 finalisation, guard with SDK version instead of
-            // enableSyncState.
-            if (!enableSyncState()) {
-                Log.w(TAG, "enableSyncState() returns false")
                 return false
             }
 

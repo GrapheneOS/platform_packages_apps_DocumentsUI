@@ -19,12 +19,10 @@ package com.android.documentsui
 import android.content.Intent
 import android.os.Build
 import android.platform.test.annotations.EnableFlags
-import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.DocumentsContract.Root.FLAG_LIMITED_FUNCTIONALITY_WHEN_OFFLINE
-import android.provider.Flags.FLAG_ENABLE_SYNC_STATE
 import androidx.annotation.StringRes
 import androidx.test.core.app.ActivityScenario
 import androidx.test.filters.SdkSuppress
@@ -42,8 +40,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runners.Parameterized
 
-@SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
-@RequiresFlagsEnabled(FLAG_ENABLE_SYNC_STATE)
+@SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
 @EnableFlags(Flags.FLAG_CLOUD_FEATURES, Flags.FLAG_USE_MATERIAL3)
 @HugeLongTest
 @IsolatedShard
