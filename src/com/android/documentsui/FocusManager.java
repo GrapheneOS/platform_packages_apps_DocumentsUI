@@ -185,7 +185,7 @@ public final class FocusManager extends FocusDelegate<String> implements FocusHa
         final int focusPos =
                 (mScope.lastFocusPosition != RecyclerView.NO_POSITION)
                         ? mScope.lastFocusPosition
-                        : mScope.layout.findFirstVisibleItemPosition();
+                        : getFirstVisibleNonMessageItemPosition();
         if (focusPos == RecyclerView.NO_POSITION) {
             return false;
         }
@@ -204,6 +204,29 @@ public final class FocusManager extends FocusDelegate<String> implements FocusHa
             }
         }
         return true;
+    }
+
+    private int getFirstVisibleNonMessageItemPosition() {
+        final int firstVisible = mScope.layout.findFirstVisibleItemPosition();
+        if (!isUseMaterial3FlagEnabled() || firstVisible == RecyclerView.NO_POSITION) {
+            return firstVisible;
+        }
+        // The message banner is also part of the directory list (mScope.view) which can have a
+        // focusable button. When it's focused, the hasFocusedItem() still returns false because it
+        // doesn't take the banner into consideration. When we try to find something to focus in the
+        // directory list, we explicitly want the actual document item, not the message banner. Here
+        // we try to loop all the visible items to find the first document item position and return
+        // it.
+        final int lastVisible = mScope.layout.findLastVisibleItemPosition();
+        for (int i = firstVisible; i <= lastVisible; i++) {
+            String modelId = mScope.adapter.getStableId(i);
+            // Use Model ID to check if this is a valid document or not, message banner has no model
+            // ID.
+            if (modelId != null) {
+                return i;
+            }
+        }
+        return RecyclerView.NO_POSITION;
     }
 
     @Override

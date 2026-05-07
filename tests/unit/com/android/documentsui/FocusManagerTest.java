@@ -172,6 +172,26 @@ public class FocusManagerTest {
 
     @Test
     @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testFocusDirectoryList_SkipsMessageBanner() {
+        // Setup: Add a null item to represent the message banner at position 0.
+        List<String> itemsWithBanner = new ArrayList<>();
+        itemsWithBanner.add(null);
+        itemsWithBanner.addAll(ITEMS);
+
+        mView.setItems(itemsWithBanner);
+        mManager.reset(mView, new TestModel(UserId.DEFAULT_USER, TEST_AUTHORITY, mFeatures));
+
+        mTestGridLayoutManager.setFirstVisibleItemPosition(0);
+
+        // Action: focus the directory list.
+        assertTrue(mManager.focusDirectoryList());
+
+        // Verification: It should skip position 0 (null) and focus position 1 (id "0").
+        mView.assertItemViewFocused(1);
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
     public void testSetButtonFocus_normalButton() {
         Button button = mock(Button.class);
 
