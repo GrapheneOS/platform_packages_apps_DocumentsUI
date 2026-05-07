@@ -390,7 +390,7 @@ class SearchLoader(
         }
     }
 
-    private fun createQueryArgs(rootInfo: RootInfo, rejectBeforeTimestamp: Long): Bundle {
+    private fun createQueryArgs(location: SearchableLocation, rejectBeforeTimestamp: Long): Bundle {
         val queryArgs = Bundle()
         sortModel.addQuerySortArgs(queryArgs)
         if (rejectBeforeTimestamp > 0L) {
@@ -402,15 +402,19 @@ class SearchLoader(
         if (!TextUtils.isEmpty(query)) {
             queryArgs.putString(DocumentsContract.QUERY_ARG_DISPLAY_NAME, query)
         }
-        if (rootInfo.supportsSearchResultLimit() && options.maxResultsPerRoot > ALL_RESULTS) {
+        if (
+            location.rootInfo.supportsSearchResultLimit() && options.maxResultsPerRoot > ALL_RESULTS
+        ) {
             queryArgs.putInt(ContentResolver.QUERY_ARG_LIMIT, options.maxResultsPerRoot)
         }
-        if (shouldUseSemanticSearch(rootInfo)) {
-            // TODO(b:444354898): pass the actual folder stack instead of root to support limit
-            // search to folder.
+        if (shouldUseSemanticSearch(location.rootInfo)) {
+            val documentId =
+                location.documentInfoForSubtree?.documentId?.takeIf {
+                    location.supportsSubtreeSearch
+                } ?: location.rootInfo.documentId
             queryArgs.putParcelable(
                 EXTRA_URI,
-                DocumentsContract.buildDocumentUri(rootInfo.authority, rootInfo.documentId),
+                DocumentsContract.buildDocumentUri(location.rootInfo.authority, documentId),
             )
         }
         queryArgs.putAll(options.otherQueryArgs)
@@ -427,7 +431,7 @@ class SearchLoader(
             }
             // Create a task that will set the cursor, once query call completes.
             val searchUris = createContentProviderQuery(location)
-            val queryArgs = createQueryArgs(location.rootInfo, rejectBeforeTimestamp)
+            val queryArgs = createQueryArgs(location, rejectBeforeTimestamp)
             sortModel.addQuerySortArgs(queryArgs)
             debugLog("querying ${searchUris.map { it.authority }}")
             searchTaskList.add(
