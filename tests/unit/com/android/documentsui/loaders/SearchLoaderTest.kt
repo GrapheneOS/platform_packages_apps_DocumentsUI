@@ -89,6 +89,11 @@ fun createQueryArgs(vararg mimeTypes: String): Bundle {
     return args
 }
 
+private fun BaseLoaderTest.getQueryArgsExtraUri(): Uri? =
+    environment.mockProviders[TestProvidersAccess.LOCAL_SEARCH.authority]?.lastQueryArgs?.let {
+        BundleCompat.getParcelable(it, EXTRA_URI, Uri::class.java)
+    }
+
 data class SemanticSearchProviderTestParams(
     val testName: String,
     val flagEnabled: Boolean = true,
@@ -420,19 +425,104 @@ class SearchLoaderTest {
             expect.that(document.displayName).isEqualTo(testParams.expectedDisplayName)
 
             if (testParams.expectedSemanticSearch) {
-                val queryArgs =
-                    environment.mockProviders[SEMANTIC_SEARCH_PROVIDER.authority]?.lastQueryArgs
-                val extraUri =
-                    queryArgs?.let { BundleCompat.getParcelable(it, EXTRA_URI, Uri::class.java) }
-                expect.that(extraUri).isNotNull()
-
                 val expectedExtraUri =
                     DocumentsContract.buildDocumentUri(
                         testParams.searchedRoot.authority,
                         testParams.searchedRoot.documentId,
                     )
-                expect.that(extraUri).isEqualTo(expectedExtraUri)
+                expect.that(getQueryArgsExtraUri()).isEqualTo(expectedExtraUri)
             }
+        }
+    }
+
+    // Collection of semantic search subtree tests.
+    @RunWith(Parameterized::class)
+    @SmallTest
+    class SemanticSearchSubtreeTests(private val testParams: SubtreeTestParams) : BaseLoaderTest() {
+        @get:Rule val setFlags = OverrideFlagsRule()
+        @get:Rule val checkFlags = DeviceFlagsValueProvider.createCheckFlagsRule()
+        @get:Rule val expect: Expect = Expect.create()
+
+        lateinit var executor: ExecutorService
+        val contentLock = ContentLock()
+        val contentObserver = LockingContentObserver(contentLock) {}
+
+        companion object {
+            private val SEMANTIC_SEARCH_PROVIDER: RootInfo = TestProvidersAccess.LOCAL_SEARCH
+
+            @JvmStatic
+            @Parameters(name = "{0}")
+            fun data(): Collection<SubtreeTestParams> =
+                listOf(
+                    SubtreeTestParams(
+                        testName = "subtree_search_supported_uses_folder_id",
+                        supportsSubtreeSearch = true,
+                    ),
+                    SubtreeTestParams(
+                        testName = "subtree_search_unsupported_uses_root_id",
+                        supportsSubtreeSearch = false,
+                    ),
+                )
+        }
+
+        data class SubtreeTestParams(val testName: String, val supportsSubtreeSearch: Boolean) {
+            override fun toString(): String = testName
+
+            fun getExpectedExtraUri(location: SearchableLocation): Uri? {
+                val documentId =
+                    if (supportsSubtreeSearch) {
+                        location.documentInfoForSubtree?.documentId
+                    } else {
+                        location.rootInfo.documentId
+                    }
+                return DocumentsContract.buildDocumentUri(location.rootInfo.authority, documentId)
+            }
+        }
+
+        @Before
+        fun setUpTest() {
+            executor = Executors.newSingleThreadExecutor()
+        }
+
+        @Test
+        @EnableFlags(
+            FLAG_USE_SEARCH_V2_READ_ONLY,
+            FLAG_USE_MATERIAL3,
+            FLAG_USE_LOCAL_SEARCH_PROVIDER,
+            FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API,
+        )
+        @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+        @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)
+        fun testSemanticSearch_withSubtree() {
+            val mockPrefs = activity.getSharedPreferences("any", 0)
+            whenever(mockPrefs.getBoolean(LocalPreferences.KEY_SUMMARY_ENABLED, false))
+                .thenReturn(true)
+            val root = TestProvidersAccess.HOME
+            val flags =
+                if (testParams.supportsSubtreeSearch) {
+                    DocumentInfo.FLAG_SUPPORTS_SUBTREE_SEARCH
+                } else {
+                    0
+                }
+            val folder = environment.model.createFolder("subtree-folder", flags)
+            val location = SearchableLocation(root, folder)
+
+            val loader =
+                SearchLoader(
+                    activity,
+                    listOf(location),
+                    SEMANTIC_SEARCH_PROVIDER,
+                    TestFileTypeLookup(),
+                    contentObserver,
+                    "query",
+                    QueryOptions(10, ALL_RESULTS, null, null, true, null, Bundle()),
+                    environment.state.sortModel,
+                    executor,
+                )
+            val unused = loader.loadInBackground()
+
+            expect.that(location.supportsSubtreeSearch).isEqualTo(testParams.supportsSubtreeSearch)
+            expect.that(getQueryArgsExtraUri()).isEqualTo(testParams.getExpectedExtraUri(location))
         }
     }
 
