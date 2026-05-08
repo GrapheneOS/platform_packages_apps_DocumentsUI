@@ -263,7 +263,7 @@ final class GridDocumentHolder extends DocumentHolder {
             return ItemDetails.SELECTION_HOTSPOT_INSIDE_TOGGLE_MULTI;
 
         } else if (Events.isMousyEvent(event) && isSingleClickToSelectEnabled()) {
-            return ItemDetails.SELECTION_HOTSPOT_INSIDE_TOGGLE_SOLO;
+            return ItemDetails.SELECTION_HOTSPOT_INSIDE_CLEAR_AND_THEN_SET;
         }
 
         return ItemDetails.SELECTION_HOTSPOT_OUTSIDE;
