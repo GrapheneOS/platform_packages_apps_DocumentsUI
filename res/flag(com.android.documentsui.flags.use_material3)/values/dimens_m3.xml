@@ -348,6 +348,7 @@
     <dimen name="pick_dialog_window_margin_vertical">@dimen/space_small_1</dimen>
     <integer name="pick_dialog_window_elevation">3</integer>
     <dimen name="pick_dialog_background_alpha">0.32</dimen>
+    <dimen name="pick_dialog_corner_radius">16dp</dimen>
 
     <!-- Override framework/material dimensions. -->
     <!-- for dialog header's top padding -->
