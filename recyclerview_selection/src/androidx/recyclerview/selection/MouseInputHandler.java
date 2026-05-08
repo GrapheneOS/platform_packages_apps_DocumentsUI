@@ -119,9 +119,7 @@ final class MouseInputHandler<K> extends MotionInputHandler<K> {
                 return;
 
             case ItemDetails.SELECTION_HOTSPOT_INSIDE_TOGGLE_SOLO:
-                boolean wasTheOnlyThingSelected =
-                        mSelectionTracker.isSelected(key)
-                                && (mSelectionTracker.getSelection().size() == 1);
+                boolean wasTheOnlyThingSelected = isTheOnlyThingSelected(key);
                 clearSelectionQuietly();
                 if (!wasTheOnlyThingSelected) {
                     selectItem(item);
@@ -129,10 +127,16 @@ final class MouseInputHandler<K> extends MotionInputHandler<K> {
                 return;
 
             case ItemDetails.SELECTION_HOTSPOT_INSIDE_CLEAR_AND_THEN_SET:
-                clearSelectionQuietly();
-                selectItem(item);
+                if (!isTheOnlyThingSelected(key)) {
+                    clearSelectionQuietly();
+                    selectItem(item);
+                }
                 return;
         }
+    }
+
+    private boolean isTheOnlyThingSelected(K key) {
+        return mSelectionTracker.isSelected(key) && (mSelectionTracker.getSelection().size() == 1);
     }
 
     // We use onSingleTapUp instead of onSingleTapConfirmed to remove the 300ms delay associated
