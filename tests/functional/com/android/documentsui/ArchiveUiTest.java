@@ -27,6 +27,7 @@ import static org.junit.Assert.assertNotNull;
 import android.net.Uri;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.view.KeyEvent;
 import android.view.View;
 
 import androidx.test.filters.LargeTest;
@@ -73,7 +74,9 @@ public class ArchiveUiTest extends ActivityTestJunit4<FilesActivity> {
     public void extractArchiveViaEnterKey() throws Exception {
         createArchiveInRootDir0();
         bots.directory.selectDocument("archive.zip", 1);
-        bots.keyboard.pressEnter();
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_ENTER);
+        // Clear selection so that clicking to open the archive doesn't end up selecting it.
+        bots.directory.clearSelection();
         assertExtractedArchive();
     }
 

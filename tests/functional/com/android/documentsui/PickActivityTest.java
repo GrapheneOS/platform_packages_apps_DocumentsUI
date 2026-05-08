@@ -242,7 +242,7 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
         // Input a new name.
         final String newName = "renamed inside picker";
         bots.main.setDialogText(newName);
-        bots.keyboard.pressEnter();
+        bots.keyboard.pressImeActionButtonOnEditText();
 
         // Assert the old file is gone, the new file appears.
         bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.FILE_NAME_1);

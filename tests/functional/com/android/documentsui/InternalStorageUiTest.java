@@ -88,7 +88,7 @@ public class InternalStorageUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.main.setDialogText(newFileName);
         device.waitForIdle();
 
-        bots.keyboard.pressEnter();
+        bots.keyboard.pressImeActionButtonOnEditText();
 
         bots.directory.waitUntilDocumentDoesNotExist(fileName);
         bots.directory.waitForDocument(newFileName);

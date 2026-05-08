@@ -127,7 +127,7 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.main.setDialogText(newName);
 
         device.waitForIdle();
-        bots.keyboard.pressEnter();
+        bots.keyboard.pressImeActionButtonOnEditText();
 
         bots.directory.waitForDocument(newName);
         bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.FILE_NAME_1);
@@ -141,7 +141,7 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
         clickRename();
 
         device.waitForIdle();
-        bots.keyboard.pressEnter();
+        bots.keyboard.pressImeActionButtonOnEditText();
 
         bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1);
         bots.directory.assertDocumentsCount(4);
@@ -205,7 +205,7 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
 
         bots.main.setDialogText(newName);
 
-        bots.keyboard.pressEnter();
+        bots.keyboard.pressImeActionButtonOnEditText();
 
         bots.directory.waitUntilDocumentDoesNotExist(oldName);
         bots.directory.waitForDocument(newName);
@@ -232,7 +232,7 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
         clickRename();
         bots.main.setDialogText(TestFilesRule.HIDDEN_FILE_NAME);
         assertTrue(bots.main.findRenameErrorMessage(R.string.hidden_file_rename_warning).exists());
-        bots.keyboard.pressEnter();
+        bots.keyboard.pressImeActionButtonOnEditText();
         bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.HIDDEN_FILE_NAME);
         bots.directory.assertDocumentsCount(3);
     }
@@ -248,7 +248,7 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
                 bots.main
                         .findUiObjectWithResIdAndSuffix(R.string.rename_invalid_character, "/")
                         .exists());
-        bots.keyboard.pressEnter();
+        bots.keyboard.pressImeActionButtonOnEditText();
         assertTrue(
                 bots.main
                         .findUiObjectWithResIdAndSuffix(R.string.rename_invalid_character, "/")
@@ -289,7 +289,7 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
 
         clickRename();
         bots.main.setDialogText(emptyName);
-        bots.keyboard.pressEnter();
+        bots.keyboard.pressImeActionButtonOnEditText();
         assertTrue(bots.main.findRenameErrorMessage(resId).exists());
 
         bots.main.clickDialogCancelButton(/* closeSoftKeyboard */ true);
@@ -307,7 +307,7 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.main.assertDialogText(TestFilesRule.FILE_NAME_1);
         assertFalse(bots.main.findRenameErrorMessage(R.string.name_conflict).exists());
         bots.main.setDialogText(newName);
-        bots.keyboard.pressEnter();
+        bots.keyboard.pressImeActionButtonOnEditText();
         assertTrue(bots.main.findRenameErrorMessage(R.string.name_conflict).exists());
     }
 
