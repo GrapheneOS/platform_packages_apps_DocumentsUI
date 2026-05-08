@@ -22,6 +22,7 @@ import static com.android.documentsui.util.FlagUtils.isSyncStateEnabled;
 import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseApprovedDocumentHandlerEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isVisualSignalsFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
@@ -167,6 +168,9 @@ public abstract class MenuManager {
     /** @see BaseActivity#onPrepareOptionsMenu */
     public void updateOptionMenu(Menu menu) {
         mOptionMenu = menu;
+        if (isVisualSignalsFlagEnabled()) {
+            instantiateOptionsMenuJobProgress(menu.findItem(getRes(R.id.option_menu_job_progress)));
+        }
         updateOptionMenu();
     }
 
@@ -460,9 +464,18 @@ public abstract class MenuManager {
     /**
      * Called on option menu creation to instantiate the job progress item if applicable.
      *
-     * @param menu The option menu created.
+     * @param jobProgress the menu icon to instantiate.
      */
-    public void instantiateJobProgress(Menu menu) {
+    public void instantiateOptionsMenuJobProgress(MenuItem jobProgress) {
+        // This icon is not shown in the picker.
+    }
+
+    /**
+     * Called on action menu creation to instantiate the job progress item if applicable.
+     *
+     * @param jobProgress the menu icon to instantiate.
+     */
+    public void instantiateActionMenuJobProgress(MenuItem jobProgress) {
         // This icon is not shown in the picker.
     }
 

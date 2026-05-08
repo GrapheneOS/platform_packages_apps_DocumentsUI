@@ -29,7 +29,6 @@ import static com.android.documentsui.util.FlagUtils.isSearchV2Enabled;
 import static com.android.documentsui.util.FlagUtils.isUseFileSummaryEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isUsePeekPreviewFlagEnabled;
-import static com.android.documentsui.util.FlagUtils.isVisualSignalsFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.content.Context;
@@ -709,10 +708,6 @@ public abstract class BaseActivity
         } else {
             final ActionMenuView subMenuView = findViewById(getRes(R.id.sub_menu));
             mInjector.menuManager.updateSubMenu(subMenuView.getMenu());
-        }
-
-        if (isVisualSignalsFlagEnabled()) {
-            mInjector.menuManager.instantiateJobProgress(menu);
         }
 
         return true;

@@ -17,6 +17,7 @@ package com.android.documentsui
 
 import android.view.MenuItem
 import android.view.View
+import androidx.test.annotation.UiThreadTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
@@ -64,6 +65,7 @@ class SelectionBarControllerTest {
     }
 
     @Test
+    @UiThreadTest
     fun testOnSelectionChanged_showHideSelectionBar() {
         assertThat(selectionManager.selection).hasSize(0)
 
@@ -88,6 +90,7 @@ class SelectionBarControllerTest {
     }
 
     @Test
+    @UiThreadTest
     fun testSelectionBar_isConfiguredCorrectly_onSelection() {
         // Let selection bar controller observe selection manager.
         selectionManager.addObserver(selectionBarController)
@@ -123,6 +126,7 @@ class SelectionBarControllerTest {
     }
 
     @Test
+    @UiThreadTest
     fun testActionMenu_isInflatedAndUpdated_onSelection() {
         // Provide context using the updateSelection method.
         val selectionDetails = mock(MenuManager.SelectionDetails::class.java)
@@ -144,6 +148,7 @@ class SelectionBarControllerTest {
     }
 
     @Test
+    @UiThreadTest
     fun testCloseSelectionBar_clearsSelection() {
         selectionManager.addObserver(selectionBarController)
         selectionManager.select("file1")

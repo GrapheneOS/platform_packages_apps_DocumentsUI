@@ -22,6 +22,7 @@ import androidx.core.view.isNotEmpty
 import androidx.recyclerview.selection.MutableSelection
 import androidx.recyclerview.selection.SelectionTracker
 import com.android.documentsui.base.EventHandler
+import com.android.documentsui.util.FlagUtils.Companion.isVisualSignalsFlagEnabled
 import com.android.documentsui.util.Material3Config.Companion.getRes
 import com.google.android.material.appbar.MaterialToolbar
 
@@ -104,6 +105,11 @@ class SelectionBarController(
         if (!isMenuInflated) {
             selectionBar.inflateMenu(getRes(R.menu.action_mode_menu))
             MenuCompat.setGroupDividerEnabled(selectionBar.menu, true)
+            if (isVisualSignalsFlagEnabled()) {
+                menuManager.instantiateActionMenuJobProgress(
+                    selectionBar.menu.findItem(getRes(R.id.action_menu_job_progress))
+                )
+            }
         }
         menuManager.updateActionMenu(selectionBar.menu, selectionDetails)
     }

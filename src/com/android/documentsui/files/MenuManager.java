@@ -154,11 +154,19 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
     }
 
     @Override
-    public void instantiateJobProgress(Menu menu) {
+    public void instantiateOptionsMenuJobProgress(MenuItem jobProgress) {
         if (mJobPanelController == null) {
             return;
         }
-        mJobPanelController.setMenuItem(menu.findItem(getRes(R.id.option_menu_job_progress)));
+        mJobPanelController.setOptionsMenuItem(jobProgress);
+    }
+
+    @Override
+    public void instantiateActionMenuJobProgress(MenuItem jobProgress) {
+        if (mJobPanelController == null) {
+            return;
+        }
+        mJobPanelController.setActionMenuItem(jobProgress);
     }
 
     @Override
