@@ -82,6 +82,11 @@ public class TestRecyclerView extends RecyclerView {
             mHolders.add(new TestViewHolder(Views.createTestView()));
         }
         adapter.updateTestModelIds(modelIds);
+        // Set the last model as the last visible position for testing purpose.
+        if (mLayoutManager instanceof TestGridLayoutManager) {
+            ((TestGridLayoutManager) mLayoutManager)
+                    .setLastVisibleItemPosition(modelIds.size() - 1);
+        }
     }
 
     /**
