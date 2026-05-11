@@ -418,6 +418,7 @@ class SearchLoader(
             )
         }
         queryArgs.putAll(options.otherQueryArgs)
+        applyAsyncQueryArgs(location.rootInfo.authority, queryArgs)
         return queryArgs
     }
 
