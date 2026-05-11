@@ -101,6 +101,12 @@ public class TestDocumentsProvider extends DocumentsProvider {
     /** The last parent document ID passed to subtree search. */
     private @Nullable String mLastSubtreeSearchParentDocumentId = null;
 
+    /** The last URI passed to any query method. */
+    private @Nullable Uri mLastQueryUri = null;
+
+    /** A custom cursor to be returned by the next query call. */
+    private @Nullable Cursor mNextCursor = null;
+
     /** Latch used to block cursor close operations. */
     private CountDownLatch mCloseLatch = null;
 
@@ -121,6 +127,23 @@ public class TestDocumentsProvider extends DocumentsProvider {
 
     public void setLastQueryArgs(@Nullable Bundle lastQueryArgs) {
         mLastQueryArgs = lastQueryArgs;
+    }
+
+    @Nullable
+    public Uri getLastQueryUri() {
+        return mLastQueryUri;
+    }
+
+    /** Sets a custom cursor to be returned by the next query call. */
+    public void setNextCursor(@Nullable Cursor cursor) {
+        mNextCursor = cursor;
+    }
+
+    /** Returns the custom cursor if set, and resets the field to null. */
+    private @Nullable Cursor consumeNextCursor() {
+        Cursor cursor = mNextCursor;
+        mNextCursor = null;
+        return cursor;
     }
 
     /**
@@ -201,6 +224,10 @@ public class TestDocumentsProvider extends DocumentsProvider {
     @Override
     public Cursor queryChildDocuments(String parentDocumentId, String[] projection,
             String sortOrder) throws FileNotFoundException {
+        mLastQueryUri = DocumentsContract.buildChildDocumentsUri(mAuthority, parentDocumentId);
+        Cursor nextCursor = consumeNextCursor();
+        if (nextCursor != null) return nextCursor;
+
         maybeThrowException();
         maybeDelayQueryResults();
 
@@ -255,8 +282,31 @@ public class TestDocumentsProvider extends DocumentsProvider {
 
     @Override
     public Cursor queryRecentDocuments(String rootId, String[] projection) {
+        mLastQueryUri = DocumentsContract.buildRecentDocumentsUri(mAuthority, rootId);
+
+        maybeThrowException();
+        maybeDelayQueryResults();
+
+        Cursor nextCursor = consumeNextCursor();
+        if (nextCursor != null) return nextCursor;
+
         mLastRecentDocumentsCursor = createDocumentsCursor(mNextRecentDocuments);
         return mLastRecentDocumentsCursor;
+    }
+
+    @Override
+    public Cursor queryRecentDocuments(
+            String rootId, String[] projection, Bundle queryArgs, CancellationSignal signal) {
+        mLastQueryUri = DocumentsContract.buildRecentDocumentsUri(mAuthority, rootId);
+        mLastQueryArgs = queryArgs;
+
+        maybeThrowException();
+        maybeDelayQueryResults();
+
+        Cursor nextCursor = consumeNextCursor();
+        if (nextCursor != null) return nextCursor;
+
+        return queryRecentDocuments(rootId, projection);
     }
 
     @Nullable
@@ -282,9 +332,16 @@ public class TestDocumentsProvider extends DocumentsProvider {
     @Override
     public Cursor querySearchDocuments(@NonNull String rootId, @Nullable String[] projection,
             @NonNull Bundle queryArgs) {
+        String query = queryArgs.getString(DocumentsContract.QUERY_ARG_DISPLAY_NAME);
+        mLastQueryUri = DocumentsContract.buildSearchDocumentsUri(mAuthority, rootId, query);
         mLastQueryArgs = queryArgs;
+
         maybeThrowException();
         maybeDelayQueryResults();
+
+        Cursor nextCursor = consumeNextCursor();
+        if (nextCursor != null) return nextCursor;
+
         TestCursor cursor = new TestCursor(DOCUMENTS_PROJECTION);
 
         int maxResults = -1;
@@ -352,8 +409,15 @@ public class TestDocumentsProvider extends DocumentsProvider {
             @NonNull Bundle queryArgs,
             @Nullable CancellationSignal signal)
             throws FileNotFoundException {
-        mLastSubtreeSearchParentDocumentId = parentDocumentId;
+        Uri subtreeUri = DocumentsContract.buildDocumentUri(mAuthority, parentDocumentId);
+        String query = queryArgs.getString(DocumentsContract.QUERY_ARG_DISPLAY_NAME);
+        mLastQueryUri = DocumentsContract.buildSearchDocumentsUri(subtreeUri, query);
         mLastQueryArgs = queryArgs;
+
+        Cursor nextCursor = consumeNextCursor();
+        if (nextCursor != null) return nextCursor;
+
+        mLastSubtreeSearchParentDocumentId = parentDocumentId;
 
         // Arbitrarily pass "root" as the rootId, since the current test implementation
         // returns search results provided by the test without validating the root ID.
@@ -362,8 +426,14 @@ public class TestDocumentsProvider extends DocumentsProvider {
 
     @Override
     public Cursor querySearchDocuments(String rootId, String query, String[] projection) {
+        mLastQueryUri = DocumentsContract.buildSearchDocumentsUri(mAuthority, rootId, query);
+
         maybeThrowException();
         maybeDelayQueryResults();
+
+        Cursor nextCursor = consumeNextCursor();
+        if (nextCursor != null) return nextCursor;
+
         if (mNextChildDocuments == null) {
             return null;
         }

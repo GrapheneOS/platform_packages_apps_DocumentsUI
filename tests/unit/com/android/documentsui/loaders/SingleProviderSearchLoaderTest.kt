@@ -1,0 +1,253 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.documentsui.loaders
+
+import android.database.MatrixCursor
+import android.os.Bundle
+import android.platform.test.annotations.EnableFlags
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
+import androidx.test.filters.SmallTest
+import com.android.documentsui.ContentLock
+import com.android.documentsui.base.Shared
+import com.android.documentsui.flags.Flags.FLAG_CLOUD_FEATURES
+import com.android.documentsui.flags.Flags.FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER
+import com.android.documentsui.flags.Flags.FLAG_USE_LOCAL_SEARCH_PROVIDER
+import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
+import com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY
+import com.android.documentsui.prefs.LocalPreferences
+import com.android.documentsui.queries.SearchableLocation
+import com.android.documentsui.rules.OverrideFlagsRule
+import com.android.documentsui.testing.TestFileTypeLookup
+import com.android.documentsui.testing.TestProvidersAccess
+import com.google.common.truth.Truth.assertThat
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.JUnit4
+import org.mockito.Mockito
+
+/**
+ * Unit tests for SingleProviderSearchLoader.
+ *
+ * This test suite verifies that the standalone synchronous search loader correctly constructs
+ * search and recent URIs, applies query arguments, and handles asynchronous re-queries via its
+ * internal observer.
+ */
+@RunWith(JUnit4::class)
+@SmallTest
+class SingleProviderSearchLoaderTest : BaseLoaderTest() {
+
+    @get:Rule val setFlags = OverrideFlagsRule()
+
+    private val contentLock = ContentLock()
+    private val mimeTypeLookup = TestFileTypeLookup()
+    private val root = TestProvidersAccess.DOWNLOADS
+    private val location = SearchableLocation(root)
+    private val sortModel
+        get() = environment.state.sortModel
+
+    // Local copy of projection to avoid linkage issues with BaseFileLoader.kt top-level property.
+    private val columns =
+        arrayOf(
+            Document.COLUMN_DOCUMENT_ID,
+            Document.COLUMN_MIME_TYPE,
+            Document.COLUMN_DISPLAY_NAME,
+            Document.COLUMN_LAST_MODIFIED,
+            Document.COLUMN_FLAGS,
+            Document.COLUMN_SUMMARY,
+            Document.COLUMN_SIZE,
+            Document.COLUMN_ICON,
+        )
+
+    @Before
+    fun setUpTest() {
+        // Reset mock provider before each test to ensure a clean state.
+        environment.mockProviders[root.authority]?.setQueryDelay(0)
+    }
+
+    /** Verifies that a basic text search correctly queries the search documents URI. */
+    @Test
+    fun testBasicSearch() {
+        val query = "test-query"
+        val queryOptions = QueryOptions(10, ALL_RESULTS, null, null, false, null, Bundle())
+        val loader =
+            SingleProviderSearchLoader(
+                activity,
+                location,
+                null,
+                query,
+                queryOptions,
+                sortModel,
+                mimeTypeLookup,
+                contentLock,
+            )
+
+        loader.loadInBackground()
+
+        val lastUri = environment.mockProviders[root.authority]?.lastQueryUri
+        val lastArgs = environment.mockProviders[root.authority]?.lastQueryArgs
+
+        assertNotNull(lastUri)
+        assertThat(lastUri!!.toString()).contains("search")
+        assertThat(lastUri.toString()).contains(query)
+        assertNotNull(lastArgs)
+        assertThat(lastArgs!!.getString(DocumentsContract.QUERY_ARG_DISPLAY_NAME)).isEqualTo(query)
+    }
+
+    /** Verifies that an empty query correctly targets the recent documents URI. */
+    @Test
+    fun testRecentsSearch() {
+        val query = ""
+        val queryOptions = QueryOptions(10, ALL_RESULTS, null, null, false, null, Bundle())
+        val loader =
+            SingleProviderSearchLoader(
+                activity,
+                location,
+                null,
+                query,
+                queryOptions,
+                sortModel,
+                mimeTypeLookup,
+                contentLock,
+            )
+
+        loader.loadInBackground()
+
+        val lastUri = environment.mockProviders[root.authority]?.lastQueryUri
+        assertNotNull(lastUri)
+        assertThat(lastUri!!.toString()).contains("recent")
+    }
+
+    /**
+     * Verifies the critical fix: triggering the observer must result in a re-query that applies the
+     * captured sequence number.
+     */
+    @Test
+    @EnableFlags(
+        FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER,
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3,
+    )
+    fun testAsyncRequeryFix() {
+        val sequenceNumber = 123
+        val mockProvider = environment.mockProviders[root.authority]!!
+
+        // 1. Initial Load: Setup provider to return a "loading" cursor with a sequence number.
+        val loadingCursor =
+            MatrixCursor(columns).apply {
+                val extras =
+                    Bundle().apply {
+                        putBoolean(DocumentsContract.EXTRA_LOADING, true)
+                        putInt(Shared.QUERY_ARG_REQUERY_SEQUENCE, sequenceNumber)
+                    }
+                setExtras(extras)
+            }
+        mockProvider.setNextCursor(loadingCursor)
+
+        val queryOptions = QueryOptions(10, ALL_RESULTS, null, null, false, null, Bundle())
+        val loader =
+            SingleProviderSearchLoader(
+                activity,
+                location,
+                null,
+                "query",
+                queryOptions,
+                sortModel,
+                mimeTypeLookup,
+                contentLock,
+            )
+        val listener = TestLoadCompletedListener(1)
+        loader.registerListener(1, listener)
+
+        loader.startLoading()
+        listener.await()
+
+        val firstArgs = mockProvider.lastQueryArgs
+        assertNotNull(firstArgs)
+        assertTrue(firstArgs!!.getBoolean(Shared.QUERY_ARG_USE_ASYNC))
+        // First query shouldn't have a sequence number yet.
+        assertThat(firstArgs.getInt(Shared.QUERY_ARG_REQUERY_SEQUENCE, -1)).isEqualTo(-1)
+
+        // 2. Content Change: Simulate provider signaling that results are updated.
+        // We set another cursor to be returned by the re-query to verify it actually happens.
+        val finalCursor =
+            MatrixCursor(columns).apply {
+                val extras = Bundle().apply { putBoolean(DocumentsContract.EXTRA_LOADING, false) }
+                setExtras(extras)
+            }
+        mockProvider.setNextCursor(finalCursor)
+
+        listener.reset()
+        loader.onContentChanged() // This mimics the internal observer triggering forceLoad().
+
+        // 3. Verification: The loader must re-query and apply the captured sequence number.
+        listener.await()
+        val secondArgs = mockProvider.lastQueryArgs
+        assertNotNull(secondArgs)
+        assertThat(secondArgs!!.getInt(Shared.QUERY_ARG_REQUERY_SEQUENCE, -1))
+            .isEqualTo(sequenceNumber)
+    }
+
+    /** Verifies that semantic search is attempted first when enabled and applicable. */
+    @Test
+    @EnableFlags(
+        FLAG_USE_LOCAL_SEARCH_PROVIDER,
+        FLAG_CLOUD_FEATURES,
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3,
+    )
+    fun testSemanticSearchFallback() {
+        val semanticRoot = TestProvidersAccess.LOCAL_SEARCH
+        val semanticMockProvider = environment.mockProviders[semanticRoot.authority]!!
+        val primaryMockProvider = environment.mockProviders[root.authority]!!
+
+        // Setup semantic provider to fail or return null to trigger fallback.
+        semanticMockProvider.setThrownRuntimeMessage("Semantic failure")
+        primaryMockProvider.setNextChildDocumentsReturns(
+            environment.model.createFile("fallback-file")
+        )
+
+        // Enable semantic search via prefs (mocked in activity).
+        val mockPrefs = activity.getSharedPreferences("any", 0)
+        Mockito.`when`(mockPrefs.getBoolean(LocalPreferences.KEY_SUMMARY_ENABLED, false))
+            .thenReturn(true)
+
+        val queryOptions = QueryOptions(10, ALL_RESULTS, null, null, false, null, Bundle())
+        val loader =
+            SingleProviderSearchLoader(
+                activity,
+                location,
+                semanticRoot,
+                "query",
+                queryOptions,
+                sortModel,
+                mimeTypeLookup,
+                contentLock,
+            )
+
+        loader.loadInBackground()
+
+        // Verify that the semantic provider WAS attempted.
+        assertNotNull(semanticMockProvider.lastQueryUri)
+        // Verify that the primary provider WAS queried as a fallback.
+        assertNotNull(primaryMockProvider.lastQueryUri)
+    }
+}

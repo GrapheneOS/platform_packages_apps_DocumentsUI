@@ -25,6 +25,7 @@ import static com.android.documentsui.base.Shared.LAUNCHER_TARGET_CLASS;
 import static com.android.documentsui.base.Shared.isLauncherEnabled;
 import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.util.FlagUtils.isDesktopFileHandlingFlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isDocumentsProviderAsyncSequenceNumberEnabled;
 import static com.android.documentsui.util.FlagUtils.isGetInfoDialogEnabled;
 import static com.android.documentsui.util.FlagUtils.isHomeScreenFilesFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isMovingContentIntoPrivateSpaceEnabled;
@@ -102,6 +103,7 @@ import com.android.documentsui.loaders.FolderLoader;
 import com.android.documentsui.loaders.LoaderIds;
 import com.android.documentsui.loaders.QueryOptions;
 import com.android.documentsui.loaders.SearchLoader;
+import com.android.documentsui.loaders.SingleProviderSearchLoader;
 import com.android.documentsui.loaders.TrashFileLoader;
 import com.android.documentsui.peek.PeekViewManager;
 import com.android.documentsui.queries.SearchViewManager;
@@ -1606,6 +1608,38 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                             mSearchMgr.buildQueryArgs());
 
             if (stack.isRecents() || mSearchMgr.isSearching()) {
+                Collection<RootInfo> roots = mProviders.getMatchingRootsBlocking(mState);
+                Collection<SearchableLocation> searchableLocations =
+                        mSearchMgr.getSearchLocations(roots, stack);
+
+                RootInfo localSearchRoot = null;
+                for (RootInfo rootInfo : roots) {
+                    if (rootInfo.isLocalSearch(mActivity)) {
+                        localSearchRoot = rootInfo;
+                        break;
+                    }
+                }
+
+                if (isDocumentsProviderAsyncSequenceNumberEnabled()
+                        && searchableLocations.size() == 1) {
+                    if (DEBUG) {
+                        Log.d(
+                                TAG,
+                                "Creating SingleProviderSearchLoader for async single-root search");
+                    }
+                    // Use the specialized synchronous loader that correctly handles async
+                    // re-queries.
+                    return new SingleProviderSearchLoader(
+                            mActivity,
+                            searchableLocations.iterator().next(),
+                            localSearchRoot,
+                            mSearchMgr.getCurrentSearch(),
+                            options,
+                            mState.sortModel,
+                            mInjector.fileTypeLookup,
+                            mContentLock);
+                }
+
                 if (DEBUG) {
                     Log.d(TAG, "Creating search loader V2");
                 }
@@ -1613,15 +1647,6 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                 // one of the searched content providers reports a change.
                 final LockingContentObserver observer = new LockingContentObserver(
                         mContentLock, AbstractActionHandler.this::loadDocumentsForCurrentStack);
-                Collection<RootInfo> roots = mProviders.getMatchingRootsBlocking(mState);
-                Collection<SearchableLocation> searchableLocations =
-                        mSearchMgr.getSearchLocations(roots, stack);
-                @Nullable
-                RootInfo localSearchRoot =
-                        roots.stream()
-                                .filter(it -> it.isLocalSearch(mActivity))
-                                .findFirst()
-                                .orElse(null);
                 return new SearchLoader(
                         mActivity,
                         searchableLocations,
