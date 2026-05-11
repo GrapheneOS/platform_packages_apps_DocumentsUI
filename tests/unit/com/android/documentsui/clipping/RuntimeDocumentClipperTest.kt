@@ -22,6 +22,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.PersistableBundle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.provider.DocumentsContract.Document
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -29,6 +31,8 @@ import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.DocumentStack
+import com.android.documentsui.flags.Flags
+import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.services.FileOperationService
 import com.android.documentsui.services.FileOperations
 import com.android.documentsui.testing.ClipDatas
@@ -46,6 +50,8 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 @SmallTest
 class RuntimeDocumentClipperTest {
+
+    @get:Rule val overrideFlagsRule = OverrideFlagsRule()
 
     @get:Rule var folder: TemporaryFolder = TemporaryFolder()
 
@@ -116,8 +122,7 @@ class RuntimeDocumentClipperTest {
         callbackListener.assertLastArgument(FileOperations.Callback.STATUS_REJECTED)
     }
 
-    @Test
-    fun testCopyFromClipDataSameSourceAndDestFolderStatusRejected() {
+    fun testCopyFromClipDataSameSourceAndDestFolder(expectedStatus: Int) {
         val destDoc = DocumentInfo()
         destDoc.derivedUri = TestProvidersAccess.HAMMY.uri
         destDoc.mimeType = Document.MIME_TYPE_DIR
@@ -126,7 +131,7 @@ class RuntimeDocumentClipperTest {
         val description = ClipDescription("", emptyArray<String>())
 
         // Provide the same source and destination folder in the clip data and stack so that the
-        // move operation is rejected.
+        // move operation is expectedStatus.
         description.extras =
             PersistableBundle().apply {
                 putString("clipper:srcParent", destDoc.documentUri.toString())
@@ -137,7 +142,19 @@ class RuntimeDocumentClipperTest {
         val clipData = ClipDatas.createTestClipData(description, listOf(mockItem))
 
         clipper.copyFromClipData(stack, clipData, callback)
-        callbackListener.assertLastArgument(FileOperations.Callback.STATUS_REJECTED)
+        callbackListener.assertLastArgument(expectedStatus)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_USE_MATERIAL3)
+    fun testCopyFromClipDataSameSourceAndDestFolder_UseMaterial3Off() {
+        testCopyFromClipDataSameSourceAndDestFolder(FileOperations.Callback.STATUS_REJECTED)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    fun testCopyFromClipDataSameSourceAndDestFolder_UseMaterial3On() {
+        testCopyFromClipDataSameSourceAndDestFolder(FileOperations.Callback.STATUS_ACCEPTED)
     }
 
     @Test

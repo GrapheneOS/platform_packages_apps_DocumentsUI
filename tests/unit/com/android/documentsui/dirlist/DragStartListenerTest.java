@@ -82,6 +82,7 @@ public class DragStartListenerTest {
     private List<DocumentInfo> mSrcs;
     private DocumentInfo mDoc;
     private DocumentsAccess mDocsAccess;
+    private State mState;
 
     @Before
     public void setUp() throws Exception {
@@ -92,17 +93,17 @@ public class DragStartListenerTest {
         mSrcs = new ArrayList<>();
         mDoc = new DocumentInfo();
         mDoc.authority = Providers.AUTHORITY_STORAGE;
-        mDoc.documentId = "id";
+        mDoc.documentId = "id123";
         mDoc.derivedUri = DocumentsContract.buildDocumentUri(mDoc.authority, mDoc.documentId);
         mDocsAccess = new TestDocumentsAccess();
 
-        State state = new State();
-        state.stack.push(mDoc);
+        mState = new State();
+        mState.stack.push(mDoc);
 
         mListener =
                 new DragStartListener.RuntimeDragStartListener(
                         null, // icon helper
-                        state,
+                        mState,
                         mSelectionMgr,
                         mSelectionDetails,
                         // view finder
@@ -278,6 +279,43 @@ public class DragStartListenerTest {
         assertTrue(selection.contains("5678"));
     }
 
+    public void testOnDragEvent_IsParentInInvalidDest(boolean expected) {
+        // Make another DocumentInfo to be the top of the traversal history.
+        DocumentInfo top = new DocumentInfo();
+        top.authority = mDoc.authority;
+        top.documentId = "id900";
+        top.derivedUri = DocumentsContract.buildDocumentUri(top.authority, top.documentId);
+        mState.stack.push(top);
+
+        mSrcs.add(mDoc);
+
+        assertTrue(mListener.onDragEvent(mEvent.build()));
+        mManager.startDragHandler.assertCalled();
+
+        List<Uri> invalidDest = mManager.mInvalidDest;
+        if (expected) {
+            assertTrue(
+                    "Top-of-the-stack should be in invalid destinations",
+                    invalidDest.contains(top.derivedUri));
+        } else {
+            assertFalse(
+                    "Top-of-the-stack should not be in invalid destinations",
+                    invalidDest.contains(top.derivedUri));
+        }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_USE_MATERIAL3)
+    public void testOnDragEvent_IsParentInInvalidDest_UseMaterial3Off() {
+        testOnDragEvent_IsParentInInvalidDest(true);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    public void testOnDragEvent_IsParentInInvalidDest_UseMaterial3On() {
+        testOnDragEvent_IsParentInInvalidDest(false);
+    }
+
     @Test
     public void testOnDragEvent_FromRecents_DoesNotAddNullParentToInvalidDest() {
         DocumentInfo recentsDoc = new DocumentInfo();
@@ -304,6 +342,7 @@ public class DragStartListenerTest {
 
         assertTrue(mListener.onDragEvent(mEvent.build()));
         mManager.startDragHandler.assertCalled();
+
         // Verify that the generic null URI is NOT in the invalid destinations.
         List<Uri> invalidDest = mManager.mInvalidDest;
         assertFalse(

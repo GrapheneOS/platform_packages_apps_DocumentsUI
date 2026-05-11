@@ -17,6 +17,7 @@
 package com.android.documentsui.clipping;
 
 import static com.android.documentsui.util.FlagUtils.isSearchV2Enabled;
+import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 
 import android.content.ClipData;
 import android.content.ClipDescription;
@@ -333,7 +334,9 @@ final class RuntimeDocumentClipper implements DocumentClipper {
                         "Attempting to perform a cut and paste operation within the same folder."
                                 + " Ignoring and treating as no operation.");
                 callback.onOperationResult(
-                        FileOperations.Callback.STATUS_REJECTED,
+                        isUseMaterial3FlagEnabled()
+                                ? FileOperations.Callback.STATUS_ACCEPTED
+                                : FileOperations.Callback.STATUS_REJECTED,
                         getOpType(clipData),
                         uris.getItemCount());
                 return;
