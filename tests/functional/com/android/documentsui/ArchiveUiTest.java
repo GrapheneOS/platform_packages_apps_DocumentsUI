@@ -19,6 +19,7 @@ package com.android.documentsui;
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
 import static com.android.documentsui.flags.Flags.FLAG_DESKTOP_FILE_HANDLING_RO;
+import static com.android.documentsui.flags.Flags.FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 import static com.android.documentsui.flags.Flags.FLAG_ZIP_NG_RO;
 
@@ -52,6 +53,7 @@ public class ArchiveUiTest extends ActivityTestJunit4<FilesActivity> {
 
     @Test
     @DisableFlags({FLAG_ZIP_NG_RO})
+    @EnableFlags({FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS})
     public void browseArchiveViaDefaultAction() {
         switchRoot("ResourcesProvider");
         bots.directory.openDocument("archive.zip");
@@ -62,7 +64,11 @@ public class ArchiveUiTest extends ActivityTestJunit4<FilesActivity> {
     }
 
     @Test
-    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_ZIP_NG_RO})
+    @EnableFlags({
+        FLAG_USE_MATERIAL3,
+        FLAG_ZIP_NG_RO,
+        FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS
+    })
     public void extractArchiveViaDefaultAction() throws Exception {
         createArchiveInRootDir0();
         bots.directory.openDocument("archive.zip");
@@ -90,7 +96,11 @@ public class ArchiveUiTest extends ActivityTestJunit4<FilesActivity> {
     }
 
     @Test
-    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_ZIP_NG_RO})
+    @EnableFlags({
+        FLAG_USE_MATERIAL3,
+        FLAG_ZIP_NG_RO,
+        FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS
+    })
     public void extractArchiveViaContextMenu() throws Exception {
         createArchiveInRootDir0();
         bots.directory.rightClickDocument("archive.zip");
@@ -99,7 +109,11 @@ public class ArchiveUiTest extends ActivityTestJunit4<FilesActivity> {
     }
 
     @Test
-    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_ZIP_NG_RO})
+    @EnableFlags({
+        FLAG_USE_MATERIAL3,
+        FLAG_ZIP_NG_RO,
+        FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS
+    })
     public void browseArchiveViaContextMenu() throws Exception {
         switchRoot("ResourcesProvider");
         bots.directory.rightClickDocument("archive.zip");
@@ -113,7 +127,11 @@ public class ArchiveUiTest extends ActivityTestJunit4<FilesActivity> {
     }
 
     @Test
-    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_ZIP_NG_RO})
+    @EnableFlags({
+        FLAG_USE_MATERIAL3,
+        FLAG_ZIP_NG_RO,
+        FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS
+    })
     public void extractArchiveViaActionMenu() throws Exception {
         createArchiveInRootDir0();
         bots.directory.selectDocument("archive.zip", 1);
@@ -122,7 +140,11 @@ public class ArchiveUiTest extends ActivityTestJunit4<FilesActivity> {
     }
 
     @Test
-    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_ZIP_NG_RO})
+    @EnableFlags({
+        FLAG_USE_MATERIAL3,
+        FLAG_ZIP_NG_RO,
+        FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS
+    })
     public void browseArchiveViaActionMenu() throws Exception {
         switchRoot("ResourcesProvider");
         bots.directory.selectDocument("archive.zip", 1);
@@ -134,7 +156,11 @@ public class ArchiveUiTest extends ActivityTestJunit4<FilesActivity> {
     }
 
     @Test
-    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_DESKTOP_FILE_HANDLING_RO})
+    @EnableFlags({
+        FLAG_USE_MATERIAL3,
+        FLAG_DESKTOP_FILE_HANDLING_RO,
+        FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS
+    })
     @DisableFlags({FLAG_ZIP_NG_RO})
     public void openArchiveViaContextMenu() throws Exception {
         switchRoot("ResourcesProvider");
@@ -148,6 +174,7 @@ public class ArchiveUiTest extends ActivityTestJunit4<FilesActivity> {
 
     @Test
     @DisableFlags({FLAG_ZIP_NG_RO})
+    @EnableFlags({FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS})
     public void browseInvalidArchiveViaDefaultAction() throws Exception {
         switchRoot("ResourcesProvider");
         bots.directory.openDocument("broken.zip");
@@ -155,7 +182,11 @@ public class ArchiveUiTest extends ActivityTestJunit4<FilesActivity> {
     }
 
     @Test
-    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_ZIP_NG_RO})
+    @EnableFlags({
+        FLAG_USE_MATERIAL3,
+        FLAG_ZIP_NG_RO,
+        FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS
+    })
     public void browseInvalidArchiveViaContextMenu() throws Exception {
         switchRoot("ResourcesProvider");
         bots.directory.rightClickDocument("broken.zip");
@@ -164,7 +195,11 @@ public class ArchiveUiTest extends ActivityTestJunit4<FilesActivity> {
     }
 
     @Test
-    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_DESKTOP_FILE_HANDLING_RO})
+    @EnableFlags({
+        FLAG_USE_MATERIAL3,
+        FLAG_DESKTOP_FILE_HANDLING_RO,
+        FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS
+    })
     @DisableFlags({FLAG_ZIP_NG_RO})
     public void openInvalidArchiveViaContextMenu() throws Exception {
         switchRoot("ResourcesProvider");

@@ -185,3 +185,10 @@ flag {
     is_fixed_read_only: true
 }
 
+flag {
+    name: "update_loading_state_on_null_extras"
+    namespace: "documentsui"
+    description: "Clear the loading state in Model when extras are null to avoid UI hang."
+    bug: "507225703"
+    is_fixed_read_only: true
+}

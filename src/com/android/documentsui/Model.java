@@ -20,6 +20,7 @@ import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.base.SharedMinimal.VERBOSE;
 import static com.android.documentsui.util.FlagUtils.isSearchV2Enabled;
 import static com.android.documentsui.util.FlagUtils.isSyncStateEnabled;
+import static com.android.documentsui.util.FlagUtils.isUpdateLoadingStateOnNullExtrasEnabled;
 
 import android.app.AuthenticationRequiredException;
 import android.database.Cursor;
@@ -183,7 +184,7 @@ public class Model {
 
         final Bundle extras = mCursor.getExtras();
         if (extras == null) {
-            if (isSearchV2Enabled()) {
+            if (isSearchV2Enabled() || isUpdateLoadingStateOnNullExtrasEnabled()) {
                 mIsLoading = false;
             }
         } else {

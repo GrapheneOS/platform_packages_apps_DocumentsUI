@@ -55,6 +55,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 Flags.FLAG_STOP_COPY_ON_EXCEPTION,
                 Flags.FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API,
                 Flags.FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER,
+                Flags.FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS,
             )
 
         @JvmStatic
@@ -320,6 +321,16 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                         Flags.documentsproviderAsyncSequenceNumber(),
                     )
             return flag && isSearchV2Enabled()
+        }
+
+        @JvmStatic
+        fun isUpdateLoadingStateOnNullExtrasEnabled(): Boolean {
+            return getInstance()
+                .overrides
+                .getOrDefault(
+                    Flags.FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS,
+                    Flags.updateLoadingStateOnNullExtras(),
+                )
         }
     }
 
