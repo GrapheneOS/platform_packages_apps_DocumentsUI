@@ -86,16 +86,31 @@ public final class Matchers {
 
             @Override
             public void describeTo(Description description) {
-                description.appendText("Child at position " + position + " in parent ");
+                description.appendText("Child document at position " + position + " in parent ");
                 mParentMatcher.describeTo(description);
             }
 
             @Override
             public boolean matchesSafely(View view) {
                 ViewParent parent = view.getParent();
-                return parent instanceof ViewGroup
-                        && mParentMatcher.matches(parent)
-                        && view.equals(((ViewGroup) parent).getChildAt(position));
+
+                // We only count child views that are actual document items (item_root).
+                // This prevents non-document views (like headers, separators, or empty state
+                // layouts) from shifting the logical document positions.
+                if (parent instanceof ViewGroup && mParentMatcher.matches(parent)) {
+                    ViewGroup parentGroup = (ViewGroup) parent;
+                    int matchingCount = 0;
+                    for (int i = 0; i < parentGroup.getChildCount(); i++) {
+                        View child = parentGroup.getChildAt(i);
+                        if (child.getId() == R.id.item_root) {
+                            if (child.equals(view)) {
+                                return matchingCount == position;
+                            }
+                            matchingCount++;
+                        }
+                    }
+                }
+                return false;
             }
         };
     }
