@@ -300,6 +300,11 @@
 # after adopting the class in the follow-up CL.
 -keep class com.android.documentsui.sidebar.RecyclerRootsAdapter { *; }
 
+-keep class com.android.documentsui.queries.SearchChipViewManager {
+  public com.google.android.material.button.MaterialButton getChipBarLeftArrow();
+  public com.google.android.material.button.MaterialButton getChipBarRightArrow();
+}
+
 -keep class com.android.documentsui.queries.SearchOptionsState {
   *;
 }

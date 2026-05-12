@@ -29,9 +29,11 @@ import android.provider.DocumentsContract;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.HorizontalScrollView;
 
+import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
@@ -43,6 +45,7 @@ import com.android.documentsui.base.MimeTypes;
 import com.android.documentsui.base.Shared;
 import com.android.documentsui.util.VersionUtils;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.common.primitives.Ints;
@@ -94,6 +97,10 @@ public class SearchChipViewManager {
     private boolean mIsFirstUpdateChipsReady;
     private final List<SearchChipData> mMimeDataStack = new ArrayList<>(4);
 
+    private final @Nullable HorizontalScrollView mScrollView;
+    private final @Nullable MaterialButton mLeftArrow;
+    private final @Nullable MaterialButton mRightArrow;
+
     @VisibleForTesting
     Set<SearchChipData> mCheckedChipItems = new HashSet<>();
 
@@ -117,6 +124,28 @@ public class SearchChipViewManager {
 
     public SearchChipViewManager(@NonNull ViewGroup chipGroup) {
         mChipGroup = chipGroup;
+        mScrollView = findParentScrollView(mChipGroup, R.id.search_chip_scroll_view);
+        if (mScrollView == null) {
+            mLeftArrow = null;
+            mRightArrow = null;
+        } else {
+            View parent = (View) mScrollView.getParent();
+            mLeftArrow = parent.findViewById(R.id.chip_bar_scroll_left_arrow);
+            mRightArrow = parent.findViewById(R.id.chip_bar_scroll_right_arrow);
+
+            if (mLeftArrow != null && mRightArrow != null) {
+                mLeftArrow.setOnClickListener(
+                        v -> mScrollView.smoothScrollBy(-mScrollView.getWidth() / 2, 0));
+                mRightArrow.setOnClickListener(
+                        v -> mScrollView.smoothScrollBy(mScrollView.getWidth() / 2, 0));
+                mScrollView.setOnScrollChangeListener(
+                        (v, scrollX, scrollY, oldX, oldY) -> updateArrowVisibility());
+                mScrollView
+                        .getViewTreeObserver()
+                        .addOnGlobalLayoutListener(this::updateArrowVisibility);
+            }
+        }
+
         // When use_allfiles_root_for_recents flag is ON, "This week" chip's functionality can be
         // fulfilled in "Recents" root, so we hide these 2 chips.
         if (!isUseAllfilesRootForRecentsEnabled()) {
@@ -131,6 +160,16 @@ public class SearchChipViewManager {
                             R.string.chip_title_from_this_week,
                             EMPTY_MIMETYPES));
         }
+    }
+
+    /** To support test, exposes the left arrow used by the chip bar. */
+    public MaterialButton getChipBarLeftArrow() {
+        return mLeftArrow;
+    }
+
+    /** To support test, exposes the right arrow used by the chip bar. */
+    public MaterialButton getChipBarRightArrow() {
+        return mRightArrow;
     }
 
     /**
@@ -165,6 +204,7 @@ public class SearchChipViewManager {
     public void setChipsRowVisible(boolean show) {
         // if there is only one matched chip, hide the chip group.
         mChipGroup.setVisibility(show && mChipGroup.getChildCount() > 1 ? View.VISIBLE : View.GONE);
+        updateArrowVisibility();
     }
 
     /**
@@ -291,6 +331,7 @@ public class SearchChipViewManager {
         reorderCheckedChips(null /* clickedChip */, false /* hasAnim */);
         mIsFirstUpdateChipsReady = true;
         mCurrentUpdateMimeTypes = acceptMimeTypes;
+        updateArrowVisibility();
     }
 
     private void addChipToGroup(ViewGroup group, SearchChipData data, LayoutInflater inflater) {
@@ -319,6 +360,7 @@ public class SearchChipViewManager {
             SearchChipData item = (SearchChipData) child.getTag();
             addChipToGroup(chipGroup, item, inflater);
         }
+        updateArrowVisibility();
     }
 
     /**
@@ -372,6 +414,47 @@ public class SearchChipViewManager {
         }
     }
 
+    private void updateArrowVisibility() {
+        if (mScrollView == null
+                || mLeftArrow == null
+                || mRightArrow == null
+                || mChipGroup.getVisibility() != View.VISIBLE) {
+            if (mLeftArrow != null) mLeftArrow.setVisibility(View.GONE);
+            if (mRightArrow != null) mRightArrow.setVisibility(View.GONE);
+            return;
+        }
+
+        int scrollX = mScrollView.getScrollX();
+        int maxScrollX = Math.max(0, mChipGroup.getWidth() - mScrollView.getWidth());
+
+        if (maxScrollX == 0) {
+            mLeftArrow.setVisibility(View.GONE);
+            mRightArrow.setVisibility(View.GONE);
+            return;
+        }
+
+        mLeftArrow.setVisibility(scrollX > 0 ? View.VISIBLE : View.GONE);
+        mRightArrow.setVisibility(scrollX < maxScrollX ? View.VISIBLE : View.GONE);
+    }
+
+    private @Nullable HorizontalScrollView findParentScrollView(View view, @IdRes int viewId) {
+        ViewParent parent = view.getParent();
+        while (parent != null) {
+            if (parent instanceof HorizontalScrollView) {
+                HorizontalScrollView scrollView = (HorizontalScrollView) parent;
+                if (scrollView.getId() == viewId) {
+                    return scrollView;
+                }
+            }
+            if (parent instanceof View) {
+                parent = ((View) parent).getParent();
+            } else {
+                parent = null;
+            }
+        }
+        return null;
+    }
+
     /**
      * Checks if the given integer corresponds to constants representing one of the four
      * generic file types: audio, docs, images or videos. MetricConst collects all sort of
@@ -414,6 +497,7 @@ public class SearchChipViewManager {
         if (mListener != null) {
             mListener.onChipCheckStateChanged(v);
         }
+        updateArrowVisibility();
     }
 
     /**
