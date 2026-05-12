@@ -126,8 +126,16 @@ class FolderLoader(
         if (rejectBeforeTimestamp > 0L) {
             filteredCursor.filterLastModified(rejectBeforeTimestamp)
         }
+        val honoredArgs = cursor.extras.getStringArray(ContentResolver.EXTRA_HONORED_ARGS)
+        val isSorted =
+            honoredArgs?.let {
+                it.contains(ContentResolver.QUERY_ARG_SORT_COLUMNS) &&
+                    it.contains(ContentResolver.QUERY_ARG_SORT_DIRECTION)
+            } ?: false
+
         val sortedCursor =
-            if (cursor.extras.containsKey(ContentResolver.QUERY_ARG_SORT_COLUMNS)) {
+            if (isSorted) {
+                Log.d(TAG, "Skipping sort of pre-sorted folder cursor.")
                 filteredCursor
             } else {
                 sortModel.sortCursor(filteredCursor, mimeTypeLookup)
