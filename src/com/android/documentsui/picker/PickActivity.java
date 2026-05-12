@@ -654,6 +654,17 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
     }
 
     @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (isUseMaterial3FlagEnabled()
+                && event.getKeyCode() == KeyEvent.KEYCODE_ESCAPE
+                && event.getAction() == KeyEvent.ACTION_UP) {
+            finish();
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    @Override
     public void setResult(int resultCode, Intent intent, int notUsed) {
         setResult(resultCode, intent);
     }
