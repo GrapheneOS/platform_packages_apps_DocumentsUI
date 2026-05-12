@@ -405,6 +405,10 @@
 -keep class com.android.documentsui.approveddochandlers.ApprovedDocHandlers { *; }
 -keep class com.android.documentsui.approveddochandlers.ApprovedDocHandler { *; }
 
+-keep class com.android.documentsui.sorting.SortModel {
+  public void sortByDimensionId(int, int);
+}
+
 # Keep ColumnStorage for the unit tests.
 -keep class com.android.documentsui.sorting.ColumnStorage { *; }
 -keep class com.android.documentsui.sorting.StringColumn { *; }
