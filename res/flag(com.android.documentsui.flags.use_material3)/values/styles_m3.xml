@@ -311,4 +311,25 @@
         -->
         <item name="android:activityOpenExitAnimation">@anim/pick_dialog_prev_activity_exit</item>
     </style>
+
+    <style name="SearchChipRowArrowContainerStyle">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/chip_bar_arrow_gradient</item>
+        <item name="android:layout_centerVertical">true</item>
+        <item name="android:paddingLeft">@dimen/docked_searchbar_icon_padding</item>
+        <item name="android:paddingRight">@dimen/docked_searchbar_icon_padding</item>
+        <item name="android:paddingTop">0dp</item>
+        <item name="android:paddingBottom">0dp</item>
+    </style>
+
+    <style name="SearchChipRowArrowButtonStyle" parent="@style/Widget.Material3.Button.IconButton">
+        <item name="iconGravity">textStart</item>
+        <item name="android:layout_width">@dimen/button_touch_size</item>
+        <item name="android:layout_height">@dimen/button_touch_size</item>
+        <item name="icon">@drawable/ic_chip_bar_arrow</item>
+        <item name="iconTint">?attr/colorOnSurfaceVariant</item>
+        <item name="android:text">@null</item>
+        <item name="android:visibility">gone</item>
+    </style>
 </resources>
