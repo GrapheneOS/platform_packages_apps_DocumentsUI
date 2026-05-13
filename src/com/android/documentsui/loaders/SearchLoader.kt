@@ -267,22 +267,16 @@ class SearchLoader(
                 if (
                     isSyncStateEnabled() &&
                         data.rootInfo.hasLimitedFunctionalityWhenOffline() &&
-                        (cursor?.count ?: 0) > 0
+                        (queryResults.size == 1 || (cursor?.count ?: 0) > 0)
                 ) {
-                    // When there are multiple roots in the result, we set this condition when there
-                    // is at least one file from a root that has limited functionality when offline.
+                    // We set this condition when:
+                    // - the only root in the result has limited functionality when offline (no
+                    //   files need to be present)
+                    // - or when there are multiple roots and there is at least one file present
+                    //   from a root that has limited functionality when offline
                     result.hasLimitedFunctionalityWhenOffline = true
                 }
             }
-        }
-        if (
-            isSyncStateEnabled() &&
-                queryResults.size == 1 &&
-                queryResults[0]?.rootInfo?.hasLimitedFunctionalityWhenOffline() ?: false
-        ) {
-            // When there is only one root in the result, we set this condition when that root has
-            // limited functionality when offline. There do not need to be any files present.
-            result.hasLimitedFunctionalityWhenOffline = true
         }
         debugLog("search complete with ${cursorList.size} cursors collected")
 
