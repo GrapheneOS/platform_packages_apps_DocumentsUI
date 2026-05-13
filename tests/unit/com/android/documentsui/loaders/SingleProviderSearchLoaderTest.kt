@@ -16,6 +16,7 @@
 
 package com.android.documentsui.loaders
 
+import android.content.ContentResolver
 import android.database.MatrixCursor
 import android.os.Bundle
 import android.platform.test.annotations.EnableFlags
@@ -249,5 +250,110 @@ class SingleProviderSearchLoaderTest : BaseLoaderTest() {
         assertNotNull(semanticMockProvider.lastQueryUri)
         // Verify that the primary provider WAS queried as a fallback.
         assertNotNull(primaryMockProvider.lastQueryUri)
+    }
+
+    /** Verifies that the loader skips local sorting when the provider reports results as sorted. */
+    @Test
+    fun testLoadInBackground_skipsLocalSort_whenProviderReportsSorted() {
+        val queryOptions = QueryOptions(10, ALL_RESULTS, null, null, false, null, Bundle())
+        val spySortModel = Mockito.spy(sortModel)
+        val loader =
+            SingleProviderSearchLoader(
+                activity,
+                location,
+                null,
+                "query",
+                queryOptions,
+                spySortModel,
+                mimeTypeLookup,
+                contentLock,
+            )
+
+        // Set up a cursor that reports it is already sorted using honored args.
+        val sortedCursor =
+            MatrixCursor(columns).apply {
+                extras =
+                    Bundle().apply {
+                        putStringArray(
+                            ContentResolver.EXTRA_HONORED_ARGS,
+                            arrayOf(
+                                ContentResolver.QUERY_ARG_SORT_COLUMNS,
+                                ContentResolver.QUERY_ARG_SORT_DIRECTION,
+                            ),
+                        )
+                    }
+            }
+        environment.mockProviders[root.authority]?.setNextCursor(sortedCursor)
+
+        loader.loadInBackground()
+
+        // Verify that sortCursor was not called.
+        Mockito.verify(spySortModel, Mockito.never()).sortCursor(Mockito.any(), Mockito.any())
+    }
+
+    /**
+     * Verifies that the loader does not skip local sorting when the provider reports only partial
+     * sorting.
+     */
+    @Test
+    fun testLoadInBackground_doesNotSkipLocalSort_whenProviderReportsOnlyPartialSort() {
+        val queryOptions = QueryOptions(10, ALL_RESULTS, null, null, false, null, Bundle())
+        val spySortModel = Mockito.spy(sortModel)
+        val loader =
+            SingleProviderSearchLoader(
+                activity,
+                location,
+                null,
+                "query",
+                queryOptions,
+                spySortModel,
+                mimeTypeLookup,
+                contentLock,
+            )
+
+        // Set up a cursor that reports it is only partially sorted (missing direction).
+        val partialSortedCursor =
+            MatrixCursor(columns).apply {
+                extras =
+                    Bundle().apply {
+                        putStringArray(
+                            ContentResolver.EXTRA_HONORED_ARGS,
+                            arrayOf(ContentResolver.QUERY_ARG_SORT_COLUMNS),
+                        )
+                    }
+            }
+        environment.mockProviders[root.authority]?.setNextCursor(partialSortedCursor)
+
+        loader.loadInBackground()
+
+        // Verify that sortCursor was called.
+        Mockito.verify(spySortModel, Mockito.atLeastOnce()).sortCursor(Mockito.any(), Mockito.any())
+    }
+
+    /** Verifies that the loader does not skip local sorting when honored args is missing. */
+    @Test
+    fun testLoadInBackground_doesNotSkipLocalSort_whenHonoredArgsIsMissing() {
+        val queryOptions = QueryOptions(10, ALL_RESULTS, null, null, false, null, Bundle())
+        val spySortModel = Mockito.spy(sortModel)
+        val loader =
+            SingleProviderSearchLoader(
+                activity,
+                location,
+                null,
+                "query",
+                queryOptions,
+                spySortModel,
+                mimeTypeLookup,
+                contentLock,
+            )
+
+        // Set up a cursor with empty extras (no honored args).
+        val cursor = MatrixCursor(columns).apply { extras = Bundle() }
+        environment.mockProviders[root.authority]?.setNextCursor(cursor)
+
+        loader.loadInBackground()
+
+        // Verify that sortCursor was called.
+        Mockito.verify(spySortModel, Mockito.atLeastOnce()).sortCursor(Mockito.any(), Mockito.any())
     }
 }

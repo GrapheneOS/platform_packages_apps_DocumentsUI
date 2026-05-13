@@ -25,6 +25,7 @@ import android.os.Trace
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.text.TextUtils
+import android.util.Log
 import com.android.documentsui.ContentLock
 import com.android.documentsui.DirectoryResult
 import com.android.documentsui.LockingContentObserver
@@ -124,8 +125,16 @@ class SingleProviderSearchLoader(
                 filteredCursor.filterLastModified(rejectBeforeTimestamp)
             }
 
+            val honoredArgs = finalCursor.extras.getStringArray(ContentResolver.EXTRA_HONORED_ARGS)
+            val isSorted =
+                honoredArgs?.let {
+                    it.contains(ContentResolver.QUERY_ARG_SORT_COLUMNS) &&
+                        it.contains(ContentResolver.QUERY_ARG_SORT_DIRECTION)
+                } ?: false
+
             val sortedCursor =
-                if (finalCursor.extras.containsKey(ContentResolver.QUERY_ARG_SORT_COLUMNS)) {
+                if (isSorted) {
+                    Log.d(TAG, "Skipping sort of pre-sorted search cursor.")
                     filteredCursor
                 } else {
                     sortModel.sortCursor(filteredCursor, mimeTypeLookup)
