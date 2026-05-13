@@ -65,7 +65,7 @@
     <dimen name="grid_container_padding_left">@dimen/space_small_1</dimen>
     <dimen name="grid_container_padding_top">@dimen/space_extra_small_4</dimen>
     <dimen name="grid_container_padding_right">@dimen/space_small_1</dimen>
-    <dimen name="grid_container_padding_bottom">@dimen/space_extra_small_4</dimen>
+    <dimen name="grid_container_padding_bottom">48dp</dimen>
     <dimen name="grid_padding_horiz_m3">4dp</dimen>
     <dimen name="grid_padding_vert_m3">4dp</dimen>
     <dimen name="list_header_cell_radius">8dp</dimen>
