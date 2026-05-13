@@ -575,6 +575,14 @@ public abstract class MenuManager {
         } else {
             // Otherwise, show "Delete" in the overflow menu based on selection capability.
             Menus.setEnabledAndVisible(delete, canDelete);
+
+            // If the item cannot be trashed (e.g., Google Drive), promote "Delete Forever"
+            // to the primary action bar so the Trash bin icon remains visible.
+            if (!selectionDetails.canTrash()) {
+                delete.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+            } else {
+                delete.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+            }
         }
     }
 
