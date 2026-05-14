@@ -19,6 +19,7 @@ import android.annotation.SuppressLint
 import android.os.Bundle
 import android.os.Parcel
 import android.provider.DocumentsContract
+import androidx.loader.app.LoaderManager
 import com.android.documentsui.DirectoryResult
 import com.android.documentsui.Model
 import com.android.documentsui.TestActivity
@@ -93,6 +94,11 @@ fun getDocuments(result: DirectoryResult?): List<DocumentInfo> {
     return documents
 }
 
+/** An extension of loader callbacks that allows one to wait for the deliverResult call. */
+interface WaitableLoaderCallbacks : LoaderManager.LoaderCallbacks<DirectoryResult?> {
+    fun awaitResultDelivery()
+}
+
 /** Common base class for search and folder loaders. */
 open class BaseLoaderTest {
     lateinit var environment: TestEnv
@@ -118,6 +124,12 @@ open class BaseLoaderTest {
         activity.userManager = UserManagers.create()
 
         environment.providers.configurePm(activity.packageMgr)
+    }
+
+    /** Restarts the loader created by the specified callbacks. */
+    fun startLoading(callbacks: WaitableLoaderCallbacks): WaitableLoaderCallbacks {
+        activity.supportLoaderManager.restartLoader(LoaderIds.TEST, null, callbacks).startLoading()
+        return callbacks
     }
 
     /**
