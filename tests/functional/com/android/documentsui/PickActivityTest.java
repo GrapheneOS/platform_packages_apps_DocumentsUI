@@ -437,6 +437,7 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
     @Test
     @DisableFlags({Flags.FLAG_USE_MATERIAL3})
     public void testPickFilesFragment_FlagDisabled() throws UiObjectNotFoundException {
+        bots.main.switchToListMode();
         bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
 
         // The Cancel (button2) and Select (button1) buttons should not exist.
