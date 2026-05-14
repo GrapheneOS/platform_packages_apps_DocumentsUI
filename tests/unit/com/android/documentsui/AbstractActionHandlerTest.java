@@ -45,8 +45,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.annotation.SuppressLint;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.Parcelable;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -60,11 +62,13 @@ import android.provider.DocumentsContract.Path;
 import androidx.core.util.Preconditions;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
+import androidx.loader.content.Loader;
 import androidx.recyclerview.selection.ItemDetailsLookup.ItemDetails;
 import androidx.recyclerview.selection.MutableSelection;
 import androidx.recyclerview.selection.Selection;
 import androidx.recyclerview.selection.SelectionTracker;
 import androidx.test.filters.MediumTest;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.documentsui.base.DebugFlags;
 import com.android.documentsui.base.DocumentInfo;
@@ -81,11 +85,13 @@ import com.android.documentsui.files.getinfo.GetInfoDialogFragment;
 import com.android.documentsui.flags.Flags;
 import com.android.documentsui.inspector.InspectorActivity;
 import com.android.documentsui.loaders.LoaderIds;
+import com.android.documentsui.loaders.SearchLoader;
 import com.android.documentsui.rules.OverrideFlagsRule;
 import com.android.documentsui.sorting.SortDimension;
 import com.android.documentsui.sorting.SortModel;
 import com.android.documentsui.testing.DocumentStackAsserts;
 import com.android.documentsui.testing.Roots;
+import com.android.documentsui.testing.TestDocumentsProvider;
 import com.android.documentsui.testing.TestEnv;
 import com.android.documentsui.testing.TestEventHandler;
 import com.android.documentsui.testing.TestFeatures;
@@ -109,6 +115,7 @@ import org.mockito.MockitoAnnotations;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -1050,5 +1057,88 @@ public class AbstractActionHandlerTest {
         // Model should STILL have file2, not file1.
         assertEquals(1, mEnv.model.getItemCount());
         assertEquals("file2", mEnv.model.getDocument(mEnv.model.getModelIds()[0]).displayName);
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_USE_SEARCH_V2_READ_ONLY})
+    public void testLoadRecents_withSearch_disablesTimeCutoff() throws Exception {
+        List<String> authorities = setupMultiRootRecentsSearchEnvironment();
+
+        // Mock queryArgs to return an empty bundle (simulating "Any time" selected)
+        mEnv.searchViewManager.queryArgs = new Bundle();
+
+        mHandler.loadDocumentsForCurrentStack();
+
+        // Execute the loader synchronously to avoid race conditions with assertions
+        SearchLoader loader =
+                (SearchLoader) (Loader<?>) mActivity.supportLoaderManager.getLoader(LoaderIds.MAIN);
+        loader.loadInBackground();
+
+        Bundle lastQueryArgs1 = mEnv.mockProviders.get(authorities.get(0)).getLastQueryArgs();
+        assertNotNull("Provider 1 never received query", lastQueryArgs1);
+        assertFalse(lastQueryArgs1.containsKey(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER));
+
+        Bundle lastQueryArgs2 = mEnv.mockProviders.get(authorities.get(1)).getLastQueryArgs();
+        assertNotNull("Provider 2 never received query", lastQueryArgs2);
+        assertFalse(lastQueryArgs2.containsKey(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER));
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_USE_SEARCH_V2_READ_ONLY})
+    public void testLoadRecents_withSearch_usesSelectedTimeCutoff() throws Exception {
+        List<String> authorities = setupMultiRootRecentsSearchEnvironment();
+
+        // Mock queryArgs to return a bundle with a specific timestamp
+        long expectedTimestamp = 123456789L;
+        Bundle queryArgs = new Bundle();
+        queryArgs.putLong(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER, expectedTimestamp);
+        mEnv.searchViewManager.queryArgs = queryArgs;
+
+        mHandler.loadDocumentsForCurrentStack();
+
+        SearchLoader loader =
+                (SearchLoader) (Loader<?>) mActivity.supportLoaderManager.getLoader(LoaderIds.MAIN);
+        loader.loadInBackground();
+
+        Bundle lastQueryArgs1 = mEnv.mockProviders.get(authorities.get(0)).getLastQueryArgs();
+        assertNotNull("Provider 1 never received query", lastQueryArgs1);
+        assertEquals(
+                expectedTimestamp,
+                lastQueryArgs1.getLong(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER, -1));
+
+        Bundle lastQueryArgs2 = mEnv.mockProviders.get(authorities.get(1)).getLastQueryArgs();
+        assertNotNull("Provider 2 never received query", lastQueryArgs2);
+        assertEquals(
+                expectedTimestamp,
+                lastQueryArgs2.getLong(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER, -1));
+    }
+
+    /**
+     * Helper to set up an environment for multi-root search testing in Recents. Returns a list of
+     * provider authorities that should be verified.
+     */
+    private List<String> setupMultiRootRecentsSearchEnvironment() {
+        // Ensure two roots support search so they get queried by the loader. Having multiple
+        // searchable roots forces AbstractActionHandler to use SearchLoader instead of
+        // SingleProviderSearchLoader.
+        RootInfo searchRoot1 = TestProvidersAccess.LOCAL_SEARCH;
+
+        RootInfo searchRoot2 = RootInfo.copyRootInfo(TestProvidersAccess.LOCAL_SEARCH);
+        // We change the authority to use a distinct mock provider, allowing us to independently
+        // verify query args for both roots.
+        searchRoot2.authority = "com.android.documentsui.testing.localsearch.copy";
+        searchRoot2.rootId = "local_search_copy";
+        mEnv.providers.roots.put(searchRoot2.authority, Collections.singletonList(searchRoot2));
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        TestDocumentsProvider provider = new TestDocumentsProvider(context, searchRoot2.authority);
+        mEnv.mockProviders.put(searchRoot2.authority, provider);
+        mEnv.contentResolver.addProvider(searchRoot2.authority, provider);
+
+        mEnv.state.stack.changeRoot(TestProvidersAccess.RECENTS);
+        mEnv.state.acceptMimes = new String[] {"*/*"};
+        mEnv.searchViewManager.setCurrentSearch("cute");
+        mEnv.searchViewManager.isSearching = true;
+
+        return List.of(searchRoot1.authority, searchRoot2.authority);
     }
 }
