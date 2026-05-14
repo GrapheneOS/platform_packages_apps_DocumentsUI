@@ -17,6 +17,12 @@
 <menu
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_menu_job_progress"
+        android:enabled="false"
+        android:visible="false"
+        app:actionLayout="@layout/job_progress_toolbar_item"
+        app:showAsAction="always" />
     <group
         android:id="@+id/menu_open_group">
         <item

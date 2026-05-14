@@ -199,8 +199,10 @@ class DirectoryFragmentTest {
         fun getModelId(name: String): String = "${env.userId}|$authority|$name"
         // Put 2 files into selection manager.
         assertThat(injector.selectionMgr.selection).hasSize(0)
-        injector.selectionMgr.select(getModelId("file1"))
-        injector.selectionMgr.select(getModelId("file2"))
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            injector.selectionMgr.select(getModelId("file1"))
+            injector.selectionMgr.select(getModelId("file2"))
+        }
         assertThat(injector.selectionMgr.selection).hasSize(2)
 
         // Add an observer to the selection manager.

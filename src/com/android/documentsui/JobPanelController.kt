@@ -357,7 +357,8 @@ class JobPanelController(
     }
 
     /** Current menu item being controlled by this class. */
-    private var menuItem: MenuItem? = null
+    private var optionsMenuItem: MenuItem? = null
+    private var actionMenuItem: MenuItem? = null
 
     /** Current panel popup shown if any. */
     private var popup: PopupWindow? = null
@@ -375,7 +376,7 @@ class JobPanelController(
             popup?.dismiss()
         }
 
-        menuItem?.let {
+        listOfNotNull(optionsMenuItem, actionMenuItem).forEach {
             Menus.setEnabledAndVisible(it, menuIconState !is MenuIconState.INVISIBLE)
             val icon =
                 it.actionView!!.findViewById<ProgressBar>(R.id.job_progress_toolbar_indicator)
@@ -393,11 +394,25 @@ class JobPanelController(
         }
     }
 
+    fun setOptionsMenuItem(newMenuItem: MenuItem?) {
+        optionsMenuItem = newMenuItem
+        if (newMenuItem != null) {
+            prepareMenuItem(newMenuItem)
+        }
+    }
+
+    fun setActionMenuItem(newMenuItem: MenuItem?) {
+        actionMenuItem = newMenuItem
+        if (newMenuItem != null) {
+            prepareMenuItem(newMenuItem)
+        }
+    }
+
     /**
      * Sets the menu item controlled by this class. The item's actionView must be a [ProgressBar].
      */
     @Suppress("ktlint:standard:comment-wrapping")
-    fun setMenuItem(newMenuItem: MenuItem) {
+    private fun prepareMenuItem(newMenuItem: MenuItem) {
         val progressIcon =
             newMenuItem.actionView!!.findViewById<View>(R.id.job_progress_toolbar_container)
         ViewCompat.setAccessibilityDelegate(
@@ -470,13 +485,12 @@ class JobPanelController(
                         )
                     }
         }
-        // Restore the popup if we had saved state.
-        if (viewModel.listState != null) {
-            progressIcon.callOnClick()
-        }
-        menuItem = newMenuItem
         // Don't animate for the initial state update.
         updateMenuItem(viewModel.menuIconState.value, animate = false)
+        // Restore the popup if we had saved state.
+        if (viewModel.listState != null && progressIcon.isVisible) {
+            progressIcon.callOnClick()
+        }
     }
 
     override fun onCreate(owner: LifecycleOwner) {

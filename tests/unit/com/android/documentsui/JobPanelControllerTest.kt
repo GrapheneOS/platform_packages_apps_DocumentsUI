@@ -64,6 +64,10 @@ class JobPanelControllerTest {
     private lateinit var badge: ImageView
     private lateinit var menuItem: MenuItem
 
+    private lateinit var progressBar2: ProgressBar
+    private lateinit var badge2: ImageView
+    private lateinit var menuItem2: MenuItem
+
     private lateinit var controller: JobPanelController
     private var lastId = 0L
 
@@ -96,9 +100,25 @@ class JobPanelControllerTest {
                     }
             }
 
+        progressBar2 =
+            ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+                id = getRes(R.id.job_progress_toolbar_indicator)
+            }
+        badge2 = ImageView(context).apply { id = getRes(R.id.job_progress_toolbar_badge) }
+        menuItem2 =
+            ActionMenuView(context).menu.add("job_panel").apply {
+                actionView =
+                    FrameLayout(context).apply {
+                        id = getRes(R.id.job_progress_toolbar_container)
+                        addView(progressBar2)
+                        addView(badge2)
+                    }
+            }
+
         controller = JobPanelController(context, TestActionHandler(), JobPanelViewModel())
         TestScope().launch(UnconfinedTestDispatcher()) { controller.observeViewModel() }
-        controller.setMenuItem(menuItem)
+        controller.setOptionsMenuItem(menuItem)
+        controller.setActionMenuItem(menuItem2)
     }
 
     @Test
@@ -264,5 +284,41 @@ class JobPanelControllerTest {
         controller.onDestroy(mock())
         // Verify that unregisterReceiver was called on the context.
         verify(mockContext).unregisterReceiver(controller)
+    }
+
+    @Test
+    fun testActionMenuItem() {
+        val progress =
+            MutableJobProgress(
+                id = "jobId1",
+                operationType = FileOperationService.OPERATION_COPY,
+                state = Job.STATE_SET_UP,
+                numFiles = 1,
+                hasFailures = false,
+                currentBytes = 4,
+                requiredBytes = 10,
+                msRemaining = -1,
+            )
+        sendProgress(arrayListOf(progress.toJobProgress()))
+
+        assertTrue(menuItem.isVisible())
+        assertTrue(menuItem.isEnabled())
+        assertEquals(40, progressBar.progress)
+        assertTrue(menuItem2.isVisible())
+        assertTrue(menuItem2.isEnabled())
+        assertEquals(40, progressBar2.progress)
+
+        progress.apply {
+            state = Job.STATE_COMPLETED
+            currentBytes = 10
+        }
+        sendProgress(arrayListOf(progress.toJobProgress()))
+
+        assertTrue(menuItem.isVisible())
+        assertTrue(menuItem.isEnabled())
+        assertEquals(100, progressBar.progress)
+        assertTrue(menuItem2.isVisible())
+        assertTrue(menuItem2.isEnabled())
+        assertEquals(100, progressBar2.progress)
     }
 }

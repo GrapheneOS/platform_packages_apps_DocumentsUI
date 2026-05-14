@@ -36,6 +36,7 @@ import androidx.test.espresso.idling.CountingIdlingResource
 import androidx.test.espresso.matcher.BoundedDiagnosingMatcher
 import androidx.test.espresso.matcher.ViewMatchers.hasChildCount
 import androidx.test.espresso.matcher.ViewMatchers.hasSibling
+import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
@@ -90,6 +91,11 @@ private fun withProgress(expectedProgress: Int): Matcher<View> {
 private fun insideItem(progress: MutableJobProgress) =
     hasSibling(withText(containsString(progress.filename)))
 
+private fun withIdInOptionsMenu(id: Int) = allOf(withId(id), isDescendantOfA(withId(R.id.toolbar)))
+
+private fun withIdInActionMenu(id: Int) =
+    allOf(withId(id), isDescendantOfA(withId(R.id.selection_bar)))
+
 @LargeTest
 @EnableFlags(FLAG_USE_MATERIAL3, FLAG_VISUAL_SIGNALS_RO)
 @RunWith(AndroidJUnit4::class)
@@ -118,9 +124,7 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
 
     private fun openPanel() {
         assertTrue(bots.main.waitForJobProgressToolbarIconToAppear())
-        onView(withId(R.id.job_progress_toolbar_indicator))
-            .check(matches(isDisplayed()))
-            .perform(click())
+        onView(allOf(withId(R.id.job_progress_toolbar_indicator), isDisplayed())).perform(click())
         onView(withId(R.id.job_progress_panel_title)).check(matches(isDisplayed()))
     }
 
@@ -153,7 +157,7 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
 
     @Test
     fun testInProgressItems() {
-        onView(withId(R.id.job_progress_toolbar_indicator)).check(doesNotExist())
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator)).check(doesNotExist())
         onView(withId(R.id.job_progress_panel_title)).check(doesNotExist())
 
         val progress =
@@ -171,7 +175,8 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
         sendProgress(arrayListOf(progress.toJobProgress()))
 
         assertTrue(bots.main.waitForJobProgressToolbarIconToAppear())
-        onView(withId(R.id.job_progress_toolbar_indicator)).check(matches(withProgress(40)))
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator))
+            .check(matches(withProgress(40)))
 
         openPanel()
 
@@ -263,7 +268,7 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
             .check(matches(isDisplayed()))
         onView(allOf(withId(R.id.job_progress_item_dismiss), insideItem(progress2)))
             .perform(click())
-        onView(withId(R.id.job_progress_toolbar_indicator)).check(doesNotExist())
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator)).check(doesNotExist())
         onView(withId(R.id.job_progress_panel_title)).check(doesNotExist())
     }
 
@@ -295,7 +300,8 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
         assertTrue(bots.main.waitForJobProgressToolbarIconToAppear())
 
         // Overall progress should be 25%.
-        onView(withId(R.id.job_progress_toolbar_indicator)).check(matches(withProgress(25)))
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator))
+            .check(matches(withProgress(25)))
 
         openPanel()
 
@@ -313,7 +319,8 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
         // Overall progress should be 50% as the first job is finished. We need to close the popup
         // panel first in order to check the menu item behind.
         Espresso.pressBack()
-        onView(withId(R.id.job_progress_toolbar_indicator)).check(matches(withProgress(50)))
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator))
+            .check(matches(withProgress(50)))
         openPanel()
 
         // Cancel the second job.
@@ -324,7 +331,8 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
         onView(allOf(withText(R.string.job_progress_item_canceled), insideItem(progress2)))
             .check(matches(isDisplayed()))
         Espresso.pressBack()
-        onView(withId(R.id.job_progress_toolbar_indicator)).check(matches(withProgress(100)))
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator))
+            .check(matches(withProgress(100)))
     }
 
     @Test
@@ -345,7 +353,8 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
         assertTrue(bots.main.waitForJobProgressToolbarIconToAppear())
         mActivityScenario!!.recreate()
 
-        onView(withId(R.id.job_progress_toolbar_indicator)).check(matches(withProgress(40)))
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator))
+            .check(matches(withProgress(40)))
 
         openPanel()
         onView(withId(R.id.job_progress_item_progress)).check(matches(withProgress(40)))
@@ -370,7 +379,8 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
 
         // Close the job panel.
         Espresso.pressBack()
-        onView(withId(R.id.job_progress_toolbar_indicator)).check(matches(withProgress(50)))
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator))
+            .check(matches(withProgress(50)))
     }
 
     @Test
@@ -436,28 +446,35 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
 
         sendProgress(arrayListOf(inProgress.toJobProgress()))
         assertTrue(bots.main.waitForJobProgressToolbarIconToAppear())
-        onView(withId(R.id.job_progress_toolbar_indicator)).check(matches(withProgress(40)))
-        onView(allOf(withId(R.id.job_progress_toolbar_badge), isDisplayed())).check(doesNotExist())
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator))
+            .check(matches(withProgress(40)))
+        onView(allOf(withIdInOptionsMenu(R.id.job_progress_toolbar_badge), isDisplayed()))
+            .check(doesNotExist())
 
         sendProgress(arrayListOf(inProgress.toJobProgress(), failed.toJobProgress()))
-        onView(withId(R.id.job_progress_toolbar_indicator)).check(matches(withProgress(70)))
-        onView(withId(R.id.job_progress_toolbar_badge)).check(matches(isDisplayed()))
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator))
+            .check(matches(withProgress(70)))
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_badge)).check(matches(isDisplayed()))
 
         mActivityScenario!!.recreate()
-        onView(withId(R.id.job_progress_toolbar_indicator)).check(matches(withProgress(70)))
-        onView(withId(R.id.job_progress_toolbar_badge)).check(matches(isDisplayed()))
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator))
+            .check(matches(withProgress(70)))
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_badge)).check(matches(isDisplayed()))
 
         openPanel()
         onView(withText(R.string.copy_failed)).perform(click())
         onView(allOf(withId(R.id.job_progress_item_dismiss), isDisplayed())).perform(click())
         Espresso.pressBack()
-        onView(withId(R.id.job_progress_toolbar_indicator)).check(matches(withProgress(40)))
-        onView(allOf(withId(R.id.job_progress_toolbar_badge), isDisplayed())).check(doesNotExist())
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator))
+            .check(matches(withProgress(40)))
+        onView(allOf(withIdInOptionsMenu(R.id.job_progress_toolbar_badge), isDisplayed()))
+            .check(doesNotExist())
 
         inProgress.hasFailures = true
         sendProgress(arrayListOf(inProgress.toJobProgress()))
-        onView(withId(R.id.job_progress_toolbar_indicator)).check(matches(withProgress(40)))
-        onView(withId(R.id.job_progress_toolbar_badge)).check(matches(isDisplayed()))
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator))
+            .check(matches(withProgress(40)))
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_badge)).check(matches(isDisplayed()))
     }
 
     @Test
@@ -547,8 +564,9 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
         )
 
         // There are two jobs completed and one job at 40%, so the total progress is 80%.
-        onView(withId(R.id.job_progress_toolbar_indicator)).check(matches(withProgress(80)))
-        onView(withId(R.id.job_progress_toolbar_badge)).check(matches(isDisplayed()))
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator))
+            .check(matches(withProgress(80)))
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_badge)).check(matches(isDisplayed()))
 
         // Click dismiss all. Only the two completed jobs should disappear.
         openPanel()
@@ -563,8 +581,10 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
 
         // The total progress should now change to 40% as the two completed jobs are gone.
         Espresso.pressBack()
-        onView(withId(R.id.job_progress_toolbar_indicator)).check(matches(withProgress(40)))
-        onView(allOf(withId(R.id.job_progress_toolbar_badge), isDisplayed())).check(doesNotExist())
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator))
+            .check(matches(withProgress(40)))
+        onView(allOf(withIdInOptionsMenu(R.id.job_progress_toolbar_badge), isDisplayed()))
+            .check(doesNotExist())
 
         // Update the in progress job to be completed.
         inProgress.state = Job.STATE_COMPLETED
@@ -573,7 +593,7 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
         // When all tracked jobs are completed, dismiss all should also close the panel.
         openPanel()
         onView(withId(R.id.job_progress_panel_dismiss_all)).perform(RelaxedClickAction())
-        onView(withId(R.id.job_progress_toolbar_indicator)).check(doesNotExist())
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator)).check(doesNotExist())
         onView(withId(R.id.job_progress_panel_title)).check(doesNotExist())
     }
 
@@ -601,5 +621,53 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
         val trashWindowTitle = context.getString(R.string.root_trash)
         bots.main.assertWindowTitle(trashWindowTitle)
         bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1)
+    }
+
+    @Test
+    fun testActionMenuItem() {
+        // Switch to selection mode to bring up the action menu.
+        bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1)
+        onView(withIdInActionMenu(R.id.job_progress_toolbar_indicator)).check(doesNotExist())
+        onView(withId(R.id.job_progress_panel_title)).check(doesNotExist())
+
+        val progress =
+            MutableJobProgress(
+                id = "jobId1",
+                operationType = FileOperationService.OPERATION_COPY,
+                state = Job.STATE_SET_UP,
+                filename = "file.txt",
+                numFiles = 1,
+                hasFailures = false,
+                currentBytes = 4,
+                requiredBytes = 10,
+                msRemaining = 10000,
+            )
+        sendProgress(arrayListOf(progress.toJobProgress()))
+
+        assertTrue(bots.main.waitForJobProgressToolbarIconToAppear())
+        onView(withIdInActionMenu(R.id.job_progress_toolbar_indicator))
+            .check(matches(withProgress(40)))
+
+        // Make sure the options menu item got updated too.
+        bots.directory.clearSelection()
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator))
+            .check(matches(withProgress(40)))
+
+        bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1)
+        progress.currentBytes = 10
+        progress.state = Job.STATE_COMPLETED
+        sendProgress(arrayListOf(progress.toJobProgress()))
+
+        onView(withIdInActionMenu(R.id.job_progress_toolbar_indicator))
+            .check(matches(withProgress(100)))
+        openPanel()
+
+        onView(withId(R.id.job_progress_panel_dismiss_all)).perform(RelaxedClickAction())
+        onView(withIdInActionMenu(R.id.job_progress_toolbar_indicator)).check(doesNotExist())
+        onView(withId(R.id.job_progress_panel_title)).check(doesNotExist())
+
+        bots.directory.clearSelection()
+        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator)).check(doesNotExist())
+        onView(withId(R.id.job_progress_panel_title)).check(doesNotExist())
     }
 }
