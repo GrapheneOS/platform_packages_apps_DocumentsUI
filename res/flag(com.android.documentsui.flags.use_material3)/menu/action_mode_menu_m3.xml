@@ -87,7 +87,7 @@
             app:showAsAction="never" />
         <item
             android:id="@+id/action_menu_move_to_trash"
-            android:icon="@drawable/ic_menu_delete"
+            android:icon="@drawable/ic_menu_delete_m3"
             android:title="@string/menu_move_to_trash"
             android:visible="false"
             app:showAsAction="always"/>
@@ -98,7 +98,7 @@
             app:showAsAction="never"/>
         <item
             android:id="@+id/action_menu_delete"
-            android:icon="@drawable/ic_menu_delete"
+            android:icon="@drawable/ic_menu_delete_m3"
             android:title="@string/menu_permanently_delete"
                 app:showAsAction="never"/>
         <item
