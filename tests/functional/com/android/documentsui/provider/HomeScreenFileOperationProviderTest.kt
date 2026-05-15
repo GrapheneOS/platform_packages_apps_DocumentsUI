@@ -88,6 +88,18 @@ class HomeScreenFileOperationProviderTest {
             storageHelper.findDocument(homeScreenDirInfo.documentId, "subfolder")?.let { doc ->
                 storageHelper.deleteDocument(doc.derivedUri)
             }
+
+            for (i in 0 until 2) {
+                storageHelper
+                    .findDocument(homeScreenDirInfo.documentId, "test_moc_copy_file_$i.txt")
+                    ?.let { doc -> storageHelper.deleteDocument(doc.derivedUri) }
+            }
+
+            for (i in 0 until 2) {
+                storageHelper
+                    .findDocument(homeScreenDirInfo.documentId, "test_moc_move_file_$i.txt")
+                    ?.let { doc -> storageHelper.deleteDocument(doc.derivedUri) }
+            }
         }
     }
 
@@ -239,9 +251,120 @@ class HomeScreenFileOperationProviderTest {
         assertThat(transactCount).isEqualTo(1)
     }
 
+    @Test
+    fun testMoveOrCopyToHomeScreen_Copy() {
+        val stubProviderHelper = testFilesRule.docsHelper
+        val rootDir0 = stubProviderHelper.getRoot(StubProvider.ROOT_0_ID)
+
+        val testUri = stubProviderHelper.createFolder(rootDir0, "test_moc_copy")
+        val uris = ArrayList<Uri>()
+        val numFiles = 2
+        for (i in 0 until numFiles) {
+            val name = "test_moc_copy_file_$i.txt"
+            uris.add(stubProviderHelper.createDocument(testUri, "text/plain", name))
+        }
+
+        val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
+
+        val finishLatch = CountDownLatch(1)
+        val callback =
+            Messenger(
+                object : Handler(Looper.getMainLooper()) {
+                    override fun handleMessage(msg: Message) {
+                        if (msg.what == CB_MSG_FINISH) {
+                            finishLatch.countDown()
+                        }
+                    }
+                }
+            )
+        extras.putParcelable(ARG_CALLBACK, callback)
+
+        provider.call(METHOD_MOVE_OR_COPY, null, extras)
+
+        val finished = finishLatch.await(30, TimeUnit.SECONDS)
+        assertThat(finished).isTrue()
+
+        val homeScreenDirInfo =
+            DocumentInfo.fromUri(context.contentResolver, homeScreenFolderUri, UserId.DEFAULT_USER)
+        for (i in 0 until numFiles) {
+            storageHelper.assertHasFile(homeScreenDirInfo.documentId, "test_moc_copy_file_$i.txt")
+        }
+
+        val testDirInfo =
+            DocumentInfo.fromUri(context.contentResolver, testUri, UserId.DEFAULT_USER)
+        stubProviderHelper.assertChildCount(testDirInfo.documentId, numFiles)
+    }
+
+    @Test
+    fun testMoveOrCopyToHomeScreen_Move() {
+        val storageRoot = storageHelper.getRoot(ROOT_ID_DEVICE)
+
+        val testUri = storageHelper.createFolder(storageRoot, "test_moc_move")
+        val uris = ArrayList<Uri>()
+        val numFiles = 2
+        for (i in 0 until numFiles) {
+            val name = "test_moc_move_file_$i.txt"
+            uris.add(storageHelper.createDocument(testUri, "text/plain", name))
+        }
+
+        val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
+
+        val finishLatch = CountDownLatch(1)
+        val callback =
+            Messenger(
+                object : Handler(Looper.getMainLooper()) {
+                    override fun handleMessage(msg: Message) {
+                        if (msg.what == CB_MSG_FINISH) {
+                            finishLatch.countDown()
+                        }
+                    }
+                }
+            )
+        extras.putParcelable(ARG_CALLBACK, callback)
+
+        provider.call(METHOD_MOVE_OR_COPY, null, extras)
+
+        val finished = finishLatch.await(30, TimeUnit.SECONDS)
+        assertThat(finished).isTrue()
+
+        val homeScreenDirInfo =
+            DocumentInfo.fromUri(context.contentResolver, homeScreenFolderUri, UserId.DEFAULT_USER)
+        for (i in 0 until numFiles) {
+            storageHelper.assertHasFile(homeScreenDirInfo.documentId, "test_moc_move_file_$i.txt")
+        }
+
+        val testDirInfo =
+            DocumentInfo.fromUri(context.contentResolver, testUri, UserId.DEFAULT_USER)
+        storageHelper.assertChildCount(testDirInfo.documentId, 0)
+    }
+
+    @Test
+    fun testMoveOrCopyToHomeScreen_Mixed() {
+        val stubProviderHelper = testFilesRule.docsHelper
+        val rootDir0 = stubProviderHelper.getRoot(StubProvider.ROOT_0_ID)
+        val storageRoot = storageHelper.getRoot(ROOT_ID_DEVICE)
+
+        val testStubUri = stubProviderHelper.createFolder(rootDir0, "test_moc_mixed_stub")
+        val testStorageUri = storageHelper.createFolder(storageRoot, "test_moc_mixed_storage")
+
+        val uris =
+            ArrayList<Uri>().apply {
+                add(stubProviderHelper.createDocument(testStubUri, "text/plain", "stub.txt"))
+                add(storageHelper.createDocument(testStorageUri, "text/plain", "storage.txt"))
+            }
+
+        val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
+
+        val result = provider.call(METHOD_MOVE_OR_COPY, null, extras)
+
+        assertThat(result).isNotNull()
+        assertThat(result?.getBoolean(RET_SUCCESS)).isFalse()
+    }
+
     companion object {
         private const val METHOD_MOVE = "moveToHomeScreen"
         private const val METHOD_COPY = "copyToHomeScreen"
+        private const val METHOD_MOVE_OR_COPY = "moveOrCopyToHomeScreen"
         private const val ARG_URIS = "uris"
         private const val ARG_CALLBACK = "callback"
         private const val RET_SUCCESS = "success"
