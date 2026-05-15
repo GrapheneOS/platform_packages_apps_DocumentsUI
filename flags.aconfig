@@ -208,3 +208,11 @@ flag {
     bug: "514456365"
     is_fixed_read_only: true
 }
+
+flag {
+    name: "in_memory_sorting"
+    namespace: "documentsui"
+    description: "Enables in-memory sorting of cursor results to prevent IPC thrashing."
+    bug: "495129247"
+    is_fixed_read_only: true
+}
