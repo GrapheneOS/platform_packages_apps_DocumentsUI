@@ -114,50 +114,48 @@ data class SemanticSearchProviderTestParams(
     override fun toString(): String = testName
 }
 
-private class LoaderCallbacksBuilder(
-    private val context: Context,
-    private val observer: LockingContentObserver,
-    private val executorService: ExecutorService,
-    private val searchLocations: Collection<SearchableLocation>,
-    private val queryOptions: QueryOptions,
-    private val query: String = "",
-    private val mimeLookup: Lookup<String, String> = TestFileTypeLookup(),
-    private val sortModel: SortModel = SortModel.createModel(),
-    private val semanticSearchRootInfo: RootInfo? = null,
-    private val callCount: Int = 1,
-) {
+private fun createLoaderCallbacks(
+    context: Context,
+    observer: LockingContentObserver,
+    executorService: ExecutorService,
+    searchLocations: Collection<SearchableLocation>,
+    queryOptions: QueryOptions,
+    query: String = "",
+    mimeLookup: Lookup<String, String> = TestFileTypeLookup(),
+    sortModel: SortModel = SortModel.createModel(),
+    semanticSearchRootInfo: RootInfo? = null,
+    callCount: Int = 1,
+    callback: (DirectoryResult?) -> Unit,
+): WaitableLoaderCallbacks {
+    return object : WaitableLoaderCallbacks {
+        private var latch = CountDownLatch(callCount)
 
-    fun build(callback: (DirectoryResult?) -> Unit): WaitableLoaderCallbacks {
-        return object : WaitableLoaderCallbacks {
-            private var latch = CountDownLatch(callCount)
+        override fun onCreateLoader(id: Int, args: Bundle?): Loader<DirectoryResult?> {
+            return SearchLoader(
+                context,
+                searchLocations,
+                semanticSearchRootInfo,
+                mimeLookup,
+                observer,
+                query,
+                queryOptions,
+                sortModel,
+                executorService,
+            )
+        }
 
-            override fun onCreateLoader(id: Int, args: Bundle?): Loader<DirectoryResult?> {
-                return SearchLoader(
-                    context,
-                    searchLocations,
-                    semanticSearchRootInfo,
-                    mimeLookup,
-                    observer,
-                    query,
-                    queryOptions,
-                    sortModel,
-                    executorService,
-                )
+        override fun onLoadFinished(loader: Loader<DirectoryResult?>, data: DirectoryResult?) {
+            try {
+                callback(data)
+            } finally {
+                latch.countDown()
             }
+        }
 
-            override fun onLoadFinished(loader: Loader<DirectoryResult?>, data: DirectoryResult?) {
-                try {
-                    callback(data)
-                } finally {
-                    latch.countDown()
-                }
-            }
+        override fun onLoaderReset(loader: Loader<DirectoryResult?>) {}
 
-            override fun onLoaderReset(loader: Loader<DirectoryResult?>) {}
-
-            override fun awaitResultDelivery() {
-                assertTrue("Wait timed out", latch.await(5, TimeUnit.SECONDS))
-            }
+        override fun awaitResultDelivery() {
+            assertTrue("Wait timed out", latch.await(5, TimeUnit.SECONDS))
         }
     }
 }
@@ -246,8 +244,8 @@ class SearchLoaderTest {
             val mockProvider = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]
             val docs = createDocuments(testParams.fakeFileCount)
             mockProvider!!.setNextChildDocumentsReturns(*docs)
-            val builder =
-                LoaderCallbacksBuilder(
+            val callbacks =
+                createLoaderCallbacks(
                     activity,
                     contentObserver,
                     executorService,
@@ -261,14 +259,11 @@ class SearchLoaderTest {
                         arrayOf("*/*"),
                         testParams.otherArgs,
                     ),
-                    testParams.query,
-                )
-            startLoading(
-                    builder.build { result ->
-                        expect.that(getFileCount(result)).isEqualTo(testParams.expectedCount)
-                    }
-                )
-                .awaitResultDelivery()
+                    query = testParams.query,
+                ) { result ->
+                    expect.that(getFileCount(result)).isEqualTo(testParams.expectedCount)
+                }
+            startLoadingAndAwaitResult(callbacks)
         }
 
         @Test
@@ -294,23 +289,20 @@ class SearchLoaderTest {
             val docs = createDocuments(1)
             mockProvider.setNextChildDocumentsReturns(*docs)
 
-            val builder =
-                LoaderCallbacksBuilder(
+            val callbacks =
+                createLoaderCallbacks(
                     activity,
                     contentObserver,
                     executorService,
                     listOf(SearchableLocation(root, folder)),
                     QueryOptions(10, ALL_RESULTS, null, null, true, arrayOf("*/*"), Bundle()),
-                    "sample",
-                )
-            startLoading(
-                    builder.build {
-                        // Verify that the provider was queried with the correct folder ID
-                        val lastParentId = mockProvider.lastSubtreeSearchParentDocumentId
-                        assertThat(lastParentId).isEqualTo(folder.documentId)
-                    }
-                )
-                .awaitResultDelivery()
+                    query = "sample",
+                ) {
+                    // Verify that the provider was queried with the correct folder ID
+                    val lastParentId = mockProvider.lastSubtreeSearchParentDocumentId
+                    assertThat(lastParentId).isEqualTo(folder.documentId)
+                }
+            startLoadingAndAwaitResult(callbacks)
         }
     }
 
@@ -429,8 +421,8 @@ class SearchLoaderTest {
 
             val searchableLocations = listOf(SearchableLocation(testParams.searchedRoot))
 
-            val builder =
-                LoaderCallbacksBuilder(
+            val callbacks =
+                createLoaderCallbacks(
                     activity,
                     contentObserver,
                     executorService,
@@ -444,28 +436,25 @@ class SearchLoaderTest {
                         acceptableMimeTypes = null,
                         otherQueryArgs = Bundle(),
                     ),
-                    "found-me",
+                    query = "found-me",
                     semanticSearchRootInfo = SEMANTIC_SEARCH_PROVIDER,
-                )
-            startLoading(
-                    builder.build { result ->
-                        expect.that(getFileCount(result)).isEqualTo(1)
+                ) { result ->
+                    expect.that(getFileCount(result)).isEqualTo(1)
 
-                        val document = getDocuments(result)[0]
-                        expect.that(document.authority).isEqualTo(testParams.searchedRoot.authority)
-                        expect.that(document.displayName).isEqualTo(testParams.expectedDisplayName)
+                    val document = getDocuments(result)[0]
+                    expect.that(document.authority).isEqualTo(testParams.searchedRoot.authority)
+                    expect.that(document.displayName).isEqualTo(testParams.expectedDisplayName)
 
-                        if (testParams.expectedSemanticSearch) {
-                            val expectedExtraUri =
-                                DocumentsContract.buildDocumentUri(
-                                    testParams.searchedRoot.authority,
-                                    testParams.searchedRoot.documentId,
-                                )
-                            expect.that(getQueryArgsExtraUri()).isEqualTo(expectedExtraUri)
-                        }
+                    if (testParams.expectedSemanticSearch) {
+                        val expectedExtraUri =
+                            DocumentsContract.buildDocumentUri(
+                                testParams.searchedRoot.authority,
+                                testParams.searchedRoot.documentId,
+                            )
+                        expect.that(getQueryArgsExtraUri()).isEqualTo(expectedExtraUri)
                     }
-                )
-                .awaitResultDelivery()
+                }
+            startLoadingAndAwaitResult(callbacks)
         }
     }
 
@@ -536,27 +525,24 @@ class SearchLoaderTest {
             val folder = environment.model.createFolder("subtree-folder", flags)
             val location = SearchableLocation(root, folder)
 
-            val builder =
-                LoaderCallbacksBuilder(
+            val callbacks =
+                createLoaderCallbacks(
                     activity,
                     contentObserver,
                     executorService,
                     listOf(location),
                     QueryOptions(10, ALL_RESULTS, null, null, true, null, Bundle()),
-                    "query",
+                    query = "query",
                     semanticSearchRootInfo = SEMANTIC_SEARCH_PROVIDER,
-                )
-            startLoading(
-                    builder.build {
-                        expect
-                            .that(location.supportsSubtreeSearch)
-                            .isEqualTo(testParams.supportsSubtreeSearch)
-                        expect
-                            .that(getQueryArgsExtraUri())
-                            .isEqualTo(testParams.getExpectedExtraUri(location))
-                    }
-                )
-                .awaitResultDelivery()
+                ) {
+                    expect
+                        .that(location.supportsSubtreeSearch)
+                        .isEqualTo(testParams.supportsSubtreeSearch)
+                    expect
+                        .that(getQueryArgsExtraUri())
+                        .isEqualTo(testParams.getExpectedExtraUri(location))
+                }
+            startLoadingAndAwaitResult(callbacks)
         }
     }
 
@@ -658,8 +644,8 @@ class SearchLoaderTest {
                     SearchableLocation(TestProvidersAccess.PICKLES),
                     SearchableLocation(TestProvidersAccess.HOME),
                 )
-            val builder =
-                LoaderCallbacksBuilder(
+            val callbacks =
+                createLoaderCallbacks(
                     activity,
                     contentObserver,
                     executorService,
@@ -673,31 +659,28 @@ class SearchLoaderTest {
                         arrayOf("image/png"),
                         Bundle(),
                     ),
-                    "document-",
+                    query = "document-",
                     sortModel = sortModel,
-                )
-            startLoading(
-                    builder.build { result ->
-                        expect.that(result?.cursor?.getCount()).isEqualTo(maxCount)
-                        // We expect a perfect mix of documents from PICKLES and HOME. Pickles has
-                        // odd indices Home has even indices. However, the filtering cursor should
-                        // take out all non-images leaving us with 0, 4, 8, ..., from PICKLES and
-                        // 1, 5, 9, ... from HOME.
-                        val model = Model(TestFeatures())
-                        model.update(result)
-                        val names = model.modelIds.map { model.getDocument(it)!!.displayName }
-                        expect
-                            .that(names)
-                            .isEqualTo(
-                                (0 until maxCount).map {
-                                    val index =
-                                        String.format(Locale.US, "%05d", 4 * (it / 2) + (it % 2))
-                                    "document-$index.png"
-                                }
-                            )
-                    }
-                )
-                .awaitResultDelivery()
+                ) { result ->
+                    expect.that(result?.cursor?.getCount()).isEqualTo(maxCount)
+                    // We expect a perfect mix of documents from PICKLES and HOME. Pickles has
+                    // odd indices Home has even indices. However, the filtering cursor should
+                    // take out all non-images leaving us with 0, 4, 8, ..., from PICKLES and
+                    // 1, 5, 9, ... from HOME.
+                    val model = Model(TestFeatures())
+                    model.update(result)
+                    val names = model.modelIds.map { model.getDocument(it)!!.displayName }
+                    expect
+                        .that(names)
+                        .isEqualTo(
+                            (0 until maxCount).map {
+                                val index =
+                                    String.format(Locale.US, "%05d", 4 * (it / 2) + (it % 2))
+                                "document-$index.png"
+                            }
+                        )
+                }
+            startLoadingAndAwaitResult(callbacks)
         }
 
         @Test
@@ -713,8 +696,8 @@ class SearchLoaderTest {
                     SearchableLocation(TestProvidersAccess.PICKLES),
                     SearchableLocation(TestProvidersAccess.HOME),
                 )
-            val builder =
-                LoaderCallbacksBuilder(
+            val callbacks =
+                createLoaderCallbacks(
                     activity,
                     contentObserver,
                     executorService,
@@ -728,18 +711,15 @@ class SearchLoaderTest {
                         arrayOf("image/png"),
                         Bundle(),
                     ),
-                    "document",
-                )
-            startLoading(
-                    builder.build { result ->
-                        expect.that(result!!.cursor).isNotNull()
-                        val extras = result.cursor.extras
-                        expect.that(extras).isNotNull()
-                        expect.that(extras.containsKey(DocumentsContract.EXTRA_LOADING)).isTrue()
-                        expect.that(extras.getBoolean(DocumentsContract.EXTRA_LOADING)).isFalse()
-                    }
-                )
-                .awaitResultDelivery()
+                    query = "document",
+                ) { result ->
+                    expect.that(result!!.cursor).isNotNull()
+                    val extras = result.cursor.extras
+                    expect.that(extras).isNotNull()
+                    expect.that(extras.containsKey(DocumentsContract.EXTRA_LOADING)).isTrue()
+                    expect.that(extras.getBoolean(DocumentsContract.EXTRA_LOADING)).isFalse()
+                }
+            startLoadingAndAwaitResult(callbacks)
         }
 
         @Test
@@ -756,36 +736,30 @@ class SearchLoaderTest {
             val searchableLocations = listOf(SearchableLocation(TestProvidersAccess.DOWNLOADS))
 
             val hiddenResultCallbacks =
-                LoaderCallbacksBuilder(
+                createLoaderCallbacks(
                     activity,
                     contentObserver,
                     executorService,
                     searchableLocations,
                     QueryOptions(10, ALL_RESULTS, null, null, false, null, Bundle()),
-                    commonSearchString,
-                )
-            startLoading(
-                    hiddenResultCallbacks.build { result ->
-                        assertEquals(0, result!!.cursor.getCount())
-                    }
-                )
-                .awaitResultDelivery()
+                    query = commonSearchString,
+                ) { result ->
+                    assertEquals(0, result!!.cursor.getCount())
+                }
+            startLoadingAndAwaitResult(hiddenResultCallbacks)
 
-            val visibleResultBuilder =
-                LoaderCallbacksBuilder(
+            val visibleResultCallbacks =
+                createLoaderCallbacks(
                     activity,
                     contentObserver,
                     executorService,
                     searchableLocations,
                     QueryOptions(10, ALL_RESULTS, null, null, true, null, Bundle()),
-                    commonSearchString,
-                )
-            startLoading(
-                    visibleResultBuilder.build { result ->
-                        assertEquals(2, result!!.cursor.getCount())
-                    }
-                )
-                .awaitResultDelivery()
+                    query = commonSearchString,
+                ) { result ->
+                    assertEquals(2, result!!.cursor.getCount())
+                }
+            startLoadingAndAwaitResult(visibleResultCallbacks)
         }
 
         @Test
@@ -797,31 +771,28 @@ class SearchLoaderTest {
 
             val startMark = TimeSource.Monotonic.markNow()
             val searchableLocations = listOf(SearchableLocation(TestProvidersAccess.DOWNLOADS))
-            val builder =
-                LoaderCallbacksBuilder(
+            val callbacks =
+                createLoaderCallbacks(
                     activity,
                     contentObserver,
                     executorService,
                     searchableLocations,
                     QueryOptions(10, ALL_RESULTS, null, null, true, null, Bundle()),
-                    "query",
-                )
-            startLoading(
-                    builder.build { result ->
-                        val queryDuration = startMark.elapsedNow()
-                        val cursor = result?.cursor
-                        expect.that(cursor).isNotNull()
-                        expect.that(cursor!!.count).isEqualTo(0)
-                        // Expect that no cursor is still loading.
-                        expect
-                            .that(cursor.extras?.getBoolean(DocumentsContract.EXTRA_LOADING))
-                            .isFalse()
-                        // The lack of results should be due to the task terminating immediately,
-                        // not because it timed out. We give it 100 milliseconds.
-                        expect.that(queryDuration).isLessThan(100.milliseconds)
-                    }
-                )
-                .awaitResultDelivery()
+                    query = "query",
+                ) { result ->
+                    val queryDuration = startMark.elapsedNow()
+                    val cursor = result?.cursor
+                    expect.that(cursor).isNotNull()
+                    expect.that(cursor!!.count).isEqualTo(0)
+                    // Expect that no cursor is still loading.
+                    expect
+                        .that(cursor.extras?.getBoolean(DocumentsContract.EXTRA_LOADING))
+                        .isFalse()
+                    // The lack of results should be due to the task terminating immediately,
+                    // not because it timed out. We give it 100 milliseconds.
+                    expect.that(queryDuration).isLessThan(100.milliseconds)
+                }
+            startLoadingAndAwaitResult(callbacks)
         }
 
         @Test
@@ -852,8 +823,8 @@ class SearchLoaderTest {
             }
 
             var callNumber = 0
-            val builder =
-                LoaderCallbacksBuilder(
+            val callbacks =
+                createLoaderCallbacks(
                     activity,
                     contentObserver,
                     Executors.newFixedThreadPool(3),
@@ -871,24 +842,21 @@ class SearchLoaderTest {
                         null,
                         Bundle(),
                     ),
-                    commonSearchString,
+                    query = commonSearchString,
                     callCount = 3,
-                )
-            startLoading(
-                    builder.build { result ->
-                        when (++callNumber) {
-                            // First time we get Downloads result.
-                            1 -> expect.that(getFileCount(result)).isEqualTo(1)
-                            // Second time we get Downloads and PICKLES.
-                            2 -> expect.that(getFileCount(result)).isEqualTo(2)
-                            // Third time we get Downloads, PICKLES, and HOME.
-                            3 -> expect.that(getFileCount(result)).isEqualTo(3)
-                            // Fail if we get too many calls.
-                            else -> fail("Unexpected loader callback invocation count: $callNumber")
-                        }
+                ) { result ->
+                    when (++callNumber) {
+                        // First time we get Downloads result.
+                        1 -> expect.that(getFileCount(result)).isEqualTo(1)
+                        // Second time we get Downloads and PICKLES.
+                        2 -> expect.that(getFileCount(result)).isEqualTo(2)
+                        // Third time we get Downloads, PICKLES, and HOME.
+                        3 -> expect.that(getFileCount(result)).isEqualTo(3)
+                        // Fail if we get too many calls.
+                        else -> fail("Unexpected loader callback invocation count: $callNumber")
                     }
-                )
-                .awaitResultDelivery()
+                }
+            startLoadingAndAwaitResult(callbacks)
         }
 
         @Test
@@ -1022,8 +990,8 @@ class SearchLoaderTest {
         @EnableFlags(FLAG_CLOUD_FEATURES, FLAG_USE_MATERIAL3)
         fun testHasLimitedFunctionalityWhenOffline_isSet_whenOnlyRootIsCloud_andNoDocs() {
             val searchableLocations = listOf(SearchableLocation(TestProvidersAccess.getCloudRoot()))
-            val builder =
-                LoaderCallbacksBuilder(
+            val callbacks =
+                createLoaderCallbacks(
                     activity,
                     contentObserver,
                     executorService,
@@ -1037,17 +1005,14 @@ class SearchLoaderTest {
                         arrayOf("image/png"),
                         Bundle(),
                     ),
-                    "document",
-                )
-            startLoading(
-                    builder.build { result ->
-                        expect.that(result!!.cursor).isNotNull()
-                        expect.that(result.cursor.count).isEqualTo(0)
-                        // The cloud root has limited functionality when offline.
-                        expect.that(result.hasLimitedFunctionalityWhenOffline).isTrue()
-                    }
-                )
-                .awaitResultDelivery()
+                    query = "document",
+                ) { result ->
+                    expect.that(result!!.cursor).isNotNull()
+                    expect.that(result.cursor.count).isEqualTo(0)
+                    // The cloud root has limited functionality when offline.
+                    expect.that(result.hasLimitedFunctionalityWhenOffline).isTrue()
+                }
+            startLoadingAndAwaitResult(callbacks)
         }
 
         @Test
@@ -1061,8 +1026,8 @@ class SearchLoaderTest {
                 )
             }
             val searchableLocations = listOf(SearchableLocation(TestProvidersAccess.getCloudRoot()))
-            val builder =
-                LoaderCallbacksBuilder(
+            val callbacks =
+                createLoaderCallbacks(
                     activity,
                     contentObserver,
                     executorService,
@@ -1076,17 +1041,14 @@ class SearchLoaderTest {
                         arrayOf("image/png"),
                         Bundle(),
                     ),
-                    "document",
-                )
-            startLoading(
-                    builder.build { result ->
-                        expect.that(result!!.cursor).isNotNull()
-                        expect.that(result.cursor.count).isEqualTo(2)
-                        // The cloud root has limited functionality when offline.
-                        expect.that(result.hasLimitedFunctionalityWhenOffline).isTrue()
-                    }
-                )
-                .awaitResultDelivery()
+                    query = "document",
+                ) { result ->
+                    expect.that(result!!.cursor).isNotNull()
+                    expect.that(result.cursor.count).isEqualTo(2)
+                    // The cloud root has limited functionality when offline.
+                    expect.that(result.hasLimitedFunctionalityWhenOffline).isTrue()
+                }
+            startLoadingAndAwaitResult(callbacks)
         }
 
         @Test
@@ -1104,8 +1066,8 @@ class SearchLoaderTest {
                     SearchableLocation(TestProvidersAccess.getCloudRoot()),
                     SearchableLocation(TestProvidersAccess.DOWNLOADS),
                 )
-            val builder =
-                LoaderCallbacksBuilder(
+            val callbacks =
+                createLoaderCallbacks(
                     activity,
                     contentObserver,
                     executorService,
@@ -1119,17 +1081,14 @@ class SearchLoaderTest {
                         arrayOf("image/png"),
                         Bundle(),
                     ),
-                    "document",
-                )
-            startLoading(
-                    builder.build { result ->
-                        expect.that(result!!.cursor).isNotNull()
-                        expect.that(result.cursor.count).isEqualTo(2)
-                        // No cloud files present.
-                        expect.that(result.hasLimitedFunctionalityWhenOffline).isFalse()
-                    }
-                )
-                .awaitResultDelivery()
+                    query = "document",
+                ) { result ->
+                    expect.that(result!!.cursor).isNotNull()
+                    expect.that(result.cursor.count).isEqualTo(2)
+                    // No cloud files present.
+                    expect.that(result.hasLimitedFunctionalityWhenOffline).isFalse()
+                }
+            startLoadingAndAwaitResult(callbacks)
         }
 
         @Test
@@ -1150,8 +1109,8 @@ class SearchLoaderTest {
                     SearchableLocation(TestProvidersAccess.getCloudRoot()),
                     SearchableLocation(TestProvidersAccess.DOWNLOADS),
                 )
-            val builder =
-                LoaderCallbacksBuilder(
+            val callbacks =
+                createLoaderCallbacks(
                     activity,
                     contentObserver,
                     executorService,
@@ -1165,17 +1124,14 @@ class SearchLoaderTest {
                         arrayOf("image/png"),
                         Bundle(),
                     ),
-                    "document",
-                )
-            startLoading(
-                    builder.build { result ->
-                        expect.that(result!!.cursor).isNotNull()
-                        expect.that(result.cursor.count).isEqualTo(3)
-                        // No cloud files present.
-                        expect.that(result.hasLimitedFunctionalityWhenOffline).isTrue()
-                    }
-                )
-                .awaitResultDelivery()
+                    query = "document",
+                ) { result ->
+                    expect.that(result!!.cursor).isNotNull()
+                    expect.that(result.cursor.count).isEqualTo(3)
+                    // No cloud files present.
+                    expect.that(result.hasLimitedFunctionalityWhenOffline).isTrue()
+                }
+            startLoadingAndAwaitResult(callbacks)
         }
 
         /**
@@ -1217,24 +1173,21 @@ class SearchLoaderTest {
                     otherQueryArgs = bundle,
                 )
 
-            val builder =
-                LoaderCallbacksBuilder(
+            val callbacks =
+                createLoaderCallbacks(
                     activity,
                     contentObserver,
                     executorService,
                     listOf(SearchableLocation(TestProvidersAccess.DOWNLOADS)),
                     queryOptions,
-                )
-            startLoading(
-                    builder.build { result ->
-                        // Result should only contain the recent file because of manual fallback
-                        // filtering
-                        expect.that(getFileCount(result)).isEqualTo(1)
-                        val docs = getDocuments(result)
-                        expect.that(docs[0].displayName).isEqualTo("recent.txt")
-                    }
-                )
-                .awaitResultDelivery()
+                ) { result ->
+                    // Result should only contain the recent file because of manual fallback
+                    // filtering
+                    expect.that(getFileCount(result)).isEqualTo(1)
+                    val docs = getDocuments(result)
+                    expect.that(docs[0].displayName).isEqualTo("recent.txt")
+                }
+            startLoadingAndAwaitResult(callbacks)
         }
 
         @Test
@@ -1296,8 +1249,8 @@ class SearchLoaderTest {
             val firstModel = Model(TestFeatures())
             val secondModel = Model(TestFeatures())
             var callNumber = 0
-            val builder =
-                LoaderCallbacksBuilder(
+            val callbacks =
+                createLoaderCallbacks(
                     activity,
                     contentObserver,
                     Executors.newFixedThreadPool(2),
@@ -1314,27 +1267,24 @@ class SearchLoaderTest {
                         null,
                         Bundle(),
                     ),
-                    commonSearchString,
+                    query = commonSearchString,
                     sortModel = environment.state.sortModel,
                     callCount = 2,
-                )
-
-            startLoading(
-                    builder.build { result ->
-                        when (++callNumber) {
-                            1 -> firstModel.update(result)
-                            2 -> {
-                                secondModel.update(result)
-                                // Traverse the old model before using the new one.
-                                for (id in firstModel.modelIds) {
-                                    assertNotNull(firstModel.getDocument(id)?.documentId)
-                                }
+                ) { result ->
+                    when (++callNumber) {
+                        1 -> firstModel.update(result)
+                        2 -> {
+                            secondModel.update(result)
+                            // Traverse the old model before using the new one.
+                            for (id in firstModel.modelIds) {
+                                assertNotNull(firstModel.getDocument(id)?.documentId)
                             }
-                            else -> fail("Unexpected result delivery #$callNumber")
                         }
+                        else -> fail("Unexpected result delivery #$callNumber")
                     }
-                )
-                .awaitResultDelivery()
+                }
+
+            startLoadingAndAwaitResult(callbacks)
 
             // Try collecting names. If one of the cursors is closed, this would fail (see
             // TestCursor.getString method).
