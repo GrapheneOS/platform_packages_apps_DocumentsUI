@@ -1,0 +1,349 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.documentsui.provider
+
+import android.content.BroadcastReceiver
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.database.Cursor
+import android.net.Uri
+import android.os.Bundle
+import android.os.Message
+import android.os.Messenger
+import android.os.Process
+import android.provider.DocumentsContract
+import android.provider.MediaStore
+import android.util.Log
+import androidx.core.content.IntentCompat
+import androidx.core.os.BundleCompat
+import com.android.documentsui.DocumentsApplication
+import com.android.documentsui.base.DocumentInfo
+import com.android.documentsui.base.DocumentStack
+import com.android.documentsui.base.Providers.AUTHORITY_STORAGE
+import com.android.documentsui.base.Providers.HOME_SCREEN_SHORTCUT_TITLE
+import com.android.documentsui.base.Providers.ROOT_ID_DEVICE
+import com.android.documentsui.base.RootInfo
+import com.android.documentsui.base.UserId
+import com.android.documentsui.clipping.UrisSupplier
+import com.android.documentsui.services.FileOperation
+import com.android.documentsui.services.FileOperationService
+import com.android.documentsui.services.FileOperationService.OpType
+import com.android.documentsui.services.FileOperations
+import com.android.documentsui.services.JobProgress
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.takeWhile
+
+/**
+ * A ContentProvider that allows Launcher to initiate file operations (move/copy) to the Home screen
+ * directory or its subdirectories.
+ *
+ * This only supports [ContentProvider.call] {move,copy}ToHomeScreen methods, with no support for
+ * [ContentProvider.query], [ContentProvider.insert], or any other standard method.
+ */
+class HomeScreenFileOperationProvider : ContentProvider() {
+
+    private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private val progressFlow: SharedFlow<List<JobProgress>> by lazy {
+        callbackFlow {
+                val receiver =
+                    object : BroadcastReceiver() {
+                        override fun onReceive(context: Context, intent: Intent) {
+                            if (FileOperationService.ACTION_PROGRESS != intent.action) return
+
+                            val progresses =
+                                IntentCompat.getParcelableArrayListExtra(
+                                    intent,
+                                    FileOperationService.EXTRA_PROGRESS,
+                                    JobProgress::class.java,
+                                ) ?: return
+
+                            trySend(progresses)
+                        }
+                    }
+                val filter = IntentFilter(FileOperationService.ACTION_PROGRESS)
+                requireContext().registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+
+                awaitClose { requireContext().unregisterReceiver(receiver) }
+            }
+            .shareIn(scope = coroutineScope, started = SharingStarted.WhileSubscribed(), replay = 0)
+    }
+
+    /**
+     * Handle call requests, supports {move,copy}ToHomeScreen methods.
+     *
+     * @param method the method to call.
+     * @param arg the arguments to the method.
+     * @param extras the extras to the method.
+     * @return the result of the call.
+     */
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+        Log.d(TAG, "Operation request received: method=$method, arg=$arg")
+
+        if (method !in listOf(METHOD_COPY, METHOD_MOVE)) {
+            Log.w(TAG, "Unsupported method: $method")
+            return Bundle().apply { putBoolean(RET_SUCCESS, false) }
+        }
+
+        if (extras == null) {
+            Log.w(TAG, "No extras provided")
+            return Bundle().apply { putBoolean(RET_SUCCESS, false) }
+        }
+
+        val callback = BundleCompat.getParcelable(extras, ARG_CALLBACK, Messenger::class.java)
+        val uris = BundleCompat.getParcelableArrayList(extras, ARG_URIS, Uri::class.java)
+        if (uris.isNullOrEmpty()) {
+            Log.w(TAG, "No URIs provided")
+            return Bundle().apply { putBoolean(RET_SUCCESS, false) }
+        }
+
+        val opType =
+            when (method) {
+                METHOD_MOVE -> FileOperationService.OPERATION_MOVE
+                else -> FileOperationService.OPERATION_COPY
+            }
+
+        try {
+            startOperation(opType, uris, arg, callback)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to start file operation", e)
+            return Bundle().apply { putBoolean(RET_SUCCESS, false) }
+        }
+
+        return Bundle().apply { putBoolean(RET_SUCCESS, true) }
+    }
+
+    /** Create a DocumentStack for a homescreen destination, either the root or a subdirectory. */
+    private fun createDestination(subdirectory: String?): DocumentStack {
+        val root =
+            RootInfo().apply {
+                authority = AUTHORITY_STORAGE
+                rootId = ROOT_ID_DEVICE
+                title = ROOT_ID_DEVICE
+            }
+
+        val docId = buildString {
+            append("$ROOT_ID_DEVICE:$HOME_SCREEN_SHORTCUT_TITLE")
+            if (!subdirectory.isNullOrEmpty()) {
+                append("/$subdirectory")
+            }
+        }
+
+        val docInfo =
+            DocumentInfo().apply {
+                authority = AUTHORITY_STORAGE
+                documentId = docId
+                derivedUri = DocumentsContract.buildDocumentUri(AUTHORITY_STORAGE, docId)
+                userId = UserId.of(Process.myUserHandle())
+            }
+
+        return DocumentStack(root, docInfo)
+    }
+
+    /**
+     * Start a file operation and reports the status back to the callback.
+     *
+     * @param opType the type of file operation.
+     * @param uris the list of URIs to process.
+     * @param subdirectory the optional subdirectory destination.
+     * @param callback the callback to report status to.
+     */
+    private fun startOperation(
+        @OpType opType: Int,
+        uris: List<Uri>,
+        subdirectory: String?,
+        callback: Messenger?,
+    ) {
+        val clipStore = DocumentsApplication.getClipStore(requireContext())
+        val urisSupplier = UrisSupplier.create(uris, clipStore)
+        val destination = createDestination(subdirectory)
+
+        val operation =
+            FileOperation.Builder()
+                .withOpType(opType)
+                .withSrcs(urisSupplier)
+                .withDestination(destination)
+                .build()
+
+        HomeScreenFileOperation(operation, callback).start()
+    }
+
+    override fun onCreate(): Boolean = true
+
+    /** Unsupported operation. */
+    override fun query(
+        uri: Uri,
+        projection: Array<String>?,
+        selection: String?,
+        selectionArgs: Array<String>?,
+        sortOrder: String?,
+    ): Cursor? = throw UnsupportedOperationException("Unsupported operation")
+
+    /** Unsupported operation. */
+    override fun getType(uri: Uri): String? =
+        throw UnsupportedOperationException("Unsupported operation")
+
+    /** Unsupported operation. */
+    override fun insert(uri: Uri, values: ContentValues?): Uri? =
+        throw UnsupportedOperationException("Unsupported operation")
+
+    /** Unsupported operation. */
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<String>?): Int =
+        throw UnsupportedOperationException("Unsupported operation")
+
+    /** Unsupported operation. */
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<String>?,
+    ): Int = throw UnsupportedOperationException("Unsupported operation")
+
+    /**
+     * A wrapper around FileOperation that handles status messages and forwards them back to the
+     * callback.
+     */
+    private inner class HomeScreenFileOperation(
+        private val operation: FileOperation,
+        private val callback: Messenger?,
+    ) {
+        private var jobId: String? = null
+
+        /** Start the file operation. */
+        fun start() {
+            jobId = FileOperations.start(requireContext(), operation, null, null)
+            Log.d(TAG, "Operation started with jobId=$jobId")
+            if (callback != null) {
+                progressFlow
+                    .mapNotNull { progresses -> progresses.find { it.id == jobId } }
+                    .takeWhile { jobProgress ->
+                        if (jobProgress.isFinal) {
+                            Log.d(
+                                TAG,
+                                "Sending finish message for jobId ${jobProgress.id} to callback",
+                            )
+                            val finishData = Bundle().apply { addUrisToBundle(jobProgress, this) }
+                            sendMessage(callback, CB_MSG_FINISH, finishData)
+
+                            // Job finished. Stop collecting.
+                            false
+                        } else {
+                            Log.d(
+                                TAG,
+                                "Sending progress message for jobId ${jobProgress.id} to callback",
+                            )
+                            val progressData =
+                                Bundle().apply {
+                                    putInt(CB_ARG_PROGRESS, jobProgress.toPercent().toInt())
+                                    addUrisToBundle(jobProgress, this)
+                                }
+
+                            // Stop collecting if message failed to be sent.
+                            sendMessage(callback, CB_MSG_PROGRESS, progressData)
+                        }
+                    }
+                    .launchIn(coroutineScope)
+            }
+        }
+
+        /**
+         * Add created and failed URIs to the result bundle.
+         *
+         * Since Launcher cannot access ExternalStorageProvider URIs, we convert the URIs to
+         * MediaStore URIs before returning them.
+         *
+         * @param jobProgress the JobProgress.
+         * @param out the bundle to populate.
+         */
+        private fun addUrisToBundle(jobProgress: JobProgress, out: Bundle) {
+            out.putParcelableArrayList(
+                CB_ARG_CREATED_URIS,
+                convertToMediaStoreUris(jobProgress.createdUris),
+            )
+            out.putParcelableArrayList(CB_ARG_FAILED_URIS, jobProgress.failedUris)
+        }
+
+        /**
+         * Convert a list of URIs to MediaStore URIs.
+         *
+         * @param uris the list of URIs to convert.
+         * @return the list of converted MediaStore URIs.
+         */
+        private fun convertToMediaStoreUris(uris: ArrayList<Uri>?): ArrayList<Uri>? {
+            return try {
+                uris?.mapNotNullTo(ArrayList()) { MediaStore.getMediaUri(requireContext(), it) }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to get media store URI list", e)
+                null
+            }
+        }
+    }
+
+    companion object {
+        private const val TAG = "HomeScreenFileOpProv"
+
+        // The informal "API surface" of this ContentProvider
+        private const val METHOD_MOVE = "moveToHomeScreen"
+        private const val METHOD_COPY = "copyToHomeScreen"
+        private const val ARG_URIS = "uris"
+        private const val ARG_CALLBACK = "callback"
+        private const val RET_SUCCESS = "success"
+        private const val CB_ARG_PROGRESS = "progress"
+        private const val CB_ARG_CREATED_URIS = "createdUris"
+        private const val CB_ARG_FAILED_URIS = "failedUris"
+        private const val CB_MSG_PROGRESS = 1
+        private const val CB_MSG_FINISH = 2
+
+        /**
+         * Helper function to send a message with an optional bundle. Returns true if the message
+         * was sent successfully (or unknown exception), false if the callback is dead.
+         */
+        private fun sendMessage(callback: Messenger?, what: Int, data: Bundle?): Boolean {
+            callback ?: return false
+
+            val msg =
+                Message.obtain().apply {
+                    this.what = what
+                    if (data != null) {
+                        this.data = data
+                    }
+                }
+            return try {
+                callback.send(msg)
+                true
+            } catch (e: android.os.DeadObjectException) {
+                Log.w(TAG, "Failed to send message, callback is dead", e)
+                false
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to send message", e)
+                true
+            }
+        }
+    }
+}

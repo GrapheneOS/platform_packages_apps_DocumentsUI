@@ -174,6 +174,7 @@ class UnpackJob(
             failedDocs,
             failedUris,
             failedPaths,
+            createdUris,
             stack,
             bytesCopied,
             bytesRequired,

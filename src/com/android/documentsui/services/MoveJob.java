@@ -152,9 +152,16 @@ final class MoveJob extends CopyJob {
         if (src.authority.equals(dest.authority) && (srcParent != null || mSrcParent != null)) {
             if ((src.flags & Document.FLAG_SUPPORTS_MOVE) != 0) {
                 try {
-                    if (DocumentsContract.moveDocument(wrap(getClient(src)), src.derivedUri,
-                            srcParent != null ? srcParent.derivedUri : mSrcParent.derivedUri,
-                            dest.derivedUri) != null) {
+                    Uri newUri =
+                            DocumentsContract.moveDocument(
+                                    wrap(getClient(src)),
+                                    src.derivedUri,
+                                    srcParent != null
+                                            ? srcParent.derivedUri
+                                            : mSrcParent.derivedUri,
+                                    dest.derivedUri);
+                    if (newUri != null) {
+                        createdUris.add(newUri);
                         Metrics.logFileOperated(operationType, MetricConsts.OPMODE_PROVIDER);
                         makeOptimizedCopyProgress(src);
                         return;

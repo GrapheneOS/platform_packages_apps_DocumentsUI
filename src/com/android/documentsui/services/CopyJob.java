@@ -223,6 +223,7 @@ class CopyJob extends ResolvedResourcesJob {
                     failedDocs,
                     failedUris,
                     failedPaths,
+                    createdUris,
                     stack);
         }
         mProgressTracker.updateEstimateRemainingTime();
@@ -236,6 +237,7 @@ class CopyJob extends ResolvedResourcesJob {
                 failedDocs,
                 failedUris,
                 failedPaths,
+                createdUris,
                 stack,
                 mProgressTracker.getCurrentBytes(),
                 mProgressTracker.getRequiredBytes(),
@@ -427,8 +429,11 @@ class CopyJob extends ResolvedResourcesJob {
         if (src.authority.equals(dstDirInfo.authority)) {
             if ((src.flags & Document.FLAG_SUPPORTS_COPY) != 0) {
                 try {
-                    if (DocumentsContract.copyDocument(wrap(getClient(src)), src.derivedUri,
-                            dstDirInfo.derivedUri) != null) {
+                    Uri newUri =
+                            DocumentsContract.copyDocument(
+                                    wrap(getClient(src)), src.derivedUri, dstDirInfo.derivedUri);
+                    if (newUri != null) {
+                        createdUris.add(newUri);
                         Metrics.logFileOperated(operationType, MetricConsts.OPMODE_PROVIDER);
                         makeOptimizedCopyProgress(src);
                         return;
@@ -514,6 +519,7 @@ class CopyJob extends ResolvedResourcesJob {
                     "Couldn't create destination document " + dstDisplayName + " in directory %s "
                     + "due to an exception.", dest.derivedUri, e);
         }
+
         if (dstUri == null) {
             // If this is a directory, the entire subdir will not be copied over.
             Metrics.logFileOperationFailure(
@@ -522,6 +528,8 @@ class CopyJob extends ResolvedResourcesJob {
                     "Couldn't create destination document " + dstDisplayName + " in directory %s.",
                     dest.derivedUri);
         }
+
+        createdUris.add(dstUri);
 
         DocumentInfo dstInfo = null;
         try {
