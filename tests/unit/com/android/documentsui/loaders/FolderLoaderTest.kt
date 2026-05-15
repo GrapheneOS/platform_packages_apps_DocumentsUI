@@ -19,6 +19,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.provider.DocumentsContract
@@ -34,6 +35,7 @@ import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.Shared
 import com.android.documentsui.flags.Flags.FLAG_CLOUD_FEATURES
 import com.android.documentsui.flags.Flags.FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER
+import com.android.documentsui.flags.Flags.FLAG_IN_MEMORY_SORTING
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY
 import com.android.documentsui.rules.OverrideFlagsRule
@@ -533,6 +535,7 @@ class FolderLoaderTest {
 
         @Test
         @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+        @DisableFlags(FLAG_IN_MEMORY_SORTING)
         fun testLoadInBackground_doesNotSkipLocalSort_whenProviderReportsOnlyPartialSort() {
             val rootFolderInfo = DocumentInfo()
             rootFolderInfo.authority = TestProvidersAccess.DOWNLOADS.authority
@@ -589,6 +592,7 @@ class FolderLoaderTest {
 
         @Test
         @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+        @DisableFlags(FLAG_IN_MEMORY_SORTING)
         fun testLoadInBackground_doesNotSkipLocalSort_whenHonoredArgsIsMissing() {
             val rootFolderInfo = DocumentInfo()
             rootFolderInfo.authority = TestProvidersAccess.DOWNLOADS.authority
@@ -634,6 +638,111 @@ class FolderLoaderTest {
             // Verify that sortCursor was called.
             Mockito.verify(spySortModel, Mockito.atLeastOnce())
                 .sortCursor(Mockito.any(), Mockito.any())
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_IN_MEMORY_SORTING)
+        fun testLoadInBackground_doesNotSkipLocalSort_whenProviderReportsOnlyPartialSort_flagEnabled() {
+            val rootFolderInfo = DocumentInfo()
+            rootFolderInfo.authority = TestProvidersAccess.DOWNLOADS.authority
+            rootFolderInfo.userId = TestProvidersAccess.DOWNLOADS.userId
+
+            // Set up a cursor that reports it is only partially sorted (missing direction).
+            val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+            val cursor = TestCursor(columns)
+            val extras = Bundle()
+            extras.putStringArray(
+                ContentResolver.EXTRA_HONORED_ARGS,
+                arrayOf(ContentResolver.QUERY_ARG_SORT_COLUMNS),
+            )
+            cursor.extras = extras
+
+            val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
+
+            // Set up the mock provider to return this cursor.
+            val provider =
+                object :
+                    TestDocumentsProvider(targetContext, TestProvidersAccess.DOWNLOADS.authority) {
+                    override fun queryChildDocuments(
+                        parentDocumentId: String?,
+                        projection: Array<out String>?,
+                        queryArgs: Bundle?,
+                    ): android.database.Cursor {
+                        return cursor
+                    }
+                }
+            environment.contentResolver.addProvider(
+                TestProvidersAccess.DOWNLOADS.authority,
+                provider,
+            )
+
+            val spySortModel = Mockito.spy(environment.state.sortModel)
+
+            val loader =
+                FolderLoader(
+                    activity,
+                    TestFileTypeLookup(),
+                    contentLock,
+                    TestProvidersAccess.DOWNLOADS,
+                    rootFolderInfo,
+                    queryOptions,
+                    spySortModel,
+                )
+
+            val result = loader.loadInBackground()
+            assertNotNull(result)
+            // Verify that sortCursor was called with 3 arguments.
+            Mockito.verify(spySortModel, Mockito.atLeastOnce())
+                .sortCursor(Mockito.any(), Mockito.any(), Mockito.eq(true))
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_IN_MEMORY_SORTING)
+        fun testLoadInBackground_doesNotSkipLocalSort_whenHonoredArgsIsMissing_flagEnabled() {
+            val rootFolderInfo = DocumentInfo()
+            rootFolderInfo.authority = TestProvidersAccess.DOWNLOADS.authority
+            rootFolderInfo.userId = TestProvidersAccess.DOWNLOADS.userId
+
+            // Set up a cursor with empty extras (no honored args).
+            val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+            val cursor = TestCursor(columns)
+            cursor.extras = Bundle()
+
+            val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
+            val provider =
+                object :
+                    TestDocumentsProvider(targetContext, TestProvidersAccess.DOWNLOADS.authority) {
+                    override fun queryChildDocuments(
+                        parentDocumentId: String?,
+                        projection: Array<out String>?,
+                        queryArgs: Bundle?,
+                    ): android.database.Cursor {
+                        return cursor
+                    }
+                }
+            environment.contentResolver.addProvider(
+                TestProvidersAccess.DOWNLOADS.authority,
+                provider,
+            )
+
+            val spySortModel = Mockito.spy(environment.state.sortModel)
+
+            val loader =
+                FolderLoader(
+                    activity,
+                    TestFileTypeLookup(),
+                    contentLock,
+                    TestProvidersAccess.DOWNLOADS,
+                    rootFolderInfo,
+                    queryOptions,
+                    spySortModel,
+                )
+
+            val result = loader.loadInBackground()
+            assertNotNull(result)
+            // Verify that sortCursor was called with 3 arguments.
+            Mockito.verify(spySortModel, Mockito.atLeastOnce())
+                .sortCursor(Mockito.any(), Mockito.any(), Mockito.eq(true))
         }
 
         @Test

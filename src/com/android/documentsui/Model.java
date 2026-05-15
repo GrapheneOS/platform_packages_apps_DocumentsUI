@@ -39,6 +39,8 @@ import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.EventListener;
 import com.android.documentsui.base.Features;
 import com.android.documentsui.base.UserId;
+import com.android.documentsui.sorting.InMemorySortingCursorWrapper;
+import com.android.documentsui.sorting.SortDimension;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -143,6 +145,32 @@ public class Model {
         mSummariesUpdate.reset();
         mUpdated = false;
         notifyUpdateListeners();
+    }
+
+    /**
+     * Attempts to re-sort the model in-place if the current cursor is an
+     * InMemorySortingCursorWrapper. This avoids a full reload from the provider.
+     *
+     * @return true if the model was re-sorted in-place, false otherwise.
+     */
+    public boolean reSort(SortDimension dimension) {
+        if (mCursor instanceof InMemorySortingCursorWrapper) {
+            InMemorySortingCursorWrapper wrapper = (InMemorySortingCursorWrapper) mCursor;
+
+            // Perform the in-memory sort.
+            wrapper.reSort(dimension);
+
+            // Update our local mapping state to match the new cursor order.
+            mIds = wrapper.getModelIds();
+            mPositions.clear();
+            for (int i = 0; i < mCursorCount; ++i) {
+                mPositions.put(mIds[i], i);
+            }
+
+            notifyUpdateListeners();
+            return true;
+        }
+        return false;
     }
 
     public void update(DirectoryResult result) {
