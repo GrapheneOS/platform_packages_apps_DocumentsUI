@@ -103,8 +103,12 @@ public class LauncherActivity extends Activity {
         intent.putExtra(TASK_LABEL_RES, getRes(R.string.launcher_label));
         intent.putExtra(TASK_ICON_RES, getRes(R.drawable.launcher_icon));
 
-        // Forward any flags from the original intent.
-        intent.setFlags(getIntent().getFlags());
+        // Forward any flags from the original intent, but remove NEW_TASK
+        // to ensure FilesActivity launches in the same task as this trampoline.
+        int flags = getIntent().getFlags();
+        flags &= ~Intent.FLAG_ACTIVITY_NEW_TASK;
+        intent.setFlags(flags);
+
         if (DEBUG) {
             Log.d(TAG, "Starting new task > " + intent.getData());
         }
