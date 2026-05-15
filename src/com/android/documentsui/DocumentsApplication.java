@@ -98,6 +98,7 @@ public class DocumentsApplication extends Application {
         return app.mThumbnailCache;
     }
 
+    /** Gets a ContentProviderClient pre-configured with a timeout on its operations. */
     public static @NonNull ContentProviderClient acquireUnstableProviderOrThrow(
             ContentResolver resolver, String authority) throws RemoteException {
         final ContentProviderClient client = resolver.acquireUnstableContentProviderClient(
@@ -105,12 +106,21 @@ public class DocumentsApplication extends Application {
         if (client == null) {
             throw new RemoteException("Failed to acquire provider for " + authority);
         }
-        if (FlagUtils.isContentProviderClientAnrOnCancelEnabled()) {
-            client.setDetectNotRespondingOnCancel(
-                    PROVIDER_ANR_TIMEOUT, PROVIDER_ANR_CANCEL_TIMEOUT);
-        } else {
-            client.setDetectNotResponding(PROVIDER_ANR_TIMEOUT);
+        client.setDetectNotResponding(PROVIDER_ANR_TIMEOUT);
+        return client;
+    }
+
+    /**
+     * Gets a ContentProviderClient pre-configured with a cancellation timeout on its operations.
+     */
+    public static @NonNull ContentProviderClient acquireUnstableProviderForFileOpenOrThrow(
+            ContentResolver resolver, String authority) throws RemoteException {
+        final ContentProviderClient client =
+                resolver.acquireUnstableContentProviderClient(authority);
+        if (client == null) {
+            throw new RemoteException("Failed to acquire provider for " + authority);
         }
+        client.setDetectNotRespondingOnCancel(PROVIDER_ANR_TIMEOUT, PROVIDER_ANR_CANCEL_TIMEOUT);
         return client;
     }
 
