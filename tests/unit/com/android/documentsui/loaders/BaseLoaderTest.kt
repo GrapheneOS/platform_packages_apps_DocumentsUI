@@ -126,10 +126,10 @@ open class BaseLoaderTest {
         environment.providers.configurePm(activity.packageMgr)
     }
 
-    /** Restarts the loader created by the specified callbacks. */
-    fun startLoading(callbacks: WaitableLoaderCallbacks): WaitableLoaderCallbacks {
+    /** Restarts the loader created by the specified callbacks and waits for the result. */
+    fun startLoadingAndAwaitResult(callbacks: WaitableLoaderCallbacks) {
         activity.supportLoaderManager.restartLoader(LoaderIds.TEST, null, callbacks).startLoading()
-        return callbacks
+        callbacks.awaitResultDelivery()
     }
 
     /**
