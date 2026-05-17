@@ -1,0 +1,561 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.android.documentsui.loaders
+
+import android.content.ContentResolver
+import android.content.Context
+import android.database.Cursor
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.Trace
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
+import android.util.Log
+import com.android.documentsui.ContentLock
+import com.android.documentsui.DirectoryResult
+import com.android.documentsui.LockingContentObserver
+import com.android.documentsui.base.DocumentInfo
+import com.android.documentsui.base.FilteringCursorWrapper
+import com.android.documentsui.base.Lookup
+import com.android.documentsui.base.RootInfo
+import com.android.documentsui.prefs.LocalPreferences
+import com.android.documentsui.queries.SearchableLocation
+import com.android.documentsui.roots.RootCursorWrapper
+import com.android.documentsui.sorting.SortModel
+import com.android.documentsui.util.FlagUtils.Companion.isSyncStateEnabled
+import com.android.documentsui.util.FlagUtils.Companion.isUseLocalSearchProviderEnabled
+import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.atomic.AtomicReferenceArray
+import kotlin.time.measureTimedValue
+
+/**
+ * ContinuousSearchLoader is an evolution of the SearchLoader that handles cursor content change
+ * notifications internally.
+ */
+class ContinuousSearchLoader(
+    context: Context,
+    private val searchableLocations: Collection<SearchableLocation>,
+    private val semanticSearchRootInfo: RootInfo?,
+    mimeTypeLookup: Lookup<String, String>,
+    private val lock: ContentLock,
+    private val query: String?,
+    private val options: QueryOptions,
+    private val sortModel: SortModel,
+    private val executorService: ExecutorService,
+) : BaseFileLoader(context, mimeTypeLookup) {
+
+    companion object {
+        /**
+         * The extra arg of URI to pass the context where the search is performed at.
+         * DocumentsProvider may use this information to apply the appropriate scope to the search.
+         */
+        const val EXTRA_URI = "uri"
+
+        /**
+         * A wrapper around the cursor. We use it to distinguish between pending tasks (null query
+         * result) and completed tasks. Completed tasks may have cursor null, if this is what a
+         * given content provider returns.
+         */
+        internal data class QueryResult(var rootInfo: RootInfo, var cursor: Cursor? = null)
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    // List of cursors that were abandoned in the open state due to content change notifications. We
+    // wait until this loader is reset before closing them, to avoid closing them before UI is done
+    // traversing them.
+    private val openCursors = Collections.synchronizedList(mutableListOf<Cursor>())
+
+    /**
+     * Enumerates possible states of the search task. PENDING for a task that either has not yet
+     * been run, or needs to be re-run, RUNNING for a task currently being executed, and COMPLETED
+     * for a task that is done and has results ready.
+     */
+    private enum class SearchTaskState {
+        PENDING,
+        RUNNING,
+        COMPLETED,
+    }
+
+    /**
+     * Helper class that runs query on a single user for the given parameter, until the first
+     * queried URI is successful.
+     */
+    inner class SearchTask(
+        private val rootInfo: RootInfo,
+        private val searchUris: List<Uri>,
+        private val queryArgs: Bundle,
+        internal val index: Int,
+    ) : Runnable {
+        private val cursor = AtomicReference<Cursor?>()
+        private var observedCursor: Cursor? = null
+        internal val taskId: String
+            get() = searchUris.joinToString()
+
+        private var state = AtomicReference(SearchTaskState.PENDING)
+
+        internal var observer: LockingContentObserver =
+            LockingContentObserver(handler, lock) {
+                // Once a content change notification has been received, stop observing the cursor
+                // registered as being observed. It soon is going to be replaced with a new cursor,
+                // created due to this task being re-run. To ensure that the task is re-run, reset
+                // its state to PENDING, which clobbers whatever state the task had.
+                stopObserving()
+                state.set(SearchTaskState.PENDING)
+                queryResults.set(index, null)
+                handler.post { onContentChanged() }
+            }
+
+        private fun tryQuery(searchUri: Uri): Cursor? {
+            val timedValue =
+                try {
+                    measureTimedValue { queryLocation(rootInfo, searchUri, queryArgs) }
+                } catch (e: Exception) {
+                    debugLog("failed to get cursor for ${searchUri.authority}", e)
+                    null
+                }
+            debugLog("query on ${searchUri.authority} took ${timedValue?.duration}")
+            return timedValue?.value
+        }
+
+        override fun run() {
+            // Only run PENDING tasks. For those change the state to running.
+            if (!state.compareAndSet(SearchTaskState.PENDING, SearchTaskState.RUNNING)) {
+                return
+            }
+            try {
+                Trace.beginSection("documentsui.searchv2.SearchLoader.SearchTask#run")
+                val previousCursor = cursor.getAndSet(null)
+                if (previousCursor != null) {
+                    openCursors.add(previousCursor)
+                }
+
+                for (searchUri in searchUris) {
+                    val result = tryQuery(searchUri)
+                    if (result != null) {
+                        cursor.set(result)
+                        observer.setPaused(true)
+                        startObserving(result)
+                        break
+                    }
+                }
+                // Only mark COMPLETED if it was RUNNING. Content changes may flip task state from
+                // RUNNING TO PENDING.
+                if (state.compareAndSet(SearchTaskState.RUNNING, SearchTaskState.COMPLETED)) {
+                    onTaskCompleted(this)
+                }
+            } finally {
+                Trace.endSection()
+            }
+        }
+
+        @Synchronized
+        private fun startObserving(cursor: Cursor?) {
+            observedCursor?.unregisterContentObserver(observer)
+            observedCursor = cursor
+            observedCursor?.registerContentObserver(observer)
+        }
+
+        @Synchronized
+        private fun stopObserving() {
+            observedCursor?.unregisterContentObserver(observer)
+            observedCursor = null
+        }
+
+        fun setObserverPaused(paused: Boolean) {
+            if (paused) {
+                observer.setPaused(true)
+            } else if (state.get() == SearchTaskState.COMPLETED) {
+                observer.setPaused(false)
+            }
+        }
+
+        fun isPending() = state.get() == SearchTaskState.PENDING
+
+        internal val queryResult: QueryResult
+            get() = QueryResult(this.rootInfo, cursor.get())
+    }
+
+    override fun createRootCursorWrapper(
+        rootInfo: RootInfo,
+        locationUri: Uri,
+        cursor: Cursor,
+    ): RootCursorWrapper =
+        RootCursorWrapper(
+            rootInfo.userId,
+            if (shouldUseSemanticSearch(rootInfo)) rootInfo.authority else locationUri.authority,
+            rootInfo.rootId,
+            rootInfo.hasLimitedFunctionalityWhenOffline(),
+            cursor,
+            options.maxResults,
+        )
+
+    private val searchTaskList = AtomicReferenceArray<SearchTask>(searchableLocations.size)
+
+    // The results cursors, set by search task as they become available.
+    private val queryResults = AtomicReferenceArray<QueryResult>(searchableLocations.size)
+
+    private val searchRunDone = AtomicBoolean(false)
+
+    // Creates a directory result object corresponding to the current parameters of the loader.
+    override fun loadInBackground(): DirectoryResult {
+        try {
+            Trace.beginSection("documentsui.searchv2.ContinuousSearchLoader#loadInBackground")
+            return loadInBackgroundTraced()
+        } finally {
+            Trace.endSection()
+        }
+    }
+
+    /**
+     * Forces content refresh if the first pass has been done. This method is called by each search
+     * tasks that complete. If the call is made after the first pass, it triggers onContentChanged
+     * call, which results in re-run for loadInBackground. This re-run tries to create not yet
+     * created search tasks, and runs them on the provided executor. For already running, but not
+     * yet completed tasks the code just waits for them to be completed.
+     */
+    private fun maybeRefreshContent(taskId: String) {
+        if (searchRunDone.get()) {
+            debugLog("forcing refresh on cursor $taskId completed")
+            handler.post { onContentChanged() }
+        }
+    }
+
+    /** Schedules not yet completed search tasks list to be run in the executor. */
+    @Throws(InterruptedException::class)
+    private fun searchTaskRun(latch: CountDownLatch): Boolean {
+        // Check if we are canceled and if so do not start any tasks.
+        if (isLoadInBackgroundCanceled) {
+            return false
+        }
+
+        // Step 1: Enqueue tasks and wait for them to complete or time out.
+        var startedTaskCount = 0
+        for (i in 0 until searchTaskList.length()) {
+            val task = searchTaskList.get(i)
+            if (!task.isPending()) {
+                latch.countDown()
+                continue
+            }
+            try {
+                executorService.execute {
+                    try {
+                        task.run()
+                    } finally {
+                        latch.countDown()
+                    }
+                }
+                ++startedTaskCount
+            } catch (e: Exception) {
+                debugLog("failed to execute search task", e)
+                latch.countDown()
+            }
+        }
+        debugLog("started $startedTaskCount search tasks")
+
+        // Step 2: Wait for the results.
+        if (options.isQueryTimeUnlimited()) {
+            debugLog("waiting for results with no time limit")
+            latch.await()
+        } else {
+            debugLog("waiting ${options.maxQueryTime!!.toMillis()}ms for results")
+            latch.await(options.maxQueryTime.toMillis(), TimeUnit.MILLISECONDS)
+        }
+        debugLog("waiting for results is done")
+        return true
+    }
+
+    override fun onStartLoading() {
+        createSearchTaskList(options.getRejectBeforeTimestamp())
+        super.onStartLoading()
+    }
+
+    /** The loadInBackground code run within a trace. */
+    private fun loadInBackgroundTraced(): DirectoryResult {
+        val rejectBeforeTimestamp = options.getRejectBeforeTimestamp()
+
+        val countDownLatch = CountDownLatch(searchTaskList.length())
+        searchRunDone.set(false)
+        try {
+            // Schedule not yet completed search tasks with the executor.
+            searchTaskRun(countDownLatch)
+        } catch (e: InterruptedException) {
+            debugLog("interrupted during first pass ${options.maxQueryTime}")
+            // TODO(b:388336095): Record a metrics indicating incomplete search.
+            throw RuntimeException(e)
+        } finally {
+            searchRunDone.set(true)
+        }
+
+        // Collect cursors from done tasks.
+        var allDone = true
+        val cursorList = mutableListOf<Cursor>()
+        var limitedOfflineFunctionality = false
+        for (i in 0 until queryResults.length()) {
+            if (isLoadInBackgroundCanceled) {
+                break
+            }
+            val data = queryResults.get(i)
+            // TODO(b:388336095): Record a metric for each done and not done task.
+            if (data == null) {
+                allDone = false
+            } else {
+                // TODO(b:388336095): Record a metric for null and not null cursor.
+                val cursor = data.cursor
+                if (cursor != null) {
+                    cursorList.add(cursor)
+                }
+                if (
+                    isSyncStateEnabled() &&
+                        data.rootInfo.hasLimitedFunctionalityWhenOffline() &&
+                        (queryResults.length() == 1 || (cursor?.count ?: 0) > 0)
+                ) {
+                    // We set this condition when:
+                    // - the only root in the result has limited functionality when offline (no
+                    //   files need to be present)
+                    // - or when there are multiple roots and there is at least one file present
+                    //   from a root that has limited functionality when offline
+                    limitedOfflineFunctionality = true
+                }
+            }
+        }
+        debugLog("search complete with ${cursorList.size} cursors collected")
+
+        // Assign the cursor, after adding filtering and sorting, to the results.
+        val cursorExtras = Bundle().apply { putBoolean(DocumentsContract.EXTRA_LOADING, !allDone) }
+        val mergedCursor = toSingleCursor(cursorList).apply { setExtras(cursorExtras) }
+        val nonClosingFilteringCursor =
+            object : FilteringCursorWrapper(mergedCursor) {
+                override fun close() {
+                    debugLog("ignoring close action; closing in onReset")
+                }
+            }
+        nonClosingFilteringCursor.filterHiddenFiles(options.showHidden)
+        nonClosingFilteringCursor.filterMimes(
+            computeAcceptableMimeTypes(options),
+            if (query.isNullOrEmpty()) arrayOf(Document.MIME_TYPE_DIR) else null,
+        )
+        if (rejectBeforeTimestamp > 0L) {
+            nonClosingFilteringCursor.filterLastModified(rejectBeforeTimestamp)
+        }
+        val oneSortedSource =
+            cursorList.size == 1 &&
+                cursorList[0].extras.containsKey(ContentResolver.QUERY_ARG_SORT_COLUMNS)
+        val result = DirectoryResult()
+        // TODO(b:378590632): If root list has one root use it to construct result.doc
+        result.doc = DocumentInfo()
+        result.hasLimitedFunctionalityWhenOffline = limitedOfflineFunctionality
+        result.queryOptions = options
+        result.query = query
+        result.cursor =
+            if (oneSortedSource) {
+                nonClosingFilteringCursor
+            } else {
+                sortModel.sortCursor(nonClosingFilteringCursor, mimeTypeLookup)
+            }
+
+        // TODO(b:388336095): Record the total time it took to complete search.
+        return result
+    }
+
+    /**
+     * Notifies this loader that a task running on an executor thread has been completed. Search
+     * tasks update different queryResults, so no locks are used in this method. For every completed
+     * task we check if we need to refresh the content.
+     */
+    private fun onTaskCompleted(searchTask: SearchTask) {
+        queryResults.set(searchTask.index, searchTask.queryResult)
+        maybeRefreshContent(searchTask.taskId)
+    }
+
+    /**
+     * Determines if the query is for recent or search.
+     *
+     * NOTE: recent document URI does not respect query-arg-mime-types restrictions. Thus, we only
+     * create the recents URI if both the query and other args are empty.
+     */
+    private fun isRecentQuery(): Boolean = query.isNullOrEmpty() && options.otherQueryArgs.isEmpty
+
+    private fun shouldUseSemanticSearch(rootInfo: RootInfo): Boolean =
+        !isRecentQuery() &&
+            // In this class, "local search" is treated as "semantic search"
+            // to make its behavior, such as failure handling, more explicit.
+            isUseLocalSearchProviderEnabled() &&
+            semanticSearchRootInfo?.supportsSearch() == true &&
+            !semanticSearchRootInfo.isEmpty &&
+            (rootInfo.isLocalProvider || rootInfo.isRecents) &&
+            LocalPreferences.isSummaryEnabled(context)
+
+    /** Gets semantic search URI if applicable, or null otherwise. */
+    private fun maybeGetSemanticSearchUri(rootInfo: RootInfo): Uri? {
+        if (!shouldUseSemanticSearch(rootInfo)) {
+            return null
+        }
+        return semanticSearchRootInfo?.let { rootToSearchUri(it.uri, query) }
+    }
+
+    /** Constructs the standard search Documents URI for the given location and query. */
+    private fun buildSearchDocumentsUri(location: SearchableLocation): Uri {
+        val subtreeUri = location.documentInfoForSubtree?.derivedUri
+        return if (location.supportsSubtreeSearch && subtreeUri != null) {
+            DocumentsContract.buildSearchDocumentsUri(subtreeUri, query)
+        } else {
+            DocumentsContract.buildSearchDocumentsUri(
+                location.rootInfo.authority,
+                location.rootInfo.rootId,
+                query,
+            )
+        }
+    }
+
+    private fun createContentProviderQuery(location: SearchableLocation): List<Uri> {
+        val semanticSearchUri = maybeGetSemanticSearchUri(location.rootInfo)
+
+        return if (isRecentQuery()) {
+            listOf(
+                DocumentsContract.buildRecentDocumentsUri(
+                    location.rootInfo.authority,
+                    location.rootInfo.rootId,
+                )
+            )
+        } else if (semanticSearchUri != null) {
+            listOf(semanticSearchUri, buildSearchDocumentsUri(location))
+        } else {
+            listOf(buildSearchDocumentsUri(location))
+        }
+    }
+
+    /** Validates if the given URI is a root URI and converts it to a search URI. */
+    private fun rootToSearchUri(rootUri: Uri, query: String?): Uri? {
+        if (DocumentsContract.isRootUri(context, rootUri)) {
+            val rootId = DocumentsContract.getRootId(rootUri)
+            return DocumentsContract.buildSearchDocumentsUri(rootUri.authority, rootId, query)
+        } else {
+            Log.w(
+                TAG,
+                "The provided URI is not a valid root URI: $rootUri, " +
+                    "falling back to regular search.",
+            )
+            return null
+        }
+    }
+
+    private fun createQueryArgs(location: SearchableLocation, rejectBeforeTimestamp: Long): Bundle {
+        val queryArgs = Bundle()
+        sortModel.addQuerySortArgs(queryArgs)
+        if (rejectBeforeTimestamp > 0L) {
+            queryArgs.putLong(
+                DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER,
+                rejectBeforeTimestamp,
+            )
+        }
+        if (!query.isNullOrEmpty()) {
+            queryArgs.putString(DocumentsContract.QUERY_ARG_DISPLAY_NAME, query)
+        }
+        if (
+            location.rootInfo.supportsSearchResultLimit() && options.maxResultsPerRoot > ALL_RESULTS
+        ) {
+            queryArgs.putInt(ContentResolver.QUERY_ARG_LIMIT, options.maxResultsPerRoot)
+        }
+        if (shouldUseSemanticSearch(location.rootInfo)) {
+            val documentId =
+                location.documentInfoForSubtree?.documentId?.takeIf {
+                    location.supportsSubtreeSearch
+                } ?: location.rootInfo.documentId
+            queryArgs.putParcelable(
+                EXTRA_URI,
+                DocumentsContract.buildDocumentUri(location.rootInfo.authority, documentId),
+            )
+        }
+        queryArgs.putAll(options.otherQueryArgs)
+        return queryArgs
+    }
+
+    /** Helper function that sets the list of search tasks. */
+    private fun createSearchTaskList(rejectBeforeTimestamp: Long) {
+        for ((index, location) in searchableLocations.withIndex()) {
+            if (isLoadInBackgroundCanceled) {
+                break
+            }
+            // Create a task that will set the cursor, once query call completes.
+            val searchUris = createContentProviderQuery(location)
+            val queryArgs = createQueryArgs(location, rejectBeforeTimestamp)
+            sortModel.addQuerySortArgs(queryArgs)
+            debugLog("querying ${searchUris.map { it.authority }}")
+            searchTaskList[index] = SearchTask(location.rootInfo, searchUris, queryArgs, index)
+        }
+    }
+
+    override fun deliverResult(result: DirectoryResult?) {
+        super.deliverResult(result)
+        debugLog("unpausing content change notifications")
+        for (i in 0 until searchTaskList.length()) {
+            searchTaskList[i].setObserverPaused(false)
+        }
+    }
+
+    override fun onStopLoading() {
+        debugLog("pausing content change notifications")
+        // If this loader is stopped, do not deliver any change notifications.
+        for (i in 0 until searchTaskList.length()) {
+            searchTaskList[i].setObserverPaused(true)
+        }
+        super.onStopLoading()
+    }
+
+    override fun onReset() {
+        resetInternal()
+        super.onReset()
+    }
+
+    /** Overrides the method called to cleanup internal state, dispose tasks, and close cursors. */
+    override fun resetInternal() {
+        debugLog("resetting internal data structures")
+        val toClose = mutableListOf<Cursor?>()
+        for (i in 0 until queryResults.length()) {
+            toClose.add(queryResults.getAndSet(i, null)?.cursor)
+        }
+        synchronized(openCursors) {
+            toClose.addAll(openCursors)
+            openCursors.clear()
+        }
+        if (isExecutorShutDown()) {
+            // Executing slow cursor closing on the main thread.
+            debugLog("Slow cursor shutdown")
+            for (cursor in toClose) {
+                cursor?.close()
+            }
+        } else {
+            // Delegating cursor closing to background tasks.
+            executorService.execute {
+                for (cursor in toClose) {
+                    cursor?.close()
+                }
+            }
+        }
+    }
+
+    /** Returns whether the executor is shutdown. */
+    fun isExecutorShutDown(): Boolean {
+        return executorService.isShutdown
+    }
+}
