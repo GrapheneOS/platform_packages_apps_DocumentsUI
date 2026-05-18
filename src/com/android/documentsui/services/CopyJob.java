@@ -626,11 +626,13 @@ class CopyJob extends ResolvedResourcesJob {
             // as such format.
             if (src.isVirtual()) {
                 try {
-                    srcFileAsAsset = getClient(src).openTypedAssetFileDescriptor(
-                                src.derivedUri, mimeType, null, mSignal);
+                    srcFileAsAsset =
+                            getClientForFileOpen(src)
+                                    .openTypedAssetFileDescriptor(
+                                            src.derivedUri, mimeType, null, mSignal);
                 } catch (FileNotFoundException | RemoteException | RuntimeException e) {
                     if (e instanceof DeadObjectException) {
-                        releaseClient(src);
+                        releaseClientForFileOpen(src);
                     }
                     Metrics.logFileOperationFailure(
                             appContext, MetricConsts.SUBFILEOP_OPEN_FILE, src.derivedUri);
@@ -650,10 +652,10 @@ class CopyJob extends ResolvedResourcesJob {
                 Metrics.logFileOperated(operationType, MetricConsts.OPMODE_CONVERTED);
             } else {
                 try {
-                    srcFile = getClient(src).openFile(src.derivedUri, "r", mSignal);
+                    srcFile = getClientForFileOpen(src).openFile(src.derivedUri, "r", mSignal);
                 } catch (FileNotFoundException | RemoteException | RuntimeException e) {
                     if (e instanceof DeadObjectException) {
-                        releaseClient(src);
+                        releaseClientForFileOpen(src);
                     }
                     Metrics.logFileOperationFailure(
                             appContext, MetricConsts.SUBFILEOP_OPEN_FILE, src.derivedUri);
@@ -666,10 +668,10 @@ class CopyJob extends ResolvedResourcesJob {
             }
 
             try {
-                dstFile = getClient(dest).openFile(dest.derivedUri, "w", mSignal);
+                dstFile = getClientForFileOpen(dest).openFile(dest.derivedUri, "w", mSignal);
             } catch (FileNotFoundException | RemoteException | RuntimeException e) {
                 if (e instanceof DeadObjectException) {
-                    releaseClient(dest);
+                    releaseClientForFileOpen(dest);
                 }
                 Metrics.logFileOperationFailure(
                         appContext, MetricConsts.SUBFILEOP_OPEN_FILE, dest.derivedUri);
