@@ -22,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.documentsui.base.EventHandler
+import com.android.documentsui.dirlist.FocusHandler
 import com.android.documentsui.util.Material3Config.Companion.getRes
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.common.truth.Truth.assertThat
@@ -39,6 +40,7 @@ class SelectionBarControllerTest {
     private lateinit var selectionBar: MaterialToolbar
     private lateinit var selectionManager: DocsSelectionHelper
     private lateinit var selectionBarController: SelectionBarController
+    private lateinit var focusHandler: FocusHandler
     private lateinit var menuManager: MenuManager
 
     @Before
@@ -54,11 +56,12 @@ class SelectionBarControllerTest {
         selectionBar.visibility = View.GONE
         menuManager = mock(MenuManager::class.java)
         selectionManager = SelectionHelpers.createTestInstance()
+        focusHandler = mock(FocusHandler::class.java)
         selectionBarController =
             SelectionBarController(
                 appBar,
                 selectionBar,
-                null, // FocusManager
+                focusHandler,
                 menuManager,
                 selectionManager,
             )
@@ -167,5 +170,8 @@ class SelectionBarControllerTest {
         // Assert that the UI has returned to the normal state.
         assertEquals(View.GONE, selectionBar.visibility)
         assertEquals(View.VISIBLE, appBar.visibility)
+
+        // Verify that focus cleanup is invoked.
+        verify(focusHandler).clearFocus()
     }
 }
