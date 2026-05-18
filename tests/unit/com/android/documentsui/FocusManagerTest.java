@@ -34,6 +34,7 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.view.KeyEvent;
 import android.view.View;
 import android.widget.Button;
 
@@ -44,8 +45,10 @@ import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.documentsui.base.UserId;
+import com.android.documentsui.dirlist.DocumentHolder;
 import com.android.documentsui.dirlist.TestData;
 import com.android.documentsui.rules.OverrideFlagsRule;
+import com.android.documentsui.testing.KeyEvents;
 import com.android.documentsui.testing.TestFeatures;
 import com.android.documentsui.testing.TestGridLayoutManager;
 import com.android.documentsui.testing.TestModel;
@@ -232,4 +235,50 @@ public class FocusManagerTest {
         assertEquals(originalColor, button.getStrokeColor());
         assertEquals(originalWidth, button.getStrokeWidth());
     }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testHandleKey_NavigationKey_ShiftPressed_SetsFocusRingActive() {
+        KeyEvent event = KeyEvents.createShiftKey(KeyEvent.ACTION_DOWN);
+        DocumentHolder doc = (DocumentHolder) mView.findViewHolderForAdapterPosition(0);
+
+        mManager.handleKey(doc, KeyEvent.KEYCODE_DPAD_UP, event);
+
+        assertTrue(mManager.isFocusRingActive());
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testHandleKey_NavigationKey_CtrlPressed_SetsFocusRingActive() {
+        KeyEvent event = KeyEvents.createCtrlKey(KeyEvent.ACTION_DOWN);
+        DocumentHolder doc = (DocumentHolder) mView.findViewHolderForAdapterPosition(0);
+
+        mManager.handleKey(doc, KeyEvent.KEYCODE_DPAD_DOWN, event);
+
+        assertTrue(mManager.isFocusRingActive());
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testHandleKey_NavigationKey_NoModifiers_SetsFocusRingInactive() {
+        KeyEvent event =
+                KeyEvents.createTestEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_UP, 0);
+        DocumentHolder doc = (DocumentHolder) mView.findViewHolderForAdapterPosition(0);
+
+        mManager.handleKey(doc, KeyEvent.KEYCODE_DPAD_UP, event);
+
+        assertFalse(mManager.isFocusRingActive());
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testHandleKey_CtrlSpace_SetsFocusRingActive() {
+        KeyEvent event = KeyEvents.createCtrlKey(KeyEvent.ACTION_DOWN);
+        DocumentHolder doc = (DocumentHolder) mView.findViewHolderForAdapterPosition(0);
+
+        mManager.handleKey(doc, KeyEvent.KEYCODE_SPACE, event);
+
+        assertTrue(mManager.isFocusRingActive());
+    }
 }
+

@@ -127,6 +127,10 @@ public final class FocusManager extends FocusDelegate<String> implements FocusHa
             return true;
         }
 
+        if (isUseMaterial3FlagEnabled()) {
+            setFocusRingActive(shouldFocusRingBeActive(keyCode, event));
+        }
+
         if (Events.isNavigationKeyCode(keyCode)) {
             // Find the target item and focus it.
             int endPos = findTargetPosition(doc.itemView, keyCode, event);
@@ -143,10 +147,22 @@ public final class FocusManager extends FocusDelegate<String> implements FocusHa
 
     @Override
     public void onFocusChange(View v, boolean hasFocus) {
-        // Remember focus events on items.
+        // Remember focus events on items: both focus and unfocus events (i.e. unfocus event for the
+        // previously focused item, focus event for the newly focused event) triggers this call, but
+        // the unfocus event comes before the focus event.
         mScope.mHasFocus = hasFocus && mScope.isValid() && v.getParent() == mScope.view;
         if (mScope.mHasFocus) {
             mScope.lastFocusPosition = mScope.view.getChildAdapterPosition(v);
+            // When the item become focused, we need to check if we should show focus ring on it
+            // or not. We don't care other items because the focus ring drawable state in XML only
+            // shows when an item is both focused and isFocusRingActive()=true.
+            if (isUseMaterial3FlagEnabled()) {
+                RecyclerView.ViewHolder vh =
+                        mScope.view.findViewHolderForAdapterPosition(mScope.lastFocusPosition);
+                if (vh instanceof DocumentHolder) {
+                    ((DocumentHolder) vh).setFocusRingActive(isFocusRingActive());
+                }
+            }
         }
     }
 
@@ -267,6 +283,34 @@ public final class FocusManager extends FocusDelegate<String> implements FocusHa
         if (mScope.isValid()) {
             mScope.view.clearFocus();
         }
+    }
+
+    private boolean shouldFocusRingBeActive(int keyCode, KeyEvent event) {
+        // Only show the focus ring for Ctrl+Arrow and Shift+Arrow scenarios.
+        final boolean isCtrlShiftArrowNavigation =
+                Events.isNavigationKeyCode(keyCode)
+                        && (event.isShiftPressed() || event.isCtrlPressed());
+        // Given the Ctrl+Space is the most common shortcut during Ctrl+Arrow, we also show the
+        // focus ring for this key press to avoid temporary focus ring disappearing during the
+        // selection.
+        final boolean isCtrlSpaceSelection =
+                event.isCtrlPressed() && keyCode == KeyEvent.KEYCODE_SPACE;
+        return isCtrlShiftArrowNavigation || isCtrlSpaceSelection;
+    }
+
+    /** Set the focus ring active state explicitly. */
+    public void setFocusRingActive(boolean active) {
+        if (mScope.isValid()) {
+            mScope.mFocusRingActive = active;
+        }
+    }
+
+    /**
+     * Returns true if the focus ring is active. Note: this doesn't take the focus state into
+     * consideration, only the `mFocusRingActive`.
+     */
+    public boolean isFocusRingActive() {
+        return mScope.isValid() && mScope.mFocusRingActive;
     }
 
     /*
@@ -746,7 +790,7 @@ public final class FocusManager extends FocusDelegate<String> implements FocusHa
                     mCurrentHighlight.removeSpan(mSpan);
                 }
             }
-        };
+        }
     }
 
     public FocusManager reset(RecyclerView view, Model model) {
@@ -760,6 +804,7 @@ public final class FocusManager extends FocusDelegate<String> implements FocusHa
         mScope.pendingFocusId = null;
         mScope.lastFocusPosition = RecyclerView.NO_POSITION;
         mScope.mHasFocus = false;
+        mScope.mFocusRingActive = false;
 
         return this;
     }
@@ -773,6 +818,8 @@ public final class FocusManager extends FocusDelegate<String> implements FocusHa
         private @Nullable String pendingFocusId;
         private int lastFocusPosition = RecyclerView.NO_POSITION;
         private boolean mHasFocus = false;
+        // Indicates if focus ring should be active inside the file list (the `view`).
+        private boolean mFocusRingActive = false;
 
         boolean isValid() {
             return (view != null && model != null);

@@ -883,6 +883,7 @@ public class AbstractActionHandlerTest {
     }
 
     @Test
+    @DisableFlags(FLAG_USE_MATERIAL3)
     public void testGetSelectedOrFocused_fromFocus() {
         SelectionTracker<String> selectionMgr = mock(SelectionTracker.class);
         FocusHandler focusHandler = mock(FocusHandler.class);
@@ -895,47 +896,16 @@ public class AbstractActionHandlerTest {
     }
 
     @Test
-    public void testGetFocusedOrSelected_fromFocus() {
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testGetSelectedOrFocused_notIncludeFocused() {
         SelectionTracker<String> selectionMgr = mock(SelectionTracker.class);
         FocusHandler focusHandler = mock(FocusHandler.class);
         mHandler = createHandler(focusHandler, selectionMgr);
-
-        doAnswer(
-                        invocation -> {
-                            MutableSelection<String> dest = invocation.getArgument(0);
-                            dest.clear();
-                            dest.add("selectedId");
-                            return null;
-                        })
-                .when(selectionMgr)
-                .copySelection(any());
 
         when(focusHandler.getFocusModelId()).thenReturn("focusedId");
 
-        Selection<String> result = mHandler.getFocusedOrSelected();
-        assertThat(result).containsExactly("focusedId");
-    }
-
-    @Test
-    public void testGetFocusedOrSelected_fromSelection() {
-        SelectionTracker<String> selectionMgr = mock(SelectionTracker.class);
-        FocusHandler focusHandler = mock(FocusHandler.class);
-        mHandler = createHandler(focusHandler, selectionMgr);
-
-        doAnswer(
-                        invocation -> {
-                            MutableSelection<String> dest = invocation.getArgument(0);
-                            dest.clear();
-                            dest.add("selectedId");
-                            return null;
-                        })
-                .when(selectionMgr)
-                .copySelection(any());
-
-        when(focusHandler.getFocusModelId()).thenReturn(null);
-
-        Selection<String> result = mHandler.getFocusedOrSelected();
-        assertThat(result).containsExactly("selectedId");
+        Selection<String> result = mHandler.getSelectedOrFocused();
+        assertThat(result).isEmpty();
     }
 
     @Test

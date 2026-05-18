@@ -1007,6 +1007,14 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
 
     public Selection<String> getSelectedOrFocused() {
         final MutableSelection<String> selection = this.getStableSelection();
+
+        // When use_material3 is ON, the selected state and the focused state are consistent for
+        // most of the navigation scenarios, for clarity we only respond to the selected states
+        // for keyboard shortcuts.
+        if (isUseMaterial3FlagEnabled()) {
+            return selection;
+        }
+
         if (selection.isEmpty()) {
             String focusModelId = mFocusHandler.getFocusModelId();
             if (focusModelId != null) {
@@ -1014,21 +1022,6 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
             }
         }
 
-        return selection;
-    }
-
-    /**
-     * If an item is currently focused, then returns it, else returns the items that are currently
-     * selected.
-     */
-    public Selection<String> getFocusedOrSelected() {
-        final MutableSelection<String> selection = new MutableSelection<>();
-        final String focused = mFocusHandler.getFocusModelId();
-        if (focused != null) {
-            selection.add(focused);
-        } else {
-            mSelectionMgr.copySelection(selection);
-        }
         return selection;
     }
 
