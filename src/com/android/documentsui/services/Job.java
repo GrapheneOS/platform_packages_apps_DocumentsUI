@@ -18,7 +18,6 @@ package com.android.documentsui.services;
 
 import static android.content.ContentResolver.wrap;
 
-import static com.android.documentsui.DocumentsApplication.acquireUnstableProviderForFileOpenOrThrow;
 import static com.android.documentsui.DocumentsApplication.acquireUnstableProviderOrThrow;
 import static com.android.documentsui.base.SharedMinimal.redact;
 import static com.android.documentsui.services.FileOperationService.EXTRA_CANCEL;
@@ -131,10 +130,6 @@ abstract public class Job implements Runnable {
 
     /** Map of URIs to cached clients. */
     private final Map<String, ContentProviderClient> mClients = new HashMap<>();
-
-    /** Map of URIs to cached clients used for file open operations. */
-    private final Map<String, ContentProviderClient> mClientsForFileOpen = new HashMap<>();
-
     private final Features mFeatures;
 
     private @State int mState = STATE_CREATED;
@@ -269,30 +264,6 @@ abstract public class Job implements Runnable {
     }
 
     /**
-     * Gets or creates a ContentProviderClient used for file open operations for the given document.
-     * Configures the ContentProviderClient with a timeout on cancellation. The returned object is
-     * cached by this Job and will be closed by Job.cleanup().
-     */
-    @NonNull
-    ContentProviderClient getClientForFileOpen(DocumentInfo doc) throws RemoteException {
-        if (!isContentProviderClientAnrOnCancelEnabled()) {
-            return getClient(doc);
-        }
-
-        String authority = doc.derivedUri.getAuthority();
-        ContentProviderClient client = mClients.get(authority);
-        if (client == null) {
-            // Acquire content providers.
-            client = acquireUnstableProviderForFileOpenOrThrow(getContentResolver(), authority);
-
-            mClients.put(authority, client);
-        }
-
-        assert client != null;
-        return client;
-    }
-
-    /**
      * Closes and releases the ContentProviderClient that was previously created and cached for
      * the given URI. Does nothing if there is no such ContentProviderClient.
      */
@@ -312,30 +283,9 @@ abstract public class Job implements Runnable {
         releaseClient(doc.derivedUri);
     }
 
-    /**
-     * Closes and releases the ContentProviderClient for file open operations that was previously
-     * created and cached for the given document. Does nothing if there is no such
-     * ContentProviderClient.
-     */
-    void releaseClientForFileOpen(DocumentInfo doc) {
-        if (!isContentProviderClientAnrOnCancelEnabled()) {
-            releaseClient(doc);
-            return;
-        }
-
-        ContentProviderClient client = mClientsForFileOpen.get(doc.derivedUri.getAuthority());
-        if (client != null) {
-            client.close();
-            mClientsForFileOpen.remove(doc.derivedUri.getAuthority());
-        }
-    }
-
     /** Closes and releases all the ContentProviderClient objects currently cached by this Job. */
     final void cleanup() {
         for (ContentProviderClient client : mClients.values()) {
-            FileUtils.closeQuietly(client);
-        }
-        for (ContentProviderClient client : mClientsForFileOpen.values()) {
             FileUtils.closeQuietly(client);
         }
     }
