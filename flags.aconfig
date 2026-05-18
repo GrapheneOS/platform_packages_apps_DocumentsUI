@@ -192,3 +192,12 @@ flag {
     bug: "507225703"
     is_fixed_read_only: true
 }
+
+flag {
+    name: "homescreen_file_operations_contentprovider"
+    namespace: "documentsui"
+    description: "Enable a ContentProvider that allow Launcher to enqueue file operations to move/copy to homescreen."
+    bug: "505162200"
+    is_fixed_read_only: true
+}
+
