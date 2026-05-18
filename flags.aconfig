@@ -208,3 +208,11 @@ flag {
     bug: "397825016"
     is_fixed_read_only: true
 }
+
+flag {
+    name: "continuous_search"
+    namespace: "documentsui"
+    description: "Enables searching without recreating loaders in SearchV2."
+    bug: "514456365"
+    is_fixed_read_only: true
+}

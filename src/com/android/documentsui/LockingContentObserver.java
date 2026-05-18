@@ -41,7 +41,12 @@ public final class LockingContentObserver extends ContentObserver {
     private final AtomicBoolean mPaused = new AtomicBoolean(false);
 
     public LockingContentObserver(ContentLock lock, Runnable contentChangedCallback) {
-        super(new Handler(Looper.getMainLooper()));
+        this(new Handler(Looper.getMainLooper()), lock, contentChangedCallback);
+    }
+
+    public LockingContentObserver(
+            Handler handler, ContentLock lock, Runnable contentChangedCallback) {
+        super(handler);
         mLock = lock;
         mContentChangedCallback = contentChangedCallback;
     }

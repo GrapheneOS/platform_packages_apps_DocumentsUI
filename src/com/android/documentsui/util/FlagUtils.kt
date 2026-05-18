@@ -32,6 +32,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
         private val overridableFlags =
             listOf(
                 Flags.FLAG_CLOUD_FEATURES,
+                Flags.FLAG_CONTINUOUS_SEARCH,
                 Flags.FLAG_DESKTOP_FILE_HANDLING_RO,
                 Flags.FLAG_DESKTOP_UX_PHASE_2_RO,
                 Flags.FLAG_ENABLE_TRASH_FLOW_RO,
@@ -87,6 +88,15 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                     .overrides
                     .getOrDefault(Flags.FLAG_USE_SEARCH_V2_READ_ONLY, Flags.useSearchV2ReadOnly())
             return flag && isUseMaterial3FlagEnabled()
+        }
+
+        @JvmStatic
+        fun isContinuousSearchEnabled(): Boolean {
+            val flag =
+                getInstance()
+                    .overrides
+                    .getOrDefault(Flags.FLAG_CONTINUOUS_SEARCH, Flags.continuousSearch())
+            return flag && isSearchV2Enabled()
         }
 
         @JvmStatic
