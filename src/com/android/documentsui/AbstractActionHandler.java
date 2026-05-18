@@ -1573,9 +1573,13 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                 return createTrashFileLoader(mActivity, initialUser);
             }
 
-            Duration lastModifiedDelta = stack.isRecents()
-                    ? Duration.ofMillis(RecentsLoader.REJECT_OLDER_THAN)
-                    : null;
+            // Only apply the default Recents 45-day time limit when not searching. This allows
+            // user-selected search time filters (e.g., "Any time") to correctly override the
+            // default limit and show older files.
+            Duration lastModifiedDelta =
+                    (stack.isRecents() && !mSearchMgr.isSearching())
+                            ? Duration.ofMillis(RecentsLoader.REJECT_OLDER_THAN)
+                            : null;
             int maxResults = (root == null || root.isRecents())
                     ? RecentsLoader.MAX_DOCS_FROM_ROOT : MAX_RESULTS;
             // acceptMimes, if not null, represents restrictions on types of files loader should
