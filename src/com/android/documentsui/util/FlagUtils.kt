@@ -57,7 +57,6 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 Flags.FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API,
                 Flags.FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER,
                 Flags.FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS,
-                Flags.FLAG_LAUNCH_SEARCH_FROM_INTENT,
             )
 
         @JvmStatic
@@ -342,18 +341,6 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                     Flags.FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS,
                     Flags.updateLoadingStateOnNullExtras(),
                 )
-        }
-
-        @JvmStatic
-        fun isLaunchSearchFromIntentEnabled(): Boolean {
-            val flag =
-                getInstance()
-                    .overrides
-                    .getOrDefault(
-                        Flags.FLAG_LAUNCH_SEARCH_FROM_INTENT,
-                        Flags.launchSearchFromIntent(),
-                    )
-            return flag && isSearchV2Enabled()
         }
     }
 
