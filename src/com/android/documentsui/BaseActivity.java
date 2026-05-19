@@ -1195,7 +1195,7 @@ public abstract class BaseActivity
         // only set the query content in the first launch
         if (mHasQueryContentFromIntent) {
             mHasQueryContentFromIntent = false;
-            mSearchManager.setCurrentSearch(mSearchManager.getQueryContentFromIntent());
+            mSearchManager.initializeSearchFromIntent(mState.action);
         }
         refreshCurrentRootAndDirectoryWithoutSearch(anim);
     }
