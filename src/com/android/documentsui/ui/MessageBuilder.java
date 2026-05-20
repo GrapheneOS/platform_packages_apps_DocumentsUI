@@ -17,7 +17,6 @@ package com.android.documentsui.ui;
 
 import static com.android.documentsui.OperationDialogFragment.DIALOG_TYPE_CONVERTED;
 import static com.android.documentsui.OperationDialogFragment.DIALOG_TYPE_FAILURE;
-import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.content.Context;
@@ -109,39 +108,21 @@ public class MessageBuilder {
     private static int getResourceId(int dialogType, int operationType) {
         switch (dialogType) {
             case DIALOG_TYPE_CONVERTED:
-                return getRes(
-                        isZipNgFlagEnabled()
-                                ? R.string.copy_converted_warning_title
-                                : R.plurals.copy_converted_warning_content);
+                return getRes(R.string.copy_converted_warning_title);
 
             case DIALOG_TYPE_FAILURE:
                 switch (operationType) {
                     case FileOperationService.OPERATION_COPY:
-                        return getRes(
-                                isZipNgFlagEnabled()
-                                        ? R.string.copy_failure_alert_title
-                                        : R.plurals.copy_failure_alert_content);
+                        return getRes(R.string.copy_failure_alert_title);
                     case FileOperationService.OPERATION_COMPRESS:
-                        return getRes(
-                                isZipNgFlagEnabled()
-                                        ? R.string.compress_failure_alert_title
-                                        : R.plurals.compress_failure_alert_content);
+                        return getRes(R.string.compress_failure_alert_title);
                     case FileOperationService.OPERATION_EXTRACT:
                     case FileOperationService.OPERATION_UNPACK:
-                        return getRes(
-                                isZipNgFlagEnabled()
-                                        ? R.string.extract_failure_alert_title
-                                        : R.plurals.extract_failure_alert_content);
+                        return getRes(R.string.extract_failure_alert_title);
                     case FileOperationService.OPERATION_DELETE:
-                        return getRes(
-                                isZipNgFlagEnabled()
-                                        ? R.string.delete_failure_alert_title
-                                        : R.plurals.delete_failure_alert_content);
+                        return getRes(R.string.delete_failure_alert_title);
                     case FileOperationService.OPERATION_MOVE:
-                        return getRes(
-                                isZipNgFlagEnabled()
-                                        ? R.string.move_failure_alert_title
-                                        : R.plurals.move_failure_alert_content);
+                        return getRes(R.string.move_failure_alert_title);
                     case FileOperationService.OPERATION_TRASH:
                         return getRes(R.string.trash_failure_alert_title);
                     case FileOperationService.OPERATION_RESTORE:
@@ -213,27 +194,18 @@ public class MessageBuilder {
         final int pathCount = paths != null ? paths.size() : 0;
         final int count = docCount + uriCount + pathCount;
 
-        boolean isUseNewFormat =
-                isZipNgFlagEnabled()
-                        || operationType == FileOperationService.OPERATION_TRASH
-                        || operationType == FileOperationService.OPERATION_RESTORE;
-        if (isUseNewFormat) {
-            // When ZipNg is ON, the message is being used as the dialog title (in getResourceId()
-            // below), and the list content will be used as the dialog message separately.
-            // TODO(b/456014591): Remove the empty string once the translation is done.
-            // We remove one argument during the string update but still pass the empty string
-            // below, otherwise it will crash before the translation is done for other
-            // languages.
-            final String title =
-                    new MessageFormat(
-                                    mContext.getResources().getString(resourceId),
-                                    Locale.getDefault())
-                            .format(Map.of("count", count, "list", ""));
-            return new ListDialogContent(title, list);
-        }
-
-        final String message = mContext.getResources().getQuantityString(resourceId, count, list);
-        return new ListDialogContent(null, message);
+        // The message is being used as the dialog title (in getResourceId()
+        // above), and the list content will be used as the dialog message separately.
+        // TODO(b/456014591): Remove the empty string once the translation is done.
+        // We remove one argument during the string update but still pass the empty string
+        // below, otherwise it will crash before the translation is done for other
+        // languages.
+        final String title =
+                new MessageFormat(
+                                mContext.getResources().getString(resourceId),
+                                Locale.getDefault())
+                        .format(Map.of("count", count, "list", ""));
+        return new ListDialogContent(title, list);
     }
 
     /**

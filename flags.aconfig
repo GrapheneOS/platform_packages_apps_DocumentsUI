@@ -26,14 +26,6 @@ flag {
 }
 
 flag {
-    name: "zip_ng_ro"
-    namespace: "documentsui"
-    description: "Enables the next generation ZIP functionality."
-    bug: "411269957"
-    is_fixed_read_only: true
-}
-
-flag {
     name: "desktop_file_handling_ro"
     namespace: "documentsui"
     description: "Enables desktop file handling."

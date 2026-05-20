@@ -16,8 +16,6 @@
 
 package com.android.documentsui.archives;
 
-import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
-
 import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
@@ -55,14 +53,12 @@ abstract class ArchiveEntryInputStream extends InputStream {
     private ArchiveEntryInputStream(@NonNull ReadSource readSource, @NonNull ArchiveEntry entry) {
         mReadSource = readSource;
         mExpectedSize = entry.getSize();
-        if (isZipNgFlagEnabled()) {
-            if (entry instanceof ZipArchiveEntry) {
-                mExpectedCrc = ((ZipArchiveEntry) entry).getCrc();
-            } else if (entry instanceof SevenZArchiveEntry) {
-                mExpectedCrc = ((SevenZArchiveEntry) entry).getCrcValue();
-            }
-            if (mExpectedCrc >= 0) mCrcComputer = new CRC32();
+        if (entry instanceof ZipArchiveEntry) {
+            mExpectedCrc = ((ZipArchiveEntry) entry).getCrc();
+        } else if (entry instanceof SevenZArchiveEntry) {
+            mExpectedCrc = ((SevenZArchiveEntry) entry).getCrcValue();
         }
+        if (mExpectedCrc >= 0) mCrcComputer = new CRC32();
     }
 
     @Override
@@ -77,43 +73,39 @@ abstract class ArchiveEntryInputStream extends InputStream {
         final int n = mReadSource.read(b, off, len);
 
         if (n >= 0) {
-            if (isZipNgFlagEnabled()) {
-                mAccumulatedSize += n;
-                if (mAccumulatedSize > mExpectedSize) {
-                    throw new IOException(
-                            "Extracted file is too long: Already extracted "
-                                    + mAccumulatedSize
-                                    + " bytes when only "
-                                    + mExpectedSize
-                                    + " bytes are expected");
-                }
-
-                if (mCrcComputer != null) mCrcComputer.update(b, off, n);
+            mAccumulatedSize += n;
+            if (mAccumulatedSize > mExpectedSize) {
+                throw new IOException(
+                        "Extracted file is too long: Already extracted "
+                                + mAccumulatedSize
+                                + " bytes when only "
+                                + mExpectedSize
+                                + " bytes are expected");
             }
+
+            if (mCrcComputer != null) mCrcComputer.update(b, off, n);
 
             return n;
         }
 
         // End of stream.
-        if (isZipNgFlagEnabled()) {
-            // Check file size.
-            if (mAccumulatedSize != mExpectedSize) {
-                throw new IOException(
-                        "Extracted file is too short: Only extracted "
-                                + mAccumulatedSize
-                                + " bytes when "
-                                + mExpectedSize
-                                + " bytes are expected");
-            }
+        // Check file size.
+        if (mAccumulatedSize != mExpectedSize) {
+            throw new IOException(
+                    "Extracted file is too short: Only extracted "
+                            + mAccumulatedSize
+                            + " bytes when "
+                            + mExpectedSize
+                            + " bytes are expected");
+        }
 
-            // Check CRC.
-            if (mCrcComputer != null) {
-                final long crc = mCrcComputer.getValue();
-                mCrcComputer = null;
-                if (crc != mExpectedCrc) {
-                    throw new IOException(
-                            String.format("Bad CRC: got %08X, want %08X", crc, mExpectedCrc));
-                }
+        // Check CRC.
+        if (mCrcComputer != null) {
+            final long crc = mCrcComputer.getValue();
+            mCrcComputer = null;
+            if (crc != mExpectedCrc) {
+                throw new IOException(
+                        String.format("Bad CRC: got %08X, want %08X", crc, mExpectedCrc));
             }
         }
 
