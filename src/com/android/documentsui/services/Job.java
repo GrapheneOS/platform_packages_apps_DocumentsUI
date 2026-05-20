@@ -125,6 +125,9 @@ abstract public class Job implements Runnable {
     final ArrayList<Uri> failedUris = new ArrayList<>();
     final ArrayList<String> failedPaths = new ArrayList<>();
 
+    /** List of newly created Uris as part of this job */
+    final ArrayList<Uri> createdUris = new ArrayList<>();
+
     final Notification.Builder mProgressBuilder;
 
     final CancellationSignal mSignal = new CancellationSignal();

@@ -54,6 +54,12 @@
         android:featureFlag="com.android.documentsui.flags.home_screen_files_ro"
         android:protectionLevel="signature|recents" />
 
+    <!-- Declaring the permission for apps wanting to trigger file operations to the home screen. -->
+    <permission
+        android:name="com.android.documentsui.HOME_SCREEN_FILE_OPERATIONS"
+        android:featureFlag="com.android.documentsui.flags.homescreen_file_operations_contentprovider"
+        android:protectionLevel="signature|recents" />
+
     <application
         android:name=".DocumentsApplication"
         android:label="@string/app_label"
@@ -269,6 +275,15 @@
                 <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
+
+        <!-- ContentProvider allowing Launcher to enqueue file operations to move/copy to homescreen. -->
+        <provider
+            android:name=".provider.HomeScreenFileOperationProvider"
+            android:featureFlag="com.android.documentsui.flags.homescreen_file_operations_contentprovider"
+            android:authorities="com.android.documentsui.home_screen_file_operations"
+            android:exported="true"
+            android:process=":com.android.documentsui.providers"
+            android:permission="com.android.documentsui.HOME_SCREEN_FILE_OPERATIONS" />
 
         <!-- Disable automatic initialization of androidx.startup to avoid crash -->
         <provider

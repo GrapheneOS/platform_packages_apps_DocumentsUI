@@ -98,6 +98,7 @@ class TrashJob(
             failedDocs,
             failedUris,
             failedPaths,
+            createdUris,
         )
     }
 

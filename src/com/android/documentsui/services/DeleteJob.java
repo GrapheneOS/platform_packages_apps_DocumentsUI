@@ -109,7 +109,8 @@ public class DeleteJob extends ResolvedResourcesJob {
                 hasFailures(),
                 failedDocs,
                 failedUris,
-                failedPaths);
+                failedPaths,
+                createdUris);
     }
 
     @Override
