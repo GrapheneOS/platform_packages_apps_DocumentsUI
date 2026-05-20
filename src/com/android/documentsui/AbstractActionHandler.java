@@ -1650,8 +1650,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                             mContentLock,
                             mSearchMgr.getCurrentSearch(),
                             options,
-                            mState.sortModel,
-                            mExecutorService);
+                            mState.sortModel);
                 }
 
                 if (DEBUG) {

@@ -16,11 +16,10 @@
 package com.android.documentsui.loaders
 
 import android.content.Context
+import android.os.Bundle
 import android.platform.test.annotations.EnableFlags
-import androidx.loader.content.Loader
 import androidx.test.filters.SmallTest
 import com.android.documentsui.ContentLock
-import com.android.documentsui.DirectoryResult
 import com.android.documentsui.LockingContentObserver
 import com.android.documentsui.base.Lookup
 import com.android.documentsui.base.RootInfo
@@ -30,20 +29,21 @@ import com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY
 import com.android.documentsui.queries.SearchableLocation
 import com.android.documentsui.sorting.SortModel
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import org.junit.Test
 import org.junit.experimental.runners.Enclosed
 import org.junit.runner.RunWith
 
 private fun createContinuousLoader(
     context: Context,
     contentLock: ContentLock,
-    executorService: ExecutorService,
     searchLocations: Collection<SearchableLocation>,
     queryOptions: QueryOptions,
     query: String,
     mimeLookup: Lookup<String, String>,
     sortModel: SortModel,
     semanticSearchRootInfo: RootInfo?,
-): Loader<DirectoryResult?> {
+): ContinuousSearchLoader {
     return ContinuousSearchLoader(
         context,
         searchLocations,
@@ -53,7 +53,6 @@ private fun createContinuousLoader(
         query,
         queryOptions,
         sortModel,
-        executorService,
     )
 }
 
@@ -78,7 +77,6 @@ class ContinuousSearchLoaderTest {
             createContinuousLoader(
                 context,
                 contentLock,
-                executorService,
                 searchLocations,
                 queryOptions,
                 query,
@@ -108,7 +106,6 @@ class ContinuousSearchLoaderTest {
             createContinuousLoader(
                 context,
                 contentLock,
-                executorService,
                 searchLocations,
                 queryOptions,
                 query,
@@ -136,7 +133,6 @@ class ContinuousSearchLoaderTest {
             createContinuousLoader(
                 context,
                 contentLock,
-                executorService,
                 searchLocations,
                 queryOptions,
                 query,
@@ -164,7 +160,6 @@ class ContinuousSearchLoaderTest {
             createContinuousLoader(
                 context,
                 contentLock,
-                executorService,
                 searchLocations,
                 queryOptions,
                 query,
@@ -172,5 +167,44 @@ class ContinuousSearchLoaderTest {
                 sortModel,
                 semanticSearchRootInfo,
             )
+
+        @Test
+        fun testExecutorServiceIsShutDownWhenLoaderIsRecreated() {
+            val loader =
+                createLoader(
+                    activity,
+                    ContentLock(),
+                    LockingContentObserver(ContentLock()) {},
+                    Executors.newSingleThreadExecutor(),
+                    emptyList(),
+                    QueryOptions(10, ALL_RESULTS, null, null, false, null, Bundle()),
+                    "",
+                    { null },
+                    environment.state.sortModel,
+                    null,
+                )
+            expect.that(loader.isExecutorShutDown()).isFalse()
+            loader.reset()
+            expect.that(loader.isExecutorShutDown()).isTrue()
+        }
+
+        @Test
+        fun testResetWithoutStartLoading() {
+            val loader =
+                createLoader(
+                    activity,
+                    ContentLock(),
+                    LockingContentObserver(ContentLock()) {},
+                    Executors.newSingleThreadExecutor(),
+                    emptyList(),
+                    QueryOptions(10, ALL_RESULTS, null, null, false, null, Bundle()),
+                    "",
+                    { null },
+                    environment.state.sortModel,
+                    null,
+                )
+            // Should not throw any exception.
+            loader.reset()
+        }
     }
 }

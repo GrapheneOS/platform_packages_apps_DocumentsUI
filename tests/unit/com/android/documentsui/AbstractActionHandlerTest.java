@@ -16,6 +16,7 @@
 
 package com.android.documentsui;
 
+import static com.android.documentsui.flags.Flags.FLAG_CONTINUOUS_SEARCH;
 import static com.android.documentsui.flags.Flags.FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER;
 import static com.android.documentsui.flags.Flags.FLAG_HOME_SCREEN_FILES_RO;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
@@ -87,6 +88,7 @@ import com.android.documentsui.files.LauncherActivity;
 import com.android.documentsui.files.getinfo.GetInfoDialogFragment;
 import com.android.documentsui.flags.Flags;
 import com.android.documentsui.inspector.InspectorActivity;
+import com.android.documentsui.loaders.ContinuousSearchLoader;
 import com.android.documentsui.loaders.LoaderIds;
 import com.android.documentsui.loaders.SearchLoader;
 import com.android.documentsui.rules.OverrideFlagsRule;
@@ -1213,5 +1215,16 @@ public class AbstractActionHandlerTest {
 
         result.setCursor(mockCursor);
         return result;
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_CONTINUOUS_SEARCH})
+    public void testLoadDocumentsForCurrentStack_CreatesContinuousSearchLoader() {
+        setupMultiRootRecentsSearchEnvironment();
+
+        mHandler.loadDocumentsForCurrentStack();
+
+        Loader<?> loader = mActivity.supportLoaderManager.getLoader(LoaderIds.MAIN);
+        assertThat(loader).isInstanceOf(ContinuousSearchLoader.class);
     }
 }
