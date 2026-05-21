@@ -134,6 +134,7 @@ import com.android.documentsui.base.DocumentFilters;
 import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.DocumentStack;
 import com.android.documentsui.base.EventListener;
+import com.android.documentsui.base.Events;
 import com.android.documentsui.base.Features;
 import com.android.documentsui.base.PathExtractor;
 import com.android.documentsui.base.RootInfo;
@@ -256,6 +257,8 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
     // happens again in onStart (via onRefresh) which ends up kicking off double loaders. This
     // ensures the second one is not kicked off if the first has happened.
     private boolean mDocumentsInitialLoad = false;
+
+    private @Nullable RecyclerView.OnItemTouchListener mMousyDetectorListener;
 
     private float mLiveScale = 1.0f;
     private @ViewMode int mMode;
@@ -566,6 +569,35 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
                         cancelThumbnailTask(holder.itemView);
                     }
                 });
+        if (isUseMaterial3FlagEnabled()) {
+            // We need to hide the focus ring for mousy interactions, create a custom touch listener
+            // to monitor the mousy interactions and remove the focus ring immediately, so when the
+            // focus ring is active (e.g. Ctrl+Arrow), mousy interactions like single click, double
+            // click, drag will remove the focus ring as expected.
+            // Note: ideally recycler view's isInTouchMode() should do the work, but it's not
+            // reliable.
+            mMousyDetectorListener =
+                    new RecyclerView.OnItemTouchListener() {
+                        @Override
+                        public boolean onInterceptTouchEvent(
+                                @NonNull RecyclerView rv, @NonNull MotionEvent e) {
+                            if (Events.isMousyEvent(e)) {
+                                mFocusManager.setFocusRingActive(false);
+                            }
+                            // Always return false because we don't want to intercept the event.
+                            return false;
+                        }
+
+                        @Override
+                        public void onTouchEvent(
+                                @NonNull RecyclerView rv, @NonNull MotionEvent e) {}
+
+                        @Override
+                        public void onRequestDisallowInterceptTouchEvent(
+                                boolean disallowIntercept) {}
+                    };
+            mRecView.addOnItemTouchListener(mMousyDetectorListener);
+        }
 
         // Set a vertical scrollbar on the files directory list if required.
         boolean showFilesListScrollbar =
@@ -637,6 +669,9 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
 
         if (isUseMaterial3FlagEnabled()) {
             getContext().unregisterReceiver(mJobProgressObserver);
+            if (mMousyDetectorListener != null) {
+                mRecView.removeOnItemTouchListener(mMousyDetectorListener);
+            }
         }
 
         if (mState.supportsCrossProfile()) {
