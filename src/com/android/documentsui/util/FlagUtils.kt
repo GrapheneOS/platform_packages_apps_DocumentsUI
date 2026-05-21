@@ -185,8 +185,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
 
         @JvmStatic
         fun isMovingContentIntoPrivateSpaceEnabled(): Boolean {
-            return SdkLevel.isAtLeastB() &&
-                android.multiuser.Flags.enableMovingContentIntoPrivateSpace()
+            return SdkLevel.isAtLeastB()
         }
 
         @JvmStatic
