@@ -79,6 +79,7 @@ public class ArchiveUiTest extends ActivityTestJunit4<FilesActivity> {
     @EnableFlags({FLAG_USE_MATERIAL3, FLAG_ZIP_NG_RO})
     public void extractArchiveViaEnterKey() throws Exception {
         createArchiveInRootDir0();
+        bots.directory.waitForDocument("archive.zip");
         bots.directory.selectDocument("archive.zip", 1);
         bots.keyboard.pressKey(KeyEvent.KEYCODE_ENTER);
         // Clear selection so that clicking to open the archive doesn't end up selecting it.
