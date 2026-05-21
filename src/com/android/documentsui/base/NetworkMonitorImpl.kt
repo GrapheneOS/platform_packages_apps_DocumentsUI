@@ -33,20 +33,17 @@ import com.google.common.annotations.VisibleForTesting
  * based on the [NetworkCapabilities]. Only test code will should set this method.
  *
  * Synchronize access to the [isOnline] property and the [networkListeners] list with the UI thread.
- *
- * State change notifications are debounced to prevent rapid directory list reloading.
  */
 open class NetworkMonitorImpl(
     context: Context,
     private val isCurrentlyOnlineFun: (NetworkCapabilities) -> Boolean,
-    private val debounceDelayMs: Long = DEBOUNCE_DELAY_MS,
     private val handler: HandlerWrapper = HandlerWrapper(Handler(Looper.getMainLooper())),
 ) : NetworkMonitor {
 
     /** Secondary constructor that defaults to using [defaultIsCurrentlyOnline]. */
     constructor(context: Context) : this(context, ::defaultIsCurrentlyOnline)
 
-    override var isOnline: Boolean = false
+    @Volatile override var isOnline: Boolean = false
 
     private val connectivityManager: ConnectivityManager? =
         context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE)
@@ -59,6 +56,7 @@ open class NetworkMonitorImpl(
     val networkCallback =
         object : ConnectivityManager.NetworkCallback() {
             override fun onLost(network: Network) {
+                Log.i(TAG, "onLost: $network")
                 onStateChanged(false)
             }
 
@@ -66,7 +64,12 @@ open class NetworkMonitorImpl(
                 network: Network,
                 networkCapabilities: NetworkCapabilities,
             ) {
-                onStateChanged(isCurrentlyOnlineFun(networkCapabilities))
+                val newIsOnline = isCurrentlyOnlineFun(networkCapabilities)
+                Log.i(
+                    TAG,
+                    "onCapabilitiesChanged: network=$network, isOnline=$newIsOnline, networkCapabilities=$networkCapabilities",
+                )
+                onStateChanged(newIsOnline)
             }
         }
 
@@ -80,6 +83,10 @@ open class NetworkMonitorImpl(
             val activeNetwork = connectivityManager.activeNetwork
             val capabilities = activeNetwork?.let { connectivityManager.getNetworkCapabilities(it) }
             isOnline = if (capabilities != null) isCurrentlyOnlineFun(capabilities) else false
+            Log.i(
+                TAG,
+                "init: network=$activeNetwork, isOnline=$isOnline, networkCapabilities=$capabilities",
+            )
         }
     }
 
@@ -105,26 +112,21 @@ open class NetworkMonitorImpl(
 
     @VisibleForTesting
     fun onStateChanged(newIsOnline: Boolean) {
-        // Use a token and postDelayed to debounce rapid state changes.
-        handler.removeCallbacksAndMessages(HANDLER_TOKEN)
-        handler.postDelayed(
-            {
-                if (newIsOnline != isOnline) {
-                    isOnline = newIsOnline
-                    for (listener in networkListeners) {
-                        listener.onNetworkStateChanged(isOnline)
-                    }
+        handler.post {
+            if (newIsOnline != isOnline) {
+                Log.i(TAG, "onStateChanged: Transitioning $isOnline -> $newIsOnline")
+                isOnline = newIsOnline
+                for (listener in networkListeners) {
+                    listener.onNetworkStateChanged(isOnline)
                 }
-            },
-            HANDLER_TOKEN,
-            debounceDelayMs,
-        )
+            } else {
+                Log.i(TAG, "onStateChanged: No change needed (already $isOnline)")
+            }
+        }
     }
 
     companion object {
         private const val TAG = "NetworkMonitorImpl"
-        @VisibleForTesting const val HANDLER_TOKEN = "NETWORK_STATE_DEBOUNCE_TOKEN"
-        @VisibleForTesting const val DEBOUNCE_DELAY_MS = 50L
 
         fun defaultIsCurrentlyOnline(capabilities: NetworkCapabilities): Boolean {
             return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&

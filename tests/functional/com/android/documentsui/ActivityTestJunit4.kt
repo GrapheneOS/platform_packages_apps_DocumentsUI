@@ -172,9 +172,7 @@ abstract class ActivityTestJunit4<T : Activity?> {
             val isCurrentlyConnectedFunction: (NetworkCapabilities) -> Boolean = { _ ->
                 testIsOnline
             }
-            // Use a debounce delay of 0 so the listeners don't have delayed network notifications.
-            networkMonitor =
-                NetworkMonitorImpl(context!!, isCurrentlyConnectedFunction, debounceDelayMs = 0L)
+            networkMonitor = NetworkMonitorImpl(context!!, isCurrentlyConnectedFunction)
             networkMonitor!!.init()
             NetworkMonitor.setTestInstance(networkMonitor)
         }
