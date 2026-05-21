@@ -717,6 +717,10 @@ public abstract class BaseActivity
     protected void onDestroy() {
         mRootsMonitor.stop();
         mPreferencesMonitor.stop();
+        if (mInjector.getSummaryProviderManager() != null) {
+            mInjector.getSummaryProviderManager().stop();
+            mInjector.setSummaryProviderManager(null);
+        }
         mSortController.destroy();
         mNetworkMonitor.teardown();
         DocumentsApplication.invalidateUserManagerState(this);
