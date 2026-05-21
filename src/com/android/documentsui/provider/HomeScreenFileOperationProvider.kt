@@ -31,6 +31,7 @@ import android.os.Process
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.util.Log
+import androidx.annotation.Keep
 import androidx.core.content.IntentCompat
 import androidx.core.os.BundleCompat
 import com.android.documentsui.DocumentsApplication
@@ -65,7 +66,11 @@ import kotlinx.coroutines.flow.takeWhile
  *
  * This only supports [ContentProvider.call] {move,copy}ToHomeScreen methods, with no support for
  * [ContentProvider.query], [ContentProvider.insert], or any other standard method.
+ *
+ * TODO(b/515094741): Figure out a way to get r8 to strip this class out when the flag is disable
+ *   without breaking tests.
  */
+@Keep
 class HomeScreenFileOperationProvider : ContentProvider() {
 
     private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

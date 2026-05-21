@@ -24,6 +24,7 @@ import android.os.Looper
 import android.os.Message
 import android.os.Messenger
 import android.platform.test.annotations.RequiresFlagsEnabled
+import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.AndroidJUnit4
@@ -50,6 +51,7 @@ import org.junit.runner.RunWith
 class HomeScreenFileOperationProviderTest {
 
     @get:Rule val testFilesRule = TestFilesRule()
+    @get:Rule val checkFlags = DeviceFlagsValueProvider.createCheckFlagsRule()
 
     private lateinit var context: Context
     private lateinit var provider: HomeScreenFileOperationProvider
