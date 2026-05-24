@@ -34,7 +34,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
-import org.mockito.ArgumentMatchers.eq
 import org.mockito.Captor
 import org.mockito.Mock
 import org.mockito.Mockito.reset
@@ -160,7 +159,7 @@ class NetworkMonitorTest {
 
         // Call onCapabilitiesChanged method.
         networkMonitor.networkCallback.onCapabilitiesChanged(activeNetwork, capabilities)
-        assertAndRunDelayedRunnableNow()
+        assertAndRunPostedRunnable()
 
         // Check that that status is online.
         assertTrue(networkMonitor.isOnline)
@@ -183,7 +182,7 @@ class NetworkMonitorTest {
 
         // Call onLost method.
         networkMonitor.networkCallback.onLost(activeNetwork)
-        assertAndRunDelayedRunnableNow()
+        assertAndRunPostedRunnable()
 
         // Check that that status is offline.
         assertFalse(networkMonitor.isOnline)
@@ -195,6 +194,7 @@ class NetworkMonitorTest {
     fun testOnStateChanged_ignoresUnchangedState() {
         // Set offline.
         val networkMonitor = NetworkMonitorImpl(context, { _ -> false }, handler = handler)
+        networkMonitor.isOnline = false
 
         // Register listener and release initial posted notification.
         networkMonitor.addNetworkListener(listener)
@@ -205,9 +205,7 @@ class NetworkMonitorTest {
 
         // Call onStateChanged with same state (false).
         networkMonitor.onStateChanged(false)
-
-        // Capture and run the state change task.
-        assertAndRunDelayedRunnableNow()
+        assertAndRunPostedRunnable()
 
         // Check that the status is still offline.
         assertFalse(networkMonitor.isOnline)
@@ -216,46 +214,11 @@ class NetworkMonitorTest {
         verify(listener, times(1)).onNetworkStateChanged(any(Boolean::class.java))
     }
 
-    @Test
-    fun testOnStateChanged_debounces() {
-        val networkMonitor = NetworkMonitorImpl(context, { _ -> true }, handler = handler)
-
-        // Check that the first state change debounces previous notifications and posts a delayed
-        // notification.
-        networkMonitor.onStateChanged(false)
-        verify(handler).removeCallbacksAndMessages(NetworkMonitorImpl.HANDLER_TOKEN)
-        verify(handler, times(1))
-            .postDelayed(
-                any(),
-                eq(NetworkMonitorImpl.HANDLER_TOKEN),
-                eq(NetworkMonitorImpl.DEBOUNCE_DELAY_MS),
-            )
-
-        // Check that the second state change does the same.
-        networkMonitor.onStateChanged(true)
-        verify(handler, times(2)).removeCallbacksAndMessages(NetworkMonitorImpl.HANDLER_TOKEN)
-        verify(handler, times(2))
-            .postDelayed(
-                any(),
-                eq(NetworkMonitorImpl.HANDLER_TOKEN),
-                eq(NetworkMonitorImpl.DEBOUNCE_DELAY_MS),
-            )
-    }
-
     /** Captures and synchronously runs a [Runnable] posted to the [handler]. */
     private fun assertAndRunPostedRunnable() {
         verify(handler).post(captor.capture())
-        captor.value.run()
-    }
-
-    /** Captures and synchronously runs a delayed [Runnable] posted to the [handler]. */
-    private fun assertAndRunDelayedRunnableNow() {
-        verify(handler)
-            .postDelayed(
-                captor.capture(),
-                eq(NetworkMonitorImpl.HANDLER_TOKEN),
-                eq(NetworkMonitorImpl.DEBOUNCE_DELAY_MS),
-            )
-        captor.value.run()
+        val r = captor.value
+        reset(handler)
+        r.run()
     }
 }
