@@ -621,6 +621,18 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
         val trashWindowTitle = context.getString(R.string.root_trash)
         bots.main.assertWindowTitle(trashWindowTitle)
         bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1)
+
+        // Verify that filter chips are NOT shown
+        onView(withId(R.id.search_chip_group)).check(matches(not(isDisplayed())))
+
+        // Open panel again while in Trash
+        openPanel()
+        device!!.waitForIdle()
+        onView(withId(R.id.job_progress_item_open_trash)).perform(click())
+
+        // Verify we are still in Trash and chips are STILL not shown
+        bots.main.assertWindowTitle(trashWindowTitle)
+        onView(withId(R.id.search_chip_group)).check(matches(not(isDisplayed())))
     }
 
     @Test
