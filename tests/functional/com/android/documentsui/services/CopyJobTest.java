@@ -18,6 +18,7 @@ package com.android.documentsui.services;
 
 import static com.android.documentsui.base.Providers.ROOT_ID_DEVICE;
 import static com.android.documentsui.base.Providers.ROOT_ID_DOWNLOADS;
+import static com.android.documentsui.flags.Flags.FLAG_USE_FILE_OPERATION_SPEEDOMETER;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 import static com.android.documentsui.flags.Flags.FLAG_VISUAL_SIGNALS_RO;
 import static com.android.documentsui.services.FileOperationService.OPERATION_COPY;
@@ -28,6 +29,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 
 import android.net.Uri;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.provider.DocumentsContract.Document;
 
@@ -52,6 +54,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @MediumTest
+@DisableFlags(FLAG_USE_FILE_OPERATION_SPEEDOMETER)
 public class CopyJobTest extends AbstractCopyJobTest<CopyJob> {
 
     @Rule
