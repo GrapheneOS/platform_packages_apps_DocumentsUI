@@ -75,6 +75,7 @@ import com.android.documentsui.actions.WaitForCheckState;
 import com.android.documentsui.base.Providers;
 import com.android.documentsui.files.FilesActivity;
 import com.android.documentsui.filters.HugeLongTest;
+import com.android.documentsui.filters.IsolatedShard;
 import com.android.documentsui.queries.SearchViewManager;
 import com.android.documentsui.rules.OverrideFlagsRule;
 import com.android.documentsui.rules.TestFilesRule;
@@ -93,6 +94,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 @LargeTest
+@IsolatedShard
 public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
 
     @Rule
