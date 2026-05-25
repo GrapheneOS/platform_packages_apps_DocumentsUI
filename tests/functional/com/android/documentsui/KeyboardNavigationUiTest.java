@@ -18,7 +18,6 @@ package com.android.documentsui;
 
 import static com.android.documentsui.StubProvider.ROOT_0_ID;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
-import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 
 import static junit.framework.Assert.fail;
 
@@ -102,10 +101,9 @@ public class KeyboardNavigationUiTest extends ActivityTestJunit4<FilesActivity> 
         bots.roots.openDrawer();
 
         // Press tab to move the focus into the Root list.
-        bots.keyboard.pressKey(KeyEvent.KEYCODE_TAB);
-        // When M3 is on, the root container "coordinator_layout" becomes focusable, so the first
-        // tab press will focus on it instead of the root list, so one more tab is required.
-        if (isUseMaterial3FlagEnabled()) {
+        // Different layouts (M3 enabled, tablet) require varying number of tab
+        // presses.
+        for (int i = 0; i < 5 && !bots.roots.anyRootHasFocus(); i++) {
             bots.keyboard.pressKey(KeyEvent.KEYCODE_TAB);
         }
         bots.roots.assertHasFocus();
