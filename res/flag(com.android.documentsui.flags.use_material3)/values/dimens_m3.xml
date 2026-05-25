@@ -359,4 +359,15 @@
 
     <integer name="dialog_width_percentage">100</integer>
     <dimen name="dialog_max_width">512dp</dimen>
+
+    <!-- Menu -->
+    <dimen name="menu_container_elevation">6dp</dimen>
+    <dimen name="menu_container_corner_radius">16dp</dimen>
+    <dimen name="menu_container_padding_vertical">2dp</dimen>
+    <dimen name="menu_item_width">200dp</dimen>
+    <dimen name="menu_item_height">44dp</dimen>
+    <dimen name="menu_item_corner_radius">12dp</dimen>
+    <dimen name="menu_item_margin_horizontal">4dp</dimen>
+    <dimen name="menu_item_margin_vertical">2dp</dimen>
+    <dimen name="menu_item_padding_horizontal">12dp</dimen>
 </resources>
