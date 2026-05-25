@@ -979,6 +979,8 @@ public abstract class BaseActivity
 
         // If we are skipping root refresh, exit immediately.
         if (skipRootRefresh) {
+            // Update search UI state when skipping full refresh.
+            mSearchManager.update(mState.stack);
             return;
         }
 
