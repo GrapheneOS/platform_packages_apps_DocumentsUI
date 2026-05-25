@@ -405,7 +405,7 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.search.clickDropdownTrigger(R.id.search_location_trigger);
         // Check that the text in the dropdown window.
         bots.menu
-                .findListMenuItem(context.getString(R.string.search_location_everywhere))
+                .findSystemListMenuItem(context.getString(R.string.search_location_everywhere))
                 .check(matches(isDisplayed()));
         onView(withText("TEST_ROOT_0")).inRoot(isPlatformPopup()).check(matches(isDisplayed()));
         // Click the "Everywhere" entry to hide the popup. This is needed for the bots to be able
@@ -432,7 +432,7 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.search.clickDropdownTrigger(R.id.search_location_trigger);
         // Verify the dropdown menu to be updated.
         bots.menu
-                .findListMenuItem(context.getString(R.string.search_location_everywhere))
+                .findSystemListMenuItem(context.getString(R.string.search_location_everywhere))
                 .check(matches(isDisplayed()));
         onView(withText("Paging Root")).inRoot(isPlatformPopup()).check(matches(isDisplayed()));
     }
