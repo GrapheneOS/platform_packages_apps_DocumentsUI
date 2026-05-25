@@ -16,6 +16,7 @@
 
 package com.android.documentsui;
 
+import static com.android.documentsui.flags.Flags.FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER;
 import static com.android.documentsui.flags.Flags.FLAG_HOME_SCREEN_FILES_RO;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 import static com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY;
@@ -37,6 +38,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isA;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -47,6 +49,7 @@ import static org.mockito.Mockito.when;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Parcelable;
@@ -928,6 +931,93 @@ public class AbstractActionHandlerTest {
     }
 
     @Test
+    @SuppressLint("VisibleForTests")
+    @EnableFlags({
+        FLAG_USE_MATERIAL3,
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER
+    })
+    public void testOnLoadFinished_AsyncSequenceNumber_PartialResult_DoesNotCancelTimer() {
+        mEnv.state.stack.changeRoot(TestProvidersAccess.HOME);
+        mEnv.state.stack.push(TestEnv.FOLDER_0);
+
+        mHandler.loadDocumentsForCurrentStack();
+        clearInvocations(mMockHandler);
+
+        DirectoryResult result = createMockedLoadingResult(true);
+
+        mActivity.supportLoaderManager.getListener(LoaderIds.MAIN).onLoadComplete(null, result);
+
+        // Timer should NOT be cancelled.
+        verify(mMockHandler, times(0)).removeCallbacks(any());
+    }
+
+    @Test
+    @SuppressLint("VisibleForTests")
+    @EnableFlags({
+        FLAG_USE_MATERIAL3,
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER
+    })
+    public void testOnLoadFinished_AsyncSequenceNumber_FinalResult_CancelsTimer() {
+        mEnv.state.stack.changeRoot(TestProvidersAccess.HOME);
+        mEnv.state.stack.push(TestEnv.FOLDER_0);
+
+        mHandler.loadDocumentsForCurrentStack();
+        clearInvocations(mMockHandler);
+
+        DirectoryResult result = createMockedLoadingResult(false);
+
+        mActivity.supportLoaderManager.getListener(LoaderIds.MAIN).onLoadComplete(null, result);
+
+        // Timer SHOULD be cancelled.
+        verify(mMockHandler, times(1)).removeCallbacks(any());
+    }
+
+    @Test
+    @SuppressLint("VisibleForTests")
+    @EnableFlags({
+        FLAG_USE_MATERIAL3,
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER
+    })
+    public void testOnLoadFinished_AsyncSequenceNumber_FastEmptyPartialResult_SkipsUpdate() {
+        mEnv.model.clearIds();
+        mEnv.state.stack.changeRoot(TestProvidersAccess.HOME);
+        mEnv.state.stack.push(TestEnv.FOLDER_0);
+
+        mHandler.loadDocumentsForCurrentStack();
+        clearInvocations(mMockHandler);
+
+        DirectoryResult result = createMockedLoadingResult(true);
+
+        mActivity.supportLoaderManager.getListener(LoaderIds.MAIN).onLoadComplete(null, result);
+
+        // Update should NOT be called on the model.
+        assertEquals(0, mEnv.model.getItemCount());
+        assertFalse(mEnv.model.isUpdated());
+    }
+
+    @Test
+    @SuppressLint("VisibleForTests")
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_USE_SEARCH_V2_READ_ONLY})
+    @DisableFlags(FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER)
+    public void testOnLoadFinished_SearchV2Enabled_AsyncDisabled_PartialResult_CancelsTimer() {
+        mEnv.state.stack.changeRoot(TestProvidersAccess.HOME);
+        mEnv.state.stack.push(TestEnv.FOLDER_0);
+
+        mHandler.loadDocumentsForCurrentStack();
+        clearInvocations(mMockHandler);
+
+        DirectoryResult result = createMockedLoadingResult(true);
+
+        mActivity.supportLoaderManager.getListener(LoaderIds.MAIN).onLoadComplete(null, result);
+
+        // Timer SHOULD be cancelled in legacy SearchV2.
+        verify(mMockHandler, times(1)).removeCallbacks(any());
+    }
+
+    @Test
     public void testToggleFocusedItemSelection() {
         DocumentInfo doc = mEnv.model.createFile("file1");
         mEnv.model.update();
@@ -1110,5 +1200,18 @@ public class AbstractActionHandlerTest {
         mEnv.searchViewManager.isSearching = true;
 
         return List.of(searchRoot1.authority, searchRoot2.authority);
+    }
+
+    private DirectoryResult createMockedLoadingResult(boolean isLoading) {
+        DirectoryResult result = new DirectoryResult();
+
+        Bundle extras = new Bundle();
+        extras.putBoolean(DocumentsContract.EXTRA_LOADING, isLoading);
+
+        Cursor mockCursor = mock(Cursor.class);
+        when(mockCursor.getExtras()).thenReturn(extras);
+
+        result.setCursor(mockCursor);
+        return result;
     }
 }
