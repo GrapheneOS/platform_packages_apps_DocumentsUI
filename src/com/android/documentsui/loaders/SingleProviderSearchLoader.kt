@@ -35,6 +35,7 @@ import com.android.documentsui.base.Lookup
 import com.android.documentsui.base.RootInfo
 import com.android.documentsui.prefs.LocalPreferences
 import com.android.documentsui.queries.SearchableLocation
+import com.android.documentsui.roots.RootCursorWrapper
 import com.android.documentsui.sorting.SortModel
 import com.android.documentsui.util.FlagUtils.Companion.isSyncStateEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isUseLocalSearchProviderEnabled
@@ -175,6 +176,20 @@ class SingleProviderSearchLoader(
         super.onReset()
     }
 
+    override fun createRootCursorWrapper(
+        rootInfo: RootInfo,
+        locationUri: Uri,
+        cursor: Cursor,
+    ): RootCursorWrapper =
+        RootCursorWrapper(
+            rootInfo.userId,
+            if (isSemanticSearchEnabled) rootInfo.authority else locationUri.authority,
+            rootInfo.rootId,
+            rootInfo.hasLimitedFunctionalityWhenOffline(),
+            cursor,
+            options.maxResults,
+        )
+
     /** Returns an ordered list of URIs to attempt to query, supporting semantic fallback. */
     private fun getQueryUris(): List<Uri> = buildList {
         if (isSemanticSearchEnabled) {
@@ -227,9 +242,13 @@ class SingleProviderSearchLoader(
             }
 
             if (isSemanticSearchEnabled) {
+                val documentId =
+                    location.documentInfoForSubtree?.documentId?.takeIf {
+                        location.supportsSubtreeSearch
+                    } ?: root.documentId
                 putParcelable(
                     EXTRA_URI,
-                    DocumentsContract.buildDocumentUri(root.authority, root.documentId),
+                    DocumentsContract.buildDocumentUri(root.authority, documentId),
                 )
             }
 

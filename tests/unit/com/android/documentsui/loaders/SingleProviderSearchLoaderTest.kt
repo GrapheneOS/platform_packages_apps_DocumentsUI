@@ -18,10 +18,12 @@ package com.android.documentsui.loaders
 
 import android.content.ContentResolver
 import android.database.MatrixCursor
+import android.net.Uri
 import android.os.Bundle
 import android.platform.test.annotations.EnableFlags
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import androidx.core.os.BundleCompat
 import androidx.test.filters.SmallTest
 import com.android.documentsui.ContentLock
 import com.android.documentsui.base.Shared
@@ -205,6 +207,70 @@ class SingleProviderSearchLoaderTest : BaseLoaderTest() {
         assertNotNull(secondArgs)
         assertThat(secondArgs!!.getInt(Shared.QUERY_ARG_REQUERY_SEQUENCE, -1))
             .isEqualTo(sequenceNumber)
+    }
+
+    @Test
+    @EnableFlags(
+        FLAG_USE_LOCAL_SEARCH_PROVIDER,
+        FLAG_CLOUD_FEATURES,
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3,
+    )
+    fun testSemanticSearchWorks() {
+        val semanticRoot = TestProvidersAccess.LOCAL_SEARCH
+        val semanticMockProvider = environment.mockProviders[semanticRoot.authority]!!
+        val primaryMockProvider = environment.mockProviders[root.authority]!!
+
+        // Setup successful semantic search provider response with a faked file.
+        val semanticSearchDoc = environment.model.createFile("found-me-on-semantic-search")
+        semanticMockProvider.setNextChildDocumentsReturns(semanticSearchDoc)
+
+        // Ensure the primary provider has child documents set up so we can verify if it was
+        // queried.
+        primaryMockProvider.setNextChildDocumentsReturns(
+            environment.model.createFile("should-not-be-reached")
+        )
+
+        // Mock preferences to enable consent.
+        val mockPrefs = activity.getSharedPreferences("any", 0)
+        Mockito.`when`(mockPrefs.getBoolean(LocalPreferences.KEY_SUMMARY_ENABLED, false))
+            .thenReturn(true)
+
+        val queryOptions = QueryOptions(10, ALL_RESULTS, null, null, false, null, Bundle())
+        val loader =
+            SingleProviderSearchLoader(
+                activity,
+                location,
+                semanticRoot,
+                "found-me", // Query matches "found-me-on-semantic-search"
+                queryOptions,
+                sortModel,
+                mimeTypeLookup,
+                contentLock,
+            )
+
+        val result = loader.loadInBackground()
+        assertNotNull(result)
+
+        // 1. Verify semantic provider was successfully queried.
+        assertNotNull(semanticMockProvider.lastQueryUri)
+
+        // 2. Verify wrapper authority override: must preserve physical root authority.
+        val documents = getDocuments(result)
+        assertThat(documents).hasSize(1)
+        assertThat(documents[0].authority).isEqualTo(root.authority) // Downloads, NOT local_search!
+        assertThat(documents[0].displayName).isEqualTo("found-me-on-semantic-search")
+
+        // 3. Verify that the correct target root EXTRA_URI was passed to the semantic search
+        // provider.
+        val lastArgs = semanticMockProvider.lastQueryArgs
+        assertNotNull(lastArgs)
+        val extraUri = BundleCompat.getParcelable(lastArgs!!, EXTRA_URI, Uri::class.java)
+        val expectedExtraUri = DocumentsContract.buildDocumentUri(root.authority, root.documentId)
+        assertThat(extraUri).isEqualTo(expectedExtraUri)
+
+        // 4. Verify primary provider query WAS NOT executed (short-circuiting succeeded).
+        assertThat(primaryMockProvider.lastQueryUri).isNull()
     }
 
     /** Verifies that semantic search is attempted first when enabled and applicable. */
