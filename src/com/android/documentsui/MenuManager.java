@@ -23,7 +23,6 @@ import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseApprovedDocumentHandlerEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isVisualSignalsFlagEnabled;
-import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.content.Context;
@@ -135,10 +134,8 @@ public abstract class MenuManager {
             updateCopyTo(menu.findItem(getRes(R.id.action_menu_copy_to)), selection);
         }
 
-        if (isZipNgFlagEnabled()) {
-            updateExtractHere(menu.findItem(getRes(R.id.action_menu_extract_here)), selection);
-            updateBrowse(menu.findItem(getRes(R.id.action_menu_browse)), selection);
-        }
+        updateExtractHere(menu.findItem(getRes(R.id.action_menu_extract_here)), selection);
+        updateBrowse(menu.findItem(getRes(R.id.action_menu_browse)), selection);
 
         if (isTrashFlowEnabled()) {
             updateMoveToTrash(menu.findItem(getRes(R.id.action_menu_move_to_trash)), selection);
@@ -186,9 +183,7 @@ public abstract class MenuManager {
             updatePaste(mOptionMenu.findItem(getRes(R.id.option_menu_paste_from_clipboard)));
         }
         updateCreateDir(mOptionMenu.findItem(getRes(R.id.option_menu_create_dir)));
-        if (isZipNgFlagEnabled()) {
-            updateExtractAll(mOptionMenu.findItem(getRes(R.id.option_menu_extract_all)));
-        }
+        updateExtractAll(mOptionMenu.findItem(getRes(R.id.option_menu_extract_all)));
         updateSelectAll(mOptionMenu.findItem(getRes(R.id.option_menu_select_all)));
         updateNewWindow(mOptionMenu.findItem(getRes(R.id.option_menu_new_window)));
         updateDebug(mOptionMenu.findItem(getRes(R.id.option_menu_debug)));
@@ -342,10 +337,8 @@ public abstract class MenuManager {
         updateRename(rename, selectionDetails);
         updateViewInOwner(viewInOwner, selectionDetails);
 
-        if (isZipNgFlagEnabled()) {
-            updateExtractHere(menu.findItem(getRes(R.id.dir_menu_extract_here)), selectionDetails);
-            updateBrowse(menu.findItem(getRes(R.id.dir_menu_browse)), selectionDetails);
-        }
+        updateExtractHere(menu.findItem(getRes(R.id.dir_menu_extract_here)), selectionDetails);
+        updateBrowse(menu.findItem(getRes(R.id.dir_menu_browse)), selectionDetails);
 
         updateContextMenu(menu, selectionDetails);
     }
@@ -657,7 +650,7 @@ public abstract class MenuManager {
                         && mDirDetails.canCreateDoc()
                         && !selection.containsPartialFiles()
                         && !selection.canExtract();
-        if (enabled && isZipNgFlagEnabled()) it.setTitle(getRes(R.string.menu_zip));
+        if (enabled) it.setTitle(getRes(R.string.menu_zip));
         if (!disableIfContentUnavailable(it, selection, enabled)) {
             Menus.setEnabledAndVisible(it, enabled);
         }

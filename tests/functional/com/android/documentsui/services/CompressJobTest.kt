@@ -29,11 +29,9 @@ import android.util.Log
 import androidx.test.filters.MediumTest
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
-import com.android.documentsui.flags.Flags.FLAG_ZIP_NG_RO
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.services.CompressJob.getArchiveName
 import com.android.documentsui.services.FileOperationService.OPERATION_COMPRESS
-import com.android.documentsui.util.FlagUtils.Companion.isZipNgFlagEnabled
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Rule
@@ -48,7 +46,7 @@ internal class CompressJobTest : AbstractJobTest<CompressJob>() {
 
     /* Tests CompressJob.getArchiveName(). */
     @Test
-    @EnableFlags(FLAG_USE_MATERIAL3, FLAG_ZIP_NG_RO)
+    @EnableFlags(FLAG_USE_MATERIAL3)
     fun archiveName() {
         assertThat(getArchiveName("Test", false)).isEqualTo("Test.zip")
         assertThat(getArchiveName("Test.", false)).isEqualTo("Test..zip")
@@ -64,41 +62,6 @@ internal class CompressJobTest : AbstractJobTest<CompressJob>() {
         assertThat(getArchiveName(".Test.txt", false)).isEqualTo(".Test.zip")
         assertThat(getArchiveName("...", false)).isEqualTo("....zip")
         assertThat(getArchiveName("...Test", false)).isEqualTo("...zip")
-
-        assertThat(getArchiveName("Test", true)).isEqualTo("Test.zip")
-        assertThat(getArchiveName("Test.", true)).isEqualTo("Test..zip")
-        assertThat(getArchiveName("Test.a", true)).isEqualTo("Test.a.zip")
-        assertThat(getArchiveName("Test.a.b.c", true)).isEqualTo("Test.a.b.c.zip")
-        assertThat(getArchiveName("Test.txt", true)).isEqualTo("Test.txt.zip")
-        assertThat(getArchiveName("Test.ToLongToBeAnExtension", true))
-            .isEqualTo("Test.ToLongToBeAnExtension.zip")
-        assertThat(getArchiveName("Test....txt", true)).isEqualTo("Test....txt.zip")
-        assertThat(getArchiveName("Test...", true)).isEqualTo("Test....zip")
-        assertThat(getArchiveName(".Test", true)).isEqualTo(".Test.zip")
-        assertThat(getArchiveName(".Test.", true)).isEqualTo(".Test..zip")
-        assertThat(getArchiveName(".Test.txt", true)).isEqualTo(".Test.txt.zip")
-        assertThat(getArchiveName("...", true)).isEqualTo("....zip")
-        assertThat(getArchiveName("...Test", true)).isEqualTo("...Test.zip")
-    }
-
-    /* Tests CompressJob.getArchiveName(). */
-    @Test
-    @DisableFlags(FLAG_ZIP_NG_RO)
-    fun archiveNameOld() {
-        assertThat(getArchiveName("Test", false)).isEqualTo("Test.zip")
-        assertThat(getArchiveName("Test.", false)).isEqualTo("Test..zip")
-        assertThat(getArchiveName("Test.a", false)).isEqualTo("Test.a.zip")
-        assertThat(getArchiveName("Test.a.b.c", false)).isEqualTo("Test.a.b.c.zip")
-        assertThat(getArchiveName("Test.txt", false)).isEqualTo("Test.txt.zip")
-        assertThat(getArchiveName("Test.ToLongToBeAnExtension", false))
-            .isEqualTo("Test.ToLongToBeAnExtension.zip")
-        assertThat(getArchiveName("Test....txt", false)).isEqualTo("Test....txt.zip")
-        assertThat(getArchiveName("Test...", false)).isEqualTo("Test....zip")
-        assertThat(getArchiveName(".Test", false)).isEqualTo(".Test.zip")
-        assertThat(getArchiveName(".Test.", false)).isEqualTo(".Test..zip")
-        assertThat(getArchiveName(".Test.txt", false)).isEqualTo(".Test.txt.zip")
-        assertThat(getArchiveName("...", false)).isEqualTo("....zip")
-        assertThat(getArchiveName("...Test", false)).isEqualTo("...Test.zip")
 
         assertThat(getArchiveName("Test", true)).isEqualTo("Test.zip")
         assertThat(getArchiveName("Test.", true)).isEqualTo("Test..zip")
@@ -152,7 +115,7 @@ internal class CompressJobTest : AbstractJobTest<CompressJob>() {
             assertThat(destination!!.peek().displayName).isEqualTo("TEST_ROOT_0")
         }
 
-        val archivePath = if (isZipNgFlagEnabled()) "/Test.zip" else "/Test.txt.zip"
+        val archivePath = "/Test.zip"
         assertTreeIs(mutableMapOf("/Test.txt" to textEntry(14), archivePath to zipEntry(146)))
     }
 
@@ -232,7 +195,7 @@ internal class CompressJobTest : AbstractJobTest<CompressJob>() {
             assertThat(destination!!.peek().displayName).isEqualTo("TEST_ROOT_0")
         }
 
-        val archivePath = if (isZipNgFlagEnabled()) "/Archive.zip" else "/archive.zip"
+        val archivePath = "/Archive.zip"
         assertTreeIs(
             mutableMapOf(
                 "/Test1.txt" to textEntry(14),
@@ -278,8 +241,7 @@ internal class CompressJobTest : AbstractJobTest<CompressJob>() {
         with(job.getSetupNotification()) {
             assertThat(category).isEqualTo(CATEGORY_PROGRESS)
             with(extras) {
-                assertThat(getCharSequence(EXTRA_TITLE))
-                    .isEqualTo(if (isZipNgFlagEnabled()) "Zipping files" else "Compressing files")
+                assertThat(getCharSequence(EXTRA_TITLE)).isEqualTo("Zipping files")
                 assertThat(getCharSequence(EXTRA_TEXT)).isEqualTo("Preparing...")
                 assertThat(getBoolean(EXTRA_PROGRESS_INDETERMINATE)).isTrue()
             }
@@ -307,8 +269,7 @@ internal class CompressJobTest : AbstractJobTest<CompressJob>() {
         with(job.getProgressNotification()) {
             assertThat(category).isEqualTo(CATEGORY_PROGRESS)
             with(extras) {
-                assertThat(getCharSequence(EXTRA_TITLE))
-                    .isEqualTo(if (isZipNgFlagEnabled()) "Zipping files" else "Compressing files")
+                assertThat(getCharSequence(EXTRA_TITLE)).isEqualTo("Zipping files")
                 assertThat(getBoolean(EXTRA_PROGRESS_INDETERMINATE)).isFalse()
             }
         }
@@ -316,14 +277,7 @@ internal class CompressJobTest : AbstractJobTest<CompressJob>() {
         with(job.getFailureNotification()) {
             assertThat(category).isEqualTo(CATEGORY_ERROR)
             with(extras) {
-                assertThat(getCharSequence(EXTRA_TITLE))
-                    .isEqualTo(
-                        if (isZipNgFlagEnabled()) {
-                            "Couldn’t zip 2 files"
-                        } else {
-                            "Couldn’t compress 2 items"
-                        }
-                    )
+                assertThat(getCharSequence(EXTRA_TITLE)).isEqualTo("Couldn’t zip 2 files")
                 assertThat(getCharSequence(EXTRA_TEXT)).isEqualTo("Tap to view details")
             }
         }

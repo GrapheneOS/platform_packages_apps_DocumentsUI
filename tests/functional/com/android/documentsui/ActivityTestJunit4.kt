@@ -66,7 +66,6 @@ import com.android.documentsui.util.FlagUtils.Companion.isUseMaterial3FlagEnable
 import com.android.documentsui.util.FlagUtils.Companion.isUseNewOpenWithEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isUsePeekPreviewFlagEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isVisualSignalsFlagEnabled
-import com.android.documentsui.util.FlagUtils.Companion.isZipNgFlagEnabled
 import java.io.IOException
 import java.util.Locale
 import java.util.function.Supplier
@@ -331,7 +330,6 @@ abstract class ActivityTestJunit4<T : Activity?> {
         Log.d(TAG, "Flag isContinuousSearchEnabled() = ${isContinuousSearchEnabled()}")
         Log.d(TAG, "Flag isUsePeekPreviewFlagEnabled() = ${isUsePeekPreviewFlagEnabled()}")
         Log.d(TAG, "Flag isVisualSignalsFlagEnabled() = ${isVisualSignalsFlagEnabled()}")
-        Log.d(TAG, "Flag isZipNgFlagEnabled() = ${isZipNgFlagEnabled()}")
         Log.d(TAG, "Flag isSyncStateEnabled() = ${isSyncStateEnabled()}")
         Log.d(TAG, "Flag isDesktopUxPhase2FlagEnabled() = ${isDesktopUxPhase2FlagEnabled()}")
         Log.d(TAG, "Flag isSingleClickToSelectEnabled() = ${isSingleClickToSelectEnabled()}")
