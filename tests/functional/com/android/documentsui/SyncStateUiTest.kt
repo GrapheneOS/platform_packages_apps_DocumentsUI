@@ -31,6 +31,7 @@ import com.android.documentsui.filters.IsolatedShard
 import com.android.documentsui.flags.Flags
 import com.android.documentsui.picker.PickActivity
 import com.android.documentsui.rules.OverrideFlagsRule
+import com.android.documentsui.util.FlagUtils.Companion.isZipNgFlagEnabled
 import com.google.common.collect.Lists
 import org.junit.After
 import org.junit.Assume.assumeFalse
@@ -1143,7 +1144,8 @@ class SyncStateUiTest : ActivityTestJunit4<BaseActivity>() {
         isDir: Boolean,
         isRecentRoot: Boolean = false,
     ): IntArray {
-        @StringRes val zipMenuId = R.string.menu_zip
+        @StringRes
+        val zipMenuId = if (isZipNgFlagEnabled()) R.string.menu_zip else R.string.menu_compress
         if (isInPicker) {
             return if (isRecentRoot) intArrayOf() else intArrayOf(zipMenuId)
         }

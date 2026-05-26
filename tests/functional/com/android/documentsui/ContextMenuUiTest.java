@@ -20,6 +20,7 @@ import static com.android.documentsui.StubProvider.ROOT_0_ID;
 import static com.android.documentsui.flags.Flags.FLAG_DESKTOP_FILE_HANDLING_RO;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 import static com.android.documentsui.flags.Flags.FLAG_USE_NEW_OPEN_WITH;
+import static com.android.documentsui.flags.Flags.FLAG_ZIP_NG_RO;
 
 import android.graphics.Point;
 import android.graphics.Rect;
@@ -211,11 +212,23 @@ public class ContextMenuUiTest extends ActivityTestJunit4<FilesActivity> {
     }
 
     @Test
-    @EnableFlags({FLAG_USE_MATERIAL3})
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_ZIP_NG_RO})
     public void testContextMenu_onArchive_shouldHaveBrowseMenuItem() {
         mMenuItems.clear();
         mMenuItems.put(EXTRACT, true);
         mMenuItems.put(BROWSE, true);
+
+        bots.directory.rightClickDocument("archive.zip");
+        bots.menu.assertListMenuItemsVisibleAndEnabled(shouldBeVisibleItems());
+        bots.menu.assertListMenuItemsGone(shouldBeGoneItems());
+    }
+
+    @Test
+    @DisableFlags({FLAG_ZIP_NG_RO})
+    public void testContextMenu_onArchive_shouldNotHaveBrowseMenuItem() {
+        mMenuItems.clear();
+        mMenuItems.put(EXTRACT, false);
+        mMenuItems.put(BROWSE, false);
 
         bots.directory.rightClickDocument("archive.zip");
         bots.menu.assertListMenuItemsVisibleAndEnabled(shouldBeVisibleItems());

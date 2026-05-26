@@ -43,6 +43,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 // Flags.FLAG_USE_PEEK_PREVIEW_RO,
                 Flags.FLAG_USE_SEARCH_V2_READ_ONLY,
                 Flags.FLAG_VISUAL_SIGNALS_RO,
+                Flags.FLAG_ZIP_NG_RO,
                 Flags.FLAG_HOME_SCREEN_FILES_RO,
                 Flags.FLAG_USE_FILE_SUMMARY,
                 Flags.FLAG_USE_LOCAL_SEARCH_PROVIDER,
@@ -71,6 +72,12 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 return false
             }
             return getInstance().overrides.getOrDefault(Flags.FLAG_USE_MATERIAL3, false)
+        }
+
+        @JvmStatic
+        fun isZipNgFlagEnabled(): Boolean {
+            val flag = getInstance().overrides.getOrDefault(Flags.FLAG_ZIP_NG_RO, Flags.zipNgRo())
+            return flag && isUseMaterial3FlagEnabled()
         }
 
         @JvmStatic

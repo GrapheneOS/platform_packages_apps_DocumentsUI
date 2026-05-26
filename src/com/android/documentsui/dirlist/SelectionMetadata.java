@@ -20,6 +20,7 @@ import static com.android.documentsui.util.FlagUtils.isDesktopFileHandlingFlagEn
 import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseApprovedDocumentHandlerEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseNewOpenWithEnabled;
+import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 
 import android.database.Cursor;
 import android.provider.DocumentsContract.Document;
@@ -283,7 +284,8 @@ public class SelectionMetadata extends SelectionObserver<String>
         return mFileCount == 1
                 && mDirectoryCount == 0
                 && mPartialCount == 0
-                && mArchiveCount == 0
+                && (mArchiveCount == 0 || !isZipNgFlagEnabled())
+                && (mInArchiveCount == 0 || isZipNgFlagEnabled())
                 && !canRestore();
     }
 

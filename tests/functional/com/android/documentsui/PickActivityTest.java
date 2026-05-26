@@ -19,6 +19,7 @@ package com.android.documentsui;
 import static com.android.documentsui.StubProvider.ROOT_0_ID;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isUsePeekPreviewFlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.TruthJUnit.assume;
@@ -226,7 +227,9 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
         bots.main.openOverflowMenu();
         bots.menu.hasMenuItem(context.getString(R.string.menu_rename));
         bots.menu.hasMenuItem(context.getString(R.string.menu_inspect));
-        bots.menu.hasMenuItem(context.getString(R.string.menu_zip));
+        final @StringRes int zipMenuId =
+                isZipNgFlagEnabled() ? R.string.menu_zip : R.string.menu_compress;
+        bots.menu.hasMenuItem(context.getString(zipMenuId));
     }
 
     @Test
@@ -278,6 +281,11 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
 
     @Test
     public void testContextMenu_zip() {
+        // We can't use EnableFlags here because: @EnableFlags(FLAG_USE_MATERIAL3) will override
+        // the M3 flag to true thus the isZipNgFlagEnabled() is also true, but the override doesn't
+        // affect the CompressJob service, which internally use the flag name to control the zipped
+        // file name, which eventually results in: the ZipNg flag is ON in this test context, but
+        // it's OFF in the CompressJob service.
         assumeTrue(
                 "Skipping test: the use_material3 flag is OFF on the test device.",
                 isUseMaterial3FlagEnabled());
@@ -288,7 +296,7 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
 
         // Assert a zip file is created.
         bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1);
-        final String zipFileName = "file1.zip";
+        final String zipFileName = isZipNgFlagEnabled() ? "file1.zip" : "file1.log.zip";
         bots.directory.waitForDocument(zipFileName);
     }
 

@@ -30,6 +30,7 @@ import androidx.test.filters.MediumTest
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
+import com.android.documentsui.flags.Flags.FLAG_ZIP_NG_RO
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.services.FileOperationService.OPERATION_UNPACK
 import com.google.common.truth.Truth.assertThat
@@ -463,7 +464,7 @@ internal class UnpackJobTest : AbstractJobTest<UnpackJob>() {
 
     /** Tests with a ZIP archive containing a corrupted file that can be detected via its CRC. */
     @Test
-    @EnableFlags(FLAG_USE_MATERIAL3)
+    @EnableFlags(FLAG_USE_MATERIAL3, FLAG_ZIP_NG_RO)
     fun badCrcChecked() {
         val uri = createDocument("application/zip", "archives/zip/bad-crc.zip")
         assertTreeIs(mutableMapOf("/bad-crc.zip" to zipEntry(234)))
@@ -504,9 +505,54 @@ internal class UnpackJobTest : AbstractJobTest<UnpackJob>() {
         assertTreeIs(mutableMapOf("/bad-crc.zip" to zipEntry(234), "/bad-crc" to dirEntry))
     }
 
+    @Test
+    @DisableFlags(FLAG_ZIP_NG_RO)
+    fun badCrcUnchecked() {
+        val uri = createDocument("application/zip", "archives/zip/bad-crc.zip")
+        assertTreeIs(mutableMapOf("/bad-crc.zip" to zipEntry(234)))
+
+        val job = createJob(uri)
+
+        with(job.getJobProgress()) {
+            assertThat(operationType).isEqualTo(OPERATION_UNPACK)
+            assertThat(id).isEqualTo(job.id)
+            assertThat(state).isEqualTo(Job.STATE_CREATED)
+            assertThat(hasFailures).isFalse()
+            assertThat(currentBytes).isEqualTo(0)
+            assertThat(requiredBytes).isEqualTo(0)
+            assertThat(msRemaining).isLessThan(0)
+        }
+
+        job.run()
+
+        // The file with a bad CRC should not be detected.
+        mJobListener.assertFinished()
+
+        with(job.getJobProgress()) {
+            assertThat(operationType).isEqualTo(OPERATION_UNPACK)
+            assertThat(id).isEqualTo(job.id)
+            assertThat(state).isEqualTo(Job.STATE_COMPLETED)
+            assertThat(hasFailures).isFalse()
+            assertThat(filename).isEqualTo("bad-crc.zip")
+            assertThat(numFiles).isEqualTo(1)
+            assertThat(currentBytes).isEqualTo(62)
+            assertThat(requiredBytes).isEqualTo(62)
+            assertThat(msRemaining).isLessThan(0)
+            assertThat(destination!!.peek().displayName).isEqualTo("bad-crc")
+        }
+
+        assertTreeIs(
+            mutableMapOf(
+                "/bad-crc.zip" to zipEntry(234),
+                "/bad-crc" to dirEntry,
+                "/bad-crc/bad-crc.txt" to textEntry(62),
+            )
+        )
+    }
+
     /** Tests with a ZIP archive containing a corrupted repository with wrong file sizes. */
     @Test
-    @EnableFlags(FLAG_USE_MATERIAL3)
+    @EnableFlags(FLAG_USE_MATERIAL3, FLAG_ZIP_NG_RO)
     fun badSizesChecked() {
         val uri = createDocument("application/zip", "archives/zip/bad-sizes.zip")
         assertTreeIs(mutableMapOf("/bad-sizes.zip" to zipEntry(886)))
@@ -551,6 +597,59 @@ internal class UnpackJobTest : AbstractJobTest<UnpackJob>() {
                 "/bad-sizes" to dirEntry,
                 "/bad-sizes/d" to dirEntry,
                 "/bad-sizes/3.txt" to textEntry(3),
+            )
+        )
+    }
+
+    @Test
+    @DisableFlags(FLAG_ZIP_NG_RO)
+    fun badSizesUnchecked() {
+        val uri = createDocument("application/zip", "archives/zip/bad-sizes.zip")
+        assertTreeIs(mutableMapOf("/bad-sizes.zip" to zipEntry(886)))
+
+        val job = createJob(uri)
+
+        with(job.getJobProgress()) {
+            assertThat(operationType).isEqualTo(OPERATION_UNPACK)
+            assertThat(id).isEqualTo(job.id)
+            assertThat(state).isEqualTo(Job.STATE_CREATED)
+            assertThat(hasFailures).isFalse()
+            assertThat(currentBytes).isEqualTo(0)
+            assertThat(requiredBytes).isEqualTo(0)
+            assertThat(msRemaining).isLessThan(0)
+        }
+
+        job.run()
+
+        // The files with incorrect sizes should not be detected.
+        mJobListener.assertFinished()
+
+        with(job.getJobProgress()) {
+            assertThat(operationType).isEqualTo(OPERATION_UNPACK)
+            assertThat(id).isEqualTo(job.id)
+            assertThat(state).isEqualTo(Job.STATE_COMPLETED)
+            assertThat(hasFailures).isFalse()
+            assertThat(filename).isEqualTo("bad-sizes.zip")
+            assertThat(numFiles).isEqualTo(1)
+            assertThat(currentBytes).isEqualTo(28)
+            assertThat(requiredBytes).isEqualTo(28)
+            assertThat(msRemaining).isLessThan(0)
+            assertThat(destination!!.peek().displayName).isEqualTo("bad-sizes")
+        }
+
+        assertTreeIs(
+            mutableMapOf(
+                "/bad-sizes.zip" to zipEntry(886),
+                "/bad-sizes" to dirEntry,
+                "/bad-sizes/d" to dirEntry,
+                "/bad-sizes/0.txt" to textEntry(0),
+                "/bad-sizes/1.txt" to textEntry(1),
+                "/bad-sizes/2.txt" to textEntry(2),
+                "/bad-sizes/3.txt" to textEntry(3),
+                "/bad-sizes/4.txt" to textEntry(4),
+                "/bad-sizes/5.txt" to textEntry(5),
+                "/bad-sizes/6.txt" to textEntry(6),
+                "/bad-sizes/7.txt" to textEntry(7),
             )
         )
     }

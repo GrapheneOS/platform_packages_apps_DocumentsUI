@@ -23,6 +23,7 @@ import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.util.FlagUtils.isUseApprovedDocumentHandlerEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isVisualSignalsFlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.app.ActivityManager.TaskDescription;
@@ -477,6 +478,7 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
                 || id == getRes(R.id.option_menu_manage_device)) {
             mInjector.actions.openSettings(getCurrentRoot());
         } else if (id == getRes(R.id.option_menu_extract_all)) {
+            if (!isZipNgFlagEnabled()) return false;
             final DirectoryFragment dir = getDirectoryFragment();
             if (dir == null) return false;
             mInjector.actions.selectAllFiles();
