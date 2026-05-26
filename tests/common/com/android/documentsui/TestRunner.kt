@@ -51,6 +51,7 @@ enum class SyntheticTarget(val flags: Map<String, Boolean>) {
             Flags.FLAG_ENABLE_TRASH_FLOW_RO to false,
             Flags.FLAG_USE_SEARCH_V2_READ_ONLY to true,
             Flags.FLAG_VISUAL_SIGNALS_RO to true,
+            Flags.FLAG_ZIP_NG_RO to true,
         )
     ),
 
@@ -64,6 +65,7 @@ enum class SyntheticTarget(val flags: Map<String, Boolean>) {
             Flags.FLAG_ENABLE_TRASH_FLOW_RO to false,
             Flags.FLAG_USE_SEARCH_V2_READ_ONLY to false,
             Flags.FLAG_VISUAL_SIGNALS_RO to false,
+            Flags.FLAG_ZIP_NG_RO to false,
         )
     ),
 
@@ -77,6 +79,7 @@ enum class SyntheticTarget(val flags: Map<String, Boolean>) {
             Flags.FLAG_ENABLE_TRASH_FLOW_RO to false,
             Flags.FLAG_USE_SEARCH_V2_READ_ONLY to false,
             Flags.FLAG_VISUAL_SIGNALS_RO to false,
+            Flags.FLAG_ZIP_NG_RO to false,
         )
     ),
 }

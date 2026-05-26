@@ -19,6 +19,7 @@ package com.android.documentsui.services;
 import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.base.SharedMinimal.redact;
 import static com.android.documentsui.services.FileOperationService.OPERATION_COMPRESS;
+import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.app.Notification;
@@ -70,7 +71,8 @@ final class CompressJob extends CopyJob {
     @Override
     Builder createProgressBuilder() {
         return super.createProgressBuilder(
-                service.getString(getRes(R.string.zip_notification_title)),
+                service.getString(getRes(isZipNgFlagEnabled() ? R.string.zip_notification_title
+                        : R.string.compress_notification_title)),
                 getRes(R.drawable.ic_menu_compress),
                 service.getString(android.R.string.cancel),
                 getRes(R.drawable.ic_cab_cancel));
@@ -85,7 +87,8 @@ final class CompressJob extends CopyJob {
     public Notification getFailureNotification() {
         return getFailureNotification(
                 getFailureContentTitle(
-                        getRes(R.string.compress_error_2)),
+                        getRes(isZipNgFlagEnabled() ? R.string.compress_error_2
+                                : R.string.compress_error_notification_title)),
                 getRes(R.drawable.ic_menu_compress));
     }
 
@@ -134,12 +137,16 @@ final class CompressJob extends CopyJob {
 
     /** Generates a suitable archive name when zipping several items together. */
     public @NonNull String getGenericArchiveName() {
-        return service.getString(getRes(R.string.new_archive_file_name_2)) + ZIP_EXTENSION;
+        if (isZipNgFlagEnabled()) {
+            return service.getString(getRes(R.string.new_archive_file_name_2)) + ZIP_EXTENSION;
+        } else {
+            return service.getString(getRes(R.string.new_archive_file_name), ZIP_EXTENSION);
+        }
     }
 
     /** Generates a suitable archive name when zipping a single item with the given name. */
     public static @NonNull String getArchiveName(@NonNull String name, boolean isDir) {
-        if (!isDir) {
+        if (!isDir && isZipNgFlagEnabled()) {
             // Find the last dot in `name`.
             final int i = name.lastIndexOf('.');
             if (i > 0) {

@@ -24,6 +24,7 @@ import static com.android.documentsui.util.FlagUtils.isDesktopUxPhase2FlagEnable
 import static com.android.documentsui.util.FlagUtils.isHomeScreenFilesFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isVisualSignalsFlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import static kotlinx.coroutines.test.TestCoroutineDispatchersKt.StandardTestDispatcher;
@@ -560,7 +561,7 @@ public final class MenuManagerTest {
 
     @Test
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
-    @EnableFlags({Flags.FLAG_CLOUD_FEATURES, Flags.FLAG_USE_MATERIAL3})
+    @EnableFlags({Flags.FLAG_CLOUD_FEATURES, Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ZIP_NG_RO})
     public void testActionMenu_containsDocumentsWithUnavailableContent() {
         selectionDetails.containsDocumentsWithUnavailableContent = true;
         selectionDetails.canOpen = true;
@@ -633,7 +634,7 @@ public final class MenuManagerTest {
 
     @Test
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
-    @EnableFlags({Flags.FLAG_USE_MATERIAL3})
+    @EnableFlags({Flags.FLAG_ZIP_NG_RO, Flags.FLAG_USE_MATERIAL3})
     @DisableFlags({Flags.FLAG_CLOUD_FEATURES})
     public void testActionMenu_containsDocumentsWithUnavailableContent_cloudFeaturesDisabled() {
         selectionDetails.containsDocumentsWithUnavailableContent = true;
@@ -693,9 +694,13 @@ public final class MenuManagerTest {
         dirDetails.isInArchive = false;
         dirDetails.canCreateDirectory = true;
         mgr.updateActionMenu(testMenu, selectionDetails);
-        mActionExtractHere.assertEnabledAndVisible();
-        mActionBrowse.assertEnabledAndVisible();
-
+        if (isZipNgFlagEnabled()) {
+            mActionExtractHere.assertEnabledAndVisible();
+            mActionBrowse.assertEnabledAndVisible();
+        } else {
+            mActionExtractHere.assertDisabledAndInvisible();
+            mActionBrowse.assertDisabledAndInvisible();
+        }
         if (isUseMaterial3FlagEnabled()) {
             mActionModeOpenInNewWindow.assertDisabledAndInvisible();
         }
@@ -704,7 +709,11 @@ public final class MenuManagerTest {
         dirDetails.canCreateDirectory = false;
         mgr.updateActionMenu(testMenu, selectionDetails);
         mActionExtractHere.assertDisabledAndInvisible();
-        mActionBrowse.assertEnabledAndVisible();
+        if (isZipNgFlagEnabled()) {
+            mActionBrowse.assertEnabledAndVisible();
+        } else {
+            mActionBrowse.assertDisabledAndInvisible();
+        }
 
         // On nested archive
         selectionDetails.containsFilesInArchive = true;
@@ -1071,8 +1080,11 @@ public final class MenuManagerTest {
     public void testOptionMenu_ExtractAll() {
         dirDetails.isInArchive = true;
         mgr.updateOptionMenu(testMenu);
-        mOptionExtractAll.assertEnabledAndVisible();
-
+        if (isZipNgFlagEnabled()) {
+            mOptionExtractAll.assertEnabledAndVisible();
+        } else {
+            mOptionExtractAll.assertDisabledAndInvisible();
+        }
         if (isUseMaterial3FlagEnabled()) {
             optionNewWindow.assertDisabledAndInvisible();
         } else {
@@ -1415,7 +1427,7 @@ public final class MenuManagerTest {
 
     @Test
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
-    @EnableFlags({Flags.FLAG_CLOUD_FEATURES, Flags.FLAG_USE_MATERIAL3})
+    @EnableFlags({Flags.FLAG_CLOUD_FEATURES, Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ZIP_NG_RO})
     public void testContextMenuForFiles_containsDocumentsWithUnavailableContent() {
         selectionDetails.containsDocumentsWithUnavailableContent = true;
         selectionDetails.containDirectories = false;
@@ -1446,7 +1458,7 @@ public final class MenuManagerTest {
 
     @Test
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
-    @EnableFlags({Flags.FLAG_USE_MATERIAL3})
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ZIP_NG_RO})
     @DisableFlags({Flags.FLAG_CLOUD_FEATURES})
     public void testContextMenuForFiles_containsDocumentsWithUnavailableContent_disabled() {
         selectionDetails.containsDocumentsWithUnavailableContent = true;
@@ -1711,8 +1723,13 @@ public final class MenuManagerTest {
         dirDetails.isInArchive = false;
         dirDetails.canCreateDirectory = true;
         mgr.updateContextMenuForFiles(testMenu, selectionDetails);
-        mDirExtractHere.assertEnabledAndVisible();
-        mDirBrowse.assertEnabledAndVisible();
+        if (isZipNgFlagEnabled()) {
+            mDirExtractHere.assertEnabledAndVisible();
+            mDirBrowse.assertEnabledAndVisible();
+        } else {
+            mDirExtractHere.assertDisabledAndInvisible();
+            mDirBrowse.assertDisabledAndInvisible();
+        }
 
         // On archive in read-only directory (but not a nested archive)
         selectionDetails.containsFilesInArchive = false;
@@ -1720,7 +1737,11 @@ public final class MenuManagerTest {
         dirDetails.canCreateDirectory = false;
         mgr.updateContextMenuForFiles(testMenu, selectionDetails);
         mDirExtractHere.assertDisabledAndInvisible();
-        mDirBrowse.assertEnabledAndVisible();
+        if (isZipNgFlagEnabled()) {
+            mDirBrowse.assertEnabledAndVisible();
+        } else {
+            mDirBrowse.assertDisabledAndInvisible();
+        }
 
         // On nested archive
         selectionDetails.containsFilesInArchive = true;

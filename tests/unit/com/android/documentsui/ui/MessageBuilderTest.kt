@@ -27,6 +27,7 @@ import com.android.documentsui.OperationDialogFragment.DIALOG_TYPE_CONVERTED
 import com.android.documentsui.OperationDialogFragment.DIALOG_TYPE_FAILURE
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
+import com.android.documentsui.flags.Flags.FLAG_ZIP_NG_RO
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.services.FileOperationService.OPERATION_COMPRESS
 import com.android.documentsui.services.FileOperationService.OPERATION_COPY
@@ -242,7 +243,7 @@ class MessageBuilderTest() {
     }
 
     @Test
-    @EnableFlags(FLAG_USE_MATERIAL3)
+    @EnableFlags(FLAG_USE_MATERIAL3, FLAG_ZIP_NG_RO)
     fun generateListMessage() {
         data class Params(
             val dialog: Int,
@@ -336,6 +337,7 @@ class MessageBuilderTest() {
     }
 
     @Test
+    @EnableFlags(FLAG_ZIP_NG_RO)
     fun getListContent() {
         assertThat(MessageBuilder.getListContent(listOf(file("File 1")), null, null))
             .isEqualTo("<p>&#8226; &#34;File 1&#34;<br></p>")
@@ -352,6 +354,134 @@ class MessageBuilderTest() {
                     "&#8226; &#34;content://random-uri/File+2&#34;<br>" +
                     "&#8226; &#34;File 3&#34;<br></p>"
             )
+    }
+
+    @Test
+    @DisableFlags(FLAG_ZIP_NG_RO)
+    fun generateListMessageOld() {
+        data class Params(
+            val dialog: Int,
+            val op: Int,
+            val titleWant1: String? = null,
+            val titleWant2: String? = null,
+            val messageWant1: String,
+            val messageWant2: String,
+        )
+        val params =
+            listOf(
+                Params(
+                    dialog = DIALOG_TYPE_CONVERTED,
+                    op = OPERATION_UNKNOWN,
+                    messageWant1 =
+                        "This file was converted to another format: " +
+                            "<p>&#8226; &#34;File 1&#34;<br></p>",
+                    messageWant2 =
+                        "These files were converted to another format: " +
+                            "<p>&#8226; &#34;File 1&#34;<br>" +
+                            "&#8226; &#34;content://random-uri/File+2&#34;<br>" +
+                            "&#8226; &#34;File 3&#34;<br></p>",
+                ),
+                Params(
+                    dialog = DIALOG_TYPE_FAILURE,
+                    op = OPERATION_COPY,
+                    messageWant1 = "This file wasn’t copied: <p>&#8226; &#34;File 1&#34;<br></p>",
+                    messageWant2 =
+                        "These files weren’t copied: " +
+                            "<p>&#8226; &#34;File 1&#34;<br>" +
+                            "&#8226; &#34;content://random-uri/File+2&#34;<br>" +
+                            "&#8226; &#34;File 3&#34;<br></p>",
+                ),
+                Params(
+                    dialog = DIALOG_TYPE_FAILURE,
+                    op = OPERATION_MOVE,
+                    messageWant1 = "This file wasn’t moved: <p>&#8226; &#34;File 1&#34;<br></p>",
+                    messageWant2 =
+                        "These files weren’t moved: " +
+                            "<p>&#8226; &#34;File 1&#34;<br>" +
+                            "&#8226; &#34;content://random-uri/File+2&#34;<br>" +
+                            "&#8226; &#34;File 3&#34;<br></p>",
+                ),
+                Params(
+                    dialog = DIALOG_TYPE_FAILURE,
+                    op = OPERATION_COMPRESS,
+                    messageWant1 =
+                        "This file wasn’t compressed: <p>&#8226; &#34;File 1&#34;<br></p>",
+                    messageWant2 =
+                        "These files weren’t compressed: " +
+                            "<p>&#8226; &#34;File 1&#34;<br>" +
+                            "&#8226; &#34;content://random-uri/File+2&#34;<br>" +
+                            "&#8226; &#34;File 3&#34;<br></p>",
+                ),
+                Params(
+                    dialog = DIALOG_TYPE_FAILURE,
+                    op = OPERATION_EXTRACT,
+                    messageWant1 =
+                        "This file wasn’t extracted: <p>&#8226; &#34;File 1&#34;<br></p>",
+                    messageWant2 =
+                        "These files weren’t extracted: " +
+                            "<p>&#8226; &#34;File 1&#34;<br>" +
+                            "&#8226; &#34;content://random-uri/File+2&#34;<br>" +
+                            "&#8226; &#34;File 3&#34;<br></p>",
+                ),
+                Params(
+                    dialog = DIALOG_TYPE_FAILURE,
+                    op = OPERATION_DELETE,
+                    messageWant1 = "This file wasn’t deleted: <p>&#8226; &#34;File 1&#34;<br></p>",
+                    messageWant2 =
+                        "These files weren’t deleted: " +
+                            "<p>&#8226; &#34;File 1&#34;<br>" +
+                            "&#8226; &#34;content://random-uri/File+2&#34;<br>" +
+                            "&#8226; &#34;File 3&#34;<br></p>",
+                ),
+                Params(
+                    dialog = DIALOG_TYPE_FAILURE,
+                    op = OPERATION_TRASH,
+                    titleWant1 = "This file wasn’t trashed:",
+                    titleWant2 = "These files weren’t trashed:",
+                    messageWant1 = "<p>&#8226; &#34;File 1&#34;<br></p>",
+                    messageWant2 =
+                        "<p>&#8226; &#34;File 1&#34;<br>" +
+                            "&#8226; &#34;content://random-uri/File+2&#34;<br>" +
+                            "&#8226; &#34;File 3&#34;<br></p>",
+                ),
+                Params(
+                    dialog = DIALOG_TYPE_FAILURE,
+                    op = OPERATION_RESTORE,
+                    titleWant1 = "This file wasn’t restored:",
+                    titleWant2 = "These files weren’t restored:",
+                    messageWant1 = "<p>&#8226; &#34;File 1&#34;<br></p>",
+                    messageWant2 =
+                        "<p>&#8226; &#34;File 1&#34;<br>" +
+                            "&#8226; &#34;content://random-uri/File+2&#34;<br>" +
+                            "&#8226; &#34;File 3&#34;<br></p>",
+                ),
+            )
+
+        for (p in params) {
+            val listDialogContent1 =
+                messageBuilder.generateListDialogContent(
+                    p.dialog,
+                    p.op,
+                    listOf(file("File 1")),
+                    null,
+                    null,
+                )
+
+            assertThat(listDialogContent1.title).isEqualTo(p.titleWant1)
+            assertThat(listDialogContent1.message).isEqualTo(p.messageWant1)
+
+            val listDialogContent2 =
+                messageBuilder.generateListDialogContent(
+                    p.dialog,
+                    p.op,
+                    listOf(file("File 1")),
+                    listOf("content://random-uri/File+2".toUri()),
+                    listOf("/Dir/File 3"),
+                )
+
+            assertThat(listDialogContent2.title).isEqualTo(p.titleWant2)
+            assertThat(listDialogContent2.message).isEqualTo(p.messageWant2)
+        }
     }
 }
 

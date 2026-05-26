@@ -46,6 +46,7 @@ import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseFileSummaryEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseNewOpenWithEnabled;
+import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.app.ActivityManager;
@@ -1196,14 +1197,14 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
     }
 
     /**
-     * If DocsUI is in file manager mode (i.e. not in file picker mode), and if the activated item
-     * is a supported archive, and if this archive is
+     * If the zip_ng_ro flag is enabled, and if DocsUI is in file manager mode (i.e. not in file
+     * picker mode), and if the activated item is a supported archive, and if this archive is
      * located in a writable folder, then this method starts unpacking the archive.
      *
      * @return whether the initiating user action is considered as fully handled.
      */
     private boolean startUnpackingArchive(DocumentItemDetails docDetails) {
-        if (mState.action != ACTION_BROWSE) return false;
+        if (!isZipNgFlagEnabled() || mState.action != ACTION_BROWSE) return false;
 
         final String key = docDetails.getSelectionKey();
         if (TextUtils.isEmpty(key)) return false;
@@ -1487,7 +1488,8 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
             // using viewDocument that takes a Selection.
             viewDocument(selection);
             return true;
-        } else if (id == getRes(R.id.dir_menu_browse) || id == getRes(R.id.action_menu_browse)) {
+        } else if (isZipNgFlagEnabled()
+                && (id == getRes(R.id.dir_menu_browse) || id == getRes(R.id.action_menu_browse))) {
             // Handles "in-place" zip file browsing.
             viewDocument(selection);
             if (isSearchV2Enabled()) {
@@ -1545,8 +1547,8 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
             // Need to plum down into handling the way we do with deleteDocuments.
             closeSelectionBar();
             return true;
-        } else if (id == getRes(R.id.dir_menu_extract_here)
-                || id == getRes(R.id.action_menu_extract_here)) {
+        } else if (isZipNgFlagEnabled() && (id == getRes(R.id.dir_menu_extract_here)
+                || id == getRes(R.id.action_menu_extract_here))) {
             transferDocuments(selection, mState.stack, OPERATION_UNPACK);
             closeSelectionBar();
             return true;

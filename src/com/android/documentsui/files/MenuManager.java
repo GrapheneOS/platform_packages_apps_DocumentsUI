@@ -21,6 +21,7 @@ import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseApprovedDocumentHandlerEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseNewOpenWithEnabled;
+import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.content.Context;
@@ -258,7 +259,7 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
     @Override
     protected void updateExtractTo(MenuItem extractTo, SelectionDetails selectionDetails) {
         boolean enabled = selectionDetails.canExtract();
-        extractTo.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        if (isZipNgFlagEnabled()) extractTo.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
         if (!disableIfContentUnavailable(extractTo, selectionDetails, enabled)) {
             Menus.setEnabledAndVisible(extractTo, enabled);
         }
