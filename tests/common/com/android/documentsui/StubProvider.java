@@ -53,6 +53,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -135,27 +137,27 @@ public class StubProvider extends DocumentsProvider {
         for (String rootId : rootIds) {
             // Make a subdir in the cache dir for each root.
             final File file = new File(getContext().getCacheDir(), rootId);
+            final Path path = file.toPath();
             // Although removeChildrenRecursively() above removes all the children, but the
-            // deletion can fail, so we still check the existence of the root directory here.
-            if (file.exists()) {
-                // File exists, delete it first.
-                Log.i(TAG, "Root path exists @ " + file.getAbsolutePath() + ", trying to delete");
-                if (file.delete()) {
+            // deletion can fail, so we still check and clean up the root directory here.
+            try {
+                if (Files.deleteIfExists(path)) {
                     Log.i(
                             TAG,
                             "Successfully deleted the preexisting root @ "
                                     + file.getAbsolutePath());
-                } else {
-                    throw new IllegalStateException(
-                            "Failed to delete the preexisting root @ " + file.getAbsolutePath());
                 }
+            } catch (IOException e) {
+                throw new IllegalStateException(
+                        "Failed to delete the preexisting root @ " + file.getAbsolutePath(), e);
             }
             // File doesn't exist or gets cleaned up above, create new one.
-            if (file.mkdir()) {
+            try {
+                Files.createDirectory(path);
                 Log.i(TAG, "Created new root directory @ " + file.getAbsolutePath());
-            } else {
+            } catch (IOException e) {
                 throw new IllegalStateException(
-                        "Failed to create root directory @ " + file.getAbsolutePath());
+                        "Failed to create root directory @ " + file.getAbsolutePath(), e);
             }
             final RootInfo rootInfo = new RootInfo(file, getSize(rootId));
 
@@ -272,8 +274,12 @@ public class StubProvider extends DocumentsProvider {
         if (document == null)
             throw new FileNotFoundException();
         final long fileSize = document.file.length();
-        if (!document.file.delete())
-            throw new FileNotFoundException();
+        try {
+            Files.delete(document.file.toPath());
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                    "Failed to delete document: " + document.file.getAbsolutePath(), e);
+        }
         synchronized (mWriteLock) {
             document.rootInfo.size -= fileSize;
             mStorage.remove(documentId);
@@ -866,28 +872,26 @@ public class StubProvider extends DocumentsProvider {
         }
 
         final File file = new File(parent.file, displayName);
-        if (file.exists()) {
+        final Path path = file.toPath();
+        if (Files.exists(path)) {
             throw new FileNotFoundException(
                     "Duplicate file names not supported for " + file);
         }
 
         if (mimeType.equals(Document.MIME_TYPE_DIR)) {
-            if (!file.mkdirs()) {
-                throw new FileNotFoundException("Failed to create directory(s): " + file);
-            }
-            Log.i(TAG, "Created new directory: " + file);
-        } else {
-            boolean created = false;
             try {
-                created = file.createNewFile();
+                Files.createDirectories(path);
+                Log.i(TAG, "Created new directory: " + file);
             } catch (IOException e) {
-                // We'll throw an FNF exception later :)
-                Log.e(TAG, "createNewFile operation failed for file: " + file, e);
+                throw new IllegalStateException("Failed to create directory(s): " + file, e);
             }
-            if (!created) {
-                throw new FileNotFoundException("createNewFile operation failed for: " + file);
+        } else {
+            try {
+                Files.createFile(path);
+                Log.i(TAG, "Created new file: " + file);
+            } catch (IOException e) {
+                throw new IllegalStateException("createNewFile operation failed for: " + file, e);
             }
-            Log.i(TAG, "Created new file: " + file);
         }
         return file;
     }
@@ -956,8 +960,10 @@ public class StubProvider extends DocumentsProvider {
             if (childFile.isDirectory()) {
                 removeChildrenRecursively(childFile);
             }
-            if (!childFile.delete()) {
-                Log.e(TAG, "Failed to delete " + childFile.getAbsolutePath());
+            try {
+                Files.delete(childFile.toPath());
+            } catch (IOException e) {
+                Log.e(TAG, "Failed to delete " + childFile.getAbsolutePath(), e);
             }
         }
     }
