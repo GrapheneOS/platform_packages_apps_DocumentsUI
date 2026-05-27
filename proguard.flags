@@ -403,3 +403,11 @@
 -keep class com.android.documentsui.sidebar.NavRailShortcutItem { *; }
 -keep class com.android.documentsui.approveddochandlers.ApprovedDocHandlers { *; }
 -keep class com.android.documentsui.approveddochandlers.ApprovedDocHandler { *; }
+
+# Keep ColumnStorage for the unit tests.
+-keep class com.android.documentsui.sorting.ColumnStorage { *; }
+-keep class com.android.documentsui.sorting.StringColumn { *; }
+-keep class com.android.documentsui.sorting.BlobColumn { *; }
+-keep class com.android.documentsui.sorting.DoubleColumn { *; }
+-keep class com.android.documentsui.sorting.LongColumn { *; }
+
