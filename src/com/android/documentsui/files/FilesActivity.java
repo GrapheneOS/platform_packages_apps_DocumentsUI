@@ -562,6 +562,8 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
 
         // TODO: All key events should be statically bound using alphabeticShortcut.
         // But not working.
+        //
+        // For example, see b/112946565
 
         if (event.hasModifiers(KeyEvent.META_CTRL_ON)) {
             switch (keyCode) {
@@ -604,6 +606,14 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
                         if (dir == null) return true;
                         dir.renameDocuments(selected);
                     }
+                    return true;
+            }
+
+        } else if (event.hasModifiers(KeyEvent.META_SHIFT_ON | KeyEvent.META_CTRL_ON)) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_N:
+                    if (!isUseMaterial3FlagEnabled()) break;
+                    mInjector.actions.showCreateDirectoryDialog();
                     return true;
             }
         }
