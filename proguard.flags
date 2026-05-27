@@ -411,3 +411,6 @@
 -keep class com.android.documentsui.sorting.DoubleColumn { *; }
 -keep class com.android.documentsui.sorting.LongColumn { *; }
 
+# Keep InMemorySortingCursorWrapper and its test for unit tests.
+-keep class com.android.documentsui.sorting.InMemorySortingCursorWrapper { *; }
+-keep class com.android.documentsui.sorting.InMemorySortingCursorWrapperTest { *; }
