@@ -244,6 +244,7 @@
 
     <style name="JobProgressPanelStyle" parent="@style/Widget.Material3.CardView.Filled">
         <item name="cardBackgroundColor">?attr/colorSurfaceDim</item>
+        <item name="cardElevation">@dimen/job_progress_panel_elevation</item>
     </style>
 
     <style name="JobProgressItemCardStyle" parent="@style/Widget.Material3.CardView.Filled">
