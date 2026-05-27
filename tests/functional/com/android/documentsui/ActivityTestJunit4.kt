@@ -60,6 +60,7 @@ import com.android.documentsui.util.FlagUtils.Companion.isSupportVisibleBackgrou
 import com.android.documentsui.util.FlagUtils.Companion.isSyncStateEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isTrashFlowEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isUseAllfilesRootForRecentsEnabled
+import com.android.documentsui.util.FlagUtils.Companion.isUseCustomMenuEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isUseFileSummaryEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isUseLocalSearchProviderEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isUseMaterial3FlagEnabled
@@ -367,6 +368,7 @@ abstract class ActivityTestJunit4<T : Activity?> {
             "Flag isDocumentsProviderAsyncSequenceNumberEnabled() = " +
                 "${isDocumentsProviderAsyncSequenceNumberEnabled()}",
         )
+        Log.d(TAG, "Flag isUseCustomMenuEnabled() = ${isUseCustomMenuEnabled()}")
     }
 
     private fun logLocales() {

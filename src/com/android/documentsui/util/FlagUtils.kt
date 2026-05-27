@@ -58,6 +58,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 Flags.FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER,
                 Flags.FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS,
                 Flags.FLAG_IN_MEMORY_SORTING,
+                Flags.FLAG_USE_CUSTOM_MENU,
             )
 
         @JvmStatic
@@ -350,6 +351,15 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                     .overrides
                     .getOrDefault(Flags.FLAG_IN_MEMORY_SORTING, Flags.inMemorySorting())
             return flag && isSearchV2Enabled()
+        }
+
+        @JvmStatic
+        fun isUseCustomMenuEnabled(): Boolean {
+            val flag =
+                getInstance()
+                    .overrides
+                    .getOrDefault(Flags.FLAG_USE_CUSTOM_MENU, Flags.useCustomMenu())
+            return flag && isUseMaterial3FlagEnabled()
         }
     }
 
