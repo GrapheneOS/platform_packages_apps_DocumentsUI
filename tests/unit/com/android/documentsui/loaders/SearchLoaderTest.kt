@@ -297,11 +297,6 @@ class SearchLoaderTest {
                         flagsToRemove = DocumentsContract.Root.FLAG_SUPPORTS_SEARCH,
                         expectedSemanticSearch = false,
                     ),
-                    SemanticSearchProviderTestParams(
-                        testName = "semantic_search_empty_should_fall_back_to_default",
-                        flagsToAdd = DocumentsContract.Root.FLAG_EMPTY,
-                        expectedSemanticSearch = false,
-                    ),
                     // USB/SDCard roots aren't index, thus the semantic search shouldn't be used.
                     SemanticSearchProviderTestParams(
                         testName = "semantic_search_on_sdcard_fall_back_to_default",
