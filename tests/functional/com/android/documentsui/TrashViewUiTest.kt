@@ -147,7 +147,7 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
         }
 
         // Click the permanent delete button in the toolbar.
-        bots.main.clickDelete()
+        bots.main.clickToolbarItem(R.id.action_menu_delete)
         device!!.waitForIdle()
 
         // Confirm the permanent delete dialog.
@@ -193,7 +193,7 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
         }
 
         // Click the permanent delete button in the toolbar.
-        bots.main.clickDelete()
+        bots.main.clickToolbarItem(R.id.action_menu_delete)
         device!!.waitForIdle()
 
         // Confirm the permanent delete dialog.
