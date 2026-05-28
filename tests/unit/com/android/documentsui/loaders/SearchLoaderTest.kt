@@ -20,6 +20,7 @@ import android.database.CursorWrapper
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.CheckFlagsRule
@@ -35,6 +36,7 @@ import com.android.documentsui.Model
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.RootInfo
 import com.android.documentsui.flags.Flags.FLAG_CLOUD_FEATURES
+import com.android.documentsui.flags.Flags.FLAG_IN_MEMORY_SORTING
 import com.android.documentsui.flags.Flags.FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API
 import com.android.documentsui.flags.Flags.FLAG_USE_LOCAL_SEARCH_PROVIDER
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
@@ -751,11 +753,70 @@ class SearchLoaderTest {
         }
 
         @Test
+        @DisableFlags(FLAG_IN_MEMORY_SORTING)
         fun testForceReload() {
             // Mock SortModel to return a cursor with a controllable getCount().
             val mockSortModel = Mockito.mock(SortModel::class.java)
             val fakeCount = AtomicReference<Int?>(null)
             whenever(mockSortModel.sortCursor(Mockito.any(Cursor::class.java), Mockito.any()))
+                .thenAnswer { invocation ->
+                    val cursor = invocation.getArgument<Cursor>(0)
+                    object : CursorWrapper(cursor) {
+                        override fun getCount(): Int = fakeCount.get() ?: cursor.count
+                    }
+                }
+
+            val loader = createLoader(mockSortModel)
+            val listener = TestLoadCompletedListener(1)
+            loader.registerListener(1, listener)
+
+            // First load.
+            loader.startLoading()
+            listener.await()
+            val firstResult = listener.result!!
+            expect.that(firstResult.fileNames.toTypedArray()).isEqualTo(arrayOf("file-01.txt"))
+
+            // Simulate app suspension.
+            loader.stopLoading()
+
+            val downloads = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
+            downloads.setNextChildDocumentsReturns(environment.model.createFile("file-02.txt"))
+            listener.reset()
+
+            // Set fake count to make the loader think the cursor is stale.
+            fakeCount.set(5)
+
+            // Simulate app restoration.
+            loader.startLoading()
+
+            // Traverse old cursor; this should still work.
+            var count = 0
+            firstResult.cursor!!.moveToPosition(-1)
+            while (firstResult.cursor!!.moveToNext()) {
+                count++
+            }
+            expect.that(count).isEqualTo(1)
+            fakeCount.set(null) // Restore getCount() behavior.
+
+            listener.await()
+            expect
+                .that(listener.result!!.fileNames.toTypedArray())
+                .isEqualTo(arrayOf("file-02.txt"))
+        }
+
+        @Test
+        @EnableFlags(FLAG_IN_MEMORY_SORTING, FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+        fun testForceReload_flagEnabled() {
+            // Mock SortModel to return a cursor with a controllable getCount().
+            val mockSortModel = Mockito.mock(SortModel::class.java)
+            val fakeCount = AtomicReference<Int?>(null)
+            whenever(
+                    mockSortModel.sortCursor(
+                        Mockito.any(Cursor::class.java),
+                        Mockito.any(),
+                        Mockito.anyBoolean(),
+                    )
+                )
                 .thenAnswer { invocation ->
                     val cursor = invocation.getArgument<Cursor>(0)
                     object : CursorWrapper(cursor) {

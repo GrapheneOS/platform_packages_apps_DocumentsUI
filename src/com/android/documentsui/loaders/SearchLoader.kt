@@ -35,6 +35,7 @@ import com.android.documentsui.prefs.LocalPreferences
 import com.android.documentsui.queries.SearchableLocation
 import com.android.documentsui.roots.RootCursorWrapper
 import com.android.documentsui.sorting.SortModel
+import com.android.documentsui.util.FlagUtils.Companion.isInMemorySortingEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isSyncStateEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isUseLocalSearchProviderEnabled
 import java.util.concurrent.CountDownLatch
@@ -297,7 +298,18 @@ class SearchLoader(
         if (rejectBeforeTimestamp > 0L) {
             nonClosingFilteringCursor.filterLastModified(rejectBeforeTimestamp)
         }
-        result.cursor = sortModel.sortCursor(nonClosingFilteringCursor, mimeTypeLookup)
+        result.cursor =
+            if (isInMemorySortingEnabled()) {
+                // Attempt to use in-memory sorting when available. We only use in-memory sorting
+                // for single root results as MergeCursor implementation is still in flux.
+                sortModel.sortCursor(
+                    nonClosingFilteringCursor,
+                    mimeTypeLookup,
+                    queryResults.size == 1,
+                )
+            } else {
+                sortModel.sortCursor(nonClosingFilteringCursor, mimeTypeLookup)
+            }
 
         // TODO(b:388336095): Record the total time it took to complete search.
         return result

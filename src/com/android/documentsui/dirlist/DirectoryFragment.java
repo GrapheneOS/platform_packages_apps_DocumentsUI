@@ -301,12 +301,20 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
     @VisibleForTesting @Nullable ItemDecorationInvalidator mItemDecorationInvalidator;
     private long mLastActivationTapTime;
 
-    private SortModel.UpdateListener mSortListener = (model, updateType) -> {
-        // Only when sort order has changed do we need to trigger another loading.
-        if ((updateType & SortModel.UPDATE_TYPE_SORTING) != 0) {
-            mActions.loadDocumentsForCurrentStack();
-        }
-    };
+    private SortModel.UpdateListener mSortListener =
+            (model, updateType) -> {
+                // Only when sort order has changed do we need to trigger another loading.
+                if ((updateType & SortModel.UPDATE_TYPE_SORTING) != 0) {
+                    // Attempt to re-sort the model in-place. If the model is backed by an
+                    // InMemorySortingCursorWrapper, this will update the view immediately without
+                    // requiring a background loader refresh.
+                    if (mModel.reSort(model.getSortedDimension())) {
+                        return;
+                    }
+
+                    mActions.loadDocumentsForCurrentStack();
+                }
+            };
 
     private final Runnable mOnDisplayStateChanged = this::onDisplayStateChanged;
 

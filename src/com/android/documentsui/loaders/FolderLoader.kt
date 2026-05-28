@@ -37,6 +37,7 @@ import com.android.documentsui.base.Lookup
 import com.android.documentsui.base.RootInfo
 import com.android.documentsui.base.SharedMinimal.redact
 import com.android.documentsui.sorting.SortModel
+import com.android.documentsui.util.FlagUtils.Companion.isInMemorySortingEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isSyncStateEnabled
 
 /**
@@ -138,7 +139,12 @@ class FolderLoader(
                 Log.d(TAG, "Skipping sort of pre-sorted folder cursor.")
                 filteredCursor
             } else {
-                sortModel.sortCursor(filteredCursor, mimeTypeLookup)
+                if (isInMemorySortingEnabled()) {
+                    // Attempt to use in-memory sorting when available.
+                    sortModel.sortCursor(filteredCursor, mimeTypeLookup, true)
+                } else {
+                    sortModel.sortCursor(filteredCursor, mimeTypeLookup)
+                }
             }
 
         result.doc = listedDir ?: DocumentInfo()

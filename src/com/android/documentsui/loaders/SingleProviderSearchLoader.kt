@@ -37,6 +37,7 @@ import com.android.documentsui.prefs.LocalPreferences
 import com.android.documentsui.queries.SearchableLocation
 import com.android.documentsui.roots.RootCursorWrapper
 import com.android.documentsui.sorting.SortModel
+import com.android.documentsui.util.FlagUtils.Companion.isInMemorySortingEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isSyncStateEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isUseLocalSearchProviderEnabled
 
@@ -138,7 +139,12 @@ class SingleProviderSearchLoader(
                     Log.d(TAG, "Skipping sort of pre-sorted search cursor.")
                     filteredCursor
                 } else {
-                    sortModel.sortCursor(filteredCursor, mimeTypeLookup)
+                    if (isInMemorySortingEnabled()) {
+                        // Attempt to use in-memory sorting when available.
+                        sortModel.sortCursor(filteredCursor, mimeTypeLookup, true)
+                    } else {
+                        sortModel.sortCursor(filteredCursor, mimeTypeLookup)
+                    }
                 }
 
             return DirectoryResult().apply {
