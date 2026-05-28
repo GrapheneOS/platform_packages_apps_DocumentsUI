@@ -1085,6 +1085,7 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
         // Clear the selection, and enter the new directory. Check the breadcrumb.
         bots.directory.clearSelection();
         bots.directory.openDocument(TestFilesRule.DIR_NAME_1);
+        bots.directory.waitAndAssertPlaceholderMessageText(context.getString(R.string.empty));
         bots.breadcrumb.assertItemsPresent(ROOT_0_ID, TestFilesRule.DIR_NAME_1);
 
         // Open TEST_ROOT_0 again. This should show the root directory, which includes the test
