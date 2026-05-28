@@ -1675,7 +1675,22 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
         @Override
         public void onLoadFinished(Loader<DirectoryResult> loader, DirectoryResult result) {
             if (isSearchV2Enabled()) {
-                mHandler.removeCallbacks(mShowLoadingRunnable);
+                final Cursor cursor = result != null ? result.getCursor() : null;
+                final Bundle extras = cursor != null ? cursor.getExtras() : null;
+                final boolean isLoading =
+                        extras != null && extras.getBoolean(DocumentsContract.EXTRA_LOADING, false);
+
+                if (isDocumentsProviderAsyncSequenceNumberEnabled()) {
+                    if (!isLoading) {
+                        mHandler.removeCallbacks(mShowLoadingRunnable);
+                    } else if (cursor != null && cursor.getCount() == 0) {
+                        // Drop empty intermediate cursors to prevent visual UI bouncing.
+                        // The 200ms loading runnable handles the spinner if this takes too long.
+                        return;
+                    }
+                } else {
+                    mHandler.removeCallbacks(mShowLoadingRunnable);
+                }
             }
             if (DEBUG) {
                 Log.d(
