@@ -33,7 +33,7 @@ class ColumnStorageTest {
         // BlobColumn does not override getLong and getDouble, testing default implementation on
         // interface.
         val column = BlobColumn(5)
-        assertThat(column.getLong(0)).isEqualTo(0L)
+        assertThat(column.getLong(0)).isEqualTo(-1L)
         assertThat(column.getDouble(0)).isEqualTo(0.0)
 
         // LongColumn does not override getBlob, testing default implementation on interface.
@@ -55,7 +55,7 @@ class ColumnStorageTest {
         for (i in 0 until 5) {
             assertThat(column.isNull(i)).isTrue()
             assertThat(column.getType(i)).isEqualTo(Cursor.FIELD_TYPE_NULL)
-            assertThat(column.getLong(i)).isEqualTo(0L)
+            assertThat(column.getLong(i)).isEqualTo(-1L)
             assertThat(column.getDouble(i)).isEqualTo(0.0)
             assertThat(column.getString(i)).isNull()
             assertThat(column.getBlob(i)).isNull()
@@ -95,7 +95,7 @@ class ColumnStorageTest {
             assertThat(column.isNull(i)).isTrue()
             assertThat(column.getType(i)).isEqualTo(Cursor.FIELD_TYPE_NULL)
             assertThat(column.getDouble(i)).isEqualTo(0.0)
-            assertThat(column.getLong(i)).isEqualTo(0L)
+            assertThat(column.getLong(i)).isEqualTo(-1L)
             assertThat(column.getString(i)).isNull()
             assertThat(column.getBlob(i)).isNull()
         }
@@ -122,7 +122,9 @@ class ColumnStorageTest {
     fun testDoubleColumn_typeCoercionEdgeCases() {
         val column = DoubleColumn(5)
 
-        // Testing Double.NaN coercion to Long.
+        // Testing Double.NaN coercion to Long. Double.NaN in a Cursor defaults to 0 so instead
+        // of observing the -1L behaviour that happens with a Long field we observe the default
+        // Double behaviour instead.
         column.set(0, Double.NaN)
         assertThat(column.getLong(0)).isEqualTo(0L)
 
@@ -151,7 +153,7 @@ class ColumnStorageTest {
             assertThat(column.isNull(i)).isTrue()
             assertThat(column.getType(i)).isEqualTo(Cursor.FIELD_TYPE_NULL)
             assertThat(column.getString(i)).isNull()
-            assertThat(column.getLong(i)).isEqualTo(0L)
+            assertThat(column.getLong(i)).isEqualTo(-1L)
             assertThat(column.getDouble(i)).isEqualTo(0.0)
             assertThat(column.getBlob(i)).isNull()
         }
@@ -165,7 +167,7 @@ class ColumnStorageTest {
         assertThat(column.isNull(1)).isFalse()
         assertThat(column.getType(1)).isEqualTo(Cursor.FIELD_TYPE_STRING)
         assertThat(column.getString(1)).isEqualTo("hello")
-        assertThat(column.getLong(1)).isEqualTo(0L)
+        assertThat(column.getLong(1)).isEqualTo(-1L)
         assertThat(column.getDouble(1)).isEqualTo(0.0)
     }
 
@@ -200,12 +202,12 @@ class ColumnStorageTest {
 
         // Testing text string that cannot be parsed as number.
         column.set(0, "abc")
-        assertThat(column.getLong(0)).isEqualTo(0L)
+        assertThat(column.getLong(0)).isEqualTo(-1L)
         assertThat(column.getDouble(0)).isEqualTo(0.0)
 
         // Testing float string that cannot be parsed as long directly.
         column.set(1, "123.45")
-        assertThat(column.getLong(1)).isEqualTo(0L)
+        assertThat(column.getLong(1)).isEqualTo(-1L)
     }
 
     @Test
@@ -225,7 +227,7 @@ class ColumnStorageTest {
             assertThat(column.getType(i)).isEqualTo(Cursor.FIELD_TYPE_NULL)
             assertThat(column.getBlob(i)).isNull()
             assertThat(column.getString(i)).isNull()
-            assertThat(column.getLong(i)).isEqualTo(0L)
+            assertThat(column.getLong(i)).isEqualTo(-1L)
             assertThat(column.getDouble(i)).isEqualTo(0.0)
         }
     }

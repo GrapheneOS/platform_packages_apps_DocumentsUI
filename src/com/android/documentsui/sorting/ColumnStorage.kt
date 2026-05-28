@@ -36,7 +36,7 @@ sealed interface ColumnStorage {
 
     fun getString(row: Int): String? = null
 
-    fun getLong(row: Int): Long = 0L
+    fun getLong(row: Int): Long = -1L
 
     fun getDouble(row: Int): Double = 0.0
 
@@ -57,7 +57,7 @@ class LongColumn(size: Int) : ColumnStorage {
     override fun getType(row: Int) =
         if (nulls[row]) Cursor.FIELD_TYPE_NULL else Cursor.FIELD_TYPE_INTEGER
 
-    override fun getLong(row: Int) = data[row]
+    override fun getLong(row: Int) = if (nulls[row]) -1L else data[row]
 
     override fun getDouble(row: Int) = data[row].toDouble()
 
@@ -80,7 +80,7 @@ class DoubleColumn(size: Int) : ColumnStorage {
 
     override fun getDouble(row: Int) = data[row]
 
-    override fun getLong(row: Int) = data[row].toLong()
+    override fun getLong(row: Int) = if (nulls[row]) -1L else data[row].toLong()
 
     override fun getString(row: Int) = if (nulls[row]) null else data[row].toString()
 }
@@ -99,12 +99,7 @@ class StringColumn(size: Int) : ColumnStorage {
 
     override fun getString(row: Int) = data[row]
 
-    override fun getLong(row: Int) =
-        try {
-            data[row]?.toLong() ?: 0L
-        } catch (e: NumberFormatException) {
-            0L
-        }
+    override fun getLong(row: Int) = data[row]?.toLongOrNull() ?: -1L
 
     override fun getDouble(row: Int) =
         try {
