@@ -216,3 +216,11 @@ flag {
     bug: "495129247"
     is_fixed_read_only: true
 }
+
+flag {
+    name: "use_custom_menu"
+    namespace: "documentsui"
+    description: "Enables custom menu implementation for precise styling control."
+    bug: "482720734"
+    is_fixed_read_only: true
+}
