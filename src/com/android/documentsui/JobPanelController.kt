@@ -469,10 +469,11 @@ class JobPanelController(
                         /* focusable= */ true,
                     )
                     .apply {
-                        elevation =
-                            activityContext.resources.getDimension(
-                                getRes(R.dimen.job_progress_panel_elevation)
+                        setBackgroundDrawable(
+                            android.graphics.drawable.ColorDrawable(
+                                android.graphics.Color.TRANSPARENT
                             )
+                        )
                         setOnDismissListener {
                             progressListAdapter = null
                             popup = null
