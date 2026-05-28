@@ -26,6 +26,7 @@ import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
 import static com.android.documentsui.StubProvider.ROOT_0_ID;
 import static com.android.documentsui.flags.Flags.FLAG_DESKTOP_UX_PHASE_2_RO;
+import static com.android.documentsui.flags.Flags.FLAG_HIDE_NON_SEARCH_CHIPS;
 import static com.android.documentsui.flags.Flags.FLAG_INCLUDE_REMOTE_ROOTS_IN_RECENTS;
 import static com.android.documentsui.flags.Flags.FLAG_USE_ALLFILES_ROOT_FOR_RECENTS;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
@@ -345,6 +346,7 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
     }
 
     @Test
+    @DisableFlags({FLAG_HIDE_NON_SEARCH_CHIPS})
     public void testSearchRecentUsingVideoChips() throws Exception {
         Uri fileUri = null;
         try {

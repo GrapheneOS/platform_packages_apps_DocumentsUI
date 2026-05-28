@@ -232,3 +232,11 @@ flag {
     bug: "482720734"
     is_fixed_read_only: true
 }
+
+flag {
+    name: "hide_non_search_chips"
+    namespace: "documentsui"
+    description: "Removes the Images / Audio / Videos / Documents file category filters."
+    bug: "515297366"
+    is_fixed_read_only: true
+}

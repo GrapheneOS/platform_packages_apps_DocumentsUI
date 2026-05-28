@@ -363,8 +363,23 @@ public final class SearchChipViewManagerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_HIDE_NON_SEARCH_CHIPS)
     @EnableFlags({Flags.FLAG_USE_MATERIAL3})
     public void testUpdateArrowVisibility() {
+        doTestUpdateArrowVisibility(false);
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_HIDE_NON_SEARCH_CHIPS,
+        Flags.FLAG_USE_SEARCH_V2_READ_ONLY,
+        Flags.FLAG_USE_MATERIAL3
+    })
+    public void testHideNonSearchChips() {
+        doTestUpdateArrowVisibility(true);
+    }
+
+    private void doTestUpdateArrowVisibility(boolean hideNonSearchChips) {
         Context themedContext =
                 new ContextThemeWrapper(mContext, getRes(R.style.DocumentsDefaultTheme));
         LayoutInflater inflater = LayoutInflater.from(themedContext);
@@ -388,6 +403,10 @@ public final class SearchChipViewManagerTest {
         // Trigger visibility update.
         assertTrue(chipGroup.getChildCount() > 1);
         manager.setChipsRowVisible(true);
+        if (hideNonSearchChips) {
+            assertEquals("chipGroup should not be visible", View.GONE, chipGroup.getVisibility());
+            return;
+        }
         assertEquals("chipGroup should be visible", View.VISIBLE, chipGroup.getVisibility());
 
         scrollView.setLayoutParams(new RelativeLayout.LayoutParams(200, 800));

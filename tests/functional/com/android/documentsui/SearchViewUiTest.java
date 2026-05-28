@@ -35,6 +35,7 @@ import static com.android.documentsui.conditions.HasChildCountCondition.hasMoreT
 import static com.android.documentsui.conditions.HasChildCountCondition.hasNoChildren;
 import static com.android.documentsui.conditions.HasChildCountCondition.hasOneChild;
 import static com.android.documentsui.flags.Flags.FLAG_DESKTOP_UX_PHASE_2_RO;
+import static com.android.documentsui.flags.Flags.FLAG_HIDE_NON_SEARCH_CHIPS;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 import static com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY;
 import static com.android.documentsui.flags.Flags.FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS;
@@ -561,6 +562,7 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
 
     @Test
     @EnableFlags({FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3})
+    @DisableFlags(FLAG_HIDE_NON_SEARCH_CHIPS)
     @Ignore("b/454313609") // TODO(b/454313609): Re-enable once the test is fixed.
     public void testSearchV2LastUsedChipCopiedToFileTypeDropdown() throws Exception {
         // Click "Images" chip and wait until the chip becomes selected.
@@ -602,7 +604,7 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
 
     @Test
     @EnableFlags(FLAG_USE_MATERIAL3)
-    @DisableFlags(FLAG_USE_SEARCH_V2_READ_ONLY)
+    @DisableFlags({FLAG_HIDE_NON_SEARCH_CHIPS, FLAG_USE_SEARCH_V2_READ_ONLY})
     public void testSearchView_TogglingASearchChipClearsSelection() throws Exception {
         // Get the label of the device (this will be used to navigate to the ExternalStorageProvider
         // as the custom roots added for test do not show the search chips).
@@ -950,6 +952,7 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
 
     @Test
     @EnableFlags({FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3})
+    @DisableFlags(FLAG_HIDE_NON_SEARCH_CHIPS)
     public void testOptionsChangeTriggersSearch() throws Exception {
         // Check that we have .log, .png, and .txt files visible.
         bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1);
