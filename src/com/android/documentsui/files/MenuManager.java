@@ -125,11 +125,6 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
                         KeyEvent.META_CTRL_ON));
         group.addItem(
                 new KeyboardShortcutInfo(
-                        stringSupplier.apply(getRes(R.string.menu_create_dir)),
-                        KeyEvent.KEYCODE_E,
-                        KeyEvent.META_CTRL_ON));
-        group.addItem(
-                new KeyboardShortcutInfo(
                         stringSupplier.apply(getRes(R.string.menu_select_all)),
                         KeyEvent.KEYCODE_A,
                         KeyEvent.META_CTRL_ON));
@@ -148,6 +143,17 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
                     new KeyboardShortcutInfo(
                             stringSupplier.apply(getRes(R.string.menu_rename)),
                             KeyEvent.KEYCODE_ENTER,
+                            KeyEvent.META_CTRL_ON));
+            group.addItem(
+                    new KeyboardShortcutInfo(
+                            stringSupplier.apply(getRes(R.string.menu_create_dir)),
+                            KeyEvent.KEYCODE_N,
+                            KeyEvent.META_CTRL_ON | KeyEvent.META_SHIFT_ON));
+        } else {
+            group.addItem(
+                    new KeyboardShortcutInfo(
+                            stringSupplier.apply(getRes(R.string.menu_create_dir)),
+                            KeyEvent.KEYCODE_E,
                             KeyEvent.META_CTRL_ON));
         }
         data.add(group);
