@@ -340,7 +340,6 @@ class SearchLoader(
             // to make its behavior, such as failure handling, more explicit.
             isUseLocalSearchProviderEnabled() &&
             semanticSearchRootInfo?.supportsSearch() == true &&
-            !semanticSearchRootInfo.isEmpty &&
             (rootInfo.isLocalProvider() || rootInfo.isRecents()) &&
             LocalPreferences.isSummaryEnabled(context)
 

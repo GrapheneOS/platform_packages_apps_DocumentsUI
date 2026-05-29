@@ -90,7 +90,6 @@ class SingleProviderSearchLoader(
             !isRecentQuery &&
                 isUseLocalSearchProviderEnabled() &&
                 semanticSearchRootInfo?.supportsSearch() == true &&
-                !semanticSearchRootInfo.isEmpty &&
                 (root.isLocalProvider() || root.isRecents()) &&
                 LocalPreferences.isSummaryEnabled(context)
 
