@@ -54,6 +54,9 @@ public final class Providers {
     public static final String DOWNLOAD_DOCUMENT_ID = "primary:Download";
     public static final String SCREENSHOTS_SHORTCUT_TITLE = "Screenshots";
     public static final String RECENTS_ROOT_URI = "content://com.android.documentsui/recents";
+    public static final String SCREENSHOTS_URI =
+            "content://com.android.externalstorage.documents"
+                    + "/document/primary%3APictures%2FScreenshots";
 
     private static final String DOCSUI_PACKAGE = "com.android.documentsui";
     private static final Set<String> SYSTEM_AUTHORITIES = Set.of(

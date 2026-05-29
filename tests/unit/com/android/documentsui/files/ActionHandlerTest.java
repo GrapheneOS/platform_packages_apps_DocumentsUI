@@ -67,8 +67,11 @@ import com.android.documentsui.TestConfigStore;
 import com.android.documentsui.archives.ArchivesProvider;
 import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.DocumentStack;
+import com.android.documentsui.base.Providers;
 import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.base.Shared;
+import com.android.documentsui.base.ShortcutInfo;
+import com.android.documentsui.base.UserId;
 import com.android.documentsui.flags.Flags;
 import com.android.documentsui.rules.OverrideFlagsRule;
 import com.android.documentsui.testing.DocumentStackAsserts;
@@ -866,6 +869,44 @@ public class ActionHandlerTest {
         intent.setAction(DownloadManager.ACTION_VIEW_DOWNLOADS);
 
         mHandler.initLocation(intent);
+        assertRootPicked(TestProvidersAccess.DOWNLOADS.getUri());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_HOME_SCREEN_FILES_RO})
+    public void testInitLocation_LaunchToScreenshots() throws Exception {
+        Intent intent = mActivity.getIntent();
+        intent.setAction(Intent.ACTION_VIEW);
+        intent.setData(Uri.parse(Providers.SCREENSHOTS_URI));
+
+        mHandler.initLocation(intent);
+
+        mEnv.beforeAsserts();
+
+        mActivity.shortcutPicked.assertCalled();
+        ShortcutInfo shortcut = mActivity.shortcutPicked.getLastValue();
+        assertNotNull(shortcut);
+        assertEquals(TestProvidersAccess.SCREENSHOTS_SHORTCUT.getUri(), shortcut.getUri());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_HOME_SCREEN_FILES_RO})
+    public void testInitLocation_LaunchToScreenshots_NoShortcut() throws Exception {
+        // Remove the Screenshots shortcut from mock providers.
+        mEnv.providers
+                .shortcuts
+                .get(UserId.DEFAULT_USER)
+                .remove(TestProvidersAccess.SCREENSHOTS_SHORTCUT);
+
+        Intent intent = mActivity.getIntent();
+        intent.setAction(Intent.ACTION_VIEW);
+        intent.setData(Uri.parse(Providers.SCREENSHOTS_URI));
+
+        mHandler.initLocation(intent);
+
+        mEnv.beforeAsserts();
+
+        mActivity.shortcutPicked.assertNotCalled();
         assertRootPicked(TestProvidersAccess.DOWNLOADS.getUri());
     }
 

@@ -53,6 +53,7 @@ import androidx.fragment.app.FragmentManager;
 import com.android.documentsui.AbstractActionHandler.CommonAddons;
 import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.RootInfo;
+import com.android.documentsui.base.ShortcutInfo;
 import com.android.documentsui.testing.TestEnv;
 import com.android.documentsui.testing.TestEventHandler;
 import com.android.documentsui.testing.TestEventListener;
@@ -93,6 +94,7 @@ public abstract class TestActivity extends AbstractBase {
     public TestEventListener<Intent> startService;
     public TestEventListener<Pair<IntentSender, Integer>> startIntentSender;
     public TestEventListener<RootInfo> rootPicked;
+    public TestEventListener<ShortcutInfo> shortcutPicked;
     public TestEventListener<List<DocumentInfo>> documentsPicked;
     public TestEventListener<DocumentInfo> documentPicked;
     public TestEventListener<Void> restoreRootAndDirectory;
@@ -122,6 +124,7 @@ public abstract class TestActivity extends AbstractBase {
         startService = new TestEventListener<>();
         startIntentSender = new TestEventListener<>();
         rootPicked = new TestEventListener<>();
+        shortcutPicked = new TestEventListener<>();
         documentsPicked = new TestEventListener<>();
         documentPicked = new TestEventListener<>();
         restoreRootAndDirectory = new TestEventListener<>();
@@ -226,6 +229,11 @@ public abstract class TestActivity extends AbstractBase {
     @Override
     public final void onRootPicked(RootInfo root) {
         rootPicked.accept(root);
+    }
+
+    @Override
+    public final void onShortcutPicked(ShortcutInfo shortcut) {
+        shortcutPicked.accept(shortcut);
     }
 
     @Override

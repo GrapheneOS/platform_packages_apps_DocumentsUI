@@ -80,10 +80,10 @@ public class TestProvidersAccess implements ProvidersAccess {
     private static final int TEST_ICON_RES_ID = 15;
     // Some DocumentsProviders including DOWNLOADS have Root DOCUMENT_ID == ROOT_ID
     private static final String DOWNLOADS_DOC_ID = Providers.ROOT_ID_DOWNLOADS;
-    private static final String HOME_SCREEN_DOC_ID = "primary%3AHome screen";
-    private static final String SCREENSHOTS_DOC_ID = "primary%3APictures%2FScreenshots";
-    public static final String LIVE_IMAGES_DOC_ID = "images_root%3ALive images";
-    public static final String TEST_SHORTCUT_DOC_ID = "pepper%3ATest Shortcut";
+    private static final String HOME_SCREEN_DOC_ID = "primary:Home screen";
+    private static final String SCREENSHOTS_DOC_ID = "primary:Pictures/Screenshots";
+    public static final String LIVE_IMAGES_DOC_ID = "images_root:Live images";
+    public static final String TEST_SHORTCUT_DOC_ID = "pepper:Test Shortcut";
     public static final String HOME_SCREEN_GERMAN_TITLE = "Startbildschirm";
     public static final String LIVE_IMAGES_GERMAN_TITLE = "Live-Bilder";
     public static final String TEST_SHORTCUT_GERMAN_TITLE = "Testverknüpfung";
@@ -423,6 +423,7 @@ public class TestProvidersAccess implements ProvidersAccess {
         add(NO_TREE_ROOT);
         add(LOCAL_SEARCH);
         add(HOME_SCREEN_SHORTCUT);
+        add(SCREENSHOTS_SHORTCUT);
         add(TEST_SHORTCUT);
         add(LIVE_IMAGES_SHORTCUT);
         add(OtherUser.LIVE_IMAGES_SHORTCUT);
