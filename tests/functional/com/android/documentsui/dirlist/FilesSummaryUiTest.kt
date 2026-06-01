@@ -19,9 +19,9 @@ package com.android.documentsui.dirlist
 import android.net.Uri
 import android.platform.test.annotations.EnableFlags
 import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.filters.LargeTest
 import com.android.documentsui.ActivityTestJunit4
@@ -29,6 +29,7 @@ import com.android.documentsui.BaseActivity
 import com.android.documentsui.DocumentsProviderHelper
 import com.android.documentsui.R
 import com.android.documentsui.TestSummaryProvider
+import com.android.documentsui.actions.WaitUntilDoesNotExist
 import com.android.documentsui.base.Providers.ROOT_ID_DEVICE
 import com.android.documentsui.base.UserId
 import com.android.documentsui.files.FilesActivity
@@ -144,7 +145,13 @@ class FilesSummaryUiTest : ActivityTestJunit4<FilesActivity>() {
         // Make sure summary isn't displayed. Sometimes it's entirely missing from the hierarchy but
         // sometimes it's just invisible because the recycled view holder already had the summary
         // text filled in.
-        onView(allOf(withText(containsString(summary)), isDisplayed())).check(doesNotExist())
+        onView(isRoot())
+            .perform(
+                WaitUntilDoesNotExist(
+                    allOf(withText(containsString(summary)), isDisplayed()),
+                    TIMEOUT,
+                )
+            )
 
         // File List automatically refreshes to display summary.
         summaryProviderManager!!.userSwitchSummaryEnabled()
