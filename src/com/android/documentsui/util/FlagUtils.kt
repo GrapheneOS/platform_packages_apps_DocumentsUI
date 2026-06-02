@@ -59,6 +59,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 Flags.FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS,
                 Flags.FLAG_IN_MEMORY_SORTING,
                 Flags.FLAG_USE_CUSTOM_MENU,
+                Flags.FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS,
             )
 
         @JvmStatic
@@ -296,6 +297,18 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
             return getInstance()
                 .overrides
                 .getOrDefault(Flags.FLAG_STOP_COPY_ON_EXCEPTION, Flags.stopCopyOnException())
+        }
+
+        @JvmStatic
+        fun isUseUpdatedLastModifiedFilters(): Boolean {
+            val flag =
+                getInstance()
+                    .overrides
+                    .getOrDefault(
+                        Flags.FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS,
+                        Flags.useUpdatedLastModifiedFilters(),
+                    )
+            return flag && isSearchV2Enabled()
         }
 
         @JvmStatic

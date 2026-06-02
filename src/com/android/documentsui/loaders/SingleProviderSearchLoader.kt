@@ -116,14 +116,15 @@ class SingleProviderSearchLoader(
             currentCursor = finalCursor.apply { registerContentObserver(observer) }
 
             val rejectBeforeTimestamp = options.getRejectBeforeTimestamp()
+            val rejectAfterTimestamp = options.getRejectAfterTimestamp()
 
             val filteredCursor = FilteringCursorWrapper(finalCursor)
             filteredCursor.filterHiddenFiles(options.showHidden)
             val defaultMimes =
                 if (TextUtils.isEmpty(query)) arrayOf(Document.MIME_TYPE_DIR) else null
             filteredCursor.filterMimes(computeAcceptableMimeTypes(options), defaultMimes)
-            if (rejectBeforeTimestamp > 0L) {
-                filteredCursor.filterLastModified(rejectBeforeTimestamp)
+            if (rejectBeforeTimestamp > 0L || rejectAfterTimestamp > 0L) {
+                filteredCursor.filterLastModified(rejectBeforeTimestamp, rejectAfterTimestamp)
             }
 
             val honoredArgs = finalCursor.extras.getStringArray(ContentResolver.EXTRA_HONORED_ARGS)

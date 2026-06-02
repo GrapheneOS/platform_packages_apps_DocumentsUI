@@ -66,6 +66,7 @@ import com.android.documentsui.util.FlagUtils.Companion.isUseLocalSearchProvider
 import com.android.documentsui.util.FlagUtils.Companion.isUseMaterial3FlagEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isUseNewOpenWithEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isUsePeekPreviewFlagEnabled
+import com.android.documentsui.util.FlagUtils.Companion.isUseUpdatedLastModifiedFilters
 import com.android.documentsui.util.FlagUtils.Companion.isVisualSignalsFlagEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isZipNgFlagEnabled
 import java.io.IOException
@@ -369,6 +370,7 @@ abstract class ActivityTestJunit4<T : Activity?> {
                 "${isDocumentsProviderAsyncSequenceNumberEnabled()}",
         )
         Log.d(TAG, "Flag isUseCustomMenuEnabled() = ${isUseCustomMenuEnabled()}")
+        Log.d(TAG, "Flag isUseUpdatedLastModifiedFilters() = ${isUseUpdatedLastModifiedFilters()}")
     }
 
     private fun logLocales() {

@@ -26,6 +26,13 @@ import java.util.Objects
 const val ALL_RESULTS: Int = -1
 
 /**
+ * The constant to be used for the last modified before argument. This is not part of the
+ * [DocumentsContract] API, unlike [DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER], but is
+ * required for certain filtering which must be handled manually with the returned result.
+ */
+const val QUERY_ARG_LAST_MODIFIED_BEFORE: String = "android:query-arg-last-modified-before"
+
+/**
  * Common query options. These are:
  * - maximum number of results to return across all queried providers; pass ALL_RESULTS to impose no
  *   limits.
@@ -87,6 +94,12 @@ data class QueryOptions(
 
         return Math.max(deltaTimestamp, bundleTimestamp)
     }
+
+    /**
+     * Helper method that computes the latest valid last modified timestamp. It returns the value of
+     * the internal last modified before threshold if present in otherQueryArgs, or 0L otherwise.
+     */
+    fun getRejectAfterTimestamp() = otherQueryArgs.getLong(QUERY_ARG_LAST_MODIFIED_BEFORE, 0L)
 
     /**
      * Helper function that indicates if query time is unlimited. Due to internal reliance on Java's
