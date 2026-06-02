@@ -266,6 +266,12 @@ public interface ActionHandler {
     void loadDocument(Uri uri, UserId userId, LoadDocStackTask.LoadDocStackCallback callback);
 
     /**
+     * Runs `LoadShortcutTask` to fetch the matching shortcut given the provided URI and the user
+     * id.
+     */
+    void loadShortcut(Uri uri, UserId userId);
+
+    /**
      * Shows a confirmation dialog to the user before emptying the trash. This dialog should clarify
      * that this action is irreversible and will permanently delete all items.
      */

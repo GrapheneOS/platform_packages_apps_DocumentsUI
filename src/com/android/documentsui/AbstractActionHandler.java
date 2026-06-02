@@ -111,6 +111,7 @@ import com.android.documentsui.queries.SearchableLocation;
 import com.android.documentsui.roots.GetDocumentTask;
 import com.android.documentsui.roots.LoadFirstRootTask;
 import com.android.documentsui.roots.LoadRootTask;
+import com.android.documentsui.roots.LoadShortcutTask;
 import com.android.documentsui.roots.ProvidersAccess;
 import com.android.documentsui.services.FileOperation;
 import com.android.documentsui.services.FileOperationService;
@@ -1186,6 +1187,12 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
     }
 
     @Override
+    public final void loadShortcut(Uri uri, UserId userId) {
+        new LoadShortcutTask<>(mActivity, mProviders, uri, userId, this::onShortcutLoaded)
+                .executeOnExecutor(mExecutors.lookup(uri.getAuthority()));
+    }
+
+    @Override
     public final void loadCrossProfileRoot(RootInfo info, UserId selectedUser) {
         if (info.isRecents()) {
             openRoot(mProviders.getRecentsRoot(selectedUser));
@@ -1300,6 +1307,14 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
             loadDeviceRoot();
         } else if (root != null) {
             mActivity.onRootPicked(root);
+        } else {
+            launchToDefaultLocation();
+        }
+    }
+
+    private void onShortcutLoaded(@Nullable ShortcutInfo shortcut) {
+        if (shortcut != null) {
+            mActivity.onShortcutPicked(shortcut);
         } else {
             launchToDefaultLocation();
         }

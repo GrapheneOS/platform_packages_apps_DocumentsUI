@@ -613,6 +613,13 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
             return;
         }
 
+        if (launchToScreenshots(intent)) {
+            if (DEBUG) {
+                Log.d(TAG, "Launched to screenshots.");
+            }
+            return;
+        }
+
         if (launchToStackLocation(intent)) {
             if (DEBUG) {
                 Log.d(TAG, "Launched to location from stack.");
@@ -725,6 +732,18 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
         }
 
         return true;
+    }
+
+    private boolean launchToScreenshots(Intent intent) {
+        String action = intent.getAction();
+        if (Intent.ACTION_VIEW.equals(action)) {
+            Uri uri = intent.getData();
+            if (uri != null && uri.equals(Uri.parse(Providers.SCREENSHOTS_URI))) {
+                loadShortcut(uri, UserId.DEFAULT_USER);
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean launchToRoot(Intent intent) {
