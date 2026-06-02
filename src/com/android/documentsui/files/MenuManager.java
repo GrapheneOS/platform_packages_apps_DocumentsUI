@@ -103,6 +103,11 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
         }
     }
 
+    /**
+     * The shortcut key defined here are for help information only, they will be shown when pressing
+     * `SEARCH+/` shortcut when the app is open. Note: the shortcut key definition here need to be
+     * consistent with the menu resource XML files.
+     */
     @Override
     public void updateKeyboardShortcutsMenu(
             List<KeyboardShortcutGroup> data, IntFunction<String> stringSupplier) {
@@ -149,6 +154,18 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
                             stringSupplier.apply(getRes(R.string.menu_create_dir)),
                             KeyEvent.KEYCODE_N,
                             KeyEvent.META_CTRL_ON | KeyEvent.META_SHIFT_ON));
+            if (isTrashFlowEnabled()) {
+                group.addItem(
+                        new KeyboardShortcutInfo(
+                                stringSupplier.apply(getRes(R.string.menu_move_to_trash)),
+                                KeyEvent.KEYCODE_DEL,
+                                KeyEvent.META_ALT_ON));
+            }
+            group.addItem(
+                    new KeyboardShortcutInfo(
+                            stringSupplier.apply(getRes(R.string.menu_permanently_delete)),
+                            KeyEvent.KEYCODE_DEL,
+                            KeyEvent.META_ALT_ON | KeyEvent.META_SHIFT_ON));
         } else {
             group.addItem(
                     new KeyboardShortcutInfo(

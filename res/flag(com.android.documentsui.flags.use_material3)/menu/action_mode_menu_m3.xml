@@ -55,11 +55,13 @@
         android:id="@+id/menu_clipboard_group">
         <item
             android:id="@+id/action_menu_cut_to_clipboard"
+            android:alphabeticShortcut="x"
             android:title="@string/menu_cut_to_clipboard"
             android:visible="false"
             app:showAsAction="never" />
         <item
             android:id="@+id/action_menu_copy_to_clipboard"
+            android:alphabeticShortcut="c"
             android:title="@string/menu_copy_to_clipboard"
             android:visible="false"
             app:showAsAction="never" />
@@ -88,11 +90,15 @@
             app:showAsAction="never" />
         <item
             android:id="@+id/action_menu_rename"
+            android:alphabeticShortcut="\n"
             android:title="@string/menu_rename"
             android:visible="false"
             app:showAsAction="never" />
+        <!-- \u008 is the backspace key, \b doesn't work here. -->
         <item
             android:id="@+id/action_menu_move_to_trash"
+            android:alphabeticShortcut="\u008"
+            android:alphabeticModifiers="ALT"
             android:icon="@drawable/ic_menu_delete_m3"
             android:title="@string/menu_move_to_trash"
             android:visible="false"
@@ -104,9 +110,11 @@
             app:showAsAction="never"/>
         <item
             android:id="@+id/action_menu_delete"
+            android:alphabeticShortcut="\u008"
+            android:alphabeticModifiers="ALT|SHIFT"
             android:icon="@drawable/ic_menu_delete_m3"
             android:title="@string/menu_permanently_delete"
-                app:showAsAction="never"/>
+            app:showAsAction="never"/>
         <item
             android:id="@+id/action_menu_compress"
             android:title="@string/menu_compress"

@@ -563,7 +563,9 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
         // TODO: All key events should be statically bound using alphabeticShortcut.
         // But not working.
         //
-        // For example, see b/112946565
+        // For example, see b/112946565.
+        // Note: the shortcut key definition here need to be consistent with the menu resource XML
+        // files.
 
         if (event.hasModifiers(KeyEvent.META_CTRL_ON)) {
             switch (keyCode) {
