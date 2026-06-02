@@ -28,6 +28,7 @@
     android:id="@+id/coordinator_layout"
     android:background="@drawable/coordinator_layout_background"
     android:focusable="true"
+    android:screenReaderFocusable="false"
     android:descendantFocusability="beforeDescendants">
 
     <LinearLayout
