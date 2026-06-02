@@ -196,7 +196,7 @@
             android:name=".files.FilesActivity"
             android:taskAffinity=""
             android:launchMode="standard"
-            android:documentLaunchMode="always"
+            android:documentLaunchMode="none"
             android:exported="true"
             android:theme="@style/LauncherTheme"
             android:configChanges="locale|layoutDirection">
