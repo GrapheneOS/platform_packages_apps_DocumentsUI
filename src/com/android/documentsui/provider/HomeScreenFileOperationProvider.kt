@@ -301,11 +301,12 @@ class HomeScreenFileOperationProvider : ContentProvider() {
          * @return the list of converted MediaStore URIs.
          */
         private fun convertToMediaStoreUris(uris: ArrayList<Uri>?): ArrayList<Uri>? {
-            return try {
-                uris?.mapNotNullTo(ArrayList()) { MediaStore.getMediaUri(requireContext(), it) }
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to get media store URI list", e)
-                null
+            return uris?.mapNotNullTo(ArrayList()) {
+                runCatching { MediaStore.getMediaUri(requireContext(), it) }
+                    .getOrElse {
+                        Log.e(TAG, "Failed to get media store URI", it)
+                        null
+                    }
             }
         }
     }
