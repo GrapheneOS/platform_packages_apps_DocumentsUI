@@ -51,6 +51,7 @@ import com.android.documentsui.util.FlagUtils.Companion.isDocumentsProviderAsync
 import com.android.documentsui.util.FlagUtils.Companion.isGetInfoDialogEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isHideNonSearchChipsEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isHomeScreenFilesFlagEnabled
+import com.android.documentsui.util.FlagUtils.Companion.isHomescreenFileOperationsContentproviderEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isIncludeRemoteRootsInRecentsEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isMovingContentIntoPrivateSpaceEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isSearchV2Enabled
@@ -373,6 +374,10 @@ abstract class ActivityTestJunit4<T : Activity?> {
         )
         Log.d(TAG, "Flag isUseCustomMenuEnabled() = ${isUseCustomMenuEnabled()}")
         Log.d(TAG, "Flag isUseUpdatedLastModifiedFilters() = ${isUseUpdatedLastModifiedFilters()}")
+        Log.d(
+            TAG,
+            "Flag isHomescreenFileOperationsContentproviderEnabled() = ${isHomescreenFileOperationsContentproviderEnabled()}",
+        )
     }
 
     private fun logLocales() {

@@ -392,6 +392,7 @@ public class ActionHandlerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER)
     public void testRestoreSelectedDocumentsFromTrashFromTrash() {
         mEnv.populateStack();
 
@@ -403,6 +404,24 @@ public class ActionHandlerTest {
         mHandler.restoreSelectedDocumentsFromTrash(docs);
 
         mActivity.startService.assertCalled();
+        mActivity.startForegroundService.assertNotCalled();
+        assertSelectionContainerClosed();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER)
+    public void testRestoreSelectedDocumentsFromTrashFromTrash_flagEnabled() {
+        mEnv.populateStack();
+
+        mEnv.selectionMgr.clearSelection();
+        mEnv.selectDocument(TestEnv.FILE_PNG);
+
+        List<DocumentInfo> docs = new ArrayList<>();
+        docs.add(TestEnv.FILE_PNG);
+        mHandler.restoreSelectedDocumentsFromTrash(docs);
+
+        mActivity.startForegroundService.assertCalled();
+        mActivity.startService.assertNotCalled();
         assertSelectionContainerClosed();
     }
 
@@ -1096,17 +1115,18 @@ public class ActionHandlerTest {
 
         // Assert that no actions were taken
         mActivity.startService.assertNotCalled();
+        mActivity.startForegroundService.assertNotCalled();
         assertFalse(mActionModeAddons.finishActionModeCalled);
     }
 
     /**
-     * Verifies that items currently in the trash are permanently deleted. This test first moves a
-     * file to the trash and then calls the permanent delete method, asserting that the correct
-     * deletion service is triggered.
+     * Verifies that items currently in the trash are permanently deleted when the homescreen file
+     * operations contentprovider flag is disabled.
      */
     @Test
     @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_ENABLE_TRASH_FLOW_RO, Flags.FLAG_USE_MATERIAL3})
+    @DisableFlags(Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER)
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
     public void testPermanentlyDeleteTrashDocuments() {
         // Add a file and move it to the trash
@@ -1115,17 +1135,57 @@ public class ActionHandlerTest {
         mEnv.selectDocument(TestEnv.FILE_PNG);
         mHandler.trashSelectedDocuments();
         mActivity.startService.assertCalled();
+        mActivity.startForegroundService.assertNotCalled();
         assertSelectionContainerClosed();
         mEnv.state.stack.changeRoot(TestProvidersAccess.TRASH_ROOT);
 
         // reset
         mActivity.startService.reset();
+        mActivity.startForegroundService.reset();
 
         // Call the method to permanently delete items.
         mHandler.permanentlyDeleteTrashDocuments();
 
         // Assert that the deletion service was started.
         mActivity.startService.assertCalled();
+        mActivity.startForegroundService.assertNotCalled();
+        // Total number of invocations is 2 now.
+        assertSelectionContainerClosed(/* wantedNumberOfInvocations */ 2);
+    }
+
+    /**
+     * Verifies that items currently in the trash are permanently deleted when the homescreen file
+     * operations contentprovider flag is enabled.
+     */
+    @Test
+    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
+    @EnableFlags({
+        Flags.FLAG_ENABLE_TRASH_FLOW_RO,
+        Flags.FLAG_USE_MATERIAL3,
+        Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER
+    })
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    public void testPermanentlyDeleteTrashDocuments_flagEnabled() {
+        // Add a file and move it to the trash
+        mEnv.populateStack();
+        mEnv.selectionMgr.clearSelection();
+        mEnv.selectDocument(TestEnv.FILE_PNG);
+        mHandler.trashSelectedDocuments();
+        mActivity.startForegroundService.assertCalled();
+        mActivity.startService.assertNotCalled();
+        assertSelectionContainerClosed();
+        mEnv.state.stack.changeRoot(TestProvidersAccess.TRASH_ROOT);
+
+        // reset
+        mActivity.startService.reset();
+        mActivity.startForegroundService.reset();
+
+        // Call the method to permanently delete items.
+        mHandler.permanentlyDeleteTrashDocuments();
+
+        // Assert that the deletion service was started.
+        mActivity.startForegroundService.assertCalled();
+        mActivity.startService.assertNotCalled();
         // Total number of invocations is 2 now.
         assertSelectionContainerClosed(/* wantedNumberOfInvocations */ 2);
     }
@@ -1236,6 +1296,7 @@ public class ActionHandlerTest {
 
         // Assert that no deletion service was started
         mActivity.startService.assertNotCalled();
+        mActivity.startForegroundService.assertNotCalled();
     }
 
     @Test

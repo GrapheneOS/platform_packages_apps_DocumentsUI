@@ -61,6 +61,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 Flags.FLAG_USE_CUSTOM_MENU,
                 Flags.FLAG_HIDE_NON_SEARCH_CHIPS,
                 Flags.FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS,
+                Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER,
             )
 
         @JvmStatic
@@ -383,6 +384,16 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                     .overrides
                     .getOrDefault(Flags.FLAG_HIDE_NON_SEARCH_CHIPS, Flags.hideNonSearchChips())
             return flag && isSearchV2Enabled()
+        }
+
+        @JvmStatic
+        fun isHomescreenFileOperationsContentproviderEnabled(): Boolean {
+            return getInstance()
+                .overrides
+                .getOrDefault(
+                    Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER,
+                    Flags.homescreenFileOperationsContentprovider(),
+                )
         }
     }
 

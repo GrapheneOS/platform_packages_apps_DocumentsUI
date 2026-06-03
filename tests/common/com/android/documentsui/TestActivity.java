@@ -92,6 +92,7 @@ public abstract class TestActivity extends AbstractBase {
     public TestEventListener<Intent> startActivity;
     public TestEventListener<Pair<Intent, UserHandle>> startActivityAsUser;
     public TestEventListener<Intent> startService;
+    public TestEventListener<Intent> startForegroundService;
     public TestEventListener<Pair<IntentSender, Integer>> startIntentSender;
     public TestEventListener<RootInfo> rootPicked;
     public TestEventListener<ShortcutInfo> shortcutPicked;
@@ -122,6 +123,7 @@ public abstract class TestActivity extends AbstractBase {
         startActivity = new TestEventListener<>();
         startActivityAsUser = new TestEventListener<>();
         startService = new TestEventListener<>();
+        startForegroundService = new TestEventListener<>();
         startIntentSender = new TestEventListener<>();
         rootPicked = new TestEventListener<>();
         shortcutPicked = new TestEventListener<>();
@@ -197,6 +199,21 @@ public abstract class TestActivity extends AbstractBase {
 
     public final void assertServiceStarted(String expectedAction) {
         assertEquals(expectedAction, startService.getLastValue().getAction());
+    }
+
+    @Override
+    public final ComponentName startForegroundService(Intent intent) {
+        startForegroundService.accept(intent);
+        return null;
+    }
+
+    /**
+     * Asserts that a foreground service was started with the expected intent action.
+     *
+     * @param expectedAction The expected action of the started service's intent.
+     */
+    public final void assertForegroundServiceStarted(String expectedAction) {
+        assertEquals(expectedAction, startForegroundService.getLastValue().getAction());
     }
 
     @Override

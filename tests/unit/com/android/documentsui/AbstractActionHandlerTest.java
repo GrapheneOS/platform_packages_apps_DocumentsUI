@@ -879,6 +879,7 @@ public class AbstractActionHandlerTest {
         mEnv.selectionMgr.clearSelection();
         mHandler.showDeleteDialog();
         mActivity.startService.assertNotCalled();
+        mActivity.startForegroundService.assertNotCalled();
         assertFalse(mActionModeAddons.finishActionModeCalled);
     }
 
@@ -931,6 +932,7 @@ public class AbstractActionHandlerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER)
     public void testDeleteSelectedDocuments() {
         mEnv.populateStack();
 
@@ -942,6 +944,28 @@ public class AbstractActionHandlerTest {
         mHandler.deleteSelectedDocuments(docs, mEnv.state.stack.peek());
 
         mActivity.startService.assertCalled();
+        mActivity.startForegroundService.assertNotCalled();
+        if (isUseMaterial3FlagEnabled()) {
+            verify(mMockCloseSelectionBar, times(1)).run();
+        } else {
+            Assert.assertTrue(mActionModeAddons.finishActionModeCalled);
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER)
+    public void testDeleteSelectedDocuments_flagEnabled() {
+        mEnv.populateStack();
+
+        mEnv.selectionMgr.clearSelection();
+        mEnv.selectDocument(TestEnv.FILE_PNG);
+
+        List<DocumentInfo> docs = new ArrayList<>();
+        docs.add(TestEnv.FILE_PNG);
+        mHandler.deleteSelectedDocuments(docs, mEnv.state.stack.peek());
+
+        mActivity.startForegroundService.assertCalled();
+        mActivity.startService.assertNotCalled();
         if (isUseMaterial3FlagEnabled()) {
             verify(mMockCloseSelectionBar, times(1)).run();
         } else {
