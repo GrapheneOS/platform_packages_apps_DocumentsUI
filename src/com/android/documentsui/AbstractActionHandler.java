@@ -99,6 +99,7 @@ import com.android.documentsui.files.LauncherActivity;
 import com.android.documentsui.files.QuickViewIntentBuilder;
 import com.android.documentsui.files.getinfo.GetInfoDialogFragment;
 import com.android.documentsui.inspector.InspectorActivity;
+import com.android.documentsui.loaders.ContinuousSearchLoader;
 import com.android.documentsui.loaders.FolderLoader;
 import com.android.documentsui.loaders.LoaderIds;
 import com.android.documentsui.loaders.QueryOptions;
@@ -1657,6 +1658,21 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                             mState.sortModel,
                             mInjector.fileTypeLookup,
                             mContentLock);
+                }
+
+                if (FlagUtils.isContinuousSearchEnabled()) {
+                    if (DEBUG) {
+                        Log.d(TAG, "Creating continuous search loader");
+                    }
+                    return new ContinuousSearchLoader(
+                            mActivity,
+                            searchableLocations,
+                            localSearchRoot,
+                            mInjector.fileTypeLookup,
+                            mContentLock,
+                            mSearchMgr.getCurrentSearch(),
+                            options,
+                            mState.sortModel);
                 }
 
                 if (DEBUG) {

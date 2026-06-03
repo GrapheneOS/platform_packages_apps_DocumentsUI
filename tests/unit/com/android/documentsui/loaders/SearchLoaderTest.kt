@@ -748,6 +748,70 @@ class SearchLoaderTest {
         }
 
         @Test
+        fun testDeliversFastAndSlowResults() {
+            val commonSearchString = UUID.randomUUID().toString()
+            val doc1 = environment.model.createFile("downloads$commonSearchString")
+            val doc2 = environment.model.createFile("pickles$commonSearchString")
+            val doc3 = environment.model.createFile("home$commonSearchString")
+            val firstPassWaitMs = 500L
+            val passDeltaMs = 200L
+
+            // Wait times for the above firstPassWaitMs and passDeltaMs are going to be:
+            //  DOWNLOADS: 300ms
+            //  PICKLES:   700ms
+            //  HOME:      900ms
+            environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]?.apply {
+                setQueryDelay(firstPassWaitMs - passDeltaMs)
+                setNextChildDocumentsReturns(doc1)
+            }
+            environment.mockProviders[TestProvidersAccess.PICKLES.authority]?.apply {
+                setQueryDelay(firstPassWaitMs + passDeltaMs)
+                setNextChildDocumentsReturns(doc2)
+            }
+            environment.mockProviders[TestProvidersAccess.HOME.authority]?.apply {
+                setQueryDelay(firstPassWaitMs + 2 * passDeltaMs)
+                setNextChildDocumentsReturns(doc3)
+            }
+
+            var callNumber = 0
+            val callbacks =
+                createLoaderCallbacks(
+                    activity,
+                    contentLock,
+                    contentObserver,
+                    Executors.newFixedThreadPool(3),
+                    listOf(
+                        SearchableLocation(TestProvidersAccess.DOWNLOADS),
+                        SearchableLocation(TestProvidersAccess.PICKLES),
+                        SearchableLocation(TestProvidersAccess.HOME),
+                    ),
+                    QueryOptions(
+                        10,
+                        ALL_RESULTS,
+                        null,
+                        Duration.ofMillis(firstPassWaitMs),
+                        false,
+                        null,
+                        Bundle(),
+                    ),
+                    query = commonSearchString,
+                    callCount = 3,
+                ) { result ->
+                    when (++callNumber) {
+                        // First time we get Downloads result.
+                        1 -> expect.that(getFileCount(result)).isEqualTo(1)
+                        // Second time we get Downloads and PICKLES.
+                        2 -> expect.that(getFileCount(result)).isEqualTo(2)
+                        // Third time we get Downloads, PICKLES, and HOME.
+                        3 -> expect.that(getFileCount(result)).isEqualTo(3)
+                        // Fail if we get too many calls.
+                        else -> fail("Unexpected loader callback invocation count: $callNumber")
+                    }
+                }
+            startLoadingAndAwaitResult(callbacks)
+        }
+
+        @Test
         @DisableFlags(FLAG_IN_MEMORY_SORTING)
         fun testForceReload() {
             // Mock SortModel to return a cursor with a controllable getCount().
@@ -1243,84 +1307,6 @@ class SearchLoaderTest {
             // TestCursor.getString method).
             val displayNames = secondModel.modelIds.map { secondModel.getDocument(it)?.displayName }
             expect.that(displayNames).containsExactly(doc1.displayName, doc2.displayName)
-        }
-    }
-
-    /** Tests that have behavior dependent on how content change handling is implemented. */
-    @SmallTest
-    @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
-    class ContentChangeHandlingDependentPlainTests : BaseSearchLoaderTest() {
-        @get:Rule val checkFlags: CheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
-        @get:Rule val setFlags = OverrideFlagsRule()
-
-        @get:Rule val expect: Expect = Expect.create()
-
-        val contentLock = ContentLock()
-        val contentObserver = LockingContentObserver(contentLock) {}
-        val executorService: ExecutorService = Executors.newSingleThreadExecutor()
-
-        @Test
-        fun testDeliversFastAndSlowResults() {
-            val commonSearchString = UUID.randomUUID().toString()
-            val doc1 = environment.model.createFile("downloads$commonSearchString")
-            val doc2 = environment.model.createFile("pickles$commonSearchString")
-            val doc3 = environment.model.createFile("home$commonSearchString")
-            val firstPassWaitMs = 500L
-            val passDeltaMs = 200L
-
-            // Wait times for the above firstPassWaitMs and passDeltaMs are going to be:
-            //  DOWNLOADS: 300ms
-            //  PICKLES:   700ms
-            //  HOME:      900ms
-            environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]?.apply {
-                setQueryDelay(firstPassWaitMs - passDeltaMs)
-                setNextChildDocumentsReturns(doc1)
-            }
-            environment.mockProviders[TestProvidersAccess.PICKLES.authority]?.apply {
-                setQueryDelay(firstPassWaitMs + passDeltaMs)
-                setNextChildDocumentsReturns(doc2)
-            }
-            environment.mockProviders[TestProvidersAccess.HOME.authority]?.apply {
-                setQueryDelay(firstPassWaitMs + 2 * passDeltaMs)
-                setNextChildDocumentsReturns(doc3)
-            }
-
-            var callNumber = 0
-            val callbacks =
-                createLoaderCallbacks(
-                    activity,
-                    contentLock,
-                    contentObserver,
-                    Executors.newFixedThreadPool(3),
-                    listOf(
-                        SearchableLocation(TestProvidersAccess.DOWNLOADS),
-                        SearchableLocation(TestProvidersAccess.PICKLES),
-                        SearchableLocation(TestProvidersAccess.HOME),
-                    ),
-                    QueryOptions(
-                        10,
-                        ALL_RESULTS,
-                        null,
-                        Duration.ofMillis(firstPassWaitMs),
-                        false,
-                        null,
-                        Bundle(),
-                    ),
-                    query = commonSearchString,
-                    callCount = 3,
-                ) { result ->
-                    when (++callNumber) {
-                        // First time we get Downloads result.
-                        1 -> expect.that(getFileCount(result)).isEqualTo(1)
-                        // Second time we get Downloads and PICKLES.
-                        2 -> expect.that(getFileCount(result)).isEqualTo(2)
-                        // Third time we get Downloads, PICKLES, and HOME.
-                        3 -> expect.that(getFileCount(result)).isEqualTo(3)
-                        // Fail if we get too many calls.
-                        else -> fail("Unexpected loader callback invocation count: $callNumber")
-                    }
-                }
-            startLoadingAndAwaitResult(callbacks)
         }
     }
 }
