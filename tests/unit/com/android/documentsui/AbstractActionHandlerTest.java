@@ -1327,4 +1327,16 @@ public class AbstractActionHandlerTest {
         Loader<?> loader = mActivity.supportLoaderManager.getLoader(LoaderIds.MAIN);
         assertThat(loader).isNotInstanceOf(ContinuousSearchLoader.class);
     }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_USE_SEARCH_V2_READ_ONLY})
+    @DisableFlags(FLAG_CONTINUOUS_SEARCH)
+    public void testLoadDocumentsForCurrentStack_CreatesSearchLoader() {
+        setupMultiRootRecentsSearchEnvironment();
+
+        mHandler.loadDocumentsForCurrentStack();
+
+        Loader<?> loader = mActivity.supportLoaderManager.getLoader(LoaderIds.MAIN);
+        assertThat(loader).isInstanceOf(SearchLoader.class);
+    }
 }
