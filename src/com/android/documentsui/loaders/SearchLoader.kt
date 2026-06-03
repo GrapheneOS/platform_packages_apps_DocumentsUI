@@ -227,6 +227,7 @@ class SearchLoader(
         debugLog("pausing content change notifications")
         observer.setPaused(true)
         val rejectBeforeTimestamp = options.getRejectBeforeTimestamp()
+        val rejectAfterTimestamp = options.getRejectAfterTimestamp()
         val result = DirectoryResult()
         // TODO(b:378590632): If root list has one root use it to construct result.doc
         result.doc = DocumentInfo()
@@ -295,8 +296,11 @@ class SearchLoader(
             computeAcceptableMimeTypes(options),
             if (TextUtils.isEmpty(query)) arrayOf(Document.MIME_TYPE_DIR) else null,
         )
-        if (rejectBeforeTimestamp > 0L) {
-            nonClosingFilteringCursor.filterLastModified(rejectBeforeTimestamp)
+        if (rejectBeforeTimestamp > 0L || rejectAfterTimestamp > 0L) {
+            nonClosingFilteringCursor.filterLastModified(
+                rejectBeforeTimestamp,
+                rejectAfterTimestamp,
+            )
         }
         result.cursor =
             if (isInMemorySortingEnabled()) {

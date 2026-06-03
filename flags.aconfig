@@ -186,6 +186,14 @@ flag {
 }
 
 flag {
+    name: "use_updated_last_modified_filters"
+    namespace: "documentsui"
+    description: "Enables the use of updated last modified filter options during search"
+    bug: "505936224"
+    is_fixed_read_only: true
+}
+
+flag {
     name: "update_loading_state_on_null_extras"
     namespace: "documentsui"
     description: "Clear the loading state in Model when extras are null to avoid UI hang."

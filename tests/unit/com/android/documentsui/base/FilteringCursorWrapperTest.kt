@@ -26,6 +26,7 @@ import com.android.documentsui.flags.Flags.FLAG_DESKTOP_UX_PHASE_2_RO
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.queries.LastModifiedOption
 import com.android.documentsui.rules.OverrideFlagsRule
+import kotlin.time.Duration.Companion.days
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -68,9 +69,9 @@ class FilteringCursorWrapperTest {
         val twoDaysAgo = now - LastModifiedOption.LAST_2_DAYS.millis
         val sevenDaysAgo = now - LastModifiedOption.LAST_7_DAYS.millis
 
-        cursor.addRow(arrayOf("recent.txt", oneHourAgo))
-        cursor.addRow(arrayOf("old.txt", twoDaysAgo))
-        cursor.addRow(arrayOf("ancient.txt", sevenDaysAgo))
+        cursor.addRow(arrayOf<Any>("recent.txt", oneHourAgo))
+        cursor.addRow(arrayOf<Any>("old.txt", twoDaysAgo))
+        cursor.addRow(arrayOf<Any>("ancient.txt", sevenDaysAgo))
 
         wrapper = FilteringCursorWrapper(cursor)
 
@@ -81,6 +82,53 @@ class FilteringCursorWrapperTest {
         assertEquals(1, wrapper.count)
         wrapper.moveToFirst()
         assertEquals("recent.txt", wrapper.getString(0))
+    }
+
+    @Test
+    fun testFilterLastModified_window() {
+        cursor = MatrixCursor(arrayOf(Document.COLUMN_DISPLAY_NAME, Document.COLUMN_LAST_MODIFIED))
+        // Use a large realistic timestamp (approx May 2026)
+        val todayStart = 1746403200000L
+        val yesterdayStart = todayStart - 1.days.inWholeMilliseconds
+
+        cursor.addRow(arrayOf<Any>("older", yesterdayStart - 1))
+        cursor.addRow(arrayOf<Any>("yesterday_start", yesterdayStart))
+        cursor.addRow(arrayOf<Any>("yesterday_middle", yesterdayStart + 1000))
+        cursor.addRow(arrayOf<Any>("today_start", todayStart))
+        cursor.addRow(arrayOf<Any>("today_middle", todayStart + 1000))
+
+        wrapper = FilteringCursorWrapper(cursor)
+
+        // Filter: Exactly yesterday.
+        // Logic: Accept if >= yesterdayStart AND < todayStart
+        wrapper.filterLastModified(yesterdayStart, todayStart)
+
+        assertEquals(2, wrapper.count)
+        wrapper.moveToFirst()
+        assertEquals("yesterday_start", wrapper.getString(0))
+        wrapper.moveToNext()
+        assertEquals("yesterday_middle", wrapper.getString(0))
+    }
+
+    @Test
+    fun testFilterLastModified_zeroTimestamps() {
+        cursor = MatrixCursor(arrayOf(Document.COLUMN_DISPLAY_NAME, Document.COLUMN_LAST_MODIFIED))
+        cursor.addRow(arrayOf<Any>("file", 5000L))
+
+        // 0, 0 should accept everything
+        wrapper = FilteringCursorWrapper(cursor)
+        wrapper.filterLastModified(0, 0)
+        assertEquals(1, wrapper.count)
+
+        // after=6000, before=0 should reject
+        wrapper = FilteringCursorWrapper(cursor)
+        wrapper.filterLastModified(6000, 0)
+        assertEquals(0, wrapper.count)
+
+        // after=0, before=4000 should reject
+        wrapper = FilteringCursorWrapper(cursor)
+        wrapper.filterLastModified(0, 4000)
+        assertEquals(0, wrapper.count)
     }
 
     @Test

@@ -30,12 +30,12 @@ import com.android.documentsui.MetricConsts
 import com.android.documentsui.R
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.RootInfo
+import com.android.documentsui.loaders.QUERY_ARG_LAST_MODIFIED_BEFORE
 import com.android.documentsui.util.FlagUtils
+import com.android.documentsui.util.FlagUtils.Companion.isUseUpdatedLastModifiedFilters
 import com.android.documentsui.util.Material3Config.Companion.getRes
 import com.google.android.material.chip.Chip
-import java.time.LocalDate
 import java.time.ZoneId
-import kotlin.time.Duration.Companion.days
 
 /**
  * Retrieves an enum of the given type. This wraps the deprecated API, on which we must rely due to
@@ -212,11 +212,12 @@ class SearchOptionsController(private val container: View?) {
         val bundle = Bundle()
         if (lastModifiedOption != LastModifiedOption.ANY_TIME) {
             val zone = ZoneId.systemDefault()
-            val todayStart = LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()
+            val threshold = lastModifiedOption.getRangeStart(zone)
+            bundle.putLong(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER, threshold)
 
-            // To get a range of "N days" including today, we go back (N - 1) days from 12 AM today.
-            val offset = lastModifiedOption.millis - 1.days.inWholeMilliseconds
-            bundle.putLong(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER, todayStart - offset)
+            lastModifiedOption.getRangeEnd(zone)?.let {
+                bundle.putLong(QUERY_ARG_LAST_MODIFIED_BEFORE, it)
+            }
         }
         return bundle
     }
@@ -332,12 +333,16 @@ class SearchOptionsController(private val container: View?) {
     }
 
     /** Returns the starting last modified option for the given root. */
-    private fun getLastModifiedForRoot(root: RootInfo?) =
+    private fun getLastModifiedForRoot(root: RootInfo?): LastModifiedOption {
         if (root == null || !root.isRecents) {
-            LastModifiedOption.ANY_TIME
-        } else {
-            LastModifiedOption.LAST_30_DAYS
+            return LastModifiedOption.ANY_TIME
         }
+        return if (isUseUpdatedLastModifiedFilters()) {
+            LastModifiedOption.LAST_30_DAYS
+        } else {
+            LastModifiedOption.LAST_MONTH
+        }
+    }
 
     /** Returns whether or not this controller is visible. */
     fun isVisible(): Boolean {
@@ -364,6 +369,7 @@ class SearchOptionsController(private val container: View?) {
 
     /** Updates the menu item titles and visibility. */
     fun updateMenu(menu: Menu, selectedValue: Int, context: Context) {
+        val useUpdatedFilters = isUseUpdatedLastModifiedFilters()
         for (menuItem in menu) {
             if (menuItem.itemId == R.id.root_folder_option) {
                 menuItem.title = getRootFolderTextOrFallback(context)
@@ -374,6 +380,16 @@ class SearchOptionsController(private val container: View?) {
                     FlagUtils.isSubtreeSearchEnabled() &&
                         currentFolder?.supportsSubtreeSearch() == true &&
                         currentRoot?.documentId != currentFolder?.documentId
+            }
+
+            // Show updated labels (e.g. "Last 7 days") if flag is enabled,
+            // otherwise show legacy labels (e.g. "Last week").
+            when (menuItem.itemId) {
+                R.id.last_modified_7_days_option,
+                R.id.last_modified_30_days_option,
+                R.id.last_modified_this_year_option -> menuItem.isVisible = useUpdatedFilters
+                R.id.last_modified_week_option,
+                R.id.last_modified_month_option -> menuItem.isVisible = !useUpdatedFilters
             }
             if (menuItem.itemId != selectedValue) {
                 menuItem.icon = null

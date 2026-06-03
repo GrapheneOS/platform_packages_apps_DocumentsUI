@@ -87,6 +87,7 @@ class FolderLoader(
             cancelNotifier = CancellationSignal()
         }
         val rejectBeforeTimestamp = options.getRejectBeforeTimestamp()
+        val rejectAfterTimestamp = options.getRejectAfterTimestamp()
         val folderChildrenUri =
             if (listedDir == null) {
                 DocumentsContract.buildChildDocumentsUri(root.authority, root.documentId)
@@ -124,8 +125,8 @@ class FolderLoader(
         val filteredCursor = FilteringCursorWrapper(cursor)
         filteredCursor.filterHiddenFiles(options.showHidden)
         filteredCursor.filterMimes(computeAcceptableMimeTypes(options), null)
-        if (rejectBeforeTimestamp > 0L) {
-            filteredCursor.filterLastModified(rejectBeforeTimestamp)
+        if (rejectBeforeTimestamp > 0L || rejectAfterTimestamp > 0L) {
+            filteredCursor.filterLastModified(rejectBeforeTimestamp, rejectAfterTimestamp)
         }
         val honoredArgs = cursor.extras.getStringArray(ContentResolver.EXTRA_HONORED_ARGS)
         val isSorted =

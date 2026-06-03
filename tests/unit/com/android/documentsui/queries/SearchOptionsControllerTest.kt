@@ -19,6 +19,7 @@ package com.android.documentsui.queries
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
@@ -37,6 +38,8 @@ import com.android.documentsui.base.UserId
 import com.android.documentsui.flags.Flags.FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY
+import com.android.documentsui.flags.Flags.FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS
+import com.android.documentsui.loaders.QUERY_ARG_LAST_MODIFIED_BEFORE
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.testing.TestMenu
 import com.google.common.truth.Truth.assertThat
@@ -79,6 +82,7 @@ class SearchOptionsControllerTest {
     }
 
     @Test
+    @DisableFlags(FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS)
     fun testOptionsUpdateWorks() {
         for (e in enumValues<SearchLocationOption>()) {
             controller.onLocationSelected(e.value)
@@ -98,6 +102,7 @@ class SearchOptionsControllerTest {
     }
 
     @Test
+    @DisableFlags(FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS)
     fun testGetOptionsQueryArgs() {
         // Reset the options to minimum filtering state.
         controller.onLocationSelected(SearchLocationOption.EVERYWHERE.ordinal)
@@ -110,6 +115,7 @@ class SearchOptionsControllerTest {
     }
 
     @Test
+    @DisableFlags(FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS)
     fun testSetSelectedFileType() {
         controller.setSelectedFileType(MetricConsts.TYPE_CHIP_AUDIOS)
         controller.notifyOptionsChangeListener()
@@ -129,11 +135,13 @@ class SearchOptionsControllerTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    @DisableFlags(FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS)
     fun testSetSelectedInvalidFileType() {
         controller.setSelectedFileType(MetricConsts.TYPE_CHIP_FROM_THIS_WEEK)
     }
 
     @Test
+    @DisableFlags(FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS)
     fun testStateSaving() {
         val expectedTypeOption = FileTypeOption.IMAGES
         val expectedLocationOption = SearchLocationOption.EVERYWHERE
@@ -203,6 +211,7 @@ class SearchOptionsControllerTest {
     }
 
     @Test
+    @DisableFlags(FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS)
     fun testLastModifiedAccuracy() {
         controller.onLastModifiedSelected(LastModifiedOption.LAST_DAY.value)
         val queryArgs = controller.getOptionsQueryArgs()
@@ -215,9 +224,49 @@ class SearchOptionsControllerTest {
     }
 
     @Test
-    fun testAllLastModifiedOptions() {
+    @EnableFlags(FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS)
+    fun testLastModifiedAccuracy_updated() {
+        controller.onLastModifiedSelected(LastModifiedOption.LAST_DAY.value)
+        val queryArgs = controller.getOptionsQueryArgs()
+        val threshold = queryArgs.getLong(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER)
+
+        val zone = ZoneId.systemDefault()
+        val expected = LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()
+
+        assertThat(threshold).isEqualTo(expected)
+    }
+
+    @Test
+    @EnableFlags(
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3,
+        FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS,
+    )
+    fun testLastModifiedBefore() {
         val zone = ZoneId.systemDefault()
         val todayStart = LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()
+
+        // Yesterday (LAST_2_DAYS) should have todayStart as upper bound
+        controller.onLastModifiedSelected(LastModifiedOption.LAST_2_DAYS.value)
+        val queryArgs = controller.getOptionsQueryArgs()
+        assertEquals(todayStart, queryArgs.getLong(QUERY_ARG_LAST_MODIFIED_BEFORE))
+    }
+
+    @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+    @DisableFlags(FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS)
+    @Test
+    fun testLastModifiedBefore_flagDisabled() {
+        // Last Year (LAST_365_DAYS) when flag is OFF should NOT have an upper bound
+        controller.onLastModifiedSelected(LastModifiedOption.LAST_365_DAYS.value)
+        val queryArgs = controller.getOptionsQueryArgs()
+        assertEquals(0L, queryArgs.getLong(QUERY_ARG_LAST_MODIFIED_BEFORE))
+    }
+
+    @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+    @DisableFlags(FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS)
+    @Test
+    fun testAllLastModifiedOptions() {
+        val zone = ZoneId.systemDefault()
 
         for (option in enumValues<LastModifiedOption>()) {
             if (option == LastModifiedOption.ANY_TIME) continue
@@ -226,8 +275,28 @@ class SearchOptionsControllerTest {
             val queryArgs = controller.getOptionsQueryArgs()
             val threshold = queryArgs.getLong(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER)
 
-            val expectedOffset = option.millis - (24 * 3600 * 1000L)
-            val expectedThreshold = todayStart - expectedOffset
+            val expectedThreshold = option.getRangeStart(zone)
+            assertThat(threshold).isEqualTo(expectedThreshold)
+        }
+    }
+
+    @EnableFlags(
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3,
+        FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS,
+    )
+    @Test
+    fun testAllLastModifiedOptions_updatedLastModifiedFilters() {
+        val zone = ZoneId.systemDefault()
+
+        for (option in enumValues<LastModifiedOption>()) {
+            if (option == LastModifiedOption.ANY_TIME) continue
+
+            controller.onLastModifiedSelected(option.value)
+            val queryArgs = controller.getOptionsQueryArgs()
+            val threshold = queryArgs.getLong(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER)
+
+            val expectedThreshold = option.getRangeStart(zone)
 
             assertThat(threshold).isEqualTo(expectedThreshold)
         }
@@ -345,5 +414,62 @@ class SearchOptionsControllerTest {
 
         val thisFolderItem = menu.findItem(R.id.this_folder_option)
         assertEquals(true, thisFolderItem.isVisible)
+    }
+
+    @Test
+    @EnableFlags(
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3,
+        FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS,
+    )
+    fun testUpdateMenu_displays_updated_last_modified_filters() {
+        val menu =
+            TestMenu.create(
+                R.id.last_modified_7_days_option,
+                R.id.last_modified_week_option,
+                R.id.last_modified_30_days_option,
+                R.id.last_modified_month_option,
+                R.id.last_modified_this_year_option,
+            )
+        controller.updateMenu(menu, LastModifiedOption.ANY_TIME.value, context)
+
+        val days7Item = menu.findItem(R.id.last_modified_7_days_option)
+        val weekItem = menu.findItem(R.id.last_modified_week_option)
+        val days30Item = menu.findItem(R.id.last_modified_30_days_option)
+        val monthItem = menu.findItem(R.id.last_modified_month_option)
+        val thisYearOption = menu.findItem(R.id.last_modified_this_year_option)
+
+        assertEquals(true, days7Item.isVisible)
+        assertEquals(false, weekItem.isVisible)
+        assertEquals(true, days30Item.isVisible)
+        assertEquals(false, monthItem.isVisible)
+        assertEquals(true, thisYearOption.isVisible)
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+    @DisableFlags(FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS)
+    fun testUpdateMenu_hides_updated_last_modified_filters() {
+        val menu =
+            TestMenu.create(
+                R.id.last_modified_7_days_option,
+                R.id.last_modified_week_option,
+                R.id.last_modified_30_days_option,
+                R.id.last_modified_month_option,
+                R.id.last_modified_this_year_option,
+            )
+        controller.updateMenu(menu, LastModifiedOption.ANY_TIME.value, context)
+
+        val days7Item = menu.findItem(R.id.last_modified_7_days_option)
+        val weekItem = menu.findItem(R.id.last_modified_week_option)
+        val days30Item = menu.findItem(R.id.last_modified_30_days_option)
+        val monthItem = menu.findItem(R.id.last_modified_month_option)
+        val thisYearOption = menu.findItem(R.id.last_modified_this_year_option)
+
+        assertEquals(false, days7Item.isVisible)
+        assertEquals(true, weekItem.isVisible)
+        assertEquals(false, days30Item.isVisible)
+        assertEquals(true, monthItem.isVisible)
+        assertEquals(false, thisYearOption.isVisible)
     }
 }

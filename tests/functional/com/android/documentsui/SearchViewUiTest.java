@@ -19,6 +19,7 @@ package com.android.documentsui;
 import static androidx.test.espresso.Espresso.closeSoftKeyboard;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.RootMatchers.isPlatformPopup;
 import static androidx.test.espresso.matcher.ViewMatchers.hasFocus;
@@ -36,6 +37,7 @@ import static com.android.documentsui.conditions.HasChildCountCondition.hasOneCh
 import static com.android.documentsui.flags.Flags.FLAG_DESKTOP_UX_PHASE_2_RO;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 import static com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY;
+import static com.android.documentsui.flags.Flags.FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS;
 
 import static org.hamcrest.CoreMatchers.allOf;
 import static org.hamcrest.CoreMatchers.not;
@@ -361,11 +363,12 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
 
     @Test
     @EnableFlags({FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3})
+    @DisableFlags(FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS)
     public void testSearchV2LastModifiedDropdown() throws Exception {
         // Start search with term "file1" limiting results modified in the last 30 days.
         bots.search.doSearch("file");
         bots.search.clickDropdownTrigger(R.id.search_last_modified_trigger);
-        bots.search.clickMenuItem(R.string.search_last_modified_30_days);
+        bots.search.clickMenuItem(R.string.search_last_modified_last_month);
 
         // Silence subsequent warnings about device being potentially null.
         Assert.assertNotNull(device);
@@ -468,6 +471,7 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
 
     @Test
     @EnableFlags({FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3})
+    @DisableFlags(FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS)
     public void testSearchV2LastModifiedOptionKeepsUserChoice() throws Exception {
         // Move to the Recents view and expect the last modified to be gone.
         switchRoot("Recent");
@@ -480,7 +484,7 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
 
         // Now simulate the user choosing "Last week" for the modified option.
         bots.search.clickDropdownTrigger(R.id.search_last_modified_trigger);
-        bots.search.clickMenuItem(R.string.search_last_modified_7_days);
+        bots.search.clickMenuItem(R.string.search_last_modified_last_week);
 
         // Close the search view, to make sure that the directory drawer button becomes visible.
         bots.search.closeSearch();
@@ -499,7 +503,60 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
                         matches(
                                 allOf(
                                         isDisplayed(),
-                                        withText(R.string.search_last_modified_7_days))));
+                                        withText(R.string.search_last_modified_last_week))));
+    }
+
+    @Test
+    @EnableFlags({
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3,
+        FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS
+    })
+    public void testSearchV2LastModifiedDropdown_withFlagEnabled() throws Exception {
+        bots.search.doSearch("file");
+        bots.search.clickDropdownTrigger(R.id.search_last_modified_trigger);
+
+        onView(withText(R.string.search_last_modified_7_days))
+                .inRoot(isPlatformPopup())
+                .check(matches(isDisplayed()));
+        onView(withText(R.string.search_last_modified_30_days))
+                .inRoot(isPlatformPopup())
+                .check(matches(isDisplayed()));
+        onView(withText(R.string.search_last_modified_this_year))
+                .inRoot(isPlatformPopup())
+                .check(matches(isDisplayed()));
+
+        onView(withText(R.string.search_last_modified_last_week))
+                .inRoot(isPlatformPopup())
+                .check(doesNotExist());
+        onView(withText(R.string.search_last_modified_last_month))
+                .inRoot(isPlatformPopup())
+                .check(doesNotExist());
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3})
+    @DisableFlags(FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS)
+    public void testSearchV2LastModifiedDropdown_withFlagDisabled() throws Exception {
+        bots.search.doSearch("file");
+        bots.search.clickDropdownTrigger(R.id.search_last_modified_trigger);
+
+        onView(withText(R.string.search_last_modified_last_week))
+                .inRoot(isPlatformPopup())
+                .check(matches(isDisplayed()));
+        onView(withText(R.string.search_last_modified_last_month))
+                .inRoot(isPlatformPopup())
+                .check(matches(isDisplayed()));
+
+        onView(withText(R.string.search_last_modified_7_days))
+                .inRoot(isPlatformPopup())
+                .check(doesNotExist());
+        onView(withText(R.string.search_last_modified_30_days))
+                .inRoot(isPlatformPopup())
+                .check(doesNotExist());
+        onView(withText(R.string.search_last_modified_this_year))
+                .inRoot(isPlatformPopup())
+                .check(doesNotExist());
     }
 
     @Test
@@ -1003,6 +1060,7 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
 
     @Test
     @EnableFlags({FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3})
+    @DisableFlags(FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS)
     public void testSearchV2LastModifiedOptionIsSticky() throws Exception {
         // Enters a search query and checks that the search_last_modified_trigger shown "Any time"
         // text.
@@ -1015,7 +1073,7 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
         // Then selects in the search_last_modified_menu the
         // search_last_modified_7_days_option.
         bots.search.clickDropdownTrigger(R.id.search_last_modified_trigger);
-        bots.search.clickMenuItem(R.string.search_last_modified_7_days);
+        bots.search.clickMenuItem(R.string.search_last_modified_last_week);
         device.waitForIdle();
 
         // Next, it closes the search, and enters a new query.
@@ -1027,7 +1085,7 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
         // It then checks that the search_last_modified_7_days_options is selected.
         bots.search
                 .findDropdownTrigger(R.id.search_last_modified_trigger)
-                .check(matches(withText(R.string.search_last_modified_7_days)));
+                .check(matches(withText(R.string.search_last_modified_last_week)));
 
         // It closes the search again.
         bots.search.closeSearch();
@@ -1042,7 +1100,7 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
         device.waitForIdle();
         bots.search
                 .findDropdownTrigger(R.id.search_last_modified_trigger)
-                .check(matches(withText(R.string.search_last_modified_30_days)));
+                .check(matches(withText(R.string.search_last_modified_last_month)));
 
         // Next the search changes the search_last_modified_menu to have last_modified_2_days
         // option selected.

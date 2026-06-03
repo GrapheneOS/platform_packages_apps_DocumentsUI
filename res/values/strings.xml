@@ -1021,10 +1021,19 @@
     <string name="search_last_modified_2_days">Yesterday</string>
 
     <!-- Search last modified time selector for last 7 day -->
-    <string name="search_last_modified_7_days">Last week</string>
+    <string name="search_last_modified_7_days">Last 7 days</string>
+
+    <!-- Search last modified time selector for the last week -->
+    <string name="search_last_modified_last_week">Last week</string>
 
     <!-- Search last modified time selector for last 30 days -->
-    <string name="search_last_modified_30_days">Last month</string>
+    <string name="search_last_modified_30_days">Last 30 days</string>
+
+    <!-- Search last modified time selector for the last month -->
+    <string name="search_last_modified_last_month">Last month</string>
+
+    <!-- Search last modified time selector for this calendar year -->
+    <string name="search_last_modified_this_year">This year</string>
 
     <!-- Search last modified time selector for last 365 days -->
     <string name="search_last_modified_365_days">Last year</string>
