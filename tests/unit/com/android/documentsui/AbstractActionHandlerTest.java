@@ -79,10 +79,12 @@ import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.DocumentStack;
 import com.android.documentsui.base.EventListener;
 import com.android.documentsui.base.LoadingHandler;
+import com.android.documentsui.base.Providers;
 import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.base.Shared;
 import com.android.documentsui.base.ShortcutInfo;
 import com.android.documentsui.base.State;
+import com.android.documentsui.base.UserId;
 import com.android.documentsui.dirlist.FocusHandler;
 import com.android.documentsui.files.LauncherActivity;
 import com.android.documentsui.files.getinfo.GetInfoDialogFragment;
@@ -1217,6 +1219,20 @@ public class AbstractActionHandlerTest {
         mEnv.searchViewManager.isSearching = true;
 
         return List.of(searchRoot1.authority, searchRoot2.authority);
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testLoadRoot_othersRoot_withMaterial3_redirectsToDeviceRoot() throws Exception {
+        Uri othersRootUri =
+                DocumentsContract.buildRootUri(Providers.AUTHORITY_MEDIA, Providers.ROOT_ID_OTHERS);
+
+        mHandler.loadRoot(othersRootUri, UserId.DEFAULT_USER);
+
+        mEnv.beforeAsserts();
+
+        mActivity.rootPicked.assertCalled();
+        assertEquals(TestProvidersAccess.EXTERNALSTORAGE, mActivity.rootPicked.getLastValue());
     }
 
     private DirectoryResult createMockedLoadingResult(boolean isLoading) {

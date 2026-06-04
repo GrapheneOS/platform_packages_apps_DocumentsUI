@@ -1183,6 +1183,13 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
             launchToDocument(uri);
             return;
         }
+        if (isUseMaterial3FlagEnabled()
+                && uri.equals(
+                        DocumentsContract.buildRootUri(
+                                Providers.AUTHORITY_MEDIA, Providers.ROOT_ID_OTHERS))) {
+            loadDeviceRoot();
+            return;
+        }
         new LoadRootTask<>(mActivity, mProviders, uri, userId, this::onRootLoaded)
                 .executeOnExecutor(mExecutors.lookup(uri.getAuthority()));
     }
