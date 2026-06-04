@@ -133,8 +133,4 @@ class SelectionBarController(
             )
         }
     }
-
-    fun invalidate() {
-        updateSelectionMenu()
-    }
 }

@@ -422,3 +422,8 @@
 
 # Keep Speedometer for unit tests.
 -keep class com.android.documentsui.services.Speedometer { *; }
+
+# Keep ListAdapter.getCurrentList() for unit test.
+-keep class com.android.documentsui.ui.menu.CustomPopupMenuAdapter {
+  public java.util.List getCurrentList();
+}

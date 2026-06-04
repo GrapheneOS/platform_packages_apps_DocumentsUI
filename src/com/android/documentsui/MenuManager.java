@@ -107,6 +107,10 @@ public abstract class MenuManager {
         mApprovedDocMenuController = approvedDocMenuController;
         if (isUseCustomMenuEnabled()) {
             mPopupMenuController = new PopupMenuController(context);
+            if (mApprovedDocMenuController != null) {
+                mApprovedDocMenuController.setOnMenuUpdatedListener(
+                        mPopupMenuController::onMenuUpdated);
+            }
         } else {
             mPopupMenuController = null;
         }
@@ -117,7 +121,10 @@ public abstract class MenuManager {
         return mPopupMenuController;
     }
 
-    /** @see ActionModeController */
+    /**
+     * @see ActionModeController (used when use_material3 is OFF) also {@link
+     *     SelectionBarController} (used when use_material3 is ON)
+     */
     public void updateActionMenu(Menu menu, SelectionDetails selection) {
         Menus.disableHiddenItems(menu);
 
@@ -247,10 +254,10 @@ public abstract class MenuManager {
     public void updateModel(Model model) {}
 
     /**
-     * Called when we needs {@link MenuManager} to ask Android to show context menu for us.
-     * {@link MenuManager} can choose to defeat this request.
+     * Called when we needs {@link MenuManager} to ask Android to show context menu for us. {@link
+     * MenuManager} can choose to defeat this request.
      *
-     * {@link #inflateContextMenuForDocs} and {@link #inflateContextMenuForContainer} are called
+     * <p>{@link #inflateContextMenuForDocs} and {@link #inflateContextMenuForContainer} are called
      * afterwards when Android asks us to provide the content of context menus, so they're not
      * correct locations to suppress context menus.
      */
@@ -335,19 +342,6 @@ public abstract class MenuManager {
             MenuCompat.setGroupDividerEnabled(menu, true);
         }
         updateContextMenu(menu, selectionDetails);
-    }
-
-    /**
-     * Updates the current context menu.
-     *
-     * <p>This allows the caller to update the current context menu without knowing what is the
-     * current menu or what is the current selection.
-     */
-    public void updateContextMenu() {
-        if (mContextMenu == null || mContextMenuDetails == null) {
-            return;
-        }
-        updateContextMenu(mContextMenu, mContextMenuDetails);
     }
 
     /**
