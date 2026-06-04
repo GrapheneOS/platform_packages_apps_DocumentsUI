@@ -49,6 +49,7 @@ import com.android.documentsui.util.FlagUtils.Companion.isDesktopFileHandlingFla
 import com.android.documentsui.util.FlagUtils.Companion.isDesktopUxPhase2FlagEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isDocumentsProviderAsyncSequenceNumberEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isGetInfoDialogEnabled
+import com.android.documentsui.util.FlagUtils.Companion.isHideNonSearchChipsEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isHomeScreenFilesFlagEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isIncludeRemoteRootsInRecentsEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isMovingContentIntoPrivateSpaceEnabled
@@ -348,6 +349,7 @@ abstract class ActivityTestJunit4<T : Activity?> {
             "Flag isSupportVisibleBackgroundUserFlagEnabled() = " +
                 "${isSupportVisibleBackgroundUserFlagEnabled()}",
         )
+        Log.d(TAG, "Flag isHideNonSearchChipsEnabled() = ${isHideNonSearchChipsEnabled()}")
         Log.d(TAG, "Flag isHomeScreenFilesFlagEnabled() = ${isHomeScreenFilesFlagEnabled()}")
         Log.d(TAG, "Flag isUseFileSummaryEnabled() = ${isUseFileSummaryEnabled()}")
         Log.d(TAG, "Flag isUseLocalSearchProviderEnabled() = ${isUseLocalSearchProviderEnabled()}")

@@ -59,6 +59,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 Flags.FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS,
                 Flags.FLAG_IN_MEMORY_SORTING,
                 Flags.FLAG_USE_CUSTOM_MENU,
+                Flags.FLAG_HIDE_NON_SEARCH_CHIPS,
                 Flags.FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS,
             )
 
@@ -373,6 +374,15 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                     .overrides
                     .getOrDefault(Flags.FLAG_USE_CUSTOM_MENU, Flags.useCustomMenu())
             return flag && isUseMaterial3FlagEnabled()
+        }
+
+        @JvmStatic
+        fun isHideNonSearchChipsEnabled(): Boolean {
+            val flag =
+                getInstance()
+                    .overrides
+                    .getOrDefault(Flags.FLAG_HIDE_NON_SEARCH_CHIPS, Flags.hideNonSearchChips())
+            return flag && isSearchV2Enabled()
         }
     }
 

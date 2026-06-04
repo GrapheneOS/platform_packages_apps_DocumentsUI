@@ -129,6 +129,7 @@
   int option_menu_sort;
   int peek_container;
   int peek_preview_container;
+  int relative_layout_added_for_arrows;
   int root_menu_eject_root;
   int root_menu_open_in_new_window;
   int root_menu_paste_into_folder;

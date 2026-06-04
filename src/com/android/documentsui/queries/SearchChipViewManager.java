@@ -16,6 +16,7 @@
 
 package com.android.documentsui.queries;
 
+import static com.android.documentsui.util.FlagUtils.isHideNonSearchChipsEnabled;
 import static com.android.documentsui.util.FlagUtils.isSearchV2Enabled;
 import static com.android.documentsui.util.FlagUtils.isUseAllfilesRootForRecentsEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
@@ -196,12 +197,13 @@ public class SearchChipViewManager {
     }
 
     /**
-     * Set the visibility of the chips row. If the count of chips is less than 2,
-     * we will hide the chips row.
+     * Set the visibility of the chips row. If the count of chips is less than 2, or if
+     * isHideNonSearchChipsEnabled(), we will hide the chips row.
      *
      * @param show the value to show/hide the chips row.
      */
     public void setChipsRowVisible(boolean show) {
+        show = show && !isHideNonSearchChipsEnabled();
         // if there is only one matched chip, hide the chip group.
         mChipGroup.setVisibility(show && mChipGroup.getChildCount() > 1 ? View.VISIBLE : View.GONE);
         updateArrowVisibility();
