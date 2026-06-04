@@ -648,6 +648,13 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
             return;
         }
 
+        if (launchToTrash(intent)) {
+            if (DEBUG) {
+                Log.d(TAG, "Launched to trash.");
+            }
+            return;
+        }
+
         if (DEBUG) {
             Log.d(TAG, "Launching directly into Home directory.");
         }
@@ -822,6 +829,18 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
             return true;
         }
 
+        return false;
+    }
+
+    private boolean launchToTrash(Intent intent) {
+        if (isTrashFlowEnabled() && Shared.ACTION_VIEW_TRASH.equals(intent.getAction())) {
+            RootInfo trashRoot = mProviders.getTrashRoot(UserId.CURRENT_USER);
+            if (trashRoot != null) {
+                mState.stack.changeRoot(trashRoot);
+                mActivity.refreshCurrentRootAndDirectory(AnimationView.ANIM_NONE);
+                return true;
+            }
+        }
         return false;
     }
 

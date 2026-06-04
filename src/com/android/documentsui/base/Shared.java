@@ -70,6 +70,9 @@ public final class Shared {
     public static final String ACTION_PICK_COPY_DESTINATION =
             "com.android.documentsui.PICK_COPY_DESTINATION";
 
+    /** Intent action name to view trash settings. */
+    public static final String ACTION_VIEW_TRASH = "android.settings.VIEW_TRASH";
+
     // These values track values declared in MediaDocumentsProvider.
     public static final String METADATA_KEY_AUDIO = "android.media.metadata.audio";
     public static final String METADATA_KEY_VIDEO = "android.media.metadata.video";
