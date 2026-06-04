@@ -1647,6 +1647,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                     }
                 }
 
+                String query = mSearchMgr.getCurrentSearch();
                 if (isDocumentsProviderAsyncSequenceNumberEnabled()
                         && searchableLocations.size() == 1) {
                     if (DEBUG) {
@@ -1660,7 +1661,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                             mActivity,
                             searchableLocations.iterator().next(),
                             localSearchRoot,
-                            mSearchMgr.getCurrentSearch(),
+                            query,
                             options,
                             mState.sortModel,
                             mInjector.fileTypeLookup,
@@ -1668,18 +1669,23 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                 }
 
                 if (FlagUtils.isContinuousSearchEnabled()) {
-                    if (DEBUG) {
-                        Log.d(TAG, "Creating continuous search loader");
+                    // We use ContinuousSearchLoader only if it is enabled to be the only loader
+                    // or we are searching with a non-empty query multiple roots.
+                    if (FlagUtils.isContinuousSearchOnlyEnabled()
+                            || (searchableLocations.size() > 1 && !TextUtils.isEmpty(query))) {
+                        if (DEBUG) {
+                            Log.d(TAG, "Creating continuous search loader");
+                        }
+                        return new ContinuousSearchLoader(
+                                mActivity,
+                                searchableLocations,
+                                localSearchRoot,
+                                mInjector.fileTypeLookup,
+                                mContentLock,
+                                query,
+                                options,
+                                mState.sortModel);
                     }
-                    return new ContinuousSearchLoader(
-                            mActivity,
-                            searchableLocations,
-                            localSearchRoot,
-                            mInjector.fileTypeLookup,
-                            mContentLock,
-                            mSearchMgr.getCurrentSearch(),
-                            options,
-                            mState.sortModel);
                 }
 
                 if (DEBUG) {
@@ -1695,7 +1701,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                         localSearchRoot,
                         mInjector.fileTypeLookup,
                         observer,
-                        mSearchMgr.getCurrentSearch(),
+                        query,
                         options,
                         mState.sortModel,
                         mExecutorService);
