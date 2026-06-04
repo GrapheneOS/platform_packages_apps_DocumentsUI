@@ -435,6 +435,159 @@ class InMemorySortingCursorWrapperTest {
         assertThat(wrapper.getLong(wrapper.getColumnIndex(Document.COLUMN_SIZE))).isEqualTo(-1L)
     }
 
+    /**
+     * Verifies that COLUMN_USER_ID is correctly identified as a virtual column, extracted using
+     * getInt(), and stored in the internal LongColumn.
+     */
+    @Test
+    fun testVirtualColumn_UserId() {
+        val virtualColumns =
+            arrayOf(
+                Document.COLUMN_DOCUMENT_ID,
+                Document.COLUMN_DISPLAY_NAME,
+                RootCursorWrapper.COLUMN_USER_ID,
+            )
+        val cursor =
+            MatrixCursor(virtualColumns).apply {
+                newRow().apply {
+                    add("1") // ID.
+                    add("apple") // Name.
+                    add(42) // User ID value.
+                }
+            }
+
+        val wrapper =
+            createWrapper(
+                cursor,
+                SortModel.SORT_DIMENSION_ID_TITLE,
+                SortDimension.SORT_DIRECTION_ASCENDING,
+            )
+
+        wrapper.moveToFirst()
+        val index = wrapper.getColumnIndex(RootCursorWrapper.COLUMN_USER_ID)
+        assertThat(wrapper.getInt(index)).isEqualTo(42)
+    }
+
+    /**
+     * Verifies that COLUMN_LIMITED_FUNCTIONALITY_WHEN_OFFLINE is correctly identified as a virtual
+     * column, extracted using getInt(), and stored in the internal LongColumn.
+     */
+    @Test
+    fun testVirtualColumn_LimitedFunctionality() {
+        val virtualColumns =
+            arrayOf(
+                Document.COLUMN_DOCUMENT_ID,
+                Document.COLUMN_DISPLAY_NAME,
+                RootCursorWrapper.COLUMN_LIMITED_FUNCTIONALITY_WHEN_OFFLINE,
+            )
+        val cursor =
+            MatrixCursor(virtualColumns).apply {
+                newRow().apply {
+                    add("1") // ID.
+                    add("apple") // Name.
+                    add(1) // Limited functionality offline flag (1 = true).
+                }
+            }
+
+        val wrapper =
+            createWrapper(
+                cursor,
+                SortModel.SORT_DIMENSION_ID_TITLE,
+                SortDimension.SORT_DIRECTION_ASCENDING,
+            )
+
+        wrapper.moveToFirst()
+        val index =
+            wrapper.getColumnIndex(RootCursorWrapper.COLUMN_LIMITED_FUNCTIONALITY_WHEN_OFFLINE)
+        assertThat(wrapper.getInt(index)).isEqualTo(1)
+    }
+
+    /**
+     * Verifies that COLUMN_AUTHORITY is correctly identified as a virtual column, extracted using
+     * getString(), and stored in the internal StringColumn.
+     */
+    @Test
+    fun testVirtualColumn_Authority() {
+        val virtualColumns =
+            arrayOf(
+                Document.COLUMN_DOCUMENT_ID,
+                Document.COLUMN_DISPLAY_NAME,
+                RootCursorWrapper.COLUMN_AUTHORITY,
+            )
+        val cursor =
+            MatrixCursor(virtualColumns).apply {
+                newRow().apply {
+                    add("1") // ID.
+                    add("apple") // Name.
+                    add("com.example.provider") // Authority value.
+                }
+            }
+
+        val wrapper =
+            createWrapper(
+                cursor,
+                SortModel.SORT_DIMENSION_ID_TITLE,
+                SortDimension.SORT_DIRECTION_ASCENDING,
+            )
+
+        wrapper.moveToFirst()
+        val index = wrapper.getColumnIndex(RootCursorWrapper.COLUMN_AUTHORITY)
+        assertThat(wrapper.getString(index)).isEqualTo("com.example.provider")
+    }
+
+    /**
+     * Verifies that COLUMN_ROOT_ID is correctly identified as a virtual column, extracted using
+     * getString(), and stored in the internal StringColumn.
+     */
+    @Test
+    fun testVirtualColumn_RootId() {
+        val virtualColumns =
+            arrayOf(
+                Document.COLUMN_DOCUMENT_ID,
+                Document.COLUMN_DISPLAY_NAME,
+                RootCursorWrapper.COLUMN_ROOT_ID,
+            )
+        val cursor =
+            MatrixCursor(virtualColumns).apply {
+                newRow().apply {
+                    add("1") // ID.
+                    add("apple") // Name.
+                    add("my-root-id") // Root ID value.
+                }
+            }
+
+        val wrapper =
+            createWrapper(
+                cursor,
+                SortModel.SORT_DIMENSION_ID_TITLE,
+                SortDimension.SORT_DIRECTION_ASCENDING,
+            )
+
+        wrapper.moveToFirst()
+        val index = wrapper.getColumnIndex(RootCursorWrapper.COLUMN_ROOT_ID)
+        assertThat(wrapper.getString(index)).isEqualTo("my-root-id")
+    }
+
+    /**
+     * Verifies that standard non-virtual columns are not intercepted by the virtual column handler
+     * and instead fall back to standard cursor type extraction.
+     */
+    @Test
+    fun testVirtualColumn_StandardColumnNotTrapped() {
+        val cursor = MatrixCursor(COLUMNS).apply { addDoc(id = "1", name = "apple", flags = 123) }
+
+        val wrapper =
+            createWrapper(
+                cursor,
+                SortModel.SORT_DIMENSION_ID_TITLE,
+                SortDimension.SORT_DIRECTION_ASCENDING,
+            )
+
+        wrapper.moveToFirst()
+        val index = wrapper.getColumnIndex(Document.COLUMN_FLAGS)
+        assertThat(wrapper.getInt(index)).isEqualTo(123)
+    }
+
     private fun MatrixCursor.addDoc(
         id: String = "test_id",
         name: String = "apple",
