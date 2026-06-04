@@ -414,3 +414,9 @@
 # Keep InMemorySortingCursorWrapper and its test for unit tests.
 -keep class com.android.documentsui.sorting.InMemorySortingCursorWrapper { *; }
 -keep class com.android.documentsui.sorting.InMemorySortingCursorWrapperTest { *; }
+
+# Keep custom menu implementation for tests because these classes are not used for now.
+# These will be removed in the next chained CL.
+-keep class com.android.documentsui.ui.menu.CustomPopupMenu { *; }
+-keep class com.android.documentsui.ui.menu.CustomPopupMenuAdapter { *; }
+-keep class com.android.documentsui.ui.menu.PopupMenuController { *; }
