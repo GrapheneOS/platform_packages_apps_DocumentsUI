@@ -380,8 +380,16 @@
     <string name="search_last_modified_any_time" msgid="6027501367865939696">"Qualquer altura"</string>
     <string name="search_last_modified_1_day" msgid="7775353928859139915">"Hoje"</string>
     <string name="search_last_modified_2_days" msgid="7885735119033678756">"Ontem"</string>
-    <string name="search_last_modified_7_days" msgid="7634290601544418836">"Semana passada"</string>
-    <string name="search_last_modified_30_days" msgid="4936787546211708940">"Mês passado"</string>
+    <!-- no translation found for search_last_modified_7_days (2196848438553364656) -->
+    <skip />
+    <!-- no translation found for search_last_modified_last_week (4091781619567116170) -->
+    <skip />
+    <!-- no translation found for search_last_modified_30_days (1908328924623630931) -->
+    <skip />
+    <!-- no translation found for search_last_modified_last_month (2599783690911771529) -->
+    <skip />
+    <!-- no translation found for search_last_modified_this_year (7255990517864657031) -->
+    <skip />
     <string name="search_last_modified_365_days" msgid="7147134152974373466">"Ano passado"</string>
     <string name="search_file_type_all" msgid="6613664493134355781">"Todos os tipos"</string>
     <string name="delete_search_history" msgid="2202015025607694515">"Elimine o histórico de pesquisas <xliff:g id="TEXT">%1$s</xliff:g>."</string>
