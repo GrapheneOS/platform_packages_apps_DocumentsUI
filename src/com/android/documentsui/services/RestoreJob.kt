@@ -102,6 +102,7 @@ class RestoreJob(
             failedDocs,
             failedUris,
             failedPaths,
+            createdSourceUris,
             createdUris,
         )
     }

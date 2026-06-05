@@ -442,7 +442,18 @@ public class FileOperationService extends Service implements Job.Listener {
     public void onFinished(Job job) {
         assert(job.isFinished());
         if (DEBUG) {
-            Log.d(TAG, "onFinished: " + job.id);
+            String createdSourceUris =
+                    job.mCreatedSourceUris.isEmpty() ? "none" : job.mCreatedSourceUris.toString();
+            String createdUris = job.mCreatedUris.isEmpty() ? "none" : job.mCreatedUris.toString();
+
+            Log.d(
+                    TAG,
+                    "onFinished: "
+                            + job.id
+                            + ". createdSourceUris: "
+                            + createdSourceUris
+                            + ", createdUris: "
+                            + createdUris);
         }
 
         synchronized (mJobs) {
