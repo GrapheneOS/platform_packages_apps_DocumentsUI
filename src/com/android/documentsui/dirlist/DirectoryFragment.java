@@ -205,6 +205,11 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
 
     @VisibleForTesting public static final int TICK_VISIBLE_DURATION_MS = 1200;
 
+    // A workaround (in com.android.documentsui code) for the fact that SelectionTracker (in
+    // androidx.recyclerview.selection code) only has public fooBar methods (and its fooBarQuietly
+    // are non-public).
+    public static int sIgnoreOnSelectionChanged;
+
     private BaseActivity mActivity;
 
     private State mState;
@@ -862,6 +867,9 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
                     new SelectionTracker.SelectionObserver<>() {
                         @Override
                         public void onSelectionChanged() {
+                            if (isUseMaterial3FlagEnabled() && (sIgnoreOnSelectionChanged > 0)) {
+                                return;
+                            }
                             handleSearchResultSelection();
                         }
 
