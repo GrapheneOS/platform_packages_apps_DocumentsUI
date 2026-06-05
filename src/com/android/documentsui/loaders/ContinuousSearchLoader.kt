@@ -74,13 +74,6 @@ class ContinuousSearchLoader(
          * DocumentsProvider may use this information to apply the appropriate scope to the search.
          */
         const val EXTRA_URI = "uri"
-
-        /**
-         * A wrapper around the cursor. We use it to distinguish between pending tasks (null query
-         * result) and completed tasks. Completed tasks may have cursor null, if this is what a
-         * given content provider returns.
-         */
-        data class QueryResult(val rootInfo: RootInfo, val cursor: Cursor? = null)
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -108,18 +101,18 @@ class ContinuousSearchLoader(
      * queried URI is successful.
      */
     inner class SearchTask(
-        private val rootInfo: RootInfo,
+        internal val rootInfo: RootInfo,
         private val searchUris: List<Uri>,
         private val queryArgs: Bundle,
         internal val index: Int,
-    ) : Supplier<QueryResult> {
+    ) : Supplier<Cursor?> {
         private val cursor = AtomicReference<Cursor?>()
         private var observedCursor: Cursor? = null
         internal val taskId: String
             get() = searchUris.joinToString()
 
         private var state = AtomicReference(SearchTaskState.PENDING)
-        private val taskFuture = AtomicReference<CompletableFuture<QueryResult>?>(null)
+        private val taskFuture = AtomicReference<CompletableFuture<Cursor?>?>(null)
 
         private val observer: LockingContentObserver =
             LockingContentObserver(handler, lock) {
@@ -145,11 +138,11 @@ class ContinuousSearchLoader(
             return timedValue?.value
         }
 
-        override fun get(): QueryResult {
+        override fun get(): Cursor? {
             // Only run PENDING tasks. For those, change the state to RUNNING.
             if (state.compareAndSet(SearchTaskState.PENDING, SearchTaskState.RUNNING)) {
                 try {
-                    Trace.beginSection("documentsui.searchv2.SearchLoader.SearchTask#run")
+                    Trace.beginSection("documentsui.searchv2.ContinuousSearchLoader.SearchTask#run")
                     val previousCursor = cursor.getAndSet(null)
                     if (previousCursor != null) {
                         openCursors.add(previousCursor)
@@ -173,14 +166,14 @@ class ContinuousSearchLoader(
                     Trace.endSection()
                 }
             }
-            return queryResult
+            return cursor.get()
         }
 
         /**
          * Gets the future for this task. If the task is already completed or running, it returns
          * the existing future. Otherwise, it starts a new asynchronous execution.
          */
-        fun getTaskFuture(executor: ExecutorService): CompletableFuture<QueryResult> {
+        fun getTaskFuture(executor: ExecutorService): CompletableFuture<Cursor?> {
             val currentFuture = taskFuture.get()
             if (currentFuture != null && !currentFuture.isCompletedExceptionally) {
                 return currentFuture
@@ -193,20 +186,12 @@ class ContinuousSearchLoader(
             return taskFuture.get() ?: newFuture
         }
 
-        /**
-         * Returns the result of the future if it is done and successful. Otherwise, returns null.
-         */
-        fun getResult(): QueryResult? {
+        fun isCompleted(): Boolean {
             val future = taskFuture.get()
-            if (future != null && future.isDone && !future.isCompletedExceptionally) {
-                return try {
-                    future.get()
-                } catch (e: Exception) {
-                    null
-                }
-            }
-            return null
+            return future != null && future.isDone && !future.isCompletedExceptionally
         }
+
+        fun getCursor() = cursor.get()
 
         /** Resets the task state and returns the current cursor, removing it from the task. */
         fun reset(): Cursor? {
@@ -236,9 +221,6 @@ class ContinuousSearchLoader(
         }
 
         fun isPending() = state.get() == SearchTaskState.PENDING
-
-        private val queryResult: QueryResult
-            get() = QueryResult(rootInfo, cursor.get())
     }
 
     override fun createRootCursorWrapper(
@@ -295,8 +277,8 @@ class ContinuousSearchLoader(
     }
 
     /** Creates a list of futures from all still pending tasks. */
-    private fun createSearchTaskFutures(): Array<CompletableFuture<QueryResult>> {
-        val futures = mutableListOf<CompletableFuture<QueryResult>>()
+    private fun createSearchTaskFutures(): Array<CompletableFuture<Cursor?>> {
+        val futures = mutableListOf<CompletableFuture<Cursor?>>()
         for (i in 0 until searchTaskList.length()) {
             val task = searchTaskList.get(i) ?: continue
             if (task.isPending()) {
@@ -351,19 +333,18 @@ class ContinuousSearchLoader(
                 break
             }
             val task = searchTaskList.get(i) ?: continue
-            val data = task.getResult()
             // TODO(b:388336095): Record a metric for each done and not done task.
-            if (data == null) {
+            if (!task.isCompleted()) {
                 allDone = false
             } else {
+                val cursor = task.getCursor()
                 // TODO(b:388336095): Record a metric for null and not null cursor.
-                val cursor = data.cursor
                 if (cursor != null) {
                     cursorList.add(cursor)
                 }
                 if (
                     isSyncStateEnabled() &&
-                        data.rootInfo.hasLimitedFunctionalityWhenOffline() &&
+                        task.rootInfo.hasLimitedFunctionalityWhenOffline() &&
                         (searchTaskList.length() == 1 || (cursor?.count ?: 0) > 0)
                 ) {
                     // We set this condition when:
