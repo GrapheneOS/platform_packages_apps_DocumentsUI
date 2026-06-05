@@ -37,6 +37,8 @@ import java.lang.annotation.RetentionPolicy;
  */
 public class LocalPreferences {
     private static final String ROOT_VIEW_MODE_PREFIX = "rootViewMode-";
+    private static final String SORT_DIMENSION_ID = "sortDimensionId";
+    private static final String SORT_DIRECTION = "sortDirection";
     private static final String VIEW_MODE_STATE = "viewModeState";
     private static final String SHOW_HIDDEN_FILES = "showHiddenFiles";
     public static final String KEY_SUMMARY_ENABLED = "summaryEnabled";
@@ -155,5 +157,24 @@ public class LocalPreferences {
 
     public static boolean shouldBackup(String s) {
         return (s != null) ? s.startsWith(ROOT_VIEW_MODE_PREFIX) : false;
+    }
+
+    /** Saves the user's preferred sort dimension and direction globally. */
+    public static void setUserSort(Context context, int dimensionId, int direction) {
+        getPrefs(context)
+                .edit()
+                .putInt(SORT_DIMENSION_ID, dimensionId)
+                .putInt(SORT_DIRECTION, direction)
+                .apply();
+    }
+
+    /** Retrieves the globally saved sort dimension ID. */
+    public static int getSavedSortDimensionId(Context context, int fallback) {
+        return getPrefs(context).getInt(SORT_DIMENSION_ID, fallback);
+    }
+
+    /** Retrieves the globally saved sort direction. */
+    public static int getSavedSortDirection(Context context, int fallback) {
+        return getPrefs(context).getInt(SORT_DIRECTION, fallback);
     }
 }

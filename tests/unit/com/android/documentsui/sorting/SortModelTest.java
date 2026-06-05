@@ -187,6 +187,34 @@ public class SortModelTest {
     }
 
     @Test
+    public void testIsUserSpecified() {
+        mModel.setDefaultDimension(DIMENSION_1.getId());
+        assertEquals(false, mModel.isUserSpecified());
+
+        mModel.sortByUser(DIMENSION_1.getId(), SortDimension.SORT_DIRECTION_DESCENDING);
+        assertEquals(true, mModel.isUserSpecified());
+    }
+
+    @Test
+    public void testClearUserSpecified() {
+        mModel.sortByUser(DIMENSION_1.getId(), SortDimension.SORT_DIRECTION_DESCENDING);
+        assertEquals(true, mModel.isUserSpecified());
+
+        mModel.clearUserSpecified();
+        assertEquals(false, mModel.isUserSpecified());
+    }
+
+    @Test
+    public void testSortByDimensionId_notUserSpecified() {
+        mModel.sortByDimensionId(DIMENSION_1.getId(), SortDimension.SORT_DIRECTION_DESCENDING);
+
+        SortDimension sortedDimension = getSortedDimension();
+        assertSame(DIMENSION_1, sortedDimension);
+        assertEquals(SortDimension.SORT_DIRECTION_DESCENDING, sortedDimension.getSortDirection());
+        assertEquals(false, mModel.isUserSpecified());
+    }
+
+    @Test
     public void testSetDefaultDimension_noSortingCapability() {
         try {
             mModel.setDefaultDimension(DIMENSION_3.getId());

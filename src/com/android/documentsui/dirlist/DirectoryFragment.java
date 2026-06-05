@@ -149,6 +149,7 @@ import com.android.documentsui.clipping.UrisSupplier;
 import com.android.documentsui.dirlist.AnimationView.AnimationType;
 import com.android.documentsui.dirlist.AnimationView.OnSizeChangedListener;
 import com.android.documentsui.picker.PickActivity;
+import com.android.documentsui.prefs.LocalPreferences;
 import com.android.documentsui.services.FileOperation;
 import com.android.documentsui.services.FileOperationService;
 import com.android.documentsui.services.FileOperationService.OpType;
@@ -920,15 +921,38 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
         boolean svelte = am.isLowRamDevice() && (mState.stack.isRecents());
         mIconHelper.setThumbnailsEnabled(!svelte);
 
-        // If mDocument is null, we sort it by last modified by default because it's in Recents.
         final boolean prefersLastModified =
                 (mLocalState.mDocument == null)
                         || mLocalState.mDocument.prefersSortByLastModified();
-        // Call this before adding the listener to avoid restarting the loader one more time
-        mState.sortModel.setDefaultDimension(
-                prefersLastModified
-                        ? SortModel.SORT_DIMENSION_ID_DATE
-                        : SortModel.SORT_DIMENSION_ID_TITLE);
+
+        if (isUseMaterial3FlagEnabled()) {
+            if (prefersLastModified) {
+                // This is Recents, use ID_DATE because we don't care about saved sort order.
+                mState.sortModel.setDefaultDimension(SortModel.SORT_DIMENSION_ID_DATE);
+            } else {
+                // Use saved sort order if exist, otherwise use ID_TITLE.
+                int savedDimensionId =
+                        LocalPreferences.getSavedSortDimensionId(
+                                getContext(), SortModel.SORT_DIMENSION_ID_UNKNOWN);
+
+                if (savedDimensionId != SortModel.SORT_DIMENSION_ID_UNKNOWN) {
+                    int savedDirection =
+                            LocalPreferences.getSavedSortDirection(
+                                    getContext(), SortDimension.SORT_DIRECTION_NONE);
+                    mState.sortModel.sortByUser(savedDimensionId, savedDirection);
+                } else {
+                    mState.sortModel.clearUserSpecified();
+                    mState.sortModel.setDefaultDimension(SortModel.SORT_DIMENSION_ID_TITLE);
+                }
+            }
+        } else {
+            // OLD LOGIC: strictly preserve the legacy Material 2 behavior.
+            // Call this before adding the listener to avoid restarting the loader one more time
+            mState.sortModel.setDefaultDimension(
+                    prefersLastModified
+                            ? SortModel.SORT_DIMENSION_ID_DATE
+                            : SortModel.SORT_DIMENSION_ID_TITLE);
+        }
 
         // Kick off loader at least once
         mActions.loadDocumentsForCurrentStack();
