@@ -1245,6 +1245,20 @@ public class AbstractActionHandlerTest {
         assertEquals(TestProvidersAccess.EXTERNALSTORAGE, mActivity.rootPicked.getLastValue());
     }
 
+    @Test
+    public void testOnLoadFinished_WithNullModelIds_DoesNotCrash() {
+        mEnv.state.stack.changeRoot(TestProvidersAccess.HOME);
+        mEnv.state.stack.push(TestEnv.FOLDER_0);
+
+        mHandler.loadDocumentsForCurrentStack();
+
+        DirectoryResult result = new DirectoryResult();
+        result.setCursor(null); // This results in getModelIds() returning null
+
+        // This should not crash
+        mActivity.supportLoaderManager.getListener(LoaderIds.MAIN).onLoadComplete(null, result);
+    }
+
     private DirectoryResult createMockedLoadingResult(boolean isLoading) {
         DirectoryResult result = new DirectoryResult();
 

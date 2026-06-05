@@ -105,10 +105,11 @@ public class ModelTest {
 
     private Cursor initCursor() {
         Random rand = new Random();
+        ArrayList<String> columns = new ArrayList<>(COLUMNS);
         if (isSyncStateEnabled()) {
-            COLUMNS.add(Document.COLUMN_CONTENT_SYNC_STATE_FLAGS);
+            columns.add(Document.COLUMN_CONTENT_SYNC_STATE_FLAGS);
         }
-        MatrixCursor c = new MatrixCursor(COLUMNS.toArray(new String[0]));
+        MatrixCursor c = new MatrixCursor(columns.toArray(new String[0]));
         for (int i = 0; i < ITEM_COUNT; ++i) {
             MatrixCursor.RowBuilder row = c.newRow();
             row.add(RootCursorWrapper.COLUMN_USER_ID, USER_ID);
@@ -226,8 +227,32 @@ public class ModelTest {
     }
 
     @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @EnableFlags({Flags.FLAG_CLOUD_FEATURES, Flags.FLAG_USE_MATERIAL3})
     public void testGetSyncInProgressIds() {
         assertEquals(mIdsForItemsWithSyncInProgress, model.getSyncInProgressModelIds());
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @EnableFlags({Flags.FLAG_CLOUD_FEATURES, Flags.FLAG_USE_MATERIAL3})
+    public void testReset_ClearsSyncInProgressIds() {
+        assertFalse(model.getSyncInProgressModelIds().isEmpty());
+        model.reset();
+        assertTrue(model.getSyncInProgressModelIds().isEmpty());
+    }
+
+    @Test
+    public void testUpdate_WithNullIds_DoesNotCrash() {
+        DirectoryResult result = new DirectoryResult();
+        result.setCursor(
+                null); // This makes getModelIds() and getSyncInProgressModelIds() return null
+
+        // This should not crash
+        model.update(result);
+
+        assertEquals(0, model.getModelIds().length);
+        assertTrue(model.getSyncInProgressModelIds().isEmpty());
     }
 
     @Test

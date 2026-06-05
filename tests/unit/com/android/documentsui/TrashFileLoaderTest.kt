@@ -99,7 +99,7 @@ internal class TrashFileLoaderTest {
         val loader = createTrashFileLoader()
 
         val result = loader.loadInBackground()!!
-        Assert.assertEquals(3, result.cursor.getCount())
+        Assert.assertEquals(3, result.cursor?.count)
     }
 
     /**
@@ -122,11 +122,11 @@ internal class TrashFileLoaderTest {
 
         Assert.assertTrue(loader.mState.shouldShowHiddenFiles())
         var result = loader.loadInBackground()!!
-        Assert.assertEquals(2, result.cursor.getCount())
+        Assert.assertEquals(2, result.cursor?.count)
 
         loader.mState.setIsShowHiddenFiles(true)
         result = loader.loadInBackground()!!
-        Assert.assertEquals(2, result.cursor.getCount())
+        Assert.assertEquals(2, result.cursor?.count)
     }
 
     /**
@@ -151,16 +151,17 @@ internal class TrashFileLoaderTest {
         val result = loader.loadInBackground()!!
 
         val cursor = result.cursor
-        Assert.assertEquals(1, cursor.getCount())
+        Assert.assertEquals(1, cursor?.count)
         // Iterate through the cursor to verify that the returned document has the correct flags.
         // The document should support deletion but not moving or removing.
-        for (i in 0..<cursor.getCount()) {
-            cursor.moveToNext()
-            val flags =
-                cursor.getInt(cursor.getColumnIndex(DocumentsContract.Document.COLUMN_FLAGS))
-            Assert.assertTrue((flags and DocumentsContract.Document.FLAG_SUPPORTS_DELETE) != 0)
-            Assert.assertEquals(0, (flags and DocumentsContract.Document.FLAG_SUPPORTS_MOVE))
-            Assert.assertEquals(0, (flags and DocumentsContract.Document.FLAG_SUPPORTS_REMOVE))
+        cursor?.let {
+            for (i in 0..<it.count) {
+                it.moveToNext()
+                val flags = it.getInt(it.getColumnIndex(DocumentsContract.Document.COLUMN_FLAGS))
+                Assert.assertTrue((flags and DocumentsContract.Document.FLAG_SUPPORTS_DELETE) != 0)
+                Assert.assertEquals(0, (flags and DocumentsContract.Document.FLAG_SUPPORTS_MOVE))
+                Assert.assertEquals(0, (flags and DocumentsContract.Document.FLAG_SUPPORTS_REMOVE))
+            }
         }
     }
 
@@ -171,7 +172,7 @@ internal class TrashFileLoaderTest {
 
         val loader = createTrashFileLoader()
         val result = loader.loadInBackground()!!
-        Assert.assertEquals(0, result.cursor.count)
+        Assert.assertEquals(0, result.cursor?.count)
     }
 
     /** Test case to verify that the loader correctly merges results from multiple providers. */
@@ -193,7 +194,7 @@ internal class TrashFileLoaderTest {
         val loader = createTrashFileLoader()
 
         val result = loader.loadInBackground()!!
-        Assert.assertEquals(2, result.cursor.count)
+        Assert.assertEquals(2, result.cursor?.count)
     }
 
     /**
@@ -219,7 +220,7 @@ internal class TrashFileLoaderTest {
 
         val result = loader.loadInBackground()!!
         // Should load results from the second provider
-        Assert.assertEquals(1, result.cursor.count)
+        Assert.assertEquals(1, result.cursor?.count)
     }
 
     /**
