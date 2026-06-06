@@ -28,14 +28,19 @@ import static org.mockito.Mockito.doReturn;
 import android.app.ActivityManager;
 import android.app.LoaderManager;
 import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.IntentSender;
+import android.content.SharedPreferences;
+import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.net.Uri;
+import android.os.Handler;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.test.mock.MockContentResolver;
@@ -48,6 +53,7 @@ import androidx.fragment.app.FragmentManager;
 import com.android.documentsui.AbstractActionHandler.CommonAddons;
 import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.RootInfo;
+import com.android.documentsui.base.ShortcutInfo;
 import com.android.documentsui.testing.TestEnv;
 import com.android.documentsui.testing.TestEventHandler;
 import com.android.documentsui.testing.TestEventListener;
@@ -59,6 +65,7 @@ import com.android.documentsui.testing.TestSupportLoaderManager;
 import org.mockito.Mockito;
 
 import java.util.List;
+import java.util.concurrent.Executor;
 
 /**
  * Abstract to avoid having to implement unnecessary Activity stuff.
@@ -77,13 +84,18 @@ public abstract class TestActivity extends AbstractBase {
     public FragmentManager fm;
     public ActivityManager activityManager;
     public UserManager userManager;
+    public LauncherApps launcherApps;
     public boolean throwOnStartActivity;
+    public Executor mainExecutor;
+    public Injector<?> injector;
 
     public TestEventListener<Intent> startActivity;
     public TestEventListener<Pair<Intent, UserHandle>> startActivityAsUser;
     public TestEventListener<Intent> startService;
+    public TestEventListener<Intent> startForegroundService;
     public TestEventListener<Pair<IntentSender, Integer>> startIntentSender;
     public TestEventListener<RootInfo> rootPicked;
+    public TestEventListener<ShortcutInfo> shortcutPicked;
     public TestEventListener<List<DocumentInfo>> documentsPicked;
     public TestEventListener<DocumentInfo> documentPicked;
     public TestEventListener<Void> restoreRootAndDirectory;
@@ -101,16 +113,20 @@ public abstract class TestActivity extends AbstractBase {
 
     public void init(TestEnv env) {
         resources = TestResources.create();
+        injector = env.injector;
         packageMgr = TestPackageManager.create();
         intent = new Intent();
         currentUserHandle = env.userHandle;
         fm = Mockito.mock(FragmentManager.class, Mockito.CALLS_REAL_METHODS);
+        mainExecutor = env.mMainExecutor;
 
         startActivity = new TestEventListener<>();
         startActivityAsUser = new TestEventListener<>();
         startService = new TestEventListener<>();
+        startForegroundService = new TestEventListener<>();
         startIntentSender = new TestEventListener<>();
         rootPicked = new TestEventListener<>();
+        shortcutPicked = new TestEventListener<>();
         documentsPicked = new TestEventListener<>();
         documentPicked = new TestEventListener<>();
         restoreRootAndDirectory = new TestEventListener<>();
@@ -119,9 +135,18 @@ public abstract class TestActivity extends AbstractBase {
         setRootsDrawerLocked = new TestEventListener<>();
         notifyDirectoryNavigated = new TestEventListener<>();
         contentResolver = env.contentResolver;
+        launcherApps = Mockito.mock(LauncherApps.class);
         loaderManager = new TestLoaderManager();
         supportLoaderManager = new TestSupportLoaderManager();
         finishedHandler = new TestEventHandler<>();
+
+        SharedPreferences mockPrefs = Mockito.mock(SharedPreferences.class);
+        SharedPreferences.Editor mockEditor =
+                Mockito.mock(SharedPreferences.Editor.class, Mockito.RETURNS_SELF);
+        Mockito.when(mockPrefs.edit()).thenReturn(mockEditor);
+        Mockito.when(mockEditor.commit()).thenReturn(true);
+
+        doReturn(mockPrefs).when(this).getSharedPreferences(anyString(), anyInt());
 
         // Setup some methods which cannot be overridden.
         try {
@@ -177,6 +202,21 @@ public abstract class TestActivity extends AbstractBase {
     }
 
     @Override
+    public final ComponentName startForegroundService(Intent intent) {
+        startForegroundService.accept(intent);
+        return null;
+    }
+
+    /**
+     * Asserts that a foreground service was started with the expected intent action.
+     *
+     * @param expectedAction The expected action of the started service's intent.
+     */
+    public final void assertForegroundServiceStarted(String expectedAction) {
+        assertEquals(expectedAction, startForegroundService.getLastValue().getAction());
+    }
+
+    @Override
     public final Intent getIntent() {
         return intent;
     }
@@ -206,6 +246,11 @@ public abstract class TestActivity extends AbstractBase {
     @Override
     public final void onRootPicked(RootInfo root) {
         rootPicked.accept(root);
+    }
+
+    @Override
+    public final void onShortcutPicked(ShortcutInfo shortcut) {
+        shortcutPicked.accept(shortcut);
     }
 
     @Override
@@ -289,6 +334,8 @@ public abstract class TestActivity extends AbstractBase {
                 return activityManager;
             case Context.USER_SERVICE:
                 return userManager;
+            case Context.LAUNCHER_APPS_SERVICE:
+                return launcherApps;
         }
 
         throw new IllegalArgumentException("Unknown service " + service);
@@ -298,6 +345,8 @@ public abstract class TestActivity extends AbstractBase {
     public final String getSystemServiceName(Class<?> serviceName) {
         if (serviceName == UserManager.class) {
             return Context.USER_SERVICE;
+        } else if (serviceName == LauncherApps.class) {
+            return Context.LAUNCHER_APPS_SERVICE;
         }
         throw new IllegalArgumentException("Unknown service name " + serviceName);
     }
@@ -317,6 +366,28 @@ public abstract class TestActivity extends AbstractBase {
             return false;
         }
     }
+
+    @Override
+    public final Executor getMainExecutor() {
+        return mainExecutor;
+    }
+
+    @Override
+    public Intent registerReceiver(BroadcastReceiver receiver, IntentFilter filter) {
+        return null;
+    }
+
+    @Override
+    public Intent registerReceiverForAllUsers(
+            BroadcastReceiver receiver,
+            IntentFilter filter,
+            String broadcastPermission,
+            Handler scheduler) {
+        return null;
+    }
+
+    @Override
+    public void unregisterReceiver(BroadcastReceiver receiver) {}
 }
 
 // Trick Mockito into finding our Addons methods correctly. W/o this

@@ -15,11 +15,14 @@
  */
 package com.android.documentsui.dirlist;
 
+import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+
 import android.view.KeyEvent;
 
-import androidx.recyclerview.selection.SelectionTracker;
 import androidx.recyclerview.selection.ItemDetailsLookup.ItemDetails;
+import androidx.recyclerview.selection.SelectionTracker;
 import androidx.recyclerview.selection.SelectionTracker.SelectionPredicate;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.documentsui.base.Events;
 
@@ -27,28 +30,30 @@ import javax.annotation.Nullable;
 
 // TODO(b/69058726): Migrate to RecyclerView-Selection
 /**
- * Class that handles keyboard events on RecyclerView items. The input handler
- * must be attached directly to a RecyclerView item since, unlike DOM, events
- * don't appear bubble up.
+ * Class that handles keyboard events on RecyclerView items. The input handler must be attached
+ * directly to a RecyclerView item since, unlike DOM, events don't appear bubble up.
  */
-public final class KeyInputHandler extends KeyboardEventListener<DocumentItemDetails> {
+public final class KeyInputHandler extends KeyboardEventListener<ItemDetails<String>> {
 
     private final SelectionTracker<String> mSelectionHelper;
     private final SelectionPredicate<String> mSelectionPredicate;
-    private final Callbacks<DocumentItemDetails> mCallbacks;
+    private final FocusHandler mFocusHandler;
+    private final Callbacks<ItemDetails<String>> mCallbacks;
 
     public KeyInputHandler(
             SelectionTracker<String> selectionHelper,
             SelectionPredicate<String> selectionPredicate,
-            Callbacks<DocumentItemDetails> callbacks) {
+            FocusHandler focusHandler,
+            Callbacks<ItemDetails<String>> callbacks) {
 
         mSelectionHelper = selectionHelper;
         mSelectionPredicate = selectionPredicate;
+        mFocusHandler = focusHandler;
         mCallbacks = callbacks;
     }
 
     @Override
-    public boolean onKey(@Nullable DocumentItemDetails details, int keyCode, KeyEvent event) {
+    public boolean onKey(@Nullable ItemDetails<String> details, int keyCode, KeyEvent event) {
         // Only handle key-down events. This is simpler, consistent with most other UIs, and
         // enables the handling of repeated key events from holding down a key.
         if (event.getAction() != KeyEvent.ACTION_DOWN) {
@@ -61,8 +66,8 @@ public final class KeyInputHandler extends KeyboardEventListener<DocumentItemDet
         }
 
         // Ignore events sent to Addon Holders.
-        if (details != null) {
-            int itemType = details.getItemViewType();
+        if (details instanceof DocumentItemDetails) {
+            int itemType = ((DocumentItemDetails) details).getItemViewType();
             if (itemType == DocumentsAdapter.ITEM_TYPE_HEADER_MESSAGE
                     || itemType == DocumentsAdapter.ITEM_TYPE_INFLATED_MESSAGE
                     || itemType == DocumentsAdapter.ITEM_TYPE_SECTION_BREAK) {
@@ -70,6 +75,10 @@ public final class KeyInputHandler extends KeyboardEventListener<DocumentItemDet
             }
         }
 
+        // `onFocusItem` invokes FocusManager's handleKey internally to handle the focus change with
+        // the navigation keys (e.g. arrow up/down to move focus up/down), so here we just need to
+        // handle the additional selection logic (e.g. do we want to add/move/clear selections or
+        // not based on the Ctrl/Shift key press).
         if (mCallbacks.onFocusItem(details, keyCode, event)) {
             // Handle range selection adjustments. Extending the selection will adjust the
             // bounds of the in-progress range selection. Each time an unshifted navigation
@@ -79,23 +88,48 @@ public final class KeyInputHandler extends KeyboardEventListener<DocumentItemDet
                     // Start a range selection if one isn't active
                     mSelectionHelper.startRange(details.getPosition());
                 }
-                mSelectionHelper.extendRange(details.getPosition());
+                int focusedPosition = mFocusHandler.getFocusedPosition();
+                if (focusedPosition != RecyclerView.NO_POSITION) {
+                    mSelectionHelper.extendRange(focusedPosition);
+                }
             } else {
                 mSelectionHelper.endRange();
-                mSelectionHelper.clearSelection();
+                if (isUseMaterial3FlagEnabled()) {
+                    // When Ctrl is pressed, we do nothing about the selection (e.g. do not clear
+                    // selection because we want multiple selection, also do no move selection),
+                    // the focus still moves though (handled inside the above
+                    // `mCallbacks.onFocusItem`).
+                    if (!event.isCtrlPressed()) {
+                        mSelectionHelper.clearSelection();
+                        String focusModelId = mFocusHandler.getFocusModelId();
+                        if (focusModelId != null) {
+                            mSelectionHelper.select(focusModelId);
+                        }
+                    }
+                } else {
+                    mSelectionHelper.clearSelection();
+                }
             }
             return true;
         }
 
         // we don't yet have a mechanism to handle opening/previewing multiple documents at once
-        if (mSelectionHelper.getSelection().size() > 1) {
+        //
+        // For UseMaterial3, the intention is to activate what's focused, not what's selected. At
+        // most one document can be focused - that's what in the "details" argument - and so we can
+        // skip this check.
+        //
+        // For !UseMaterial3, the mCallbacks.onItemActivated(details, etc) call still activates
+        // what's focused, not what's selected. That may or may not be a bug, but we leave the
+        // !UseMaterial3 behavior unchanged for now, returning early if the selection size is > 1.
+        if (!isUseMaterial3FlagEnabled() && (mSelectionHelper.getSelection().size() > 1)) {
             return false;
         }
 
         return mCallbacks.onItemActivated(details, event);
     }
 
-    private boolean shouldExtendSelection(DocumentItemDetails item, KeyEvent event) {
+    private boolean shouldExtendSelection(ItemDetails<String> item, KeyEvent event) {
         if (!Events.isNavigationKeyCode(event.getKeyCode()) || !event.isShiftPressed()) {
             return false;
         }
@@ -104,7 +138,6 @@ public final class KeyInputHandler extends KeyboardEventListener<DocumentItemDet
     }
 
     public static abstract class Callbacks<T extends ItemDetails<?>> {
-        public abstract boolean isInteractiveItem(T item, KeyEvent e);
         public abstract boolean onItemActivated(T item, KeyEvent e);
         public abstract boolean onFocusItem(T details, int keyCode, KeyEvent event);
     }

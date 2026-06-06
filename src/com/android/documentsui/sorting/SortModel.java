@@ -36,6 +36,7 @@ import androidx.annotation.VisibleForTesting;
 import com.android.documentsui.R;
 import com.android.documentsui.base.Lookup;
 import com.android.documentsui.sorting.SortDimension.SortDirection;
+import com.android.documentsui.util.FlagUtils;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -123,6 +124,10 @@ public class SortModel implements Parcelable {
         return mDimensions.get(id);
     }
 
+    public @Nullable SortDimension getSortedDimension() {
+        return mSortedDimension;
+    }
+
     /**
      * Gets the sorted dimension id.
      * @return the sorted dimension id or {@link #SORT_DIMENSION_ID_UNKNOWN} if there is no sorted
@@ -153,6 +158,15 @@ public class SortModel implements Parcelable {
         }
     }
 
+    public boolean isUserSpecified() {
+        return mIsUserSpecified;
+    }
+
+    /** Clear the user-specified flag, allowing default dimensions to take effect. */
+    public void clearUserSpecified() {
+        mIsUserSpecified = false;
+    }
+
     void setMetricRecorder(Consumer<SortDimension> metricRecorder) {
         mMetricRecorder = metricRecorder;
     }
@@ -176,6 +190,16 @@ public class SortModel implements Parcelable {
         }
 
         mIsUserSpecified = true;
+    }
+
+    /** Sort by given dimension and direction without marking it as user-specified. */
+    public void sortByDimensionId(int dimensionId, @SortDirection int direction) {
+        SortDimension dimension = mDimensions.get(dimensionId);
+        if (dimension == null) {
+            throw new IllegalArgumentException("Unknown column id: " + dimensionId);
+        }
+
+        sortByDimension(dimension, direction);
     }
 
     private void sortByDimension(
@@ -218,9 +242,33 @@ public class SortModel implements Parcelable {
         notifyListeners(UPDATE_TYPE_VISIBILITY);
     }
 
+    /**
+     * Sorts the cursor based on the current sorted dimension.
+     *
+     * @param cursor the cursor to sort.
+     * @param fileTypesMap a lookup from file extension to file type.
+     * @return a sorted cursor wrapper or the original cursor if no sorting is needed.
+     */
     public Cursor sortCursor(Cursor cursor, Lookup<String, String> fileTypesMap) {
+        return sortCursor(cursor, fileTypesMap, false);
+    }
+
+    /**
+     * Sorts the cursor based on the current sorted dimension, optionally using in-memory sorting.
+     *
+     * @param cursor the cursor to sort.
+     * @param fileTypesMap a lookup from file extension to file type.
+     * @param canUseInMemory whether in-memory sorting can be used if enabled by flags.
+     * @return a sorted cursor wrapper or the original cursor if no sorting is needed.
+     */
+    public Cursor sortCursor(
+            Cursor cursor, Lookup<String, String> fileTypesMap, boolean canUseInMemory) {
         if (mSortedDimension != null) {
-            return new SortingCursorWrapper(cursor, mSortedDimension, fileTypesMap);
+            if (canUseInMemory && FlagUtils.isInMemorySortingEnabled()) {
+                return new InMemorySortingCursorWrapper(cursor, mSortedDimension, fileTypesMap);
+            } else {
+                return new SortingCursorWrapper(cursor, mSortedDimension, fileTypesMap);
+            }
         } else {
             return cursor;
         }
@@ -448,7 +496,9 @@ public class SortModel implements Parcelable {
                         .build());
 
         // Summary column
-        // Summary is only visible in Downloads and Recents root.
+        // Before M3: Summary is only visible in Downloads and Recents root.
+        // After M3: Summary is only visible if the flag useFileSummary() is enabled, local summary
+        // provider is configured and for local roots.
         dimensions.add(
                 builder.withId(SORT_DIMENSION_ID_SUMMARY)
                         .withLabelId(getRes(R.string.sort_dimension_summary))

@@ -22,6 +22,7 @@ import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.services.FileOperationService.EXTRA_CANCEL;
 import static com.android.documentsui.services.FileOperationService.EXTRA_JOB_ID;
 import static com.android.documentsui.services.FileOperationService.EXTRA_OPERATION;
+import static com.android.documentsui.util.FlagUtils.isHomescreenFileOperationsContentproviderEnabled;
 
 import android.content.Context;
 import android.content.Intent;
@@ -69,7 +70,11 @@ public final class FileOperations {
                     operation.getSrc().getItemCount());
         }
 
-        context.startService(intent);
+        if (isHomescreenFileOperationsContentproviderEnabled()) {
+            context.startForegroundService(intent);
+        } else {
+            context.startService(intent);
+        }
 
         return newJobId;
     }
@@ -134,7 +139,7 @@ public final class FileOperations {
     @FunctionalInterface
     public interface Callback {
         @Retention(RetentionPolicy.SOURCE)
-        @IntDef({STATUS_ACCEPTED, STATUS_REJECTED})
+        @IntDef({STATUS_ACCEPTED, STATUS_REJECTED, STATUS_FAILED})
         @interface Status {}
         static final int STATUS_ACCEPTED = 0;
         static final int STATUS_REJECTED = 1;

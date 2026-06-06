@@ -52,6 +52,7 @@
             <!-- When force_material3 is true, overriding this section won't work. -->
             <item type="dimen" name="grid_item_radius"/>
             <item type="dimen" name="search_chip_radius"/>
+            <item type="dimen" name="summary_drawable_padding" />
             <!-- END DIMEN -->
 
             <!-- START DRAWABLE -->
@@ -63,7 +64,9 @@
             <item type="drawable" name="ic_eject"/>
             <item type="drawable" name="ic_root_download"/>
             <item type="drawable" name="ic_root_smartphone"/>
+            <item type="drawable" name="ic_root_homescreen"/>
             <item type="drawable" name="ic_sd_storage"/>
+            <item type="drawable" name="ic_summary" />
             <!-- When force_material3 is true, overriding "root_list_selector" won't work. -->
             <item type="drawable" name="root_list_selector"/>
             <!-- END DRAWABLE -->
@@ -74,11 +77,16 @@
             <item type="bool" name="force_material3"/>
             <item type="bool" name="handle_view_downloads_intent"/>
             <item type="bool" name="is_launcher_enabled"/>
-            <item type="bool" name="show_apps_row"/>
-            <item type="bool" name="show_media_roots"/>
-            <item type="bool" name="show_search_bar"/>
-            <item type="bool" name="show_picker_cancel_button"/>
             <item type="bool" name="move_search_chip_when_selected"/>
+            <item type="bool" name="show_apps_row"/>
+            <item type="bool" name="show_copy_to_move_to_menus"/>
+            <item type="bool" name="show_media_roots"/>
+            <item type="bool" name="show_picker_cancel_button"/>
+            <item type="bool" name="show_preview_icon"/>
+            <item type="bool" name="show_search_bar"/>
+            <item type="bool" name="show_selection_checkmark"/>
+            <item type="bool" name="show_summary_consent_dialog"/>
+            <item type="bool" name="show_files_list_scrollbar"/>
             <!-- END BOOLEAN CONFIG -->
 
             <!-- START STRING CONFIG -->
@@ -87,9 +95,25 @@
             <item type="string" name="config_headerFontFamily"/>
             <item type="string" name="config_headerFontFamilyMedium"/>
             <item type="string" name="default_root_uri"/>
+            <item type="string" name="local_summary_provider" />
             <item type="string" name="preferred_root_package"/>
             <item type="string" name="trusted_quick_viewer_package"/>
+            <item type="string" name="local_search_provider"/>
+            <item type="string" name="summary_consent_title" />
+            <item type="string" name="summary_consent_message" />
+            <item type="string" name="option_show_summary_column" />
+            <item type="string" name="option_hide_summary_column" />
             <!-- END STRING CONFIG -->
+
+            <!-- START SHORTCUT ARRAY -->
+            <item type="array" name="shortcut_authorities"/>
+            <item type="array" name="shortcut_root_ids"/>
+            <item type="array" name="shortcut_parent_doc_ids"/>
+            <item type="array" name="shortcut_titles"/>
+            <item type="array" name="shortcut_folder_names"/>
+            <item type="array" name="shortcut_icons"/>
+            <item type="array" name="approved_document_handlers"/>
+            <!-- END SHORTCUT ARRAY -->
 
         </policy>
         <!-- END VENDOR CUSTOMIZATION -->

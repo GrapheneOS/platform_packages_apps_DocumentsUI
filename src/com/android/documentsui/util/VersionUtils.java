@@ -16,6 +16,8 @@
 
 package com.android.documentsui.util;
 
+import android.os.Build;
+
 import com.android.modules.utils.build.SdkLevel;
 
 /**
@@ -40,4 +42,17 @@ public class VersionUtils {
     public static boolean isAtLeastS() {
         return SdkLevel.isAtLeastS();
     }
+
+    /** Returns whether the device is running on Android C or newer. */
+    public static boolean isAtLeastC() {
+        return SdkLevel.isAtLeastC();
+    }
+
+    /**
+     * Returns whether the device is running on a version newer than Android S.
+     */
+    public static boolean isGreaterThanS() {
+        return Build.VERSION.SDK_INT > Build.VERSION_CODES.S;
+    }
+
 }

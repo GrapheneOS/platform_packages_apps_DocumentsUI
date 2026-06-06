@@ -24,6 +24,7 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.pm.ResolveInfo;
+import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
@@ -32,6 +33,9 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.widget.RemoteViews;
+
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
 * This class receives a callback when Notification is posted or removed
@@ -50,6 +54,15 @@ public class TestNotificationService extends NotificationListenerService {
     public static final String ACTION_OPERATION_RESULT =
             "com.android.documentsui.services.TestNotificationService.ACTION_OPERATION_RESULT";
 
+    public static final String ACTION_PING =
+            "com.android.documentsui.services.TestNotificationService.ACTION_PING";
+
+    public static final String ACTION_PONG =
+            "com.android.documentsui.services.TestNotificationService.ACTION_PONG";
+
+    public static final String ACTION_RECENT_NOTIFICATIONS =
+            "com.android.documentsui.services.TestNotificationService.ACTION_RECENT_NOTIFICATIONS";
+
     public static final String ANDROID_PACKAGENAME = "android";
 
     public static final String CANCEL_RES_NAME = "cancel";
@@ -59,6 +72,10 @@ public class TestNotificationService extends NotificationListenerService {
 
     public static final String EXTRA_ERROR_REASON =
             "com.android.documentsui.services.TestNotificationService.EXTRA_ERROR_REASON";
+
+    public static final String EXTRA_RECENT_NOTIFICATIONS_AS_TEXT =
+            "com.android.documentsui.services.TestNotificationService."
+                    + "EXTRA_RECENT_NOTIFICATIONS_AS_TEXT";
 
     public enum MODE {
         CANCEL_MODE,
@@ -75,11 +92,42 @@ public class TestNotificationService extends NotificationListenerService {
 
     private ProgressBar mProgressBar = null;
 
+    private String[] mRecentNotifications = new String[10];
+
+    /**
+     * Waits for the TestNotificationService (which may be in a different process to the caller) to
+     * be ready to receive intents, as proven by exchanging ping/pong intents.
+     *
+     * @param context the Context for sending broadcast intents.
+     * @param countDownLatch a latch for the caller to release (count set to zero) after the caller
+     * receives an ACTION_PONG intent.
+     */
+    // TODO(b/440933276): make TestNotificationService a bound service instead.
+    public static boolean rendezvous(Context context, CountDownLatch countDownLatch) {
+        if (countDownLatch.getCount() == 0) {
+            return true;
+        }
+        // Retry with exponential backoff. (1 << 15) milliseconds is 32.768 seconds.
+        for (int millis = 1; millis <= 32768; millis *= 2) {
+            context.sendBroadcast(new Intent(TestNotificationService.ACTION_PING));
+            try {
+                if (countDownLatch.await(millis, TimeUnit.MILLISECONDS)) {
+                    return true;
+                }
+            } catch (InterruptedException e) {
+                return false;
+            }
+        }
+        return false;
+    }
+
     private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
-            if (ACTION_CHANGE_CANCEL_MODE.equals(action)) {
+            if (ACTION_PING.equals(action)) {
+                sendBroadcast(new Intent(ACTION_PONG));
+            } else if (ACTION_CHANGE_CANCEL_MODE.equals(action)) {
                 Log.i(TAG, "Received cancel mode");
                 mCurrentMode = MODE.CANCEL_MODE;
             } else if (ACTION_CHANGE_EXECUTION_MODE.equals(action)) {
@@ -96,6 +144,7 @@ public class TestNotificationService extends NotificationListenerService {
         IntentFilter filter = new IntentFilter();
         filter.addAction(ACTION_CHANGE_CANCEL_MODE);
         filter.addAction(ACTION_CHANGE_EXECUTION_MODE);
+        filter.addAction(ACTION_PING);
         registerReceiver(mReceiver, filter);
     }
 
@@ -114,6 +163,7 @@ public class TestNotificationService extends NotificationListenerService {
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
+        recordRecentNotification(sbn, "Posted");
         String pkgName = sbn.getPackageName();
         Log.i(TAG, "Entering notification posted cancelMode = " + MODE.CANCEL_MODE
                 .equals(mCurrentMode) + " targetPackageName " + mTargetPackageName + " packageName "
@@ -131,6 +181,7 @@ public class TestNotificationService extends NotificationListenerService {
 
     @Override
     public void onNotificationRemoved(StatusBarNotification sbn) {
+        recordRecentNotification(sbn, "Removed");
         Log.i(TAG, "Entering notification removed cancelMode = " + MODE.CANCEL_MODE
                 .equals(mCurrentMode));
         String pkgName = sbn.getPackageName();
@@ -156,10 +207,6 @@ public class TestNotificationService extends NotificationListenerService {
 
     private boolean doCancel(Notification noti)
             throws NameNotFoundException, PendingIntent.CanceledException {
-        if (!isStartProgress(noti)) {
-            return false;
-        }
-
         Notification.Action aList [] = noti.actions;
         if (aList == null) {
             return false;
@@ -239,5 +286,31 @@ public class TestNotificationService extends NotificationListenerService {
         intent.setType("*/*");
         final ResolveInfo ri = pm.resolveActivity(intent, 0);
         return ri.activityInfo.packageName;
+    }
+
+    private void recordRecentNotification(StatusBarNotification sbn, String verb) {
+        if (!MODE.EXECUTION_MODE.equals(mCurrentMode)) {
+            return;
+        }
+
+        // Move each mRecentNotifications element back by one, dropping the last one,...
+        for (int i = mRecentNotifications.length - 1; i > 0; i--) {
+            mRecentNotifications[i] = mRecentNotifications[i - 1];
+        }
+
+        // ...and set mRecentNotifications[0].
+        Bundle extras = sbn.getNotification().extras;
+        mRecentNotifications[0] =
+                String.join(
+                        ":",
+                        verb,
+                        extras.getString(Notification.EXTRA_TITLE),
+                        extras.getString(Notification.EXTRA_TEXT),
+                        extras.getString(Notification.EXTRA_SUB_TEXT));
+
+        Intent intent = new Intent(ACTION_RECENT_NOTIFICATIONS);
+        intent.putExtra(
+                EXTRA_RECENT_NOTIFICATIONS_AS_TEXT, String.join(" ¶ ", mRecentNotifications));
+        sendBroadcast(intent);
     }
 }

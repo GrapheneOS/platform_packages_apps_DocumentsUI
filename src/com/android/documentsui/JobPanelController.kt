@@ -33,6 +33,9 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.IntentCompat
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -46,7 +49,10 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.android.documentsui.JobPanelViewModel.MenuIconState
 import com.android.documentsui.JobPanelViewModel.ProgressViewModel
+import com.android.documentsui.OperationDialogFragment.DIALOG_TYPE_FAILURE
+import com.android.documentsui.OperationDialogFragment.DialogType
 import com.android.documentsui.base.Menus
+import com.android.documentsui.base.UserId
 import com.android.documentsui.services.FileOperationService
 import com.android.documentsui.services.FileOperations
 import com.android.documentsui.services.Job
@@ -60,17 +66,14 @@ import com.google.android.material.shape.ShapeAppearanceModel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-/**
- * Adds a gap between items in a vertical Recycler View.
- */
-private class VerticalMarginItemDecoration(
-    private val marginSize: Int
-) : RecyclerView.ItemDecoration() {
+/** Adds a gap between items in a vertical Recycler View. */
+private class VerticalMarginItemDecoration(private val marginSize: Int) :
+    RecyclerView.ItemDecoration() {
     override fun getItemOffsets(
         outRect: Rect,
         view: View,
         parent: RecyclerView,
-        state: RecyclerView.State
+        state: RecyclerView.State,
     ) {
         if (parent.getChildAdapterPosition(view) > 0) {
             outRect.top = marginSize
@@ -89,11 +92,9 @@ class JobPanelController(
     private val activityContext: Context,
     private val actions: ActionHandler,
     private val viewModel: JobPanelViewModel,
-) : BroadcastReceiver(),
-    DefaultLifecycleObserver {
+) : BroadcastReceiver(), DefaultLifecycleObserver {
     companion object {
         private const val TAG = "JobPanelController"
-        private const val MAX_PROGRESS = 100
     }
 
     private class ProgressItemHolder(
@@ -104,9 +105,8 @@ class JobPanelController(
         private val context = cardView.context
 
         // Header elements.
-        private val titleView = cardView.findViewById<TextView>(
-            getRes(R.id.job_progress_item_title)
-        )
+        private val titleView =
+            cardView.findViewById<TextView>(getRes(R.id.job_progress_item_title))
         private val toggleExpandButton =
             cardView.findViewById<MaterialButton>(getRes(R.id.job_progress_item_expand))
 
@@ -121,17 +121,20 @@ class JobPanelController(
             cardView.findViewById<TextView>(getRes(R.id.job_progress_item_secondary_status))
 
         // Buttons
-        private val cancelButton = cardView.findViewById<Button>(
-            getRes(R.id.job_progress_item_cancel)
-        )
+        private val cancelButton =
+            cardView.findViewById<Button>(getRes(R.id.job_progress_item_cancel))
         private val showInFolderButton =
             cardView.findViewById<Button>(getRes(R.id.job_progress_item_show_in_folder))
-        private val dismissButton = cardView.findViewById<Button>(
-            getRes(R.id.job_progress_item_dismiss)
-        )
+        private val seeDetailsButton =
+            cardView.findViewById<Button>(getRes(R.id.job_progress_item_see_details))
+        private val dismissButton =
+            cardView.findViewById<Button>(getRes(R.id.job_progress_item_dismiss))
+
+        private val openTrashButton =
+            cardView.findViewById<Button>(getRes(R.id.job_progress_item_open_trash))
 
         fun setJobProgress(jobProgress: JobProgress, expanded: Boolean) {
-            titleView.text = jobProgress.msg
+            titleView.text = jobProgress.getProgressMessage(context)
             if (expanded) {
                 titleView.isSingleLine = false
                 toggleExpandButton.icon =
@@ -157,18 +160,33 @@ class JobPanelController(
                 cancelButton.setOnClickListener { FileOperations.cancel(context, jobProgress.id) }
             }
 
+            seeDetailsButton.isVisible =
+                expanded && jobProgress.state == Job.STATE_COMPLETED && jobProgress.hasFailures
+            if (seeDetailsButton.isVisible) {
+                seeDetailsButton.setOnClickListener {
+                    controller.showDetailsDialog(DIALOG_TYPE_FAILURE, jobProgress)
+                }
+            }
+
             dismissButton.isVisible = expanded && jobProgress.isFinal
             if (dismissButton.isVisible) {
                 dismissButton.setOnClickListener { controller.dismissProgress(jobProgress.id) }
             }
 
-            if (expanded && jobProgress.isFinal && jobProgress.destination != null) {
-                showInFolderButton.isVisible = true
-                showInFolderButton.setOnClickListener {
-                    controller.showInFolder(jobProgress)
+            openTrashButton.isVisible = false
+            showInFolderButton.isVisible = false
+            if (expanded && jobProgress.isFinal && !jobProgress.hasFailures) {
+                val isTrashOperation =
+                    jobProgress.operationType == FileOperationService.OPERATION_TRASH
+                val hasDestination = jobProgress.destination != null
+
+                if (isTrashOperation) {
+                    openTrashButton.isVisible = true
+                    openTrashButton.setOnClickListener { controller.openTrash() }
+                } else if (hasDestination) {
+                    showInFolderButton.isVisible = true
+                    showInFolderButton.setOnClickListener { controller.showInFolder(jobProgress) }
                 }
-            } else {
-                showInFolderButton.isVisible = false
             }
         }
 
@@ -209,16 +227,21 @@ class JobPanelController(
                 primaryStatusView.text =
                     context.getString(getRes(R.string.job_progress_item_canceled))
                 secondaryStatusView.isGone = true
-            } else if (expanded && jobProgress.state == Job.STATE_SET_UP &&
-                !jobProgress.isIndeterminate) {
+            } else if (
+                expanded && jobProgress.state == Job.STATE_SET_UP && !jobProgress.isIndeterminate
+            ) {
                 primaryStatusView.setTextAppearance(getRes(R.style.JobProgressItemStatusText))
-                primaryStatusView.text = context.getString(
-                    getRes(R.string.job_progress_item_byte_progress),
-                    Formatter.formatFileSize(context, jobProgress.currentBytes),
-                    Formatter.formatFileSize(context, jobProgress.requiredBytes),
-                )
-                secondaryStatusView.text = context.getString(getRes(R.string.copy_remaining),
-                    FormatUtils.formatDuration(jobProgress.msRemaining))
+                primaryStatusView.text =
+                    context.getString(
+                        getRes(R.string.job_progress_item_byte_progress),
+                        Formatter.formatFileSize(context, jobProgress.currentBytes),
+                        Formatter.formatFileSize(context, jobProgress.requiredBytes),
+                    )
+                secondaryStatusView.text =
+                    context.getString(
+                        getRes(R.string.copy_remaining),
+                        FormatUtils.formatDuration(jobProgress.msRemaining),
+                    )
             } else {
                 primaryStatusView.isGone = true
                 secondaryStatusView.isGone = true
@@ -239,6 +262,10 @@ class JobPanelController(
                 FileOperationService.OPERATION_EXTRACT,
                 FileOperationService.OPERATION_UNPACK ->
                     context.getString(getRes(R.string.extract_completed))
+                FileOperationService.OPERATION_TRASH ->
+                    context.getString(getRes(R.string.trash_completed))
+                FileOperationService.OPERATION_RESTORE ->
+                    context.getString(getRes(R.string.restore_completed))
                 else -> ""
             }
         }
@@ -256,6 +283,10 @@ class JobPanelController(
                 FileOperationService.OPERATION_EXTRACT,
                 FileOperationService.OPERATION_UNPACK ->
                     context.getString(getRes(R.string.extract_failed))
+                FileOperationService.OPERATION_TRASH ->
+                    context.getString(getRes(R.string.trash_failed))
+                FileOperationService.OPERATION_RESTORE ->
+                    context.getString(getRes(R.string.restore_failed))
                 else -> ""
             }
         }
@@ -282,23 +313,29 @@ class JobPanelController(
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ProgressItemHolder {
             val context = parent.context
-            val view = LayoutInflater.from(context)
-                .inflate(getRes(R.layout.job_progress_item), parent, false) as MaterialCardView
+            val view =
+                LayoutInflater.from(context)
+                    .inflate(getRes(R.layout.job_progress_item), parent, false) as MaterialCardView
             if (viewType != 0) {
                 val outerRadius =
                     context.resources.getDimension(getRes(R.dimen.job_progress_list_corner_radius))
-                view.shapeAppearanceModel = ShapeAppearanceModel
-                    .builder(context, getRes(R.style.JobProgressItemCardBaseShape), 0)
-                    .apply {
-                        if (viewType == VIEW_TOP_BOTTOM || viewType == VIEW_TOP) {
-                            setTopLeftCornerSize(outerRadius)
-                            setTopRightCornerSize(outerRadius)
+                view.shapeAppearanceModel =
+                    ShapeAppearanceModel.builder(
+                            context,
+                            getRes(R.style.JobProgressItemCardBaseShape),
+                            0,
+                        )
+                        .apply {
+                            if (viewType == VIEW_TOP_BOTTOM || viewType == VIEW_TOP) {
+                                setTopLeftCornerSize(outerRadius)
+                                setTopRightCornerSize(outerRadius)
+                            }
+                            if (viewType == VIEW_TOP_BOTTOM || viewType == VIEW_BOTTOM) {
+                                setBottomLeftCornerSize(outerRadius)
+                                setBottomRightCornerSize(outerRadius)
+                            }
                         }
-                        if (viewType == VIEW_TOP_BOTTOM || viewType == VIEW_BOTTOM) {
-                            setBottomLeftCornerSize(outerRadius)
-                            setBottomRightCornerSize(outerRadius)
-                        }
-                    }.build()
+                        .build()
             }
             return ProgressItemHolder(controller, view)
         }
@@ -314,13 +351,14 @@ class JobPanelController(
 
             override fun areContentsTheSame(
                 oldModel: ProgressViewModel,
-                newModel: ProgressViewModel
+                newModel: ProgressViewModel,
             ) = oldModel == newModel
         }
     }
 
     /** Current menu item being controlled by this class. */
-    private var menuItem: MenuItem? = null
+    private var optionsMenuItem: MenuItem? = null
+    private var actionMenuItem: MenuItem? = null
 
     /** Current panel popup shown if any. */
     private var popup: PopupWindow? = null
@@ -338,16 +376,17 @@ class JobPanelController(
             popup?.dismiss()
         }
 
-        menuItem?.let {
+        listOfNotNull(optionsMenuItem, actionMenuItem).forEach {
             Menus.setEnabledAndVisible(it, menuIconState !is MenuIconState.INVISIBLE)
-            val icon = it.actionView!!
-                .findViewById<ProgressBar>(R.id.job_progress_toolbar_indicator)
+            val icon =
+                it.actionView!!.findViewById<ProgressBar>(R.id.job_progress_toolbar_indicator)
             when (menuIconState) {
                 is MenuIconState.INDETERMINATE -> icon.isIndeterminate = true
-                is MenuIconState.VISIBLE -> icon.apply {
-                    isIndeterminate = false
-                    setProgress(menuIconState.totalProgress, animate)
-                }
+                is MenuIconState.VISIBLE ->
+                    icon.apply {
+                        isIndeterminate = false
+                        setProgress(menuIconState.totalProgress, animate)
+                    }
                 is MenuIconState.INVISIBLE -> {}
             }
             val badge = it.actionView!!.findViewById<ImageView>(R.id.job_progress_toolbar_badge)
@@ -355,30 +394,60 @@ class JobPanelController(
         }
     }
 
+    fun setOptionsMenuItem(newMenuItem: MenuItem?) {
+        optionsMenuItem = newMenuItem
+        if (newMenuItem != null) {
+            prepareMenuItem(newMenuItem)
+        }
+    }
+
+    fun setActionMenuItem(newMenuItem: MenuItem?) {
+        actionMenuItem = newMenuItem
+        if (newMenuItem != null) {
+            prepareMenuItem(newMenuItem)
+        }
+    }
+
     /**
      * Sets the menu item controlled by this class. The item's actionView must be a [ProgressBar].
      */
     @Suppress("ktlint:standard:comment-wrapping")
-    fun setMenuItem(newMenuItem: MenuItem) {
-        val progressIcon = newMenuItem.actionView!!
-            .findViewById<ProgressBar>(R.id.job_progress_toolbar_indicator)
-        progressIcon.max = MAX_PROGRESS
+    private fun prepareMenuItem(newMenuItem: MenuItem) {
+        val progressIcon =
+            newMenuItem.actionView!!.findViewById<View>(R.id.job_progress_toolbar_container)
+        ViewCompat.setAccessibilityDelegate(
+            progressIcon,
+            object : AccessibilityDelegateCompat() {
+                override fun onInitializeAccessibilityNodeInfo(
+                    host: View,
+                    info: AccessibilityNodeInfoCompat,
+                ) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = Button::class.java.name
+                }
+            },
+        )
         progressIcon.setOnClickListener { view ->
-            val panel = LayoutInflater.from(activityContext).inflate(
-                getRes(R.layout.job_progress_panel),
-                /* root= */ null
-            )
+            val panel =
+                LayoutInflater.from(activityContext)
+                    .inflate(getRes(R.layout.job_progress_panel), /* root= */ null)
 
-            panel.findViewById<Button>(R.id.job_progress_panel_dismiss_all)
-                .setOnClickListener { viewModel.dismissCompleted() }
+            panel.findViewById<Button>(R.id.job_progress_panel_dismiss_all).apply {
+                isVisible = viewModel.anyDismissible.value
+                setOnClickListener { viewModel.dismissCompleted() }
+            }
 
             val listAdapter = ProgressListAdapter(this)
             listAdapter.submitList(ArrayList(viewModel.currentJobs.values))
             panel.findViewById<RecyclerView>(getRes(R.id.job_progress_list)).apply {
                 layoutManager = LinearLayoutManager(context)
-                addItemDecoration(VerticalMarginItemDecoration(
-                    context.resources.getDimensionPixelSize(getRes(R.dimen.job_progress_list_gap))
-                ))
+                addItemDecoration(
+                    VerticalMarginItemDecoration(
+                        context.resources.getDimensionPixelSize(
+                            getRes(R.dimen.job_progress_list_gap)
+                        )
+                    )
+                )
                 itemAnimator = null
                 adapter = listAdapter
                 if (viewModel.listState != null) {
@@ -388,43 +457,46 @@ class JobPanelController(
             }
             progressListAdapter = listAdapter
             val popupWidth =
-                activityContext.resources.getDimension(
-                    getRes(R.dimen.job_progress_panel_width)
-                ) + activityContext.resources.getDimension(
-                    getRes(R.dimen.job_progress_panel_margin)
-                )
-            popup = PopupWindow(
-                /* contentView= */ panel,
-                /* width= */ popupWidth.toInt(),
-                /* height= */ ViewGroup.LayoutParams.WRAP_CONTENT,
-                /* focusable= */ true
-            ).apply {
-                setOnDismissListener {
-                    progressListAdapter = null
-                    popup = null
-                }
-                showAsDropDown(
-                    /* anchor= */ view,
-                    /* xoff= */ 0,
-                    /* yoff= */ 0,
-                    /* gravity= */ Gravity.TOP or Gravity.END,
-                )
-            }
+                activityContext.resources.getDimension(getRes(R.dimen.job_progress_panel_width)) +
+                    activityContext.resources.getDimension(
+                        getRes(R.dimen.job_progress_panel_margin)
+                    )
+            popup =
+                PopupWindow(
+                        /* contentView= */ panel,
+                        /* width= */ popupWidth.toInt(),
+                        /* height= */ ViewGroup.LayoutParams.WRAP_CONTENT,
+                        /* focusable= */ true,
+                    )
+                    .apply {
+                        setBackgroundDrawable(
+                            android.graphics.drawable.ColorDrawable(
+                                android.graphics.Color.TRANSPARENT
+                            )
+                        )
+                        setOnDismissListener {
+                            progressListAdapter = null
+                            popup = null
+                        }
+                        showAsDropDown(
+                            /* anchor= */ view,
+                            /* xoff= */ 0,
+                            /* yoff= */ 0,
+                            /* gravity= */ Gravity.TOP or Gravity.END,
+                        )
+                    }
         }
-        // Restore the popup if we had saved state.
-        if (viewModel.listState != null) {
-            progressIcon.callOnClick()
-        }
-        menuItem = newMenuItem
         // Don't animate for the initial state update.
         updateMenuItem(viewModel.menuIconState.value, animate = false)
+        // Restore the popup if we had saved state.
+        if (viewModel.listState != null && progressIcon.isVisible) {
+            progressIcon.callOnClick()
+        }
     }
 
     override fun onCreate(owner: LifecycleOwner) {
         owner.lifecycleScope.launch {
-            owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                observeViewModel()
-            }
+            owner.repeatOnLifecycle(Lifecycle.State.STARTED) { observeViewModel() }
         }
     }
 
@@ -441,24 +513,36 @@ class JobPanelController(
                 updateMenuItem(menuIconState, animate = true)
             }
         }
+        launch {
+            viewModel.anyDismissible.collect { dismissible ->
+                popup
+                    ?.contentView
+                    ?.findViewById<Button>(R.id.job_progress_panel_dismiss_all)
+                    ?.isVisible = dismissible
+            }
+        }
     }
 
     override fun onDestroy(owner: LifecycleOwner) {
         activityContext.unregisterReceiver(this)
         // We need to save the popup's UI state and manually dismiss the popup, as it somehow
         // stays alive even if the activity is destroyed due to a configuration change.
-        viewModel.listState = popup?.contentView
-            ?.findViewById<RecyclerView>(R.id.job_progress_list)?.layoutManager
-            ?.onSaveInstanceState()
+        viewModel.listState =
+            popup
+                ?.contentView
+                ?.findViewById<RecyclerView>(R.id.job_progress_list)
+                ?.layoutManager
+                ?.onSaveInstanceState()
         popup?.dismiss()
     }
 
     override fun onReceive(context: Context?, intent: Intent) {
-        val progresses = IntentCompat.getParcelableArrayListExtra(
-            intent,
-            FileOperationService.EXTRA_PROGRESS,
-            JobProgress::class.java
-        )
+        val progresses =
+            IntentCompat.getParcelableArrayListExtra(
+                intent,
+                FileOperationService.EXTRA_PROGRESS,
+                JobProgress::class.java,
+            )
         viewModel.updateProgress(progresses!!)
     }
 
@@ -472,6 +556,17 @@ class JobPanelController(
 
     private fun showInFolder(jobProgress: JobProgress) {
         actions.jumpToDirectory(jobProgress.destination)
+        popup?.dismiss()
+    }
+
+    private fun showDetailsDialog(@DialogType dialogType: Int, jobProgress: JobProgress) {
+        actions.showFileOperationDetailsDialog(dialogType, jobProgress)
+    }
+
+    private fun openTrash() {
+        val providers = DocumentsApplication.getProvidersCache(activityContext)
+        val root = providers.getTrashRoot(UserId.CURRENT_USER)
+        actions.openRoot(root)
         popup?.dismiss()
     }
 }

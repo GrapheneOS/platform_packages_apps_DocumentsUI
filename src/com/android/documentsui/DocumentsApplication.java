@@ -29,12 +29,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.om.OverlayManager;
+import android.content.pm.PackageItemInfo;
 import android.net.Uri;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.text.format.DateUtils;
 import android.util.Log;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
@@ -58,6 +60,7 @@ import javax.annotation.concurrent.GuardedBy;
 public class DocumentsApplication extends Application {
     private static final String TAG = "DocumentsApplication";
     private static final long PROVIDER_ANR_TIMEOUT = 20 * DateUtils.SECOND_IN_MILLIS;
+    private static final long PROVIDER_ANR_CANCEL_TIMEOUT = 3 * DateUtils.SECOND_IN_MILLIS;
 
     private static final List<String> PACKAGE_FILTER_ACTIONS = Lists.newArrayList(
             Intent.ACTION_PACKAGE_ADDED,
@@ -95,7 +98,8 @@ public class DocumentsApplication extends Application {
         return app.mThumbnailCache;
     }
 
-    public static ContentProviderClient acquireUnstableProviderOrThrow(
+    /** Gets a ContentProviderClient pre-configured with a timeout on its operations. */
+    public static @NonNull ContentProviderClient acquireUnstableProviderOrThrow(
             ContentResolver resolver, String authority) throws RemoteException {
         final ContentProviderClient client = resolver.acquireUnstableContentProviderClient(
                 authority);
@@ -103,6 +107,20 @@ public class DocumentsApplication extends Application {
             throw new RemoteException("Failed to acquire provider for " + authority);
         }
         client.setDetectNotResponding(PROVIDER_ANR_TIMEOUT);
+        return client;
+    }
+
+    /**
+     * Gets a ContentProviderClient pre-configured with a cancellation timeout on its operations.
+     */
+    public static @NonNull ContentProviderClient acquireUnstableProviderForFileOpenOrThrow(
+            ContentResolver resolver, String authority) throws RemoteException {
+        final ContentProviderClient client =
+                resolver.acquireUnstableContentProviderClient(authority);
+        if (client == null) {
+            throw new RemoteException("Failed to acquire provider for " + authority);
+        }
+        client.setDetectNotRespondingOnCancel(PROVIDER_ANR_TIMEOUT, PROVIDER_ANR_CANCEL_TIMEOUT);
         return client;
     }
 
@@ -195,6 +213,10 @@ public class DocumentsApplication extends Application {
             }
         }
 
+        // Force all the loadLabel() invocations to sanitize the package labels when loading them
+        // instead of sanitizing at every callsite.
+        PackageItemInfo.forceSafeLabels();
+
         final ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
         final OverlayManager om = getSystemService(OverlayManager.class);
         final int memoryClassBytes = am.getMemoryClass() * 1024 * 1024;
@@ -224,7 +246,7 @@ public class DocumentsApplication extends Application {
                 getSharedPreferences(ClipStorage.PREF_NAME, 0));
         mClipper = DocumentClipper.create(this, mClipStore);
 
-        mDragAndDropManager = DragAndDropManager.create(this, mClipper);
+        mDragAndDropManager = DragAndDropManager.create(this, mClipper, mProviders);
 
         mFileTypeLookup = new FileTypeMap(this);
 

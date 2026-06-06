@@ -16,7 +16,13 @@
 
 package com.android.documentsui;
 
+import static com.android.documentsui.flags.Flags.FLAG_DESKTOP_UX_PHASE_2_RO;
+import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
+
 import static org.junit.Assert.assertNull;
+
+import android.os.RemoteException;
+import android.platform.test.annotations.EnableFlags;
 
 import androidx.test.filters.LargeTest;
 
@@ -24,10 +30,14 @@ import com.android.documentsui.base.Providers;
 import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.files.FilesActivity;
 import com.android.documentsui.filters.HugeLongTest;
+import com.android.documentsui.rules.OverrideFlagsRule;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+
+import java.util.Arrays;
 
 /**
  * A Ui test will do tests in the internal storage root. It is implemented because some operations
@@ -37,17 +47,26 @@ import org.junit.Test;
 @LargeTest
 public class InternalStorageUiTest extends ActivityTestJunit4<FilesActivity> {
 
+    @Rule
+    public final OverrideFlagsRule mOverrideFlagsRule = new OverrideFlagsRule();
+
     private static final String fileName = "!Test3345678";
     private static final String newFileName = "!9527Test";
     private RootInfo rootPrimary;
 
+    @Override
+    protected void setupTestingRoots() throws RemoteException {
+        mDocsHelper =
+                new DocumentsProviderHelper(
+                        userId, Providers.AUTHORITY_STORAGE, context, Providers.AUTHORITY_STORAGE);
+
+        // Set initial root activity will launch into
+        rootPrimary = mDocsHelper.getRoot(Providers.ROOT_ID_DEVICE);
+        setInitialRoot(rootPrimary);
+    }
+
     @Before
     public void setUpTest() throws Exception {
-        mDocsHelper = new DocumentsProviderHelper(userId, Providers.AUTHORITY_STORAGE, context,
-                Providers.AUTHORITY_STORAGE);
-        rootPrimary = mDocsHelper.getRoot(Providers.ROOT_ID_DEVICE);
-
-        bots.roots.openRoot(rootPrimary.title);
         deleteTestFiles();
     }
 
@@ -69,10 +88,10 @@ public class InternalStorageUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.main.setDialogText(newFileName);
         device.waitForIdle();
 
-        bots.keyboard.pressEnter();
+        bots.keyboard.pressImeActionButtonOnEditText();
 
-        bots.directory.assertDocumentsAbsent(fileName);
-        bots.directory.assertDocumentsVisible(newFileName);
+        bots.directory.waitUntilDocumentDoesNotExist(fileName);
+        bots.directory.waitForDocument(newFileName);
         // Snackbar will not show if no exception.
         assertNull(bots.directory.getSnackbar(context.getString(R.string.rename_error)));
     }
@@ -82,22 +101,35 @@ public class InternalStorageUiTest extends ActivityTestJunit4<FilesActivity> {
     }
 
     private void deleteTestFiles() throws Exception {
-        boolean selected = false;
-        // Delete the added file for not affect user and also avoid error on next test.
-        if (bots.directory.hasDocuments(fileName)) {
-            bots.directory.selectDocument(fileName, 1);
-            device.waitForIdle();
-            selected = true;
+        for (var doc : mDocsHelper.listAllChildren(rootPrimary)) {
+            if (Arrays.asList(fileName, newFileName).contains(doc.displayName)) {
+                mDocsHelper.deleteDocumentIfExists(doc.getDocumentUri());
+            }
         }
-        if (bots.directory.hasDocuments(newFileName)) {
-            bots.directory.selectDocument(newFileName, 1);
-            device.waitForIdle();
-            selected = true;
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_DESKTOP_UX_PHASE_2_RO})
+    public void testShowHideNonDesktopFolders() throws Exception {
+        String[] desktopFolders = {"Android", "Music"};
+        // Reset show/hide state to hide hidden files before the test.
+        bots.main.hideHiddenFilesIfNeeded();
+
+        // By default non-desktop folders like Android/Music don't show.
+        for (String folder : desktopFolders) {
+            bots.directory.waitUntilDocumentDoesNotExist(folder);
         }
-        if (selected) {
-            bots.main.clickDelete();
-            device.waitForIdle();
-            bots.main.clickDialogOkButton(/* closeSoftKeyboard */ false);
+
+        bots.main.showHiddenFiles();
+        // Assert these folder are now showing.
+        for (String folder : desktopFolders) {
+            bots.directory.waitForDocument(folder);
+        }
+
+        bots.main.hideHiddenFiles();
+        // Assert these folder are gone.
+        for (String folder : desktopFolders) {
+            bots.directory.waitUntilDocumentDoesNotExist(folder);
         }
     }
 }

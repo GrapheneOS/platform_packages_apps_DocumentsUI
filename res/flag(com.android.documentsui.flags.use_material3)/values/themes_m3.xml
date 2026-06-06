@@ -34,7 +34,7 @@
 
     </style>
 
-    <style name="DocumentsDefaultThemeM3" parent="@style/Theme.Material3.DayNight.NoActionBar">
+    <style name="DocumentsDefaultThemeM3" parent="@style/Theme.Material3Expressive.DayNight.NoActionBar.FocusRings">
 
         <!-- This only used by support lib, not allow to overlay -->
         <item name="windowActionBar">false</item>
@@ -89,5 +89,26 @@
 
     <style name="PeekMetadataSheetDialogTheme" parent="Theme.Material3.DayNight.SideSheetDialog">
         <item name="sideSheetModalStyle">@style/PeekMetadataModalSheetTheme</item>
+    </style>
+
+    <style name="PickDialogTheme" parent="DocumentsThemeM3">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <!-- Theme with windowIsTranslucent must be applied in AndroidManifest.xml to make the
+             the window support transparency. windowIsTranslucent will impact the triggering
+             activity's lifecycle, e.g. when a translucent pick dialog is displayed on top of
+             another activity, the activity's state will turn into "Paused" instead of "Stopped".
+             That's why we only apply this theme to the desktop PickActivity (check the usage of
+             this theme in AndroidManifest.xml file).
+         -->
+        <item name="android:windowIsTranslucent">true</item>
+        <!-- Apps like Chrome triggers a sharesheet with a semi-transparent background when picking
+             files, choosing DocsUI in the sharesheet will show DocsUI's semi-transparent
+             background, the hiding of sharesheet background and showing of DocsUI's background
+             triggers a glitchy animation. Need backgroundDimEnabled to prevent that. Check
+             b/382123223##comment4.
+         -->
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">@dimen/pick_dialog_background_alpha</item>
+        <item name="android:windowAnimationStyle">@style/PickDialogAnimation</item>
     </style>
 </resources>

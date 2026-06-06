@@ -50,14 +50,6 @@ flag {
 }
 
 flag {
-    name: "redirect_get_content_ro"
-    namespace: "documentsui"
-    description: "Redirects GET_CONTENT requests to Photopicker when appropriate"
-    bug: "377771195"
-    is_fixed_read_only: true
-}
-
-flag {
     name: "use_peek_preview_ro"
     namespace: "documentsui"
     description: "Enables the Peek previewing capability as a substitute for the Inspector."
@@ -82,9 +74,169 @@ flag {
 }
 
 flag {
-    name: "home_screen_files"
+    name: "home_screen_files_ro"
     namespace: "documentsui"
     description: "Enables the home screen folder and its files."
-    bug: "TODO"
+    bug: "438288106"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "single_click_to_select"
+    namespace: "documentsui"
+    description: "Enables single mouse-click to select files"
+    bug: "389814214"
+    is_fixed_read_only: true
+}
+
+flag {
+ name: "use_file_summary"
+ namespace: "documentsui"
+ description: "Enables displaying the file summary for local files in the directory list."
+ bug: "436732697"
+ is_fixed_read_only: true
+}
+
+flag {
+    name: "use_local_search_provider"
+    namespace: "documentsui"
+    description: "Enables local search provider feature"
+    bug: "436732697"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "use_allfiles_root_for_recents"
+    namespace: "documentsui"
+    description: "Enables use of MediaDocumentProvider files_root for the Recents view"
+    bug: "444316005"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "cloud_features"
+    namespace: "documentsui"
+    description: "Enables features for the cloud storage root"
+    bug: "451775371"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "drags_from_other_apps"
+    namespace: "documentsui"
+    description: "Enables handling of system-level drag events from other apps."
+    bug: "440196110"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "use_approved_document_handler"
+    namespace: "documentsui"
+    description: "Enables approved document handler on DocumentsUI."
+    bug: "440464827"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "use_new_open_with"
+    namespace: "documentsui"
+    description: "Enables the new open-with flow that relies on implicit routing to ResolverActivity."
+    bug: "459640815"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "get_info_dialog"
+    namespace: "documentsui"
+    description: "Replaces the Inspector activity with a Get Info dialog"
+    bug: "458494432"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "include_remote_roots_in_recents"
+    namespace: "documentsui"
+    description: "Enables remote Roots such as cloud storage providers to show files in Recents"
+    bug: "447970143"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "stop_copy_on_exception"
+    namespace: "documentsui"
+    description: "Enables stopping a copy job immediately upon any exception"
+    bug: "500859561"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "use_documentsprovider_search_by_document_api"
+    namespace: "documentsui"
+    description: "Enables sub-tree search in roots that support scoping search to the current document"
+    bug: "488948336"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "documentsprovider_async_sequence_number"
+    namespace: "documentsui"
+    description: "Enables async sequence number support for DocumentsProvider queries in SearchV2."
+    bug: "495129247"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "use_updated_last_modified_filters"
+    namespace: "documentsui"
+    description: "Enables the use of updated last modified filter options during search"
+    bug: "505936224"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "update_loading_state_on_null_extras"
+    namespace: "documentsui"
+    description: "Clear the loading state in Model when extras are null to avoid UI hang."
+    bug: "507225703"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "homescreen_file_operations_contentprovider"
+    namespace: "documentsui"
+    description: "Enable a ContentProvider that allow Launcher to enqueue file operations to move/copy to homescreen."
+    bug: "505162200"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "continuous_search"
+    namespace: "documentsui"
+    description: "Enables searching without recreating loaders in SearchV2."
+    bug: "514456365"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "in_memory_sorting"
+    namespace: "documentsui"
+    description: "Enables in-memory sorting of cursor results to prevent IPC thrashing."
+    bug: "495129247"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "use_custom_menu"
+    namespace: "documentsui"
+    description: "Enables custom menu implementation for precise styling control."
+    bug: "482720734"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "hide_non_search_chips"
+    namespace: "documentsui"
+    description: "Removes the Images / Audio / Videos / Documents file category filters."
+    bug: "515297366"
     is_fixed_read_only: true
 }

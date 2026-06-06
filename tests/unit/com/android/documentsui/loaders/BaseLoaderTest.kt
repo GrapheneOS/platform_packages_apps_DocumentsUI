@@ -15,33 +15,37 @@
  */
 package com.android.documentsui.loaders
 
+import android.annotation.SuppressLint
 import android.os.Bundle
 import android.os.Parcel
 import android.provider.DocumentsContract
+import androidx.loader.app.LoaderManager
 import com.android.documentsui.DirectoryResult
+import com.android.documentsui.Model
 import com.android.documentsui.TestActivity
 import com.android.documentsui.TestConfigStore
 import com.android.documentsui.base.DocumentInfo
+import com.android.documentsui.base.RootInfo
 import com.android.documentsui.base.UserId
 import com.android.documentsui.sorting.SortModel
 import com.android.documentsui.testing.ActivityManagers
 import com.android.documentsui.testing.TestEnv
+import com.android.documentsui.testing.TestFeatures
 import com.android.documentsui.testing.TestModel
+import com.android.documentsui.testing.TestProvidersAccess
 import com.android.documentsui.testing.UserManagers
 import java.time.Duration
 import java.util.Locale
 import kotlin.time.Duration.Companion.hours
 import org.junit.Before
 
-/**
- * Returns the number of matched files, or -1.
- */
+/** Returns the number of matched files, or -1. */
 fun getFileCount(result: DirectoryResult?) = result?.cursor?.count ?: -1
 
 /**
- * A data class that holds parameters that can be varied for the loader test. The last
- * value, expectedCount, can be used for simple tests that check that the number of
- * returned files matches the expectations.
+ * A data class that holds parameters that can be varied for the loader test. The last value,
+ * expectedCount, can be used for simple tests that check that the number of returned files matches
+ * the expectations.
  */
 data class LoaderTestParams(
     // Number of fake files to populate the mock (queried) DocumentsProvider with.
@@ -70,37 +74,75 @@ data class LoaderTestParams(
 }
 
 /**
- * Common base class for search and folder loaders.
+ * Helper function that given `DirectoryResult` returns a list of `DocumentInfo` objects
+ * representing then.
  */
+@SuppressLint("VisibleForTests")
+fun getDocuments(result: DirectoryResult?): List<DocumentInfo> {
+    if (result == null) {
+        return listOf()
+    }
+    val model = Model(TestFeatures())
+    model.update(result)
+    val documents = mutableListOf<DocumentInfo>()
+    for (modelId in result.modelIds) {
+        val documentInfo = model.getDocument(modelId)
+        if (documentInfo != null) {
+            documents.add(documentInfo)
+        }
+    }
+    return documents
+}
+
+/** An extension of loader callbacks that allows one to wait for the deliverResult call. */
+interface WaitableLoaderCallbacks : LoaderManager.LoaderCallbacks<DirectoryResult?> {
+    fun awaitResultDelivery()
+}
+
+/** Common base class for search and folder loaders. */
 open class BaseLoaderTest {
     lateinit var environment: TestEnv
     lateinit var activity: TestActivity
     lateinit var testConfigStore: TestConfigStore
 
+    /** Returns the root info for the current environment. */
+    open fun getEnvRootInfo(): RootInfo {
+        return TestProvidersAccess.HOME
+    }
+
     @Before
     fun setUp() {
-        environment = TestEnv.create()
+        environment = TestEnv.create(getEnvRootInfo().authority)
         testConfigStore = TestConfigStore()
         environment.state.configStore = testConfigStore
-        environment.state.showHiddenFiles = false
+        environment.state.setIsShowHiddenFiles(false)
         val parcel = Parcel.obtain()
         environment.state.sortModel = SortModel.CREATOR.createFromParcel(parcel)
 
         activity = TestActivity.create(environment)
         activity.activityManager = ActivityManagers.create(false)
         activity.userManager = UserManagers.create()
+
+        environment.providers.configurePm(activity.packageMgr)
+    }
+
+    /** Restarts the loader created by the specified callbacks and waits for the result. */
+    fun startLoadingAndAwaitResult(callbacks: WaitableLoaderCallbacks) {
+        activity.supportLoaderManager.restartLoader(LoaderIds.TEST, null, callbacks).startLoading()
+        callbacks.awaitResultDelivery()
     }
 
     /**
-     * Creates a text, PNG, MP4 and MPG files named sample-000x, for x in 0 .. count - 1.
-     * Each file gets a matching extension. The 0th file is modified 1h, 1st 2 hours, .. etc., ago.
+     * Creates a text, PNG, MP4 and MPG files named sample-000x, for x in 0 .. count - 1. Each file
+     * gets a matching extension. The 0th file is modified 1h, 1st 2 hours, .. etc., ago.
      */
     fun createDocuments(count: Int): Array<DocumentInfo> {
         val extensionList = arrayOf("txt", "png", "mp4", "mpg")
         val now = System.currentTimeMillis()
-        val flags = (DocumentsContract.Document.FLAG_SUPPORTS_WRITE
-                or DocumentsContract.Document.FLAG_SUPPORTS_DELETE
-                or DocumentsContract.Document.FLAG_SUPPORTS_RENAME)
+        val flags =
+            (DocumentsContract.Document.FLAG_SUPPORTS_WRITE or
+                DocumentsContract.Document.FLAG_SUPPORTS_DELETE or
+                DocumentsContract.Document.FLAG_SUPPORTS_RENAME)
         return Array(count) { i ->
             val id = String.format(Locale.US, "%05d", i)
             val name = "sample-$id.${extensionList[i % extensionList.size]}"
@@ -109,7 +151,7 @@ open class BaseLoaderTest {
                 TestModel.guessMimeType(name),
                 flags,
                 now - 1.hours.inWholeMilliseconds * i,
-                UserId.DEFAULT_USER
+                UserId.DEFAULT_USER,
             )
         }
     }

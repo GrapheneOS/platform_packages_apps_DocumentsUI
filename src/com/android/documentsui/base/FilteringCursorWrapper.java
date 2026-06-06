@@ -20,6 +20,7 @@ import static com.android.documentsui.base.DocumentInfo.getCursorLong;
 import static com.android.documentsui.base.DocumentInfo.getCursorString;
 import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.base.SharedMinimal.TAG;
+import static com.android.documentsui.util.FlagUtils.isDesktopUxPhase2FlagEnabled;
 
 import android.database.AbstractCursor;
 import android.database.ContentObserver;
@@ -28,10 +29,25 @@ import android.os.Bundle;
 import android.provider.DocumentsContract.Document;
 import android.util.Log;
 
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+
 /**
  * Cursor wrapper that filters cursor results by given conditions.
  */
 public class FilteringCursorWrapper extends AbstractCursor {
+    private static final Set<String> NON_DESKTOP_FOLDERS = new HashSet<>(Arrays.asList(
+            "primary:Android",
+            "primary:Alarms",
+            "primary:Audiobooks",
+            "primary:Music",
+            "primary:Notifications",
+            "primary:Podcasts",
+            "primary:Recordings",
+            "primary:Ringtones"
+    ));
+
     private final Cursor mCursor;
 
     private int[] mPositions;
@@ -62,12 +78,35 @@ public class FilteringCursorWrapper extends AbstractCursor {
         });
     }
 
-    /** Filters cursor according to last modified time, and reject earlier than given timestamp. */
+    /**
+     * Filters cursor according to last modified time, and reject earlier than given timestamp.
+     *
+     * @param rejectBeforeTimestamp Files modified before this timestamp will be rejected.
+     */
     public void filterLastModified(long rejectBeforeTimestamp) {
-        filterByCondition((cursor) -> {
-            final long lastModified = getCursorLong(cursor, Document.COLUMN_LAST_MODIFIED);
-            return lastModified >= rejectBeforeTimestamp;
-        });
+        filterLastModified(rejectBeforeTimestamp, 0);
+    }
+
+    /**
+     * Filters cursor according to last modified time range.
+     *
+     * @param rejectBeforeTimestamp Files modified before this timestamp will be rejected.
+     * @param rejectAfterTimestamp Files modified after this timestamp will be rejected. Use 0 to
+     *     disable this check.
+     */
+    public void filterLastModified(long rejectBeforeTimestamp, long rejectAfterTimestamp) {
+        filterByCondition(
+                (cursor) -> {
+                    final long lastModified = getCursorLong(cursor, Document.COLUMN_LAST_MODIFIED);
+                    if (rejectBeforeTimestamp > 0 && lastModified < rejectBeforeTimestamp) {
+                        return false;
+                    }
+
+                    // The range is [rejectBeforeTimestamp, rejectAfterTimestamp), making it
+                    // exclusive of the rejectAfterTimestamp. This is because the after threshold
+                    // represents the start of the next time period (e.g. 12 AM today).
+                    return (rejectAfterTimestamp <= 0 || lastModified < rejectAfterTimestamp);
+                });
     }
 
     /** Filter hidden files based on preference. */
@@ -76,15 +115,37 @@ public class FilteringCursorWrapper extends AbstractCursor {
             return;
         }
 
-        filterByCondition((cursor) -> {
-            // Judge by name and documentId separately because for some providers
-            // e.g. DownloadProvider, documentId may not contain file name.
-            final String name = getCursorString(cursor, Document.COLUMN_DISPLAY_NAME);
-            final String documentId = getCursorString(cursor, Document.COLUMN_DOCUMENT_ID);
-            boolean documentIdHidden = documentId != null && documentId.contains("/.");
-            boolean fileNameHidden = name != null && name.startsWith(".");
-            return !(documentIdHidden || fileNameHidden);
-        });
+        filterByCondition(
+                (cursor) -> {
+                    // TODO(b/454477915): We shouldn't rely on the documentId when handling file
+                    //  path related logic, it only works with ExternalStorageProvider right now.
+                    // Judge by name and documentId separately because for some providers
+                    // e.g. DownloadProvider, documentId may not contain file name.
+                    final String name = getCursorString(cursor, Document.COLUMN_DISPLAY_NAME);
+                    final String documentId = getCursorString(cursor, Document.COLUMN_DOCUMENT_ID);
+                    // Filter dot files and its sub folders/files.
+                    boolean documentIdHidden = documentId != null && documentId.contains("/.");
+                    boolean fileNameHidden = name != null && name.startsWith(".");
+                    if (documentIdHidden || fileNameHidden) {
+                        return false;
+                    }
+                    if (isDesktopUxPhase2FlagEnabled() && documentId != null) {
+                        // Filter desktop folders and their sub folders/files.
+                        final int firstSlashIndex = documentId.indexOf('/');
+                        final String topLevelFolderId =
+                                firstSlashIndex != -1
+                                        ? documentId.substring(0, firstSlashIndex)
+                                        : documentId;
+                        if (NON_DESKTOP_FOLDERS.contains(topLevelFolderId)) {
+                            return false;
+                        }
+                        // Filter sub folder/files under top level dot folder like "primary:.xxx".
+                        if (topLevelFolderId.contains(":.")) {
+                            return false;
+                        }
+                    }
+                    return true;
+                });
     }
 
     @Override

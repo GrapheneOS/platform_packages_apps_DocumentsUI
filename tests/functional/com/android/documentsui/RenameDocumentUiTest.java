@@ -16,13 +16,20 @@
 
 package com.android.documentsui;
 
+import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
+
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+
+import androidx.annotation.StringRes;
 import androidx.test.filters.LargeTest;
 import androidx.test.uiautomator.UiObjectNotFoundException;
 
 import com.android.documentsui.files.FilesActivity;
+import com.android.documentsui.rules.OverrideFlagsRule;
 import com.android.documentsui.rules.TestFilesRule;
 import com.android.documentsui.util.VersionUtils;
 
@@ -38,6 +45,8 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
     @Rule
     public final TestFilesRule mTestFilesRule = new TestFilesRule();
 
+    @Rule public final OverrideFlagsRule mOverrideFlagsRule = new OverrideFlagsRule();
+
     @Before
     public void setUpTest() {
         bots.roots.closeDrawer();
@@ -47,7 +56,7 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
     public void testRenameEnabled_SingleSelection() throws Exception {
         bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
         bots.main.openOverflowMenu();
-        bots.main.assertMenuEnabled(R.string.menu_rename, true);
+        bots.menu.assertListMenuItemsVisibleAndEnabled(R.string.menu_rename);
 
         // Dismiss more options window
         device.pressBack();
@@ -58,7 +67,7 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
         if (VersionUtils.isAtLeastR()) {
             bots.directory.selectDocument(TestFilesRule.FILE_NAME_NO_RENAME, 1);
             bots.main.openOverflowMenu();
-            bots.main.assertMenuEnabled(R.string.menu_rename, false);
+            bots.menu.assertListMenuItemsGone(R.string.menu_rename);
 
             // Dismiss more options window
             device.pressBack();
@@ -71,7 +80,7 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
             bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
             bots.directory.selectDocument(TestFilesRule.FILE_NAME_NO_RENAME, 2);
             bots.main.openOverflowMenu();
-            bots.main.assertMenuEnabled(R.string.menu_rename, false);
+            bots.menu.assertListMenuItemsGone(R.string.menu_rename);
 
             // Dismiss more options window
             device.pressBack();
@@ -84,7 +93,7 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
             bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
             bots.directory.selectDocument(TestFilesRule.FILE_NAME_2, 2);
             bots.main.openOverflowMenu();
-            bots.main.assertMenuEnabled(R.string.menu_rename, false);
+            bots.menu.assertListMenuItemsGone(R.string.menu_rename);
 
             // Dismiss more options window
             device.pressBack();
@@ -104,7 +113,7 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.main.clickDialogOkButton(/* closeSoftKeyboard */ true);
 
         bots.directory.waitForDocument(newName);
-        bots.directory.assertDocumentsAbsent(TestFilesRule.FILE_NAME_1);
+        bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.FILE_NAME_1);
         bots.directory.assertDocumentsCount(4);
     }
 
@@ -118,10 +127,10 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.main.setDialogText(newName);
 
         device.waitForIdle();
-        bots.keyboard.pressEnter();
+        bots.keyboard.pressImeActionButtonOnEditText();
 
         bots.directory.waitForDocument(newName);
-        bots.directory.assertDocumentsAbsent(TestFilesRule.FILE_NAME_1);
+        bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.FILE_NAME_1);
         bots.directory.assertDocumentsCount(4);
     }
 
@@ -132,7 +141,7 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
         clickRename();
 
         device.waitForIdle();
-        bots.keyboard.pressEnter();
+        bots.keyboard.pressImeActionButtonOnEditText();
 
         bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1);
         bots.directory.assertDocumentsCount(4);
@@ -148,11 +157,42 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
 
         bots.main.clickDialogCancelButton(/* closeSoftKeyboard */ true);
 
-        bots.directory.assertDocumentsVisible(TestFilesRule.FILE_NAME_1);
-        bots.directory.assertDocumentsAbsent(newName);
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1);
+        bots.directory.waitUntilDocumentDoesNotExist(newName);
         bots.directory.assertDocumentsCount(4);
 
         bots.directory.assertSelection(1);
+    }
+
+    @Test
+    public void testRenameFile_TrimTrailingSpaces() throws Exception {
+        String inputNameText = " " + newName + " ";
+        bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
+
+        clickRename();
+
+        device.waitForIdle();
+        bots.main.setDialogText(inputNameText);
+
+        device.waitForIdle();
+        bots.main.clickDialogOkButton(/* closeSoftKeyboard */ true);
+
+        // Ensure that only the end of the filename gets trimmed
+        bots.directory.waitForDocument(" " + newName);
+        bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.FILE_NAME_1);
+        bots.directory.assertDocumentsCount(4);
+    }
+
+    @Test
+    public void testRenameFile_ToExistingFileAndTrimTrailingSpaces() throws Exception {
+        String nameWithSpace = TestFilesRule.FILE_NAME_2 + " ";
+
+        renameWithConflict(nameWithSpace);
+        bots.main.clickDialogCancelButton(/* closeSoftKeyboard */ true);
+
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1);
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_2);
+        bots.directory.assertDocumentsCount(4);
     }
 
     @Test
@@ -165,27 +205,72 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
 
         bots.main.setDialogText(newName);
 
-        bots.keyboard.pressEnter();
+        bots.keyboard.pressImeActionButtonOnEditText();
 
-        bots.directory.assertDocumentsAbsent(oldName);
-        bots.directory.assertDocumentsVisible(newName);
+        bots.directory.waitUntilDocumentDoesNotExist(oldName);
+        bots.directory.waitForDocument(newName);
+        bots.directory.assertDocumentsCount(4);
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testRename_EmptyFileName_M3() throws Exception {
+        renameToEmptyString(R.string.empty_string_rename_error);
+    }
+
+    @Test
+    @DisableFlags(FLAG_USE_MATERIAL3)
+    public void testRename_EmptyFileName_NonM3() throws Exception {
+        renameToEmptyString(R.string.missing_rename_error);
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testRename_CreateHiddenFile() throws Exception {
+        bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
+
+        clickRename();
+        bots.main.setDialogText(TestFilesRule.HIDDEN_FILE_NAME);
+        assertTrue(bots.main.findRenameErrorMessage(R.string.hidden_file_rename_warning).exists());
+        bots.keyboard.pressImeActionButtonOnEditText();
+        bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.HIDDEN_FILE_NAME);
+        bots.directory.assertDocumentsCount(3);
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testRename_ContainsInvalidCharacters() throws Exception {
+        bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
+
+        clickRename();
+        bots.main.setDialogText(TestFilesRule.INVALID_FILE_NAME);
+        assertTrue(
+                bots.main
+                        .findUiObjectWithResIdAndSuffix(R.string.rename_invalid_character, "/")
+                        .exists());
+        bots.keyboard.pressImeActionButtonOnEditText();
+        assertTrue(
+                bots.main
+                        .findUiObjectWithResIdAndSuffix(R.string.rename_invalid_character, "/")
+                        .exists());
+        bots.main.clickDialogCancelButton(/* closeSoftKeyboard */ true);
         bots.directory.assertDocumentsCount(4);
     }
 
     @Test
     public void testRename_NameExists() throws Exception {
-        renameWithConflict();
+        renameWithConflict(TestFilesRule.FILE_NAME_2);
 
         bots.main.clickDialogCancelButton(/* closeSoftKeyboard */ true);
 
-        bots.directory.assertDocumentsVisible(TestFilesRule.FILE_NAME_1);
-        bots.directory.assertDocumentsVisible(TestFilesRule.FILE_NAME_2);
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1);
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_2);
         bots.directory.assertDocumentsCount(4);
     }
 
     @Test
     public void testRename_RecoverAfterConflict() throws Exception {
-        renameWithConflict();
+        renameWithConflict(TestFilesRule.FILE_NAME_2);
         device.waitForIdle();
 
         bots.main.setDialogText(newName);
@@ -194,22 +279,36 @@ public class RenameDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.main.clickDialogOkButton(/* closeSoftKeyboard */ true);
 
         bots.directory.waitForDocument(newName);
-        bots.directory.assertDocumentsAbsent(TestFilesRule.FILE_NAME_1);
+        bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.FILE_NAME_1);
         bots.directory.assertDocumentsCount(4);
     }
 
-    private void renameWithConflict() throws Exception {
+    private void renameToEmptyString(@StringRes int resId) throws Exception {
+        String emptyName = "";
+        bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
+
+        clickRename();
+        bots.main.setDialogText(emptyName);
+        bots.keyboard.pressImeActionButtonOnEditText();
+        assertTrue(bots.main.findRenameErrorMessage(resId).exists());
+
+        bots.main.clickDialogCancelButton(/* closeSoftKeyboard */ true);
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1);
+        bots.directory.assertDocumentsCount(4);
+    }
+
+    private void renameWithConflict(String newName) throws Exception {
         // Check that document with the new name exists
-        bots.directory.assertDocumentsVisible(TestFilesRule.FILE_NAME_2);
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_2);
         bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
 
         clickRename();
 
         bots.main.assertDialogText(TestFilesRule.FILE_NAME_1);
-        assertFalse(bots.main.findRenameErrorMessage().exists());
-        bots.main.setDialogText(TestFilesRule.FILE_NAME_2);
-        bots.keyboard.pressEnter();
-        assertTrue(bots.main.findRenameErrorMessage().exists());
+        assertFalse(bots.main.findRenameErrorMessage(R.string.name_conflict).exists());
+        bots.main.setDialogText(newName);
+        bots.keyboard.pressImeActionButtonOnEditText();
+        assertTrue(bots.main.findRenameErrorMessage(R.string.name_conflict).exists());
     }
 
     private void clickRename() throws UiObjectNotFoundException {

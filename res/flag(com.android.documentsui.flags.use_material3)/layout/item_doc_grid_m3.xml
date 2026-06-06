@@ -14,7 +14,7 @@
      limitations under the License.
 -->
 
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.android.documentsui.dirlist.GridDocumentView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/item_root"
     android:layout_width="@dimen/grid_width_m3"
@@ -22,7 +22,8 @@
     android:layout_margin="@dimen/grid_item_margin_m3"
     android:clickable="true"
     android:defaultFocusHighlightEnabled="false"
-    android:focusable="true">
+    android:focusable="true"
+    android:focusableInTouchMode="true">
 
 <!-- Main item thumbnail.  Comprised of two overlapping images, the
          visibility of which is controlled by code in
@@ -127,6 +128,112 @@
 
         </FrameLayout>
 
+        <FrameLayout
+            android:id="@+id/upload_icon"
+            android:layout_width="@dimen/grid_inline_sync_cloud_icon_size"
+            android:layout_height="@dimen/grid_inline_sync_cloud_icon_size"
+            android:layout_gravity="bottom|end"
+            android:layout_marginBottom="6dp"
+            android:layout_marginEnd="8dp"
+            android:focusable="false"
+            android:visibility="gone"
+            android:clickable="false">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitCenter"
+                android:layout_gravity="center"
+                android:tint="?attr/colorSurfaceContainerLowest"
+                android:src="@drawable/ic_cloud_m3" />
+
+            <ImageView
+                android:layout_width="@dimen/grid_inline_sync_inner_cloud_icon_size"
+                android:layout_height="@dimen/grid_inline_sync_inner_cloud_icon_size"
+                android:scaleType="fitCenter"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_upload_m3" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@android:id/progress"
+            android:layout_width="@dimen/grid_inline_circular_icon_size"
+            android:layout_height="@dimen/grid_inline_circular_icon_size"
+            android:layout_gravity="bottom|end"
+            android:layout_marginBottom="@dimen/grid_inline_sync_progress_margin"
+            android:layout_marginEnd="@dimen/grid_inline_sync_progress_margin"
+            android:focusable="false"
+            android:visibility="gone"
+            android:clickable="false">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:src="@drawable/ic_sync_circle_background_m3" />
+
+            <ImageView
+                android:layout_height="match_parent"
+                android:layout_width="match_parent"
+                android:layout_gravity="center"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_sync_progress_m3" />
+
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/progress_tick_icon"
+            android:layout_width="@dimen/grid_inline_circular_icon_size"
+            android:layout_height="@dimen/grid_inline_circular_icon_size"
+            android:layout_gravity="bottom|end"
+            android:layout_marginBottom="@dimen/grid_inline_sync_progress_margin"
+            android:layout_marginEnd="@dimen/grid_inline_sync_progress_margin"
+            android:visibility="gone"
+            android:focusable="false"
+            android:clickable="false">
+
+            <ImageView
+                android:layout_height="match_parent"
+                android:layout_width="match_parent"
+                android:scaleType="fitCenter"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_sync_circle_background_m3" />
+
+            <ImageView
+                android:layout_height="match_parent"
+                android:layout_width="match_parent"
+                android:layout_gravity="center"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_tick_m3" />
+
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/sync_error_icon"
+            android:layout_width="@dimen/grid_inline_circular_icon_size"
+            android:layout_height="@dimen/grid_inline_circular_icon_size"
+            android:layout_gravity="bottom|end"
+            android:layout_marginBottom="@dimen/grid_inline_sync_error_margin"
+            android:layout_marginEnd="@dimen/grid_inline_sync_error_margin"
+            android:visibility="gone"
+            android:focusable="false"
+            android:clickable="false">
+
+            <ImageView
+                android:layout_height="match_parent"
+                android:layout_width="match_parent"
+                android:scaleType="fitCenter"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_sync_circle_background_m3" />
+
+            <ImageView
+                android:layout_height="@dimen/grid_inline_sync_error_inner_icon_size"
+                android:layout_width="@dimen/grid_inline_sync_error_inner_icon_size"
+                android:layout_gravity="center"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_sync_error_m3" />
+
+        </FrameLayout>
+
     </FrameLayout>
 
     <!-- Item nameplate. Has some text fields (title, size, mod-time, etc). -->
@@ -201,4 +308,4 @@
 
     </LinearLayout>
 
-</RelativeLayout>
+</com.android.documentsui.dirlist.GridDocumentView>

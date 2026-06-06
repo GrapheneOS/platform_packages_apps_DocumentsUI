@@ -22,11 +22,8 @@ import android.app.DownloadManager;
 import android.app.DownloadManager.Request;
 import android.content.Context;
 import android.net.Uri;
-import android.view.MotionEvent;
 
 import androidx.test.filters.LargeTest;
-import androidx.test.uiautomator.Configurator;
-import androidx.test.uiautomator.UiObject;
 
 import com.android.documentsui.files.FilesActivity;
 
@@ -48,8 +45,8 @@ public class IntegratedDownloadsUiTest extends ActivityTestJunit4<FilesActivity>
         // We'll still see an entry in the downloads UI with a "Queued" label.
         dm.enqueue(new Request(Uri.parse("http://hammychamp.toodles")));
 
-        bots.roots.openRoot("Downloads");
-        bots.directory.assertDocumentsVisible("Queued");
+        switchRoot("Downloads");
+        bots.directory.waitForDocument("Queued");
     }
 
     @Ignore
@@ -60,14 +57,8 @@ public class IntegratedDownloadsUiTest extends ActivityTestJunit4<FilesActivity>
         // This downloads fails! But it'll still show up.
         dm.enqueue(new Request(Uri.parse("http://www.google.com/hamfancy")));
 
-        bots.roots.openRoot("Downloads");
-        UiObject doc = bots.directory.findDocument("Unsuccessful");
-        doc.waitForExists(TIMEOUT);
-
-        int toolType = Configurator.getInstance().getToolType();
-        Configurator.getInstance().setToolType(MotionEvent.TOOL_TYPE_FINGER);
-        doc.click();
-        Configurator.getInstance().setToolType(toolType);
+        switchRoot("Downloads");
+        bots.directory.openDocument("Unsuccessful");
 
         assertTrue(bots.main.findDownloadRetryDialog().exists());
 

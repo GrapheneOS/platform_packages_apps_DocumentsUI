@@ -24,6 +24,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 /**
  * A custom {@link ContentObserver} which constructed by a {@link ContentLock}
  * and a {@link Runnable} callback. It will callback when it's onChange and ContentLock is unlock.
@@ -32,10 +34,40 @@ public final class LockingContentObserver extends ContentObserver {
     private final ContentLock mLock;
     private final Runnable mContentChangedCallback;
 
+    /** Remembers if we blocked some notification so that we can post them, once unblocked. */
+    private final AtomicBoolean mHasPending = new AtomicBoolean(false);
+
+    /** Remembers if the change notifications are paused. */
+    private final AtomicBoolean mPaused = new AtomicBoolean(false);
+
     public LockingContentObserver(ContentLock lock, Runnable contentChangedCallback) {
-        super(new Handler(Looper.getMainLooper()));
+        this(new Handler(Looper.getMainLooper()), lock, contentChangedCallback);
+    }
+
+    public LockingContentObserver(
+            Handler handler, ContentLock lock, Runnable contentChangedCallback) {
+        super(handler);
         mLock = lock;
         mContentChangedCallback = contentChangedCallback;
+    }
+
+    /**
+     * Sets whether this observer is paused or not. In the paused state the change notifications are
+     * not propagated. However, the observer remembers if it ignored any notifications. Once
+     * unpaused, if any notifications were suppressed, a single onChange notification, for all those
+     * suppressed notifications, is generated.
+     *
+     * @param paused Whether or not the observer is paused.
+     */
+    public void setPaused(boolean paused) {
+        if (mPaused.compareAndSet(!paused, paused)) {
+            if (mHasPending.compareAndSet(true, false)) {
+                if (DEBUG) {
+                    Log.d(TAG, "Triggering a pending request.");
+                }
+                onChange(true);
+            }
+        }
     }
 
     @Override
@@ -45,6 +77,13 @@ public final class LockingContentObserver extends ContentObserver {
 
     @Override
     public void onChange(boolean selfChange) {
+        if (mPaused.get()) {
+            if (DEBUG) {
+                Log.d(TAG, "Change dropped due to pause.");
+            }
+            mHasPending.set(true);
+            return;
+        }
         if (DEBUG) {
             Log.d(TAG, "Content updated.");
         }

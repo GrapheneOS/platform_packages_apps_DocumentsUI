@@ -19,14 +19,16 @@ package com.android.documentsui;
 import static com.android.documentsui.StubProvider.ROOT_0_ID;
 import static com.android.documentsui.flags.Flags.FLAG_DESKTOP_FILE_HANDLING_RO;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
+import static com.android.documentsui.flags.Flags.FLAG_USE_NEW_OPEN_WITH;
 import static com.android.documentsui.flags.Flags.FLAG_ZIP_NG_RO;
-import static com.android.documentsui.util.FlagUtils.isDesktopFileHandlingFlagEnabled;
 
 import android.graphics.Point;
 import android.graphics.Rect;
+import android.net.Uri;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 
+import androidx.annotation.StringRes;
 import androidx.test.filters.LargeTest;
 
 import com.android.documentsui.base.DocumentInfo;
@@ -45,76 +47,118 @@ import java.util.Map;
 
 @LargeTest
 public class ContextMenuUiTest extends ActivityTestJunit4<FilesActivity> {
+    private static final @StringRes int EXTRACT = R.string.menu_extract_here;
+    private static final @StringRes int BROWSE = R.string.menu_browse;
+    private static final @StringRes int SHARE = R.string.menu_share;
+    private static final @StringRes int OPEN = R.string.menu_open;
+    private static final @StringRes int OPEN_WITH = R.string.menu_open_with;
+    private static final @StringRes int CUT = R.string.menu_cut_to_clipboard;
+    private static final @StringRes int COPY = R.string.menu_copy_to_clipboard;
+    private static final @StringRes int RENAME = R.string.menu_rename;
+    private static final @StringRes int DELETE_FOREVER = R.string.menu_permanently_delete;
+    private static final @StringRes int OPEN_IN_NEW_WINDOW = R.string.menu_open_in_new_window;
+    private static final @StringRes int SELECT_ALL = R.string.menu_select_all;
+    private static final @StringRes int NEW_FOLDER = R.string.menu_create_dir;
+
     @Rule
     public final OverrideFlagsRule mOverrideFlagsRule = new OverrideFlagsRule();
 
     @Rule
     public final TestFilesRule mTestFilesRule =
             new TestFilesRule()
-                    .createFolderInRoot(ROOT_0_ID, TestFilesRule.DIR_NAME_1)
-                    .createFolderWithParent(TestFilesRule.DIR_NAME_1, "ChildDir1")
-                    .createFileInRoot(ROOT_0_ID, "file0.log", "text/plain")
-                    .createFileInRoot(ROOT_0_ID, "file1.png", "image/png")
-                    .createFileInRoot(ROOT_0_ID, "file2.csv", "text/csv")
-                    .createFileInRoot(ROOT_0_ID, "archive.zip", "application/zip")
-                    .createFileInRoot(ROOT_0_ID, "anotherFile0.log", "text/plain")
-                    .createFileInRoot(ROOT_0_ID, "poodles.text", "text/plain");
+                    .createTestFiles(
+                            (docsHelper) -> {
+                                final RootInfo root = docsHelper.getRoot(ROOT_0_ID);
+                                final Uri dir1 =
+                                        docsHelper.createFolder(root, TestFilesRule.DIR_NAME_1);
+                                docsHelper.createFolder(dir1, "ChildDir1");
+                                docsHelper.createDocument(root, "text/plain", "file0.log");
+                                docsHelper.createDocument(root, "image/png", "file1.png");
+                                docsHelper.createDocument(root, "text/csv", "file2.csv");
+                                docsHelper.createDocument(root, "application/zip", "archive.zip");
+                                docsHelper.createDocument(root, "text/plain", "anotherFile0.log");
+                                docsHelper.createDocument(root, "text/plain", "poodles.text");
+                            });
 
-    private Map<String, Boolean> menuItems;
+    // Menu items and whether they should be visible.
+    private Map<Integer, Boolean> mMenuItems;
 
     @Before
     public void setUpTest() {
         bots.roots.closeDrawer();
-        menuItems = new HashMap<>();
+        mMenuItems = new HashMap<>();
 
-        menuItems.put("Extract", false);
-        menuItems.put("Browse", false);
-        menuItems.put("Share", false);
-        menuItems.put("Open", false);
-        menuItems.put("Open with", false);
-        menuItems.put("Cut", false);
-        menuItems.put("Copy", false);
-        menuItems.put("Rename", false);
-        menuItems.put("Delete", false);
-        menuItems.put("Open in new window", false);
-        menuItems.put("Select all", false);
-        menuItems.put("New folder", false);
+        mMenuItems.put(EXTRACT, false);
+        mMenuItems.put(BROWSE, false);
+        mMenuItems.put(SHARE, false);
+        mMenuItems.put(OPEN, false);
+        mMenuItems.put(OPEN_WITH, false);
+        mMenuItems.put(CUT, false);
+        mMenuItems.put(COPY, false);
+        mMenuItems.put(RENAME, false);
+        mMenuItems.put(DELETE_FOREVER, false);
+        mMenuItems.put(OPEN_IN_NEW_WINDOW, false);
+        mMenuItems.put(SELECT_ALL, false);
+        mMenuItems.put(NEW_FOLDER, false);
+    }
+
+    private int[] shouldBeVisibleItems() {
+        return mMenuItems.entrySet().stream()
+                .filter(item -> item.getValue().booleanValue())
+                .mapToInt(Map.Entry::getKey)
+                .toArray();
+    }
+
+    private int[] shouldBeGoneItems() {
+        return mMenuItems.entrySet().stream()
+                .filter(item -> !item.getValue().booleanValue())
+                .mapToInt(Map.Entry::getKey)
+                .toArray();
     }
 
     @Test
     @DisableFlags({FLAG_DESKTOP_FILE_HANDLING_RO})
-    public void testContextMenu_onFile() throws Exception {
-        menuItems.put("Share", true);
-        menuItems.put("Open", isDesktopFileHandlingFlagEnabled());
-        menuItems.put("Open with", true);
-        menuItems.put("Cut", true);
-        menuItems.put("Copy", true);
-        menuItems.put("Rename", true);
-        menuItems.put("Delete", true);
+    public void testContextMenu_onFile() {
+        mMenuItems.put(SHARE, true);
+        mMenuItems.put(OPEN, false);
+        mMenuItems.put(OPEN_WITH, true);
+        mMenuItems.put(CUT, true);
+        mMenuItems.put(COPY, true);
+        mMenuItems.put(RENAME, true);
+        mMenuItems.put(DELETE_FOREVER, true);
 
         bots.directory.rightClickDocument("file1.png");
-        bots.menu.assertPresentMenuItems(menuItems);
+        bots.menu.assertListMenuItemsVisibleAndEnabled(shouldBeVisibleItems());
+        bots.menu.assertListMenuItemsGone(shouldBeGoneItems());
     }
 
+    /*
+     * Test files with <2 opening apps don't get open-with when file handling flag is enabled but
+     * new open-with is disabled.
+     *
+     * PNGs usually have 2+ opening apps. This test is repeated with CSV below.
+     */
     @Test
     @EnableFlags({FLAG_DESKTOP_FILE_HANDLING_RO})
-    public void testContextMenu_onFilePngDesktop() throws Exception {
+    @DisableFlags({FLAG_USE_NEW_OPEN_WITH})
+    public void testContextMenu_onFilePngDesktop_oldOpenWith() throws Exception {
         RootInfo root = mDocsHelper.getRoot(ROOT_0_ID);
         DocumentInfo doc = mDocsHelper.findFile(root.documentId, "file1.png");
         int pngOpeningApps = FileUtils.countOpeningApps(doc, context.getPackageManager());
 
-        menuItems.put("Share", true);
-        menuItems.put("Open", isDesktopFileHandlingFlagEnabled());
+        mMenuItems.put(SHARE, true);
+        mMenuItems.put(OPEN, true);
         // On desktop, "open with" is only shown when the file has multiple opening apps.
         // Ideally we would mock this, but we can't in these functional tests.
-        menuItems.put("Open with", pngOpeningApps > 1);
-        menuItems.put("Cut", true);
-        menuItems.put("Copy", true);
-        menuItems.put("Rename", true);
-        menuItems.put("Delete", true);
+        mMenuItems.put(OPEN_WITH, pngOpeningApps > 1);
+        mMenuItems.put(CUT, true);
+        mMenuItems.put(COPY, true);
+        mMenuItems.put(RENAME, true);
+        mMenuItems.put(DELETE_FOREVER, true);
 
         bots.directory.rightClickDocument("file1.png");
-        bots.menu.assertPresentMenuItems(menuItems);
+        bots.menu.assertListMenuItemsVisibleAndEnabled(shouldBeVisibleItems());
+        bots.menu.assertListMenuItemsGone(shouldBeGoneItems());
     }
 
     /*
@@ -126,79 +170,106 @@ public class ContextMenuUiTest extends ActivityTestJunit4<FilesActivity> {
      */
     @Test
     @EnableFlags({FLAG_DESKTOP_FILE_HANDLING_RO})
-    public void testContextMenu_onFileCsvDesktop() throws Exception {
+    @DisableFlags({FLAG_USE_NEW_OPEN_WITH})
+    public void testContextMenu_onFileCsvDesktop_oldOpenWith() throws Exception {
         RootInfo root = mDocsHelper.getRoot(ROOT_0_ID);
         DocumentInfo doc = mDocsHelper.findFile(root.documentId, "file2.csv");
         int csvOpeningApps = FileUtils.countOpeningApps(doc, context.getPackageManager());
 
-        menuItems.put("Share", true);
-        menuItems.put("Open", isDesktopFileHandlingFlagEnabled());
+        mMenuItems.put(SHARE, true);
+        mMenuItems.put(OPEN, true);
         // On desktop, "open with" is only shown when the file has multiple opening apps.
         // Ideally we would mock this, but we can't in these functional tests.
-        menuItems.put("Open with", csvOpeningApps > 1);
-        menuItems.put("Cut", true);
-        menuItems.put("Copy", true);
-        menuItems.put("Rename", true);
-        menuItems.put("Delete", true);
+        mMenuItems.put(OPEN_WITH, csvOpeningApps > 1);
+        mMenuItems.put(CUT, true);
+        mMenuItems.put(COPY, true);
+        mMenuItems.put(RENAME, true);
+        mMenuItems.put(DELETE_FOREVER, true);
 
         bots.directory.rightClickDocument("file2.csv");
-        bots.menu.assertPresentMenuItems(menuItems);
+        bots.menu.assertListMenuItemsVisibleAndEnabled(shouldBeVisibleItems());
+        bots.menu.assertListMenuItemsGone(shouldBeGoneItems());
+    }
+
+    @Test
+    @EnableFlags({FLAG_DESKTOP_FILE_HANDLING_RO, FLAG_USE_NEW_OPEN_WITH})
+    public void testContextMenu_onFileDesktop_newOpenWith() {
+        mMenuItems.put(SHARE, true);
+        mMenuItems.put(OPEN, true);
+        // New open-with doesn't auto-launch so it shows for all files (not just files with 2+
+        // opening apps). There is no guarantee that CSV has <2 opening apps but it's likely.
+        // Ideally we would mock the number of opening apps but it's not possible in these
+        // functional tests.
+        mMenuItems.put(OPEN_WITH, true);
+        mMenuItems.put(CUT, true);
+        mMenuItems.put(COPY, true);
+        mMenuItems.put(RENAME, true);
+        mMenuItems.put(DELETE_FOREVER, true);
+
+        bots.directory.rightClickDocument("file2.csv");
+        bots.menu.assertListMenuItemsVisibleAndEnabled(shouldBeVisibleItems());
+        bots.menu.assertListMenuItemsGone(shouldBeGoneItems());
     }
 
     @Test
     @EnableFlags({FLAG_USE_MATERIAL3, FLAG_ZIP_NG_RO})
-    public void testContextMenu_onArchive_shouldHaveBrowseMenuItem() throws Exception {
-        menuItems.clear();
-        menuItems.put("Extract", true);
-        menuItems.put("Browse", true);
+    public void testContextMenu_onArchive_shouldHaveBrowseMenuItem() {
+        mMenuItems.clear();
+        mMenuItems.put(EXTRACT, true);
+        mMenuItems.put(BROWSE, true);
 
         bots.directory.rightClickDocument("archive.zip");
-        bots.menu.assertPresentMenuItems(menuItems);
+        bots.menu.assertListMenuItemsVisibleAndEnabled(shouldBeVisibleItems());
+        bots.menu.assertListMenuItemsGone(shouldBeGoneItems());
     }
 
     @Test
     @DisableFlags({FLAG_ZIP_NG_RO})
-    public void testContextMenu_onArchive_shouldNotHaveBrowseMenuItem() throws Exception {
-        menuItems.clear();
-        menuItems.put("Extract", false);
-        menuItems.put("Browse", false);
+    public void testContextMenu_onArchive_shouldNotHaveBrowseMenuItem() {
+        mMenuItems.clear();
+        mMenuItems.put(EXTRACT, false);
+        mMenuItems.put(BROWSE, false);
 
         bots.directory.rightClickDocument("archive.zip");
-        bots.menu.assertPresentMenuItems(menuItems);
+        bots.menu.assertListMenuItemsVisibleAndEnabled(shouldBeVisibleItems());
+        bots.menu.assertListMenuItemsGone(shouldBeGoneItems());
     }
 
     @Test
-    public void testContextMenu_onDir() throws Exception {
-        menuItems.put("Cut", true);
-        menuItems.put("Copy", true);
-        menuItems.put("Open in new window", true);
-        menuItems.put("Delete", true);
-        menuItems.put("Rename", true);
+    public void testContextMenu_onDir() {
+        mMenuItems.put(CUT, true);
+        mMenuItems.put(COPY, true);
+        mMenuItems.put(OPEN_IN_NEW_WINDOW, true);
+        mMenuItems.put(RENAME, true);
+        mMenuItems.put(DELETE_FOREVER, true);
         bots.directory.rightClickDocument("Dir1");
-        bots.menu.assertPresentMenuItems(menuItems);
+        bots.menu.assertListMenuItemsVisibleAndEnabled(shouldBeVisibleItems());
+        bots.menu.assertListMenuItemsGone(shouldBeGoneItems());
     }
 
     @Test
     public void testContextMenu_onMixedFileDir() throws Exception {
-        menuItems.put("Cut", true);
-        menuItems.put("Copy", true);
-        menuItems.put("Delete", true);
-        bots.directory.selectDocument("file1.png", 1);
+        mMenuItems.put(CUT, true);
+        mMenuItems.put(COPY, true);
+        mMenuItems.put(DELETE_FOREVER, true);
+        bots.directory.selectDocument("anotherFile0.log", 1);
         bots.directory.selectDocument("Dir1", 2);
         bots.directory.rightClickDocument("Dir1");
-        bots.menu.assertPresentMenuItems(menuItems);
+        bots.menu.assertListMenuItemsVisibleAndEnabled(shouldBeVisibleItems());
+        bots.menu.assertListMenuItemsGone(shouldBeGoneItems());
     }
 
     @Test
     public void testContextMenu_onEmptyArea() throws Exception {
-        menuItems.put("Select all", true);
-        menuItems.put("New folder", true);
+        mMenuItems.put(SELECT_ALL, true);
+        mMenuItems.put(NEW_FOLDER, true);
         Rect dirListBounds = bots.directory.findDocumentsList().getBounds();
-        Rect dirBounds = bots.directory.findDocument(TestFilesRule.DIR_NAME_1).getBounds();
+        Rect dirBounds = bots.directory.findDocumentBounds(TestFilesRule.DIR_NAME_1);
 
         bots.main.switchToGridMode();
         // right side of dir1 area
-        bots.directory.rightClickDocument(new Point(dirListBounds.right - 1, dirBounds.centerY()));
-        bots.menu.assertPresentMenuItems(menuItems);
+        bots.directory.rightClick(new Point(dirListBounds.right - 1, dirBounds.centerY()));
+        bots.menu.assertListMenuItemsVisibleAndEnabled(shouldBeVisibleItems());
+        bots.menu.assertListMenuItemsGone(shouldBeGoneItems());
     }
 }

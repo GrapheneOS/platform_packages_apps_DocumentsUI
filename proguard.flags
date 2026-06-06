@@ -46,9 +46,11 @@
   int feature_notification_channel;
   int full_bar_search_view;
   int is_launcher_enabled;
-  int show_media_roots;
-  int show_search_bar;
   int show_apps_row;
+  int show_media_roots;
+  int show_preview_icon;
+  int show_search_bar;
+  int show_selection_checkmark;
 }
 -keep class com.android.documentsui.R$color {
   int app_background_color;
@@ -63,6 +65,7 @@
   int ic_eject;
   int ic_menu_copy;
   int ic_root_download;
+  int ic_root_homescreen;
   int ic_sd_storage;
   int root_list_selector;
   int work_off;
@@ -79,6 +82,7 @@
   int action_menu_move_to;
   int action_menu_open_with;
   int action_menu_rename;
+  int action_menu_restore_from_trash;
   int action_menu_select;
   int action_menu_select_all;
   int action_menu_share;
@@ -125,19 +129,23 @@
   int option_menu_sort;
   int peek_container;
   int peek_preview_container;
+  int relative_layout_added_for_arrows;
   int root_menu_eject_root;
   int root_menu_open_in_new_window;
   int root_menu_paste_into_folder;
   int root_menu_settings;
+  int root_menu_inspect;
   int sub_menu_grid;
   int sub_menu_list;
   int table_header;
   int tabs;
   int tabs_container;
+  int thumbnail;
   int toolbar;
 }
 -keep class com.android.documentsui.R$layout {
   int apps_row;
+  int breadcrumb_view_v2;
   int directory_header;
   int files_activity;
   int fixed_layout;
@@ -156,24 +164,35 @@
   int cant_select_work_files_error_message;
   int cant_select_work_files_error_title;
   int clear_selection;
-  int compress_error_notification_title;
   int copy_error_notification_title;
   int copy_notification_title;
   int copy_preparing;
   int copy_remaining;
   int debug_content_uri;
   int default_root_uri;
-  int delete_error_notification_title;
   int directory_items;
+  int downloads_label;
   int empty;
-  int extract_error_notification_title;
+  int local_summary_provider;
+  int menu_browse;
   int menu_copy;
+  int menu_copy_to_clipboard;
+  int menu_create_dir;
+  int menu_cut_to_clipboard;
+  int menu_extract_here;
+  int menu_inspect;
   int menu_move;
+  int menu_open;
+  int menu_open_with;
+  int menu_open_in_new_window;
+  int menu_permanently_delete;
   int menu_rename;
   int menu_select;
   int menu_select_all;
+  int menu_share;
   int menu_sort;
   int menu_view_in_owner;
+  int menu_zip;
   int metadata_address;
   int metadata_album;
   int metadata_altitude;
@@ -194,7 +213,6 @@
   int metadata_iso_format;
   int metadata_iso_speed_ratings;
   int metadata_shutter_speed;
-  int move_error_notification_title;
   int name_conflict;
   int no_results;
   int personal_tab;
@@ -219,6 +237,13 @@
   int DocumentsDefaultTheme;
   int DocumentsTheme;
 }
+-keep class com.android.documentsui.R$array {
+  int shortcut_authorities;
+  int shortcut_root_ids;
+  int shortcut_parent_doc_ids;
+  int shortcut_titles;
+  int shortcut_icons;
+}
 
 # Keep Apache Commons Compress classes
 -keep class org.apache.commons.compress.** { *; }
@@ -228,12 +253,26 @@
   public android.graphics.drawable.Drawable getChipIcon();
 }
 
+# This is used in the unit test.
+-keep class com.android.documentsui.breadcrumbs.BreadcrumbController {
+  public void setClickConsumer(java.util.function.IntConsumer);
+}
+-keep class com.android.documentsui.breadcrumbs.BreadcrumbModel {
+  public boolean setFromStack(com.android.documentsui.base.DocumentStack);
+}
+-keep class com.android.documentsui.breadcrumbs.BreadcrumbView {
+  public boolean performPathItemClick(int);
+  public int getPathLength();
+}
+
 -keep class com.android.documentsui.util.Material3Config {
   static int getRes(int);
   static void overrideMappingForTest(java.util.Map);
 }
 
 -keep class com.android.documentsui.util.FlagUtils { *; }
+
+-keep class com.android.documentsui.util.VersionUtils { *; }
 
 # The SideSheetBehavior state is not directly accessed from DocumentsUI, but is used in tests
 -keep class com.google.android.material.sidesheet.SideSheetBehavior {
@@ -249,6 +288,10 @@
   public void setDisableAutoDismiss(boolean);
 }
 
+-keep class com.android.documentsui.dirlist.SelectionMetadata {
+  public java.util.Set mimeTypes();
+}
+
 # This is used in the unit test RecyclerRootsAdapterTest
 -keep class androidx.recyclerview.widget.RecyclerView$AdapterDataObserver {
   public void onItemRangeChanged(int, int, Object);
@@ -257,6 +300,11 @@
 # Temporarily add this here because the class is not used in the source code yet, will remove it
 # after adopting the class in the follow-up CL.
 -keep class com.android.documentsui.sidebar.RecyclerRootsAdapter { *; }
+
+-keep class com.android.documentsui.queries.SearchChipViewManager {
+  public com.google.android.material.button.MaterialButton getChipBarLeftArrow();
+  public com.google.android.material.button.MaterialButton getChipBarRightArrow();
+}
 
 -keep class com.android.documentsui.queries.SearchOptionsState {
   *;
@@ -297,6 +345,13 @@
 -keep interface com.android.documentsui.UserManagerProvider {
   public java.util.List getUserIds(android.content.Context);
 }
+
+-keep class com.android.documentsui.files.ActionHandler {
+  public void restoreSelectedDocumentsFromTrash(java.util.List);
+  public boolean sendToApprovedDocHandler(android.content.ComponentName);
+  public android.net.Uri getToSelect();
+}
+
 -keep interface androidx.drawerlayout.widget.DrawerLayout$DrawerListener {
 }
 -keep class androidx.drawerlayout.widget.DrawerLayout$SimpleDrawerListener {
@@ -312,3 +367,61 @@
   public void openDrawer(int);
   public void removeDrawerListener(androidx.drawerlayout.widget.DrawerLayout$DrawerListener);
 }
+
+-keep class android.content.Context {
+  public android.content.pm.PackageManager getPackageManager();
+}
+-keep class com.android.documentsui.base.UserId { *; }
+
+-keep class com.android.documentsui.BaseActivity {
+  public int getLayoutId();
+  public void setTickDurationSupplierForTest(java.util.function.Supplier);
+}
+
+-keep class com.android.documentsui.base.RootInfo { *; }
+
+-keep class com.android.documentsui.base.ShortcutInfo { *; }
+-keep class com.android.documentsui.base.SidebarEntryItemInfo { *; }
+-keep class android.provider.Flags {
+  public static boolean enableDocumentsTrashApi();
+  public static boolean enableDocumentsproviderSearchByDocumentApi();
+}
+-keep class com.android.documentsui.sidebar.BaseSidebarEntryItem { *; }
+-keep class com.android.documentsui.sidebar.ShortcutItem { *; }
+-keep class com.android.documentsui.roots.ProvidersCache { *; }
+# TODO(lucmult): Remove these when they're used by the prod code.
+-keep class com.android.documentsui.dirlist.SummaryProviderManager { *; }
+-keep class com.android.documentsui.dirlist.SummariesViewModel { *; }
+-keep interface com.android.documentsui.SummaryUpdateListener { *; }
+-keep class com.android.documentsui.ModelSummariesUpdate { *; }
+
+-keep class com.android.documentsui.base.PathExtractor { *; }
+
+-keep class com.android.documentsui.services.JobProgress {
+  public <init>(java.lang.String, int, int, java.lang.String, int, boolean);
+  public <init>(java.lang.String, int, int, java.lang.String, int, boolean, java.util.ArrayList, java.util.ArrayList, java.util.ArrayList, com.android.documentsui.base.DocumentStack, long, long, long);
+}
+-keep class com.android.documentsui.sidebar.NavRailShortcutItem { *; }
+-keep class com.android.documentsui.approveddochandlers.ApprovedDocHandlers { *; }
+-keep class com.android.documentsui.approveddochandlers.ApprovedDocHandler { *; }
+
+-keep class com.android.documentsui.sorting.SortModel {
+  public void sortByDimensionId(int, int);
+}
+
+# Keep ColumnStorage for the unit tests.
+-keep class com.android.documentsui.sorting.ColumnStorage { *; }
+-keep class com.android.documentsui.sorting.StringColumn { *; }
+-keep class com.android.documentsui.sorting.BlobColumn { *; }
+-keep class com.android.documentsui.sorting.DoubleColumn { *; }
+-keep class com.android.documentsui.sorting.LongColumn { *; }
+
+# Keep InMemorySortingCursorWrapper and its test for unit tests.
+-keep class com.android.documentsui.sorting.InMemorySortingCursorWrapper { *; }
+-keep class com.android.documentsui.sorting.InMemorySortingCursorWrapperTest { *; }
+
+# Keep custom menu implementation for tests because these classes are not used for now.
+# These will be removed in the next chained CL.
+-keep class com.android.documentsui.ui.menu.CustomPopupMenu { *; }
+-keep class com.android.documentsui.ui.menu.CustomPopupMenuAdapter { *; }
+-keep class com.android.documentsui.ui.menu.PopupMenuController { *; }

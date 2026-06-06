@@ -22,6 +22,7 @@ import static android.provider.DocumentsContract.buildDocumentUri;
 import static android.provider.DocumentsContract.findDocumentPath;
 import static android.provider.DocumentsContract.getDocumentId;
 import static android.provider.DocumentsContract.isChildDocument;
+import static android.text.TextUtils.isEmpty;
 
 import static com.android.documentsui.OperationDialogFragment.DIALOG_TYPE_CONVERTED;
 import static com.android.documentsui.base.DocumentInfo.getCursorLong;
@@ -35,6 +36,8 @@ import static com.android.documentsui.services.FileOperationService.EXTRA_OPERAT
 import static com.android.documentsui.services.FileOperationService.MESSAGE_FINISH;
 import static com.android.documentsui.services.FileOperationService.MESSAGE_PROGRESS;
 import static com.android.documentsui.services.FileOperationService.OPERATION_COPY;
+import static com.android.documentsui.util.FlagUtils.isStopCopyOnException;
+import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isVisualSignalsFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
@@ -69,7 +72,6 @@ import android.system.Int64Ref;
 import android.system.Os;
 import android.system.OsConstants;
 import android.system.StructStat;
-import android.text.BidiFormatter;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.webkit.MimeTypeMap;
@@ -97,7 +99,6 @@ import java.io.InputStream;
 import java.io.SyncFailedException;
 import java.text.NumberFormat;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
@@ -149,15 +150,12 @@ class CopyJob extends ResolvedResourcesJob {
         return getSetupNotification(service.getString(getRes(R.string.copy_preparing)));
     }
 
-    Notification getProgressNotification(@StringRes int msgId) {
+    @Override
+    public Notification getProgressNotification() {
+        final @StringRes int msgId = getRes(R.string.copy_remaining);
         mProgressTracker.update(mProgressBuilder, (remainingTime) -> service.getString(msgId,
                 FormatUtils.formatDuration(remainingTime)));
         return mProgressBuilder.build();
-    }
-
-    @Override
-    public Notification getProgressNotification() {
-        return getProgressNotification(getRes(R.string.copy_remaining));
     }
 
     @Override
@@ -173,7 +171,11 @@ class CopyJob extends ResolvedResourcesJob {
     @Override
     public Notification getFailureNotification() {
         return getFailureNotification(
-                getFailureContentTitle(getRes(R.string.copy_error_notification_title)),
+                getFailureContentTitle(
+                        getRes(
+                                isUseMaterial3FlagEnabled()
+                                        ? R.string.copy_error_2
+                                        : R.string.copy_error_notification_title)),
                 getRes(R.drawable.ic_menu_copy));
     }
 
@@ -208,12 +210,6 @@ class CopyJob extends ResolvedResourcesJob {
         return warningBuilder.build();
     }
 
-    protected String getProgressMessage() {
-        Map<String, Object> formatArgs = new HashMap<>();
-        formatArgs.put("directory", BidiFormatter.getInstance().unicodeWrap(stack.getTitle()));
-        return getProgressMessage(R.string.copy_in_progress, formatArgs);
-    }
-
     @Override
     JobProgress getJobProgress() {
         if (mProgressTracker == null) {
@@ -221,8 +217,13 @@ class CopyJob extends ResolvedResourcesJob {
                     id,
                     operationType,
                     getState(),
-                    getProgressMessage(),
+                    getFilename(),
+                    mResourceUris.getItemCount(),
                     hasFailures(),
+                    failedDocs,
+                    failedUris,
+                    failedPaths,
+                    createdUris,
                     stack);
         }
         mProgressTracker.updateEstimateRemainingTime();
@@ -230,8 +231,13 @@ class CopyJob extends ResolvedResourcesJob {
                 id,
                 operationType,
                 getState(),
-                getProgressMessage(),
+                getFilename(),
+                mResourceUris.getItemCount(),
                 hasFailures(),
+                failedDocs,
+                failedUris,
+                failedPaths,
+                createdUris,
                 stack,
                 mProgressTracker.getCurrentBytes(),
                 mProgressTracker.getRequiredBytes(),
@@ -261,6 +267,15 @@ class CopyJob extends ResolvedResourcesJob {
         return checkSpace();
     }
 
+    protected boolean isFatalException(Exception e) {
+        // To be replaced with conditional logic once visual signals are updated to include
+        // partial success
+        if (isStopCopyOnException()) {
+            return true;
+        }
+        return false;
+    }
+
     @Override
     void start() {
         mProgressTracker.start();
@@ -270,16 +285,25 @@ class CopyJob extends ResolvedResourcesJob {
             srcInfo = mResolvedDocs.get(i);
 
             if (DEBUG) {
-                Log.d(TAG,
-                    "Copying " + srcInfo.displayName + " (" + srcInfo.derivedUri + ")"
-                        + " to " + mDstInfo.displayName + " (" + mDstInfo.derivedUri + ")");
+                Log.d(
+                        TAG,
+                        "Copying "
+                                + srcInfo.displayName
+                                + " ("
+                                + srcInfo.derivedUri
+                                + ")"
+                                + " to "
+                                + mDstInfo.displayName
+                                + " ("
+                                + mDstInfo.derivedUri
+                                + ")");
             }
 
             try {
                 // Copying recursively to itself or one of descendants is not allowed.
                 if (mDstInfo.equals(srcInfo)
-                    || isDescendantOf(srcInfo, mDstInfo)
-                    || isRecursiveCopy(srcInfo, mDstInfo)) {
+                        || isDescendantOf(srcInfo, mDstInfo)
+                        || isRecursiveCopy(srcInfo, mDstInfo)) {
                     Log.e(TAG, "Skipping recursive copy of " + srcInfo.derivedUri);
                     onFileFailed(srcInfo);
                 } else {
@@ -288,6 +312,15 @@ class CopyJob extends ResolvedResourcesJob {
             } catch (ResourceException e) {
                 Log.e(TAG, "Failed to copy " + srcInfo.derivedUri, e);
                 onFileFailed(srcInfo);
+
+                if (isFatalException(e)) {
+                    // Add any subsequent files that we will not attempt to copy to the failed list
+                    if (i + 1 < mResolvedDocs.size()) {
+                        onFileFailed(mResolvedDocs.subList(i + 1, mResolvedDocs.size()));
+                    }
+                    Log.e(TAG, "Fatal error detected during copy. Aborting job.", e);
+                    break;
+                }
             }
         }
 
@@ -334,8 +367,7 @@ class CopyJob extends ResolvedResourcesJob {
         }
 
         if (!available) {
-            failureCount = mResolvedDocs.size();
-            failedDocs.addAll(mResolvedDocs);
+            onFileFailed(mResolvedDocs);
         }
 
         return available;
@@ -397,8 +429,11 @@ class CopyJob extends ResolvedResourcesJob {
         if (src.authority.equals(dstDirInfo.authority)) {
             if ((src.flags & Document.FLAG_SUPPORTS_COPY) != 0) {
                 try {
-                    if (DocumentsContract.copyDocument(wrap(getClient(src)), src.derivedUri,
-                            dstDirInfo.derivedUri) != null) {
+                    Uri newUri =
+                            DocumentsContract.copyDocument(
+                                    wrap(getClient(src)), src.derivedUri, dstDirInfo.derivedUri);
+                    if (newUri != null) {
+                        createdUris.add(newUri);
                         Metrics.logFileOperated(operationType, MetricConsts.OPMODE_PROVIDER);
                         makeOptimizedCopyProgress(src);
                         return;
@@ -455,8 +490,8 @@ class CopyJob extends ResolvedResourcesJob {
                 dstMimeType = streamTypes[0];
                 final String extension = MimeTypeMap.getSingleton().
                         getExtensionFromMimeType(dstMimeType);
-                dstDisplayName = src.displayName +
-                        (extension != null ? "." + extension : src.displayName);
+                dstDisplayName = isEmpty(extension) ? src.displayName
+                        : src.displayName + "." + extension;
             } else {
                 Metrics.logFileOperationFailure(
                         appContext, MetricConsts.SUBFILEOP_OBTAIN_STREAM_TYPE, src.derivedUri);
@@ -484,6 +519,7 @@ class CopyJob extends ResolvedResourcesJob {
                     "Couldn't create destination document " + dstDisplayName + " in directory %s "
                     + "due to an exception.", dest.derivedUri, e);
         }
+
         if (dstUri == null) {
             // If this is a directory, the entire subdir will not be copied over.
             Metrics.logFileOperationFailure(
@@ -492,6 +528,8 @@ class CopyJob extends ResolvedResourcesJob {
                     "Couldn't create destination document " + dstDisplayName + " in directory %s.",
                     dest.derivedUri);
         }
+
+        createdUris.add(dstUri);
 
         DocumentInfo dstInfo = null;
         try {
@@ -596,11 +634,13 @@ class CopyJob extends ResolvedResourcesJob {
             // as such format.
             if (src.isVirtual()) {
                 try {
-                    srcFileAsAsset = getClient(src).openTypedAssetFileDescriptor(
-                                src.derivedUri, mimeType, null, mSignal);
+                    srcFileAsAsset =
+                            getClientForFileOpen(src)
+                                    .openTypedAssetFileDescriptor(
+                                            src.derivedUri, mimeType, null, mSignal);
                 } catch (FileNotFoundException | RemoteException | RuntimeException e) {
                     if (e instanceof DeadObjectException) {
-                        releaseClient(src);
+                        releaseClientForFileOpen(src);
                     }
                     Metrics.logFileOperationFailure(
                             appContext, MetricConsts.SUBFILEOP_OPEN_FILE, src.derivedUri);
@@ -620,10 +660,10 @@ class CopyJob extends ResolvedResourcesJob {
                 Metrics.logFileOperated(operationType, MetricConsts.OPMODE_CONVERTED);
             } else {
                 try {
-                    srcFile = getClient(src).openFile(src.derivedUri, "r", mSignal);
+                    srcFile = getClientForFileOpen(src).openFile(src.derivedUri, "r", mSignal);
                 } catch (FileNotFoundException | RemoteException | RuntimeException e) {
                     if (e instanceof DeadObjectException) {
-                        releaseClient(src);
+                        releaseClientForFileOpen(src);
                     }
                     Metrics.logFileOperationFailure(
                             appContext, MetricConsts.SUBFILEOP_OPEN_FILE, src.derivedUri);
@@ -636,10 +676,10 @@ class CopyJob extends ResolvedResourcesJob {
             }
 
             try {
-                dstFile = getClient(dest).openFile(dest.derivedUri, "w", mSignal);
+                dstFile = getClientForFileOpen(dest).openFile(dest.derivedUri, "w", mSignal);
             } catch (FileNotFoundException | RemoteException | RuntimeException e) {
                 if (e instanceof DeadObjectException) {
-                    releaseClient(dest);
+                    releaseClientForFileOpen(dest);
                 }
                 Metrics.logFileOperationFailure(
                         appContext, MetricConsts.SUBFILEOP_OPEN_FILE, dest.derivedUri);
@@ -720,7 +760,9 @@ class CopyJob extends ResolvedResourcesJob {
                 if (DEBUG) {
                     Log.d(TAG, "Cleaning up failed operation leftovers.");
                 }
-                mSignal.cancel();
+                if (!isStopCopyOnException()) {
+                    mSignal.cancel();
+                }
                 try {
                     deleteDocument(dest, destParent);
                 } catch (ResourceException e) {

@@ -14,13 +14,15 @@
      limitations under the License.
 -->
 
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.android.documentsui.dirlist.ListDocumentView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/item_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/list_item_background_m3"
     android:clickable="true"
     android:focusable="true"
+    android:focusableInTouchMode="true"
     android:baselineAligned="false"
     android:gravity="center_vertical"
     android:minHeight="@dimen/list_item_height_m3"
@@ -30,44 +32,148 @@
     android:paddingVertical="@dimen/list_item_padding_vertical">
 
     <FrameLayout
-        android:id="@+id/icon"
-        android:pointerIcon="hand"
-        android:layout_width="@dimen/list_item_icon_size"
-        android:layout_height="@dimen/list_item_icon_size"
-        android:layout_marginEnd="@dimen/list_item_icon_margin_end">
+        android:id="@+id/icon_wrapper"
+        android:layout_width="@dimen/list_item_icon_wrapper_size"
+        android:layout_height="@dimen/list_item_icon_wrapper_size"
+        android:layout_marginEnd="@dimen/list_item_icon_wrapper_margin_end">
 
-      <com.google.android.material.card.MaterialCardView
-          android:layout_width="match_parent"
-          android:layout_height="match_parent"
-          style="@style/ListThumbnailCardViewStyle">
+        <FrameLayout
+            android:id="@+id/icon"
+            android:pointerIcon="hand"
+            android:layout_width="@dimen/list_item_icon_size"
+            android:layout_height="@dimen/list_item_icon_size">
 
-        <ImageView
-            android:id="@+id/icon_mime"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:contentDescription="@null"
-            android:scaleType="centerInside" />
+          <com.google.android.material.card.MaterialCardView
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              style="@style/ListThumbnailCardViewStyle">
 
-        <com.google.android.material.imageview.ShapeableImageView
-            android:id="@+id/icon_thumb"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="@null"
-            android:scaleType="centerCrop"
-            style="@style/ListThumbnailImageViewStyle" />
+            <ImageView
+                android:id="@+id/icon_mime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:scaleType="centerInside" />
 
-        <ImageView
-            android:id="@+id/icon_check"
-            android:layout_width="@dimen/check_icon_size_m3"
-            android:layout_height="@dimen/check_icon_size_m3"
-            android:layout_gravity="center"
-            android:alpha="0"
-            android:contentDescription="@null"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_check_circle_m3" />
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/icon_thumb"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop"
+                style="@style/ListThumbnailImageViewStyle" />
 
-      </com.google.android.material.card.MaterialCardView>
+            <ImageView
+                android:id="@+id/icon_check"
+                android:layout_width="@dimen/check_icon_size_m3"
+                android:layout_height="@dimen/check_icon_size_m3"
+                android:layout_gravity="center"
+                android:alpha="0"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_check_circle_m3" />
+
+          </com.google.android.material.card.MaterialCardView>
+
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/upload_icon"
+            android:layout_width="@dimen/list_inline_sync_cloud_icon_size"
+            android:layout_height="@dimen/list_inline_sync_cloud_icon_size"
+            android:layout_gravity="bottom|end"
+            android:focusable="false"
+            android:visibility="gone"
+            android:clickable="false">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitCenter"
+                android:layout_gravity="center"
+                android:tint="?attr/colorSurfaceContainerLowest"
+                android:src="@drawable/ic_cloud_m3" />
+
+            <ImageView
+                android:layout_width="@dimen/list_inline_sync_inner_cloud_icon_size"
+                android:layout_height="@dimen/list_inline_sync_inner_cloud_icon_size"
+                android:scaleType="fitCenter"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_upload_m3" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@android:id/progress"
+            android:layout_width="@dimen/list_inline_circular_icon_size"
+            android:layout_height="@dimen/list_inline_circular_icon_size"
+            android:layout_gravity="bottom|end"
+            android:focusable="false"
+            android:visibility="gone"
+            android:clickable="false">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_sync_circle_background_m3" />
+
+            <ImageView
+                android:layout_height="match_parent"
+                android:layout_width="match_parent"
+                android:layout_gravity="center"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_sync_progress_m3" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/progress_tick_icon"
+            android:layout_width="@dimen/list_inline_circular_icon_size"
+            android:layout_height="@dimen/list_inline_circular_icon_size"
+            android:layout_gravity="bottom|end"
+            android:visibility="gone"
+            android:focusable="false"
+            android:clickable="false">
+
+            <ImageView
+                android:layout_height="match_parent"
+                android:layout_width="match_parent"
+                android:scaleType="fitCenter"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_sync_circle_background_m3" />
+
+            <ImageView
+                android:layout_height="match_parent"
+                android:layout_width="match_parent"
+                android:layout_gravity="center"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_tick_m3" />
+
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/sync_error_icon"
+            android:layout_width="@dimen/list_inline_sync_error_icon_size"
+            android:layout_height="@dimen/list_inline_sync_error_icon_size"
+            android:layout_gravity="bottom|end"
+            android:visibility="gone"
+            android:focusable="false"
+            android:clickable="false">
+
+            <ImageView
+                android:layout_height="match_parent"
+                android:layout_width="match_parent"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_sync_circle_background_m3" />
+
+            <ImageView
+                android:layout_height="@dimen/list_inline_sync_error_inner_icon_size"
+                android:layout_width="@dimen/list_inline_sync_error_inner_icon_size"
+                android:layout_gravity="center"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_sync_error_m3" />
+
+        </FrameLayout>
 
     </FrameLayout>
 
@@ -110,7 +216,9 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:singleLine="true"
-            android:textAppearance="@style/ItemCaptionTextM3" />
+            android:textAppearance="@style/ItemCaptionTextM3"
+            android:drawableTint="@color/doc_list_item_subtitle_color_m3"
+            android:drawablePadding="@dimen/summary_drawable_padding" />
 
       </LinearLayout>
 
@@ -118,11 +226,12 @@
 
     <FrameLayout
         android:id="@+id/preview_icon"
-        android:layout_width="@dimen/list_item_icon_size"
-        android:layout_height="@dimen/list_item_icon_size"
+        android:layout_width="@dimen/list_item_preview_icon_size"
+        android:layout_height="@dimen/list_item_preview_icon_size"
         android:layout_gravity="center"
         android:focusable="true"
-        android:clickable="true">
+        android:clickable="true"
+        android:pointerIcon="hand">
 
       <ImageView
           android:layout_width="@dimen/check_icon_size_m3"
@@ -134,4 +243,4 @@
 
     </FrameLayout>
 
-</LinearLayout>
+</com.android.documentsui.dirlist.ListDocumentView>

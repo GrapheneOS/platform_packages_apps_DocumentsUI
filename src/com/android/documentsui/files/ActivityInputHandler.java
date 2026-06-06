@@ -16,6 +16,8 @@
 
 package com.android.documentsui.files;
 
+import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+
 import android.view.KeyEvent;
 
 /**
@@ -23,20 +25,42 @@ import android.view.KeyEvent;
  */
 final class ActivityInputHandler {
 
-    private final Runnable mDeleteHandler;
+    private final Runnable mDeleteOrTrashHandler;
+    private final Runnable mDeleteForeverHandler;
 
-    ActivityInputHandler(Runnable deleteHandler) {
-        mDeleteHandler = deleteHandler;
+    ActivityInputHandler(Runnable deleteOrTrashHandler, Runnable deleteForeverHandler) {
+        mDeleteOrTrashHandler = deleteOrTrashHandler;
+        mDeleteForeverHandler = deleteForeverHandler;
     }
 
     boolean onKeyDown(int keyCode, KeyEvent event) {
         switch (keyCode) {
             case KeyEvent.KEYCODE_FORWARD_DEL:
-                mDeleteHandler.run();
+                // Standard 'Delete' key should also support Shift for permanent delete
+                if (event.isShiftPressed()) {
+                    mDeleteForeverHandler.run();
+                } else {
+                    mDeleteOrTrashHandler.run();
+                }
                 return true;
             case KeyEvent.KEYCODE_DEL:
-                if (event.isAltPressed()) {
-                    mDeleteHandler.run();
+                if (isUseMaterial3FlagEnabled()) {
+                    // Strict check for Alt + Shift + Backspace
+                    if (event.hasModifiers(KeyEvent.META_ALT_ON | KeyEvent.META_SHIFT_ON)) {
+                        mDeleteForeverHandler.run();
+                        return true;
+                    }
+                    // Strict check for Alt + Backspace
+                    if (event.hasModifiers(KeyEvent.META_ALT_ON)) {
+                        mDeleteOrTrashHandler.run();
+                        return true;
+                    }
+                } else if (event.isAltPressed()) {
+                    if (event.isShiftPressed()) {
+                        mDeleteForeverHandler.run();
+                    } else {
+                        mDeleteOrTrashHandler.run();
+                    }
                     return true;
                 }
                 return false;

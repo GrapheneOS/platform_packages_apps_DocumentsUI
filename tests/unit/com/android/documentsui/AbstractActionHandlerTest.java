@@ -16,8 +16,16 @@
 
 package com.android.documentsui;
 
+import static com.android.documentsui.flags.Flags.FLAG_CONTINUOUS_SEARCH;
+import static com.android.documentsui.flags.Flags.FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER;
+import static com.android.documentsui.flags.Flags.FLAG_HOME_SCREEN_FILES_RO;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 import static com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY;
+import static com.android.documentsui.testing.IntentAsserts.assertHasData;
+import static com.android.documentsui.testing.IntentAsserts.assertHasExtra;
+import static com.android.documentsui.testing.IntentAsserts.assertTargetsComponent;
+import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isUsePeekPreviewFlagEnabled;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -25,38 +33,83 @@ import static junit.framework.Assert.assertTrue;
 import static junit.framework.Assert.fail;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isA;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.annotation.SuppressLint;
+import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.Parcelable;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.RequiresFlagsDisabled;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Path;
 
+import androidx.core.util.Preconditions;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentTransaction;
+import androidx.loader.content.Loader;
 import androidx.recyclerview.selection.ItemDetailsLookup.ItemDetails;
+import androidx.recyclerview.selection.MutableSelection;
+import androidx.recyclerview.selection.Selection;
+import androidx.recyclerview.selection.SelectionTracker;
 import androidx.test.filters.MediumTest;
+import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.documentsui.base.DebugFlags;
+import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.DocumentStack;
 import com.android.documentsui.base.EventListener;
+import com.android.documentsui.base.LoadingHandler;
+import com.android.documentsui.base.Providers;
 import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.base.Shared;
+import com.android.documentsui.base.ShortcutInfo;
 import com.android.documentsui.base.State;
+import com.android.documentsui.base.UserId;
+import com.android.documentsui.dirlist.FocusHandler;
 import com.android.documentsui.files.LauncherActivity;
+import com.android.documentsui.files.getinfo.GetInfoDialogFragment;
+import com.android.documentsui.flags.Flags;
+import com.android.documentsui.inspector.InspectorActivity;
+import com.android.documentsui.loaders.ContinuousSearchLoader;
+import com.android.documentsui.loaders.LoaderIds;
+import com.android.documentsui.loaders.SearchLoader;
 import com.android.documentsui.rules.OverrideFlagsRule;
 import com.android.documentsui.sorting.SortDimension;
 import com.android.documentsui.sorting.SortModel;
 import com.android.documentsui.testing.DocumentStackAsserts;
 import com.android.documentsui.testing.Roots;
+import com.android.documentsui.testing.TestDocumentsProvider;
 import com.android.documentsui.testing.TestEnv;
 import com.android.documentsui.testing.TestEventHandler;
+import com.android.documentsui.testing.TestFeatures;
+import com.android.documentsui.testing.TestPeekViewManager;
 import com.android.documentsui.testing.TestProvidersAccess;
 import com.android.documentsui.testing.UserManagers;
 import com.android.modules.utils.build.SdkLevel;
 
 import com.google.android.collect.Lists;
 
+import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -64,9 +117,14 @@ import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 import org.junit.runners.Parameterized.Parameter;
 import org.junit.runners.Parameterized.Parameters;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -81,10 +139,19 @@ public class AbstractActionHandlerTest {
     @Rule
     public final OverrideFlagsRule mOverrideFlagsRule = new OverrideFlagsRule();
 
+    // TODO(b/433858983): Remove CheckFlagsRule once peek is overridable in FlagUtils.
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
     private final TestConfigStore mTestConfigStore = new TestConfigStore();
     private TestActivity mActivity;
     private TestEnv mEnv;
     private AbstractActionHandler<TestActivity> mHandler;
+    private TestPeekViewManager mPeekViewManager;
+    private TestFeatures mFeatures;
+    @Mock private Runnable mMockCloseSelectionBar;
+    @Mock private LoadingHandler mMockHandler;
+    private TestActionModeAddons mActionModeAddons;
 
     @Parameter(0)
     public boolean isPrivateSpaceEnabled;
@@ -98,26 +165,59 @@ public class AbstractActionHandlerTest {
         return Lists.newArrayList(true, false);
     }
 
+    /** Helper to stage a file on the mock authority provider to be returned next. */
+    private void setupFileOnAuthority(String displayName, String authority) {
+        DocumentInfo homeDir = new DocumentInfo();
+        homeDir.authority = authority;
+        homeDir.documentId = "dir-required-for-file-enumeration";
+        homeDir.mimeType = DocumentsContract.Document.MIME_TYPE_DIR;
+        mEnv.state.stack.push(homeDir);
+
+        DocumentInfo file = new DocumentInfo();
+        file.authority = authority;
+        file.documentId = displayName;
+        file.displayName = displayName;
+
+        mEnv.mockProviders.get(authority).setNextChildDocumentsReturns(file);
+    }
+
     @Before
     public void setUp() {
-        mEnv = TestEnv.create();
+        MockitoAnnotations.openMocks(this);
+        mFeatures = new TestFeatures();
+        mEnv = TestEnv.create(mFeatures);
         mActivity = TestActivity.create(mEnv);
         mActivity.userManager = UserManagers.create();
         mEnv.state.configStore = mTestConfigStore;
+        mPeekViewManager = isUsePeekPreviewFlagEnabled() ? new TestPeekViewManager() : null;
+        mActionModeAddons = new TestActionModeAddons();
 
         isPrivateSpaceEnabled = SdkLevel.isAtLeastS() && isPrivateSpaceEnabled;
         if (isPrivateSpaceEnabled) {
             mTestConfigStore.enablePrivateSpaceInPhotoPicker();
             mEnv.state.canForwardToProfileIdMap.put(TestProvidersAccess.USER_ID, true);
         }
-        mHandler = new AbstractActionHandler<TestActivity>(
+        mHandler = createHandler(mEnv.injector.focusManager, mEnv.injector.selectionMgr);
+        mHandler.reset(new ContentLock());
+    }
+
+    private AbstractActionHandler<TestActivity> createHandler(
+            FocusHandler focusHandler, SelectionTracker<String> selectionMgr) {
+        return new AbstractActionHandler<TestActivity>(
                 mActivity,
                 mEnv.state,
                 mEnv.providers,
                 mEnv.docs,
                 mEnv.searchViewManager,
                 mEnv::lookupExecutor,
-                mEnv.injector) {
+                mEnv.injector,
+                mPeekViewManager,
+                mActionModeAddons,
+                mMockCloseSelectionBar,
+                null,
+                mMockHandler,
+                focusHandler,
+                selectionMgr) {
 
             @Override
             public void openRoot(RootInfo root) {
@@ -139,19 +239,74 @@ public class AbstractActionHandlerTest {
             protected void launchToDefaultLocation() {
                 throw new UnsupportedOperationException();
             }
+
+            @Override
+            protected Uri getDefaultFallbackUri() {
+                return null;
+            }
         };
-        mHandler.reset(new ContentLock());
     }
 
     @Test
-    public void testOpenNewWindow() {
+    public void testOpenInNewWindow() {
         DocumentStack path = new DocumentStack(Roots.create("123"));
-        mHandler.openInNewWindow(path);
+        mHandler.openInNewWindow(path, null);
 
         Intent expected = LauncherActivity.createLaunchIntent(mActivity);
         expected.putExtra(Shared.EXTRA_STACK, (Parcelable) path);
+        expected.addFlags(
+                Intent.FLAG_ACTIVITY_NEW_DOCUMENT
+                        | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+                        | Intent.FLAG_ACTIVITY_NEW_TASK);
         Intent actual = mActivity.startActivity.getLastValue();
+        expected.setData(actual.getData());
         assertEquals(expected.toString(), actual.toString());
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_HOME_SCREEN_FILES_RO})
+    public void testOpenInNewWindowWithShortcut() {
+        ShortcutInfo shortcut = TestProvidersAccess.TEST_SHORTCUT;
+        DocumentStack path = new DocumentStack(Roots.create("123"));
+        mHandler.openInNewWindow(path, shortcut);
+
+        Intent expected = LauncherActivity.createLaunchIntent(mActivity);
+        expected.putExtra(Shared.EXTRA_STACK, (Parcelable) path);
+        expected.putExtra(Shared.EXTRA_SELECTED_SHORTCUT, (Parcelable) shortcut);
+        expected.addFlags(
+                Intent.FLAG_ACTIVITY_NEW_DOCUMENT
+                        | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+                        | Intent.FLAG_ACTIVITY_NEW_TASK);
+        Intent actual = mActivity.startActivity.getLastValue();
+        expected.setData(actual.getData());
+        assertEquals(expected.toString(), actual.toString());
+        assertEquals(shortcut, actual.getParcelableExtra(Shared.EXTRA_SELECTED_SHORTCUT));
+        assertEquals(path, actual.getParcelableExtra(Shared.EXTRA_STACK));
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_HOME_SCREEN_FILES_RO})
+    public void testOpenInNewWindowWithShortcutNotEmptyStack() {
+        ShortcutInfo shortcut = TestProvidersAccess.TEST_SHORTCUT;
+        DocumentInfo doc1 = new DocumentInfo();
+        doc1.derivedUri = Uri.parse("uri 1");
+        DocumentInfo doc2 = new DocumentInfo();
+        doc2.derivedUri = Uri.parse("uri 2");
+        DocumentStack path = new DocumentStack(Roots.create("123"), doc1, doc2);
+        mHandler.openInNewWindow(path, shortcut);
+
+        Intent expected = LauncherActivity.createLaunchIntent(mActivity);
+        expected.putExtra(Shared.EXTRA_STACK, (Parcelable) path);
+        expected.putExtra(Shared.EXTRA_SELECTED_SHORTCUT, (Parcelable) shortcut);
+        expected.addFlags(
+                Intent.FLAG_ACTIVITY_NEW_DOCUMENT
+                        | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+                        | Intent.FLAG_ACTIVITY_NEW_TASK);
+        Intent actual = mActivity.startActivity.getLastValue();
+        expected.setData(actual.getData());
+        assertEquals(expected.toString(), actual.toString());
+        assertEquals(shortcut, actual.getParcelableExtra(Shared.EXTRA_SELECTED_SHORTCUT));
+        assertEquals(path, actual.getParcelableExtra(Shared.EXTRA_STACK));
     }
 
     @Test
@@ -228,16 +383,6 @@ public class AbstractActionHandlerTest {
     }
 
     @Test
-    public void testOpensDocument_ExceptionIfAlreadyInStack() throws Exception {
-        mEnv.populateStack();
-        try {
-            mEnv.state.stack.push(TestEnv.FOLDER_0);
-            fail("Should have thrown IllegalArgumentException.");
-        } catch (IllegalArgumentException expected) {
-        }
-    }
-
-    @Test
     public void testLaunchToDocuments() throws Exception {
         if (!mEnv.features.isLaunchToDocumentEnabled()) {
             return;
@@ -307,7 +452,7 @@ public class AbstractActionHandlerTest {
         mHandler.loadDocumentsForCurrentStack();
         CountDownLatch latch = new CountDownLatch(1);
         mEnv.model.addUpdateListener(event -> latch.countDown());
-        mActivity.supportLoaderManager.runAsyncTaskLoader(AbstractActionHandler.LOADER_ID);
+        mActivity.supportLoaderManager.runAsyncTaskLoader(LoaderIds.MAIN);
 
         latch.await(1, TimeUnit.SECONDS);
         assertEquals(2, mEnv.model.getItemCount());
@@ -341,7 +486,7 @@ public class AbstractActionHandlerTest {
         mHandler.loadDocumentsForCurrentStack();
         CountDownLatch latch = new CountDownLatch(1);
         mEnv.model.addUpdateListener(event -> latch.countDown());
-        mActivity.supportLoaderManager.runAsyncTaskLoader(AbstractActionHandler.LOADER_ID);
+        mActivity.supportLoaderManager.runAsyncTaskLoader(LoaderIds.MAIN);
 
         assertTrue(latch.await(1, TimeUnit.SECONDS));
         Set<String> foundDocuments = new HashSet<>();
@@ -375,7 +520,7 @@ public class AbstractActionHandlerTest {
         mHandler.loadDocumentsForCurrentStack();
         CountDownLatch latch = new CountDownLatch(1);
         mEnv.model.addUpdateListener(event -> latch.countDown());
-        mActivity.supportLoaderManager.runAsyncTaskLoader(AbstractActionHandler.LOADER_ID);
+        mActivity.supportLoaderManager.runAsyncTaskLoader(LoaderIds.MAIN);
 
         latch.await(1, TimeUnit.SECONDS);
         assertEquals(1, mEnv.model.getItemCount());
@@ -405,7 +550,7 @@ public class AbstractActionHandlerTest {
         mHandler.loadDocumentsForCurrentStack();
         CountDownLatch latch = new CountDownLatch(1);
         mEnv.model.addUpdateListener(event -> latch.countDown());
-        mActivity.supportLoaderManager.runAsyncTaskLoader(AbstractActionHandler.LOADER_ID);
+        mActivity.supportLoaderManager.runAsyncTaskLoader(LoaderIds.MAIN);
 
         latch.await(1, TimeUnit.SECONDS);
         assertThat(listener.getLastValue().getException())
@@ -428,7 +573,7 @@ public class AbstractActionHandlerTest {
         mHandler.loadDocumentsForCurrentStack();
         CountDownLatch latch = new CountDownLatch(1);
         mEnv.model.addUpdateListener(event -> latch.countDown());
-        mActivity.supportLoaderManager.runAsyncTaskLoader(AbstractActionHandler.LOADER_ID);
+        mActivity.supportLoaderManager.runAsyncTaskLoader(LoaderIds.MAIN);
 
         latch.await(1, TimeUnit.SECONDS);
         assertThat(listener.getLastValue().getException())
@@ -454,7 +599,7 @@ public class AbstractActionHandlerTest {
         mHandler.loadDocumentsForCurrentStack();
         CountDownLatch latch = new CountDownLatch(1);
         mEnv.model.addUpdateListener(event -> latch.countDown());
-        mActivity.supportLoaderManager.runAsyncTaskLoader(AbstractActionHandler.LOADER_ID);
+        mActivity.supportLoaderManager.runAsyncTaskLoader(LoaderIds.MAIN);
 
         latch.await(1, TimeUnit.SECONDS);
         assertThat(listener.getLastValue().getException())
@@ -492,7 +637,7 @@ public class AbstractActionHandlerTest {
         CountDownLatch latch1 = new CountDownLatch(1);
         EventListener<Model.Update> updateEventListener1 = update -> latch1.countDown();
         mEnv.model.addUpdateListener(updateEventListener1);
-        mActivity.supportLoaderManager.runAsyncTaskLoader(AbstractActionHandler.LOADER_ID);
+        mActivity.supportLoaderManager.runAsyncTaskLoader(LoaderIds.MAIN);
         latch1.await(1, TimeUnit.SECONDS);
         assertThat(listener.getLastValue().getException())
                 .isInstanceOf(CrossProfileNoPermissionException.class);
@@ -507,7 +652,7 @@ public class AbstractActionHandlerTest {
         CountDownLatch latch2 = new CountDownLatch(1);
         mEnv.model.addUpdateListener(update -> latch2.countDown());
         mHandler.loadDocumentsForCurrentStack();
-        mActivity.supportLoaderManager.runAsyncTaskLoader(AbstractActionHandler.LOADER_ID);
+        mActivity.supportLoaderManager.runAsyncTaskLoader(LoaderIds.MAIN);
 
         latch2.await(1, TimeUnit.SECONDS);
         assertEquals(1, mEnv.model.getItemCount());
@@ -530,7 +675,7 @@ public class AbstractActionHandlerTest {
         mHandler.loadDocumentsForCurrentStack();
         CountDownLatch latch = new CountDownLatch(1);
         mEnv.model.addUpdateListener(event -> latch.countDown());
-        mActivity.supportLoaderManager.runAsyncTaskLoader(AbstractActionHandler.LOADER_ID);
+        mActivity.supportLoaderManager.runAsyncTaskLoader(LoaderIds.MAIN);
 
         latch.await(1, TimeUnit.SECONDS);
         assertTrue(listener.getLastValue().hasException());
@@ -557,5 +702,584 @@ public class AbstractActionHandlerTest {
         mActivity.refreshCurrentRootAndDirectory.assertCalled();
         DocumentStackAsserts.assertEqualsTo(mEnv.state.stack, TestProvidersAccess.HOME,
                 Arrays.asList(TestEnv.FOLDER_1, TestEnv.FOLDER_2));
+    }
+
+    @Test
+    public void testBlockOperationForShortcutsReturnsTrue() {
+        List<Uri> uris = new ArrayList<>(List.of(
+                TestProvidersAccess.TEST_SHORTCUT.getUri(),
+                TestProvidersAccess.HOME.getUri(),
+                TestProvidersAccess.EXTERNALSTORAGE.getUri()
+        ));
+        assertTrue(mHandler.blockOperationForShortcuts(uris, TestProvidersAccess.USER_ID));
+        mEnv.dialogs.assertOperationNotAllowedForShortcutsShown();
+    }
+
+    @Test
+    public void testBlockOperationForShortcutsReturnsFalse() {
+        List<Uri> uris = new ArrayList<>(List.of(
+                TestProvidersAccess.HOME.getUri(),
+                TestProvidersAccess.EXTERNALSTORAGE.getUri(),
+                TestProvidersAccess.IMAGE.getUri()
+        ));
+        assertFalse(mHandler.blockOperationForShortcuts(uris, TestProvidersAccess.USER_ID));
+        mEnv.dialogs.assertOperationNotAllowedForShortcutsNotShown();
+    }
+
+    @Test
+    public void testBlockOperationForShortcutsReturnsTrueForOtherUser() {
+        List<Uri> uris = new ArrayList<>(List.of(
+                TestProvidersAccess.LIVE_IMAGES_SHORTCUT.getUri(),
+                TestProvidersAccess.HOME.getUri(),
+                TestProvidersAccess.EXTERNALSTORAGE.getUri()
+        ));
+        assertTrue(mHandler.blockOperationForShortcuts(
+                uris, TestProvidersAccess.OtherUser.USER_ID));
+        mEnv.dialogs.assertOperationNotAllowedForShortcutsShown();
+    }
+
+    @Test
+    public void testBlockOperationForShortcutsReturnsFalseForOtherUser() {
+        // The home screen uri is not included as a shortcut for OtherUser
+        List<Uri> uris = new ArrayList<>(List.of(
+                TestProvidersAccess.HOME_SCREEN_SHORTCUT.getUri(),
+                TestProvidersAccess.HOME.getUri(),
+                TestProvidersAccess.EXTERNALSTORAGE.getUri()
+        ));
+        assertFalse(mHandler.blockOperationForShortcuts(
+                uris, TestProvidersAccess.OtherUser.USER_ID));
+        mEnv.dialogs.assertOperationNotAllowedForShortcutsNotShown();
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3})
+    // TODO(b/433858983): Change to DisableFlags once peek is overridable in FlagUtils.
+    @RequiresFlagsEnabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
+    public void testShowPeek() throws Exception {
+        mHandler.showPreview(TestEnv.FILE_GIF);
+        // The inspector activity is not called.
+        mActivity.startActivity.assertNotCalled();
+        mPeekViewManager.getPeekDocument().assertCalled();
+        mPeekViewManager.getPeekDocument().assertLastArgument(TestEnv.FILE_GIF);
+    }
+
+    @Test
+    // TODO(b/433858983): Change to DisableFlags once peek is overridable in FlagUtils.
+    @RequiresFlagsDisabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
+    @DisableFlags({Flags.FLAG_GET_INFO_DIALOG})
+    public void testShowInspector() throws Exception {
+        mHandler.showPreview(TestEnv.FILE_GIF);
+
+        mActivity.startActivity.assertCalled();
+        Intent intent = mActivity.startActivity.getLastValue();
+        assertTargetsComponent(intent, InspectorActivity.class);
+        assertHasData(intent, TestEnv.FILE_GIF.derivedUri);
+
+        // should only send this under especial circumstances. See test below.
+        assertFalse(intent.getExtras().containsKey(Intent.EXTRA_TITLE));
+    }
+
+    @Test
+    // TODO(b/433858983): Change to DisableFlags once peek is overridable in FlagUtils.
+    @RequiresFlagsDisabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
+    @EnableFlags({Flags.FLAG_GET_INFO_DIALOG, Flags.FLAG_USE_MATERIAL3})
+    public void testShowGetInfoDialog() throws Exception {
+        // Retrieve the mock FragmentManager created in setUp.
+        FragmentManager mockFragmentManager = mActivity.getSupportFragmentManager();
+        FragmentTransaction mockFragmentTransaction = mock(FragmentTransaction.class);
+
+        doReturn(mockFragmentTransaction).when(mockFragmentManager).beginTransaction();
+        doReturn(mockFragmentTransaction).when(mockFragmentTransaction).add(any(), anyString());
+        doReturn(null).when(mockFragmentManager).findFragmentByTag(anyString());
+
+        mHandler.showPreview(TestEnv.FILE_GIF);
+
+        mActivity.startActivity.assertNotCalled();
+        verify(mockFragmentTransaction).commit();
+        verify(mockFragmentTransaction).add(isA(GetInfoDialogFragment.class), eq("GetInfoDialog"));
+    }
+
+    @Test
+    // TODO(b/433858983): Change to DisableFlags once peek is overridable in FlagUtils.
+    @RequiresFlagsDisabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
+    @DisableFlags({Flags.FLAG_GET_INFO_DIALOG})
+    public void testShowInspector_DebugDisabled() throws Exception {
+        mFeatures.debugSupport = false;
+
+        mHandler.showPreview(TestEnv.FILE_GIF);
+        Intent intent = mActivity.startActivity.getLastValue();
+
+        assertHasExtra(intent, Shared.EXTRA_SHOW_DEBUG);
+        assertFalse(intent.getExtras().getBoolean(Shared.EXTRA_SHOW_DEBUG));
+    }
+
+    @Test
+    // TODO(b/433858983): Change to DisableFlags once peek is overridable in FlagUtils.
+    @RequiresFlagsDisabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
+    @DisableFlags({Flags.FLAG_GET_INFO_DIALOG})
+    public void testShowInspector_DebugEnabled() throws Exception {
+        mFeatures.debugSupport = true;
+        DebugFlags.setDocumentDetailsEnabled(true);
+
+        mHandler.showPreview(TestEnv.FILE_GIF);
+        Intent intent = mActivity.startActivity.getLastValue();
+
+        assertHasExtra(intent, Shared.EXTRA_SHOW_DEBUG);
+        Assert.assertTrue(intent.getExtras().getBoolean(Shared.EXTRA_SHOW_DEBUG));
+        DebugFlags.setDocumentDetailsEnabled(false);
+    }
+
+    @Test
+    // TODO(b/433858983): Change to DisableFlags once peek is overridable in FlagUtils.
+    @RequiresFlagsDisabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
+    @DisableFlags({Flags.FLAG_GET_INFO_DIALOG})
+    public void testShowInspector_OverridesRootDocumentName() throws Exception {
+        mActivity.currentRoot = TestProvidersAccess.PICKLES;
+        mEnv.populateStack();
+
+        // Verify test setup is correct, but not an assert related to the logic of our test.
+        Preconditions.checkState(mEnv.state.stack.size() == 1);
+        Preconditions.checkNotNull(mEnv.state.stack.peek());
+
+        DocumentInfo rootDoc = mEnv.state.stack.peek();
+        rootDoc.displayName = "poodles";
+
+        mHandler.showPreview(rootDoc);
+        Intent intent = mActivity.startActivity.getLastValue();
+        assertEquals(
+                TestProvidersAccess.PICKLES.title,
+                intent.getExtras().getString(Intent.EXTRA_TITLE));
+    }
+
+    @Test
+    // TODO(b/433858983): Change to DisableFlags once peek is overridable in FlagUtils.
+    @RequiresFlagsDisabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
+    @DisableFlags({Flags.FLAG_GET_INFO_DIALOG})
+    public void testShowInspector_OverridesRootDocumentNameX() throws Exception {
+        mActivity.currentRoot = TestProvidersAccess.PICKLES;
+        mEnv.populateStack();
+        mEnv.state.stack.push(TestEnv.FOLDER_2);
+
+        // Verify test setup is correct, but not an assert related to the logic of our test.
+        Preconditions.checkState(mEnv.state.stack.size() == 2);
+        Preconditions.checkNotNull(mEnv.state.stack.peek());
+
+        DocumentInfo rootDoc = mEnv.state.stack.peek();
+        rootDoc.displayName = "poodles";
+
+        mHandler.showPreview(rootDoc);
+        Intent intent = mActivity.startActivity.getLastValue();
+        assertFalse(intent.getExtras().containsKey(Intent.EXTRA_TITLE));
+    }
+
+    @Test
+    public void testShowDeleteDialog_NoSelection() {
+        mEnv.populateStack();
+
+        mEnv.selectionMgr.clearSelection();
+        mHandler.showDeleteDialog();
+        mActivity.startService.assertNotCalled();
+        mActivity.startForegroundService.assertNotCalled();
+        assertFalse(mActionModeAddons.finishActionModeCalled);
+    }
+
+    @Test
+    public void testGetSelectedOrFocused_fromSelection() {
+        SelectionTracker<String> selectionMgr = mock(SelectionTracker.class);
+        FocusHandler focusHandler = mock(FocusHandler.class);
+        mHandler = createHandler(focusHandler, selectionMgr);
+
+        doAnswer(
+                        invocation -> {
+                            MutableSelection<String> dest = invocation.getArgument(0);
+                            dest.clear();
+                            dest.add("selectedId");
+                            return null;
+                        })
+                .when(selectionMgr)
+                .copySelection(any());
+
+        when(focusHandler.getFocusModelId()).thenReturn("focusedId");
+
+        Selection<String> result = mHandler.getSelectedOrFocused();
+        assertThat(result).containsExactly("selectedId");
+    }
+
+    @Test
+    @DisableFlags(FLAG_USE_MATERIAL3)
+    public void testGetSelectedOrFocused_fromFocus() {
+        SelectionTracker<String> selectionMgr = mock(SelectionTracker.class);
+        FocusHandler focusHandler = mock(FocusHandler.class);
+        mHandler = createHandler(focusHandler, selectionMgr);
+
+        when(focusHandler.getFocusModelId()).thenReturn("focusedId");
+
+        Selection<String> result = mHandler.getSelectedOrFocused();
+        assertThat(result).containsExactly("focusedId");
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testGetSelectedOrFocused_notIncludeFocused() {
+        SelectionTracker<String> selectionMgr = mock(SelectionTracker.class);
+        FocusHandler focusHandler = mock(FocusHandler.class);
+        mHandler = createHandler(focusHandler, selectionMgr);
+
+        when(focusHandler.getFocusModelId()).thenReturn("focusedId");
+
+        Selection<String> result = mHandler.getSelectedOrFocused();
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER)
+    public void testDeleteSelectedDocuments() {
+        mEnv.populateStack();
+
+        mEnv.selectionMgr.clearSelection();
+        mEnv.selectDocument(TestEnv.FILE_PNG);
+
+        List<DocumentInfo> docs = new ArrayList<>();
+        docs.add(TestEnv.FILE_PNG);
+        mHandler.deleteSelectedDocuments(docs, mEnv.state.stack.peek());
+
+        mActivity.startService.assertCalled();
+        mActivity.startForegroundService.assertNotCalled();
+        if (isUseMaterial3FlagEnabled()) {
+            verify(mMockCloseSelectionBar, times(1)).run();
+        } else {
+            Assert.assertTrue(mActionModeAddons.finishActionModeCalled);
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER)
+    public void testDeleteSelectedDocuments_flagEnabled() {
+        mEnv.populateStack();
+
+        mEnv.selectionMgr.clearSelection();
+        mEnv.selectDocument(TestEnv.FILE_PNG);
+
+        List<DocumentInfo> docs = new ArrayList<>();
+        docs.add(TestEnv.FILE_PNG);
+        mHandler.deleteSelectedDocuments(docs, mEnv.state.stack.peek());
+
+        mActivity.startForegroundService.assertCalled();
+        mActivity.startService.assertNotCalled();
+        if (isUseMaterial3FlagEnabled()) {
+            verify(mMockCloseSelectionBar, times(1)).run();
+        } else {
+            Assert.assertTrue(mActionModeAddons.finishActionModeCalled);
+        }
+    }
+
+    @Test
+    @SuppressLint("VisibleForTests")
+    @EnableFlags({
+        FLAG_USE_MATERIAL3,
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER
+    })
+    public void testOnLoadFinished_AsyncSequenceNumber_PartialResult_DoesNotCancelTimer() {
+        mEnv.state.stack.changeRoot(TestProvidersAccess.HOME);
+        mEnv.state.stack.push(TestEnv.FOLDER_0);
+
+        mHandler.loadDocumentsForCurrentStack();
+        clearInvocations(mMockHandler);
+
+        DirectoryResult result = createMockedLoadingResult(true);
+
+        mActivity.supportLoaderManager.getListener(LoaderIds.MAIN).onLoadComplete(null, result);
+
+        // Timer should NOT be cancelled.
+        verify(mMockHandler, times(0)).removeCallbacks(any());
+    }
+
+    @Test
+    @SuppressLint("VisibleForTests")
+    @EnableFlags({
+        FLAG_USE_MATERIAL3,
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER
+    })
+    public void testOnLoadFinished_AsyncSequenceNumber_FinalResult_CancelsTimer() {
+        mEnv.state.stack.changeRoot(TestProvidersAccess.HOME);
+        mEnv.state.stack.push(TestEnv.FOLDER_0);
+
+        mHandler.loadDocumentsForCurrentStack();
+        clearInvocations(mMockHandler);
+
+        DirectoryResult result = createMockedLoadingResult(false);
+
+        mActivity.supportLoaderManager.getListener(LoaderIds.MAIN).onLoadComplete(null, result);
+
+        // Timer SHOULD be cancelled.
+        verify(mMockHandler, times(1)).removeCallbacks(any());
+    }
+
+    @Test
+    @SuppressLint("VisibleForTests")
+    @EnableFlags({
+        FLAG_USE_MATERIAL3,
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER
+    })
+    public void testOnLoadFinished_AsyncSequenceNumber_FastEmptyPartialResult_SkipsUpdate() {
+        mEnv.model.clearIds();
+        mEnv.state.stack.changeRoot(TestProvidersAccess.HOME);
+        mEnv.state.stack.push(TestEnv.FOLDER_0);
+
+        mHandler.loadDocumentsForCurrentStack();
+        clearInvocations(mMockHandler);
+
+        DirectoryResult result = createMockedLoadingResult(true);
+
+        mActivity.supportLoaderManager.getListener(LoaderIds.MAIN).onLoadComplete(null, result);
+
+        // Update should NOT be called on the model.
+        assertEquals(0, mEnv.model.getItemCount());
+        assertFalse(mEnv.model.isUpdated());
+    }
+
+    @Test
+    @SuppressLint("VisibleForTests")
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_USE_SEARCH_V2_READ_ONLY})
+    @DisableFlags(FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER)
+    public void testOnLoadFinished_SearchV2Enabled_AsyncDisabled_PartialResult_CancelsTimer() {
+        mEnv.state.stack.changeRoot(TestProvidersAccess.HOME);
+        mEnv.state.stack.push(TestEnv.FOLDER_0);
+
+        mHandler.loadDocumentsForCurrentStack();
+        clearInvocations(mMockHandler);
+
+        DirectoryResult result = createMockedLoadingResult(true);
+
+        mActivity.supportLoaderManager.getListener(LoaderIds.MAIN).onLoadComplete(null, result);
+
+        // Timer SHOULD be cancelled in legacy SearchV2.
+        verify(mMockHandler, times(1)).removeCallbacks(any());
+    }
+
+    @Test
+    public void testToggleFocusedItemSelection() {
+        DocumentInfo doc = mEnv.model.createFile("file1");
+        mEnv.model.update();
+        String id = ModelId.build(doc.userId, doc.authority, doc.documentId);
+
+        FocusHandler focusHandler = mock(FocusHandler.class);
+        SelectionTracker<String> selectionMgr = SelectionHelpers.createTestInstance(List.of(id));
+        mHandler = createHandler(focusHandler, selectionMgr);
+
+        when(focusHandler.getFocusModelId()).thenReturn(id);
+
+        // Toggle on
+        mHandler.toggleFocusedItemSelection();
+        assertThat(selectionMgr.getSelection()).containsExactly(id);
+
+        // Toggle off
+        mHandler.toggleFocusedItemSelection();
+        assertThat(selectionMgr.getSelection()).isEmpty();
+    }
+
+    @SuppressLint("VisibleForTests")
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_USE_SEARCH_V2_READ_ONLY})
+    public void testLoadDocumentsForCurrentStack_DebouncesLoading() {
+        mEnv.state.stack.changeRoot(TestProvidersAccess.HOME);
+        mEnv.state.stack.push(TestEnv.FOLDER_0);
+
+        final Runnable[] captured = new Runnable[1];
+
+        doAnswer(
+                        invocation -> {
+                            captured[0] = invocation.getArgument(0); // Capture the Runnable
+                            return null;
+                        })
+                .when(mMockHandler)
+                .postDelayed(any(), eq(200L));
+
+        mHandler.loadDocumentsForCurrentStack();
+
+        // The model should initially NOT set loading state to enable any directories that load
+        // instantly (i.e. within the current 200ms timeout) to just show their contents and avoid a
+        // flicker of the loading bar.
+        assertFalse(mEnv.model.isLoading());
+
+        // Run the delayed Runnable.
+        assertNotNull(captured[0]);
+        captured[0].run();
+
+        // The model should now show a loading state.
+        assertTrue(mEnv.model.isLoading());
+    }
+
+    @Test
+    @SuppressLint("VisibleForTests")
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_USE_SEARCH_V2_READ_ONLY})
+    public void testLoadDocumentsForCurrentStack_NewLoaderSupersedesOld() throws Exception {
+        mEnv.state.stack.changeRoot(TestProvidersAccess.HOME);
+        setupFileOnAuthority("file1", TestProvidersAccess.HOME.authority);
+
+        // Set up the first query to happen on HOME authority that would return in 10s.
+        CountDownLatch firstLoaderStartedLatch = new CountDownLatch(1);
+        mEnv.mockProviders.get(TestProvidersAccess.HOME.authority).setQueryDelay(10000);
+        mEnv.mockProviders
+                .get(TestProvidersAccess.HOME.authority)
+                .setQueryDelayLatch(firstLoaderStartedLatch);
+
+        // Start the background thread loader for this query.
+        mHandler.loadDocumentsForCurrentStack();
+        mActivity.supportLoaderManager.runAsyncTaskLoader(LoaderIds.MAIN);
+        assertTrue("First query never started", firstLoaderStartedLatch.await(2, TimeUnit.SECONDS));
+
+        // Navigate to another root whilst the loader is still running.
+        mEnv.state.stack.reset();
+        mEnv.state.stack.changeRoot(TestProvidersAccess.HAMMY);
+        setupFileOnAuthority("file2", TestProvidersAccess.HAMMY.authority);
+
+        // The first loader should simulate a slow loading DP, whilst the second loader should
+        // simulate a fast loader that beats the first one to finish. It should "cancel" the first
+        // one causing its results to be ignored when it eventually returns.
+
+        CountDownLatch modelUpdateLatch = new CountDownLatch(1);
+        mEnv.model.addUpdateListener(event -> modelUpdateLatch.countDown());
+        mHandler.loadDocumentsForCurrentStack();
+        mActivity.supportLoaderManager.runAsyncTaskLoader(LoaderIds.MAIN);
+
+        // The second loader should finish immediately.
+        assertTrue("Model was never updated", modelUpdateLatch.await(2, TimeUnit.SECONDS));
+        assertEquals(1, mEnv.model.getItemCount());
+        assertEquals("file2", mEnv.model.getDocument(mEnv.model.getModelIds()[0]).displayName);
+
+        // Now release the first slow loader, the results of which should be ignored.
+        mEnv.mockProviders.get(TestProvidersAccess.HOME.authority).cancelQueryDelay();
+
+        // Wait for all background tasks (including the released slow loader) to finish.
+        mEnv.beforeAsserts();
+
+        // Model should STILL have file2, not file1.
+        assertEquals(1, mEnv.model.getItemCount());
+        assertEquals("file2", mEnv.model.getDocument(mEnv.model.getModelIds()[0]).displayName);
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_USE_SEARCH_V2_READ_ONLY})
+    public void testLoadRecents_withSearch_disablesTimeCutoff() throws Exception {
+        List<String> authorities = setupMultiRootRecentsSearchEnvironment();
+
+        // Mock queryArgs to return an empty bundle (simulating "Any time" selected)
+        mEnv.searchViewManager.queryArgs = new Bundle();
+
+        mHandler.loadDocumentsForCurrentStack();
+
+        // Execute the loader synchronously to avoid race conditions with assertions
+        SearchLoader loader =
+                (SearchLoader) (Loader<?>) mActivity.supportLoaderManager.getLoader(LoaderIds.MAIN);
+        loader.loadInBackground();
+
+        Bundle lastQueryArgs1 = mEnv.mockProviders.get(authorities.get(0)).getLastQueryArgs();
+        assertNotNull("Provider 1 never received query", lastQueryArgs1);
+        assertFalse(lastQueryArgs1.containsKey(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER));
+
+        Bundle lastQueryArgs2 = mEnv.mockProviders.get(authorities.get(1)).getLastQueryArgs();
+        assertNotNull("Provider 2 never received query", lastQueryArgs2);
+        assertFalse(lastQueryArgs2.containsKey(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER));
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_USE_SEARCH_V2_READ_ONLY})
+    public void testLoadRecents_withSearch_usesSelectedTimeCutoff() throws Exception {
+        List<String> authorities = setupMultiRootRecentsSearchEnvironment();
+
+        // Mock queryArgs to return a bundle with a specific timestamp
+        long expectedTimestamp = 123456789L;
+        Bundle queryArgs = new Bundle();
+        queryArgs.putLong(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER, expectedTimestamp);
+        mEnv.searchViewManager.queryArgs = queryArgs;
+
+        mHandler.loadDocumentsForCurrentStack();
+
+        SearchLoader loader =
+                (SearchLoader) (Loader<?>) mActivity.supportLoaderManager.getLoader(LoaderIds.MAIN);
+        loader.loadInBackground();
+
+        Bundle lastQueryArgs1 = mEnv.mockProviders.get(authorities.get(0)).getLastQueryArgs();
+        assertNotNull("Provider 1 never received query", lastQueryArgs1);
+        assertEquals(
+                expectedTimestamp,
+                lastQueryArgs1.getLong(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER, -1));
+
+        Bundle lastQueryArgs2 = mEnv.mockProviders.get(authorities.get(1)).getLastQueryArgs();
+        assertNotNull("Provider 2 never received query", lastQueryArgs2);
+        assertEquals(
+                expectedTimestamp,
+                lastQueryArgs2.getLong(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER, -1));
+    }
+
+    /**
+     * Helper to set up an environment for multi-root search testing in Recents. Returns a list of
+     * provider authorities that should be verified.
+     */
+    private List<String> setupMultiRootRecentsSearchEnvironment() {
+        // Ensure two roots support search so they get queried by the loader. Having multiple
+        // searchable roots forces AbstractActionHandler to use SearchLoader instead of
+        // SingleProviderSearchLoader.
+        RootInfo searchRoot1 = TestProvidersAccess.LOCAL_SEARCH;
+
+        RootInfo searchRoot2 = RootInfo.copyRootInfo(TestProvidersAccess.LOCAL_SEARCH);
+        // We change the authority to use a distinct mock provider, allowing us to independently
+        // verify query args for both roots.
+        searchRoot2.authority = "com.android.documentsui.testing.localsearch.copy";
+        searchRoot2.rootId = "local_search_copy";
+        mEnv.providers.roots.put(searchRoot2.authority, Collections.singletonList(searchRoot2));
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        TestDocumentsProvider provider = new TestDocumentsProvider(context, searchRoot2.authority);
+        mEnv.mockProviders.put(searchRoot2.authority, provider);
+        mEnv.contentResolver.addProvider(searchRoot2.authority, provider);
+
+        mEnv.state.stack.changeRoot(TestProvidersAccess.RECENTS);
+        mEnv.state.acceptMimes = new String[] {"*/*"};
+        mEnv.searchViewManager.setCurrentSearch("cute");
+        mEnv.searchViewManager.isSearching = true;
+
+        return List.of(searchRoot1.authority, searchRoot2.authority);
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testLoadRoot_othersRoot_withMaterial3_redirectsToDeviceRoot() throws Exception {
+        Uri othersRootUri =
+                DocumentsContract.buildRootUri(Providers.AUTHORITY_MEDIA, Providers.ROOT_ID_OTHERS);
+
+        mHandler.loadRoot(othersRootUri, UserId.DEFAULT_USER);
+
+        mEnv.beforeAsserts();
+
+        mActivity.rootPicked.assertCalled();
+        assertEquals(TestProvidersAccess.EXTERNALSTORAGE, mActivity.rootPicked.getLastValue());
+    }
+
+    private DirectoryResult createMockedLoadingResult(boolean isLoading) {
+        DirectoryResult result = new DirectoryResult();
+
+        Bundle extras = new Bundle();
+        extras.putBoolean(DocumentsContract.EXTRA_LOADING, isLoading);
+
+        Cursor mockCursor = mock(Cursor.class);
+        when(mockCursor.getExtras()).thenReturn(extras);
+
+        result.setCursor(mockCursor);
+        return result;
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_CONTINUOUS_SEARCH})
+    public void testLoadDocumentsForCurrentStack_CreatesContinuousSearchLoader() {
+        setupMultiRootRecentsSearchEnvironment();
+
+        mHandler.loadDocumentsForCurrentStack();
+
+        Loader<?> loader = mActivity.supportLoaderManager.getLoader(LoaderIds.MAIN);
+        assertThat(loader).isInstanceOf(ContinuousSearchLoader.class);
     }
 }

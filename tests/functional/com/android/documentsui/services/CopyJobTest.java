@@ -16,6 +16,8 @@
 
 package com.android.documentsui.services;
 
+import static com.android.documentsui.base.Providers.ROOT_ID_DEVICE;
+import static com.android.documentsui.base.Providers.ROOT_ID_DOWNLOADS;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 import static com.android.documentsui.flags.Flags.FLAG_VISUAL_SIGNALS_RO;
 import static com.android.documentsui.services.FileOperationService.OPERATION_COPY;
@@ -32,16 +34,30 @@ import android.provider.DocumentsContract.Document;
 import androidx.test.filters.LargeTest;
 import androidx.test.filters.MediumTest;
 
+import com.android.compatibility.common.util.PollingCheck;
+import com.android.documentsui.DocumentsProviderHelper;
+import com.android.documentsui.StubProvider;
+import com.android.documentsui.base.DocumentInfo;
+import com.android.documentsui.base.DocumentStack;
+import com.android.documentsui.base.RootInfo;
+import com.android.documentsui.clipping.UrisSupplier;
 import com.android.documentsui.rules.OverrideFlagsRule;
+import com.android.documentsui.rules.TestFilesRule;
+import com.android.documentsui.testing.DocsProviders;
 
 import org.junit.Rule;
 import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @MediumTest
 public class CopyJobTest extends AbstractCopyJobTest<CopyJob> {
 
     @Rule
     public final OverrideFlagsRule mOverrideFlagsRule = new OverrideFlagsRule();
+
+    @Rule public final TestFilesRule mTestFilesRule = new TestFilesRule();
 
     public CopyJobTest() {
         super(OPERATION_COPY);
@@ -67,6 +83,51 @@ public class CopyJobTest extends AbstractCopyJobTest<CopyJob> {
     @EnableFlags({FLAG_USE_MATERIAL3, FLAG_VISUAL_SIGNALS_RO})
     public void testCopyVirtualTypedFileWithJobProgress() throws Exception {
         runCopyVirtualTypedFileTestWithJobProgress();
+    }
+
+    @Test
+    public void testCopyVirtualFile_noExtensionForMimeType() throws Exception {
+        mDocs.assertChildCount(mDestRoot, 0);
+
+        // Create a virtual file with a streamable mime type that has no known extension.
+        final String displayName = "no-extension-file";
+        final String mimeTypeWithNoExtension = "application/x-funky-town";
+        Uri testFile = mDocs.createDocumentWithFlags(
+                mSrcRoot.documentId, "virtual/mime-type", displayName,
+                Document.FLAG_VIRTUAL_DOCUMENT, mimeTypeWithNoExtension);
+
+        createJob(newArrayList(testFile)).run();
+        waitForJobFinished();
+
+        mDocs.assertChildCount(mDestRoot, 1);
+        // The display name should be unchanged because there's no extension to add.
+        mDocs.assertHasFile(mDestRoot, displayName);
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_VISUAL_SIGNALS_RO})
+    public void testCopyVirtualFile_noExtensionForMimeType_withJobProgress() throws Exception {
+        mDocs.assertChildCount(mDestRoot, 0);
+
+        // Create a virtual file with a streamable mime type that has no known extension.
+        final String displayName = "no-extension-file";
+        final String mimeTypeWithNoExtension = "application/x-funky-town";
+        Uri testFile = mDocs.createDocumentWithFlags(
+                mSrcRoot.documentId, "virtual/mime-type", displayName,
+                Document.FLAG_VIRTUAL_DOCUMENT, mimeTypeWithNoExtension);
+
+        CopyJob job = createJob(newArrayList(testFile));
+        job.run();
+        waitForJobFinished();
+
+        mDocs.assertChildCount(mDestRoot, 1);
+        // The display name should be unchanged because there's no extension to add.
+        mDocs.assertHasFile(mDestRoot, displayName);
+
+        JobProgress progress = job.getJobProgress();
+        assertEquals(Job.STATE_COMPLETED, progress.state);
+        assertEquals(OPERATION_COPY, progress.operationType);
+        assertFalse(progress.hasFailures);
     }
 
     @Test
@@ -111,7 +172,8 @@ public class CopyJobTest extends AbstractCopyJobTest<CopyJob> {
         JobProgress progress = job.getJobProgress();
         assertEquals(job.id, progress.id);
         assertEquals(Job.STATE_CREATED, progress.state);
-        assertEquals("Copying “tokyo.sth” to “" + mDestRoot.title + "”", progress.msg);
+        assertEquals("tokyo.sth", progress.filename);
+        assertEquals(1, progress.numFiles);
         assertFalse(progress.hasFailures);
 
         job.run();
@@ -123,7 +185,8 @@ public class CopyJobTest extends AbstractCopyJobTest<CopyJob> {
         assertEquals(Job.STATE_COMPLETED, progress.state);
         assertEquals(OPERATION_COPY, progress.operationType);
         assertFalse(progress.hasFailures);
-        assertEquals("Copying “tokyo.sth” to “" + mDestRoot.title + "”", progress.msg);
+        assertEquals("tokyo.sth", progress.filename);
+        assertEquals(1, progress.numFiles);
         assertEquals(-1, progress.currentBytes);
         assertEquals(-1, progress.requiredBytes);
     }
@@ -168,6 +231,12 @@ public class CopyJobTest extends AbstractCopyJobTest<CopyJob> {
     }
 
     @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_VISUAL_SIGNALS_RO})
+    public void testCopyFileWithFileNotFound() throws Exception {
+        runCopyFileWithFileNotFoundTest();
+    }
+
+    @Test
     public void testCopyProgressWithFileCount() throws Exception {
         runCopyProgressForFileCountTest();
     }
@@ -175,5 +244,115 @@ public class CopyJobTest extends AbstractCopyJobTest<CopyJob> {
     @Test
     public void testCopyProgressWithByteCount() throws Exception {
         runCopyProgressForByteCountTest();
+    }
+
+    @Test
+    public void testCopyLargeAmountOfFiles() throws Exception {
+        DocumentsProviderHelper stubProviderHelper = mTestFilesRule.docsHelper;
+        RootInfo rootDir0 = stubProviderHelper.getRoot(StubProvider.ROOT_0_ID);
+
+        // Create folders "test" and "target".
+        final Uri testUri = stubProviderHelper.createFolder(rootDir0, "test");
+        final Uri targetUri = stubProviderHelper.createFolder(rootDir0, "target");
+
+        try {
+            // Create test files in "test".
+            String nameOfLastFile = "";
+            List<Uri> docs = new ArrayList();
+            int numFiles = 500;
+            for (int i = 0; i < numFiles; ++i) {
+                final String name = i + ".txt";
+                final Uri doc = stubProviderHelper.createDocument(testUri, "text/plain", name);
+                stubProviderHelper.writeDocument(doc, Integer.toString(i).getBytes());
+                nameOfLastFile = nameOfLastFile.compareTo(name) < 0 ? name : nameOfLastFile;
+                docs.add(doc);
+            }
+
+            // Check that "test" has all the files.
+            DocumentInfo testDir = DocumentInfo.fromUri(mResolver, testUri, mUserId);
+            DocumentInfo targetDir = DocumentInfo.fromUri(mResolver, targetUri, mUserId);
+            stubProviderHelper.assertChildCount(testDir.documentId, numFiles);
+            stubProviderHelper.assertChildCount(targetDir.documentId, 0);
+
+            // Copy all files from "test" to "target".
+            UrisSupplier srcs = DocsProviders.createDocsProvider(docs);
+            DocumentStack stack = new DocumentStack(rootDir0, targetDir);
+            FileOperation operation =
+                    new FileOperation.Builder()
+                            .withOpType(OPERATION_COPY)
+                            .withSrcs(srcs)
+                            .withDestination(stack)
+                            .build();
+
+            CopyJob job = createJob(operation);
+            job.run();
+            waitForJobFinished();
+
+            mJobListener.assertSucceeded();
+
+            // Check that "target" has all the files.
+            stubProviderHelper.assertChildCount(testDir.documentId, numFiles);
+            stubProviderHelper.assertChildCount(targetDir.documentId, numFiles);
+        } finally {
+            // Cleanup.
+            stubProviderHelper.deleteDocument(testUri);
+            stubProviderHelper.deleteDocument(targetUri);
+        }
+    }
+
+    @Test
+    public void testRecursiveCopy_RealStorage() throws Exception {
+        DocumentsProviderHelper storageHelper =
+                DocumentsProviderHelper.setupStorageAuthorityDocsHelper(mContext);
+        DocumentsProviderHelper downloadsHelper =
+                DocumentsProviderHelper.setupDownloadsAuthorityDocsHelper(mContext);
+
+        RootInfo storageRoot = storageHelper.getRoot(ROOT_ID_DEVICE);
+        DocumentInfo downloadDir = storageHelper.findDocument(storageRoot.documentId, "Download");
+
+        String subfolderName = "RecursiveCopyTest_" + System.currentTimeMillis();
+        Uri subfolderUri = storageHelper.createFolder(downloadDir.documentId, subfolderName);
+        try {
+            final String finalSubfolderName = subfolderName;
+            PollingCheck.check(
+                    "Subfolder not found in DownloadsProvider.",
+                    5000,
+                    () -> {
+                        try {
+                            return downloadsHelper.findDocument(
+                                            ROOT_ID_DOWNLOADS, finalSubfolderName)
+                                    != null;
+                        } catch (Exception e) {
+                            return false;
+                        }
+                    });
+
+            DocumentInfo subfolderInDownloads =
+                    downloadsHelper.findDocument(ROOT_ID_DOWNLOADS, subfolderName);
+
+            RootInfo downloadsRoot = downloadsHelper.getRoot(ROOT_ID_DOWNLOADS);
+            DocumentStack stack = new DocumentStack(downloadsRoot, subfolderInDownloads);
+            UrisSupplier srcs =
+                    DocsProviders.createDocsProvider(newArrayList(downloadDir.derivedUri));
+
+            FileOperation operation =
+                    new FileOperation.Builder()
+                            .withOpType(OPERATION_COPY)
+                            .withSrcs(srcs)
+                            .withDestination(stack)
+                            .build();
+
+            CopyJob job = createJob(operation);
+            job.run();
+            waitForJobFinished();
+
+            mJobListener.assertFailed();
+            mJobListener.assertFilesFailed(newArrayList("Download"));
+        } finally {
+            storageHelper.deleteDocument(subfolderUri);
+        }
+
+        storageHelper.cleanUp();
+        downloadsHelper.cleanUp();
     }
 }

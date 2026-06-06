@@ -16,9 +16,11 @@
 
 package com.android.documentsui;
 
+import static com.android.documentsui.flags.Flags.FLAG_IN_MEMORY_SORTING;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 
 import android.net.Uri;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.view.KeyEvent;
 
@@ -39,32 +41,33 @@ import org.junit.runner.RunWith;
 
 @LargeTest
 @RunWith(AndroidJUnit4.class)
+@DisableFlags(FLAG_IN_MEMORY_SORTING)
 public class SortDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
 
-    private static final String DIR_1 = "folder_1";
-    private static final String DIR_2 = "dir_2";
+    protected static final String DIR_1 = "folder_1";
+    protected static final String DIR_2 = "dir_2";
 
-    private static final String FILE_1 = "file_1";
-    private static final String FILE_2 = "doc_2";
-    private static final String FILE_3 = "image_3";
+    protected static final String FILE_1 = "file_1";
+    protected static final String FILE_2 = "doc_2";
+    protected static final String FILE_3 = "image_3";
 
-    private static final String MIME_1 = "text/plain"; // Plain text
-    private static final String MIME_2 = "text/html"; // HTML document
-    private static final String MIME_3 = "image/jpeg"; // JPG image
+    protected static final String MIME_1 = "text/plain"; // Plain text
+    protected static final String MIME_2 = "text/html"; // HTML document
+    protected static final String MIME_3 = "image/jpeg"; // JPG image
 
-    private static final String[] FILES = {FILE_1, FILE_3, FILE_2};
-    private static final String[] FILES_IN_MODIFIED_DESC = reverse(FILES);
-    private static final String[] MIMES = {MIME_1, MIME_3, MIME_2};
-    private static final String[] DIRS = {DIR_1, DIR_2};
-    private static final String[] DIRS_IN_MODIFIED_DESC = reverse(DIRS);
-    private static final String[] DIRS_IN_NAME_ASC = {DIR_2, DIR_1};
-    private static final String[] DIRS_IN_NAME_DESC = reverse(DIRS_IN_NAME_ASC);
-    private static final String[] FILES_IN_NAME_ASC = {FILE_2, FILE_1, FILE_3};
-    private static final String[] FILES_IN_NAME_DESC = reverse(FILES_IN_NAME_ASC);
-    private static final String[] FILES_IN_SIZE_ASC = {FILE_2, FILE_1, FILE_3};
-    private static final String[] FILES_IN_SIZE_DESC = reverse(FILES_IN_SIZE_ASC);
-    private static final String[] FILES_IN_TYPE_ASC = {FILE_2, FILE_3, FILE_1};
-    private static final String[] FILES_IN_TYPE_DESC = reverse(FILES_IN_TYPE_ASC);
+    protected static final String[] FILES = {FILE_1, FILE_3, FILE_2};
+    protected static final String[] FILES_IN_MODIFIED_DESC = reverse(FILES);
+    protected static final String[] MIMES = {MIME_1, MIME_3, MIME_2};
+    protected static final String[] DIRS = {DIR_1, DIR_2};
+    protected static final String[] DIRS_IN_MODIFIED_DESC = reverse(DIRS);
+    protected static final String[] DIRS_IN_NAME_ASC = {DIR_2, DIR_1};
+    protected static final String[] DIRS_IN_NAME_DESC = reverse(DIRS_IN_NAME_ASC);
+    protected static final String[] FILES_IN_NAME_ASC = {FILE_2, FILE_1, FILE_3};
+    protected static final String[] FILES_IN_NAME_DESC = reverse(FILES_IN_NAME_ASC);
+    protected static final String[] FILES_IN_SIZE_ASC = {FILE_2, FILE_1, FILE_3};
+    protected static final String[] FILES_IN_SIZE_DESC = reverse(FILES_IN_SIZE_ASC);
+    protected static final String[] FILES_IN_TYPE_ASC = {FILE_2, FILE_3, FILE_1};
+    protected static final String[] FILES_IN_TYPE_DESC = reverse(FILES_IN_TYPE_ASC);
 
     @Rule
     public final OverrideFlagsRule mOverrideFlagsRule = new OverrideFlagsRule();
@@ -87,7 +90,7 @@ public class SortDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.roots.closeDrawer();
     }
 
-    private void initFiles() throws Exception {
+    protected void initFiles() throws Exception {
         initFiles(0);
     }
 
@@ -97,7 +100,7 @@ public class SortDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
      *
      * @param sleep time to sleep in ms
      */
-    private void initFiles(long sleep) throws Exception {
+    protected void initFiles(long sleep) throws Exception {
         RootInfo root = mTestFilesRule.docsHelper.getRoot(StubProvider.ROOT_0_ID);
         for (int i = 0; i < FILES.length; ++i) {
             Uri uri =
@@ -282,7 +285,7 @@ public class SortDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
         // Tab in reverse order until the sort icon is the focus (this avoids tabbing through the
         // roots list which is quite long in tests).
         while (!bots.sort.isSortIconFocused()) {
-            bots.keyboard.pressKey(KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_LEFT_ON);
+            bots.keyboard.pressKey(KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_ON);
         }
 
         // Press enter on the sort icon and ensure the sort direction is changed.

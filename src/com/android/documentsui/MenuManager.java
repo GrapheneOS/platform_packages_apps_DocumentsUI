@@ -16,10 +16,18 @@
 
 package com.android.documentsui;
 
+import static com.android.documentsui.base.SharedMinimal.DEBUG;
+import static com.android.documentsui.util.FlagUtils.isDesktopUxPhase2FlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isSyncStateEnabled;
+import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
+import static com.android.documentsui.util.FlagUtils.isUseApprovedDocumentHandlerEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isVisualSignalsFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
+import android.content.Context;
+import android.util.Log;
 import android.view.KeyboardShortcutGroup;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -28,20 +36,26 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
+import androidx.core.view.MenuCompat;
 import androidx.fragment.app.Fragment;
 
+import com.android.documentsui.approveddochandlers.ApprovedDocMenuController;
 import com.android.documentsui.archives.ArchivesProvider;
 import com.android.documentsui.base.DocumentInfo;
+import com.android.documentsui.base.Features;
 import com.android.documentsui.base.Menus;
-import com.android.documentsui.base.RootInfo;
+import com.android.documentsui.base.SidebarEntryItemInfo;
 import com.android.documentsui.base.State;
 import com.android.documentsui.dirlist.DirectoryFragment;
 import com.android.documentsui.queries.SearchViewManager;
 import com.android.documentsui.sidebar.RootsFragment;
 
 import java.util.List;
+import java.util.Set;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
+
+import javax.annotation.Nullable;
 
 public abstract class MenuManager {
     private final static String TAG = "MenuManager";
@@ -50,48 +64,113 @@ public abstract class MenuManager {
     protected final State mState;
     protected final DirectoryDetails mDirDetails;
     protected final IntSupplier mFilesCountSupplier;
+    protected final Context mContext;
+    protected final Features mFeatures;
+    protected final Injector<?> mInjector;
+    @Nullable protected final ApprovedDocMenuController mApprovedDocMenuController;
 
     protected Menu mOptionMenu;
+
+    /** The current context menu. */
+    protected Menu mContextMenu;
+
+    /** The selection details for the current context menu. */
+    protected SelectionDetails mContextMenuDetails;
 
     public MenuManager(
             SearchViewManager searchManager,
             State displayState,
             DirectoryDetails dirDetails,
-            IntSupplier filesCountSupplier) {
+            IntSupplier filesCountSupplier,
+            Context context,
+            Features features,
+            Injector<?> injector,
+            @Nullable ApprovedDocMenuController approvedDocMenuController) {
         mSearchManager = searchManager;
         mState = displayState;
         mDirDetails = dirDetails;
         mFilesCountSupplier = filesCountSupplier;
+        mContext = context;
+        mFeatures = features;
+        mInjector = injector;
+        mApprovedDocMenuController = approvedDocMenuController;
     }
 
     /** @see ActionModeController */
     public void updateActionMenu(Menu menu, SelectionDetails selection) {
+        Menus.disableHiddenItems(menu);
+
         updateOpenWith(menu.findItem(getRes(R.id.action_menu_open_with)), selection);
         updateDelete(menu.findItem(getRes(R.id.action_menu_delete)), selection);
         updateShare(menu.findItem(getRes(R.id.action_menu_share)), selection);
         updateRename(menu.findItem(getRes(R.id.action_menu_rename)), selection);
-        updateSelect(menu.findItem(getRes(R.id.action_menu_select)), selection);
-        updateSelectAll(menu.findItem(getRes(R.id.action_menu_select_all)), selection);
-        updateDeselectAll(menu.findItem(getRes(R.id.action_menu_deselect_all)), selection);
-        updateMoveTo(menu.findItem(getRes(R.id.action_menu_move_to)), selection);
-        updateCopyTo(menu.findItem(getRes(R.id.action_menu_copy_to)), selection);
         updateCompress(menu.findItem(getRes(R.id.action_menu_compress)), selection);
         updateExtractTo(menu.findItem(getRes(R.id.action_menu_extract_to)), selection);
         updateInspect(menu.findItem(getRes(R.id.action_menu_inspect)), selection);
         updateViewInOwner(menu.findItem(getRes(R.id.action_menu_view_in_owner)), selection);
-        updateSort(menu.findItem(getRes(R.id.action_menu_sort)));
+
+        if (isUseMaterial3FlagEnabled()) {
+            updateOpen(menu.findItem(getRes(R.id.action_menu_open)), selection);
+            MenuItem pasteInto = menu.findItem(getRes(R.id.action_menu_paste_into_folder));
+            MenuItem openInNewWindow = menu.findItem(getRes(R.id.action_menu_open_in_new_window));
+            updatePasteInto(pasteInto, selection);
+            updateOpenInNewWindow(openInNewWindow, selection);
+        } else {
+            // These menu items are deleted when user_material3 is ON.
+            updateSelect(menu.findItem(getRes(R.id.action_menu_select)), selection);
+            updateSelectAll(menu.findItem(getRes(R.id.action_menu_select_all)), selection);
+            updateDeselectAll(menu.findItem(getRes(R.id.action_menu_deselect_all)), selection);
+            updateSort(menu.findItem(getRes(R.id.action_menu_sort)));
+        }
+
+        final boolean showCopyToMoveTo =
+                mContext.getResources().getBoolean(R.bool.show_copy_to_move_to_menus);
+        if (isDesktopUxPhase2FlagEnabled() && !showCopyToMoveTo) {
+            updateCopyAndCut(
+                    menu.findItem(getRes(R.id.action_menu_copy_to_clipboard)),
+                    menu.findItem(getRes(R.id.action_menu_cut_to_clipboard)),
+                    selection);
+        } else {
+            updateMoveTo(menu.findItem(getRes(R.id.action_menu_move_to)), selection);
+            updateCopyTo(menu.findItem(getRes(R.id.action_menu_copy_to)), selection);
+        }
 
         if (isZipNgFlagEnabled()) {
             updateExtractHere(menu.findItem(getRes(R.id.action_menu_extract_here)), selection);
             updateBrowse(menu.findItem(getRes(R.id.action_menu_browse)), selection);
         }
 
-        Menus.disableHiddenItems(menu);
+        if (isTrashFlowEnabled()) {
+            updateMoveToTrash(menu.findItem(getRes(R.id.action_menu_move_to_trash)), selection);
+            updateRestoreFromTrash(
+                    menu.findItem(getRes(R.id.action_menu_restore_from_trash)), selection);
+        }
+
+        if (isUseApprovedDocumentHandlerEnabled()) {
+            updateApprovedDocHandlers(menu, selection);
+        }
+    }
+
+    /**
+     * Updates the menu with actions from approved document handlers. This method dynamically adds
+     * or removes menu items based on the available approved document handlers and the current
+     * selection.
+     *
+     * @param menu The menu to be updated.
+     * @param selection Details about the current selection of documents.
+     */
+    public void updateApprovedDocHandlers(Menu menu, SelectionDetails selection) {
+        if (mApprovedDocMenuController != null) {
+            mApprovedDocMenuController.updateApprovedDocHandlerMenus(menu, selection);
+        }
     }
 
     /** @see BaseActivity#onPrepareOptionsMenu */
     public void updateOptionMenu(Menu menu) {
         mOptionMenu = menu;
+        if (isVisualSignalsFlagEnabled()) {
+            instantiateOptionsMenuJobProgress(menu.findItem(getRes(R.id.option_menu_job_progress)));
+        }
         updateOptionMenu();
     }
 
@@ -99,11 +178,17 @@ public abstract class MenuManager {
         if (mOptionMenu == null) {
             return;
         }
+        Menus.disableHiddenItems(mOptionMenu);
+
+        final boolean showCopyToMoveTo =
+                mContext.getResources().getBoolean(R.bool.show_copy_to_move_to_menus);
+        if (isDesktopUxPhase2FlagEnabled() && !showCopyToMoveTo) {
+            updatePaste(mOptionMenu.findItem(getRes(R.id.option_menu_paste_from_clipboard)));
+        }
         updateCreateDir(mOptionMenu.findItem(getRes(R.id.option_menu_create_dir)));
         if (isZipNgFlagEnabled()) {
             updateExtractAll(mOptionMenu.findItem(getRes(R.id.option_menu_extract_all)));
         }
-        updateSettings(mOptionMenu.findItem(getRes(R.id.option_menu_settings)));
         updateSelectAll(mOptionMenu.findItem(getRes(R.id.option_menu_select_all)));
         updateNewWindow(mOptionMenu.findItem(getRes(R.id.option_menu_new_window)));
         updateDebug(mOptionMenu.findItem(getRes(R.id.option_menu_debug)));
@@ -111,14 +196,17 @@ public abstract class MenuManager {
         updateSort(mOptionMenu.findItem(getRes(R.id.option_menu_sort)));
         updateLauncher(mOptionMenu.findItem(getRes(R.id.option_menu_launcher)));
         updateShowHiddenFiles(mOptionMenu.findItem(getRes(R.id.option_menu_show_hidden_files)));
+        updateShowSummaryColumn(mOptionMenu.findItem(R.id.option_show_summary));
 
         if (isUseMaterial3FlagEnabled()) {
+            updateSettings(mOptionMenu.findItem(getRes(R.id.option_menu_manage_device)));
             updateModePicker(
                     mOptionMenu.findItem(getRes(R.id.sub_menu_grid)),
                     mOptionMenu.findItem(getRes(R.id.sub_menu_list)));
+        } else {
+            updateSettings(mOptionMenu.findItem(getRes(R.id.option_menu_settings)));
         }
 
-        Menus.disableHiddenItems(mOptionMenu);
         mSearchManager.updateMenu();
     }
 
@@ -146,7 +234,10 @@ public abstract class MenuManager {
      * correct locations to suppress context menus.
      */
     public void showContextMenu(Fragment f, View v, float x, float y) {
-        // Pickers don't have any context menu at this moment.
+        // Register context menu here so long-press doesn't trigger this context floating menu.
+        f.registerForContextMenu(v);
+        v.showContextMenu(x, y);
+        f.unregisterForContextMenu(v);
     }
 
     /**
@@ -158,12 +249,71 @@ public abstract class MenuManager {
      */
     public void inflateContextMenuForContainer(
             Menu menu, MenuInflater inflater, SelectionDetails selectionDetails) {
-        throw new UnsupportedOperationException("Pickers don't allow context menu.");
+        mContextMenu = menu;
+        mContextMenuDetails = selectionDetails;
+
+        inflater.inflate(getRes(R.menu.container_context_menu), menu);
+        if (isUseMaterial3FlagEnabled()) {
+            MenuCompat.setGroupDividerEnabled(menu, true);
+        }
+        updateContextMenuForContainer(menu, selectionDetails);
     }
 
     public void inflateContextMenuForDocs(
             Menu menu, MenuInflater inflater, SelectionDetails selectionDetails) {
-        throw new UnsupportedOperationException("Pickers don't allow context menu.");
+        mContextMenu = menu;
+        mContextMenuDetails = selectionDetails;
+
+        final boolean hasDir = selectionDetails.containsDirectories();
+        final boolean hasFile = selectionDetails.containsFiles();
+
+        if (isUseMaterial3FlagEnabled()) {
+            // If no dir or file are selected, do not show any context menu. Note: this is different
+            // from "right click at the empty area" which is handled by
+            // "inflateContextMenuForContainer" above. This happens especially in Picker where the
+            // folders are not selectable, when right clicking on folders, no dir/file is selected.
+            if (!hasDir && !hasFile) {
+                return;
+            }
+        }
+        // Note: this doesn't throw error if fails, it does nothing.
+        assert hasDir || hasFile;
+        if (!hasDir) {
+            inflater.inflate(getRes(R.menu.file_context_menu), menu);
+            if (isUseMaterial3FlagEnabled()) {
+                MenuCompat.setGroupDividerEnabled(menu, true);
+            }
+            updateContextMenuForFiles(menu, selectionDetails);
+            return;
+        }
+
+        if (!hasFile) {
+            inflater.inflate(getRes(R.menu.dir_context_menu), menu);
+            if (isUseMaterial3FlagEnabled()) {
+                MenuCompat.setGroupDividerEnabled(menu, true);
+            }
+            updateContextMenuForDirs(menu, selectionDetails);
+            return;
+        }
+
+        inflater.inflate(getRes(R.menu.mixed_context_menu), menu);
+        if (isUseMaterial3FlagEnabled()) {
+            MenuCompat.setGroupDividerEnabled(menu, true);
+        }
+        updateContextMenu(menu, selectionDetails);
+    }
+
+    /**
+     * Updates the current context menu.
+     *
+     * <p>This allows the caller to update the current context menu without knowing what is the
+     * current menu or what is the current selection.
+     */
+    public void updateContextMenu() {
+        if (mContextMenu == null || mContextMenuDetails == null) {
+            return;
+        }
+        updateContextMenu(mContextMenu, mContextMenuDetails);
     }
 
     /**
@@ -187,7 +337,7 @@ public abstract class MenuManager {
         MenuItem viewInOwner = menu.findItem(getRes(R.id.dir_menu_view_in_owner));
 
         updateShare(share, selectionDetails);
-        updateOpenInContextMenu(open, selectionDetails);
+        updateOpen(open, selectionDetails);
         updateOpenWith(openWith, selectionDetails);
         updateRename(rename, selectionDetails);
         updateViewInOwner(viewInOwner, selectionDetails);
@@ -239,14 +389,22 @@ public abstract class MenuManager {
         MenuItem delete = menu.findItem(getRes(R.id.dir_menu_delete));
         MenuItem inspect = menu.findItem(getRes(R.id.dir_menu_inspect));
 
-        final boolean canCopy =
-                selectionDetails.size() > 0 && !selectionDetails.containsPartialFiles();
-        final boolean canDelete = selectionDetails.canDelete();
-        Menus.setEnabledAndVisible(cut, canCopy && canDelete);
-        Menus.setEnabledAndVisible(copy, canCopy);
-        Menus.setEnabledAndVisible(delete, canDelete);
+        if (isTrashFlowEnabled()) {
+            MenuItem moveToTrash = menu.findItem(getRes(R.id.dir_menu_move_to_trash));
+            MenuItem restoreFromTrash = menu.findItem(getRes(R.id.dir_menu_restore_from_trash));
+            updateMoveToTrash(moveToTrash, selectionDetails);
+            updateRestoreFromTrash(restoreFromTrash, selectionDetails);
+        }
 
-        Menus.setEnabledAndVisible(inspect, selectionDetails.size() == 1);
+        updateCopyAndCut(copy, cut, selectionDetails);
+
+        if (isUseMaterial3FlagEnabled()) {
+            updateDelete(delete, selectionDetails);
+            updateInspect(inspect, selectionDetails);
+        } else {
+            Menus.setEnabledAndVisible(delete, selectionDetails.canDelete());
+            Menus.setEnabledAndVisible(inspect, selectionDetails.size() == 1);
+        }
 
         updateCompress(menu.findItem(getRes(R.id.dir_menu_compress)), selectionDetails);
     }
@@ -264,8 +422,7 @@ public abstract class MenuManager {
         MenuItem createDir = menu.findItem(getRes(R.id.dir_menu_create_dir));
         MenuItem inspect = menu.findItem(getRes(R.id.dir_menu_inspect));
 
-        Menus.setEnabledAndVisible(paste,
-                mDirDetails.hasItemsToPaste() && mDirDetails.canCreateDoc());
+        updatePaste(paste);
         updateSelectAll(selectAll, selectionDetails);
         updateDeselectAll(deselectAll, selectionDetails);
         updateCreateDir(createDir);
@@ -275,16 +432,30 @@ public abstract class MenuManager {
     /**
      * @see RootsFragment#onCreateContextMenu
      */
-    public void updateRootContextMenu(Menu menu, RootInfo root, DocumentInfo docInfo) {
+    public void updateSidebarItemContextMenu(Menu menu, SidebarEntryItemInfo itemInfo,
+            DocumentInfo docInfo) {
         MenuItem eject = menu.findItem(getRes(R.id.root_menu_eject_root));
         MenuItem pasteInto = menu.findItem(getRes(R.id.root_menu_paste_into_folder));
         MenuItem openInNewWindow = menu.findItem(getRes(R.id.root_menu_open_in_new_window));
         MenuItem settings = menu.findItem(getRes(R.id.root_menu_settings));
+        MenuItem getInfo = menu.findItem(getRes(R.id.root_menu_inspect));
+        MenuItem manageDevice = menu.findItem(getRes(R.id.root_menu_manage_device));
 
-        updateEject(eject, root);
-        updatePasteInto(pasteInto, root, docInfo);
-        updateOpenInNewWindow(openInNewWindow, root);
-        updateSettings(settings, root);
+        updateEject(eject, itemInfo);
+        updatePasteInto(pasteInto, itemInfo, docInfo);
+        updateOpenInNewWindow(openInNewWindow, itemInfo);
+        if (isUseMaterial3FlagEnabled()) {
+            updateSettings(manageDevice, itemInfo);
+            if (settings != null) {
+                settings.setVisible(false);
+            }
+        } else {
+            updateSettings(settings, itemInfo);
+            if (manageDevice != null) {
+                manageDevice.setVisible(false);
+            }
+        }
+        updateInspect(getInfo, itemInfo);
     }
 
     public abstract void updateKeyboardShortcutsMenu(
@@ -293,13 +464,28 @@ public abstract class MenuManager {
     /**
      * Called on option menu creation to instantiate the job progress item if applicable.
      *
-     * @param menu The option menu created.
+     * @param jobProgress the menu icon to instantiate.
      */
-    public void instantiateJobProgress(Menu menu) {
+    public void instantiateOptionsMenuJobProgress(MenuItem jobProgress) {
+        // This icon is not shown in the picker.
+    }
+
+    /**
+     * Called on action menu creation to instantiate the job progress item if applicable.
+     *
+     * @param jobProgress the menu icon to instantiate.
+     */
+    public void instantiateActionMenuJobProgress(MenuItem jobProgress) {
         // This icon is not shown in the picker.
     }
 
     protected void updateModePicker(MenuItem grid, MenuItem list) {
+        if (mState.stack.isTrashRoot() && mFilesCountSupplier.getAsInt() == 0) {
+            Menus.setEnabledAndVisible(grid, false);
+            Menus.setEnabledAndVisible(list, false);
+            return;
+        }
+
         // The order of enabling disabling menu item in wrong order removed accessibility focus.
         if (mState.derivedMode != State.MODE_LIST) {
             Menus.setEnabledAndVisible(list, mState.derivedMode != State.MODE_LIST);
@@ -311,11 +497,30 @@ public abstract class MenuManager {
     }
 
     protected void updateShowHiddenFiles(MenuItem showHidden) {
+        // Don't show "Show/hide hidden files" menu item if trash flow is enabled.
+        if (isTrashFlowEnabled() && mState.stack.isTrashRoot()) {
+            Menus.setEnabledAndVisible(showHidden, false);
+            return;
+        }
+
         Menus.setEnabledAndVisible(showHidden, true);
         showHidden.setTitle(
-                mState.showHiddenFiles
+                mState.shouldShowHiddenFiles()
                         ? getRes(R.string.menu_hide_hidden_files)
                         : getRes(R.string.menu_show_hidden_files));
+    }
+
+    protected void updateShowSummaryColumn(@Nullable MenuItem showSummary) {
+        if (showSummary == null) {
+            if (DEBUG) Log.d(TAG, "show summary menu is null");
+            return;
+        }
+        if (mInjector.getSummaryProviderManager() == null) {
+            if (DEBUG) Log.d(TAG, "mSummaryProviderManager is null");
+            showSummary.setVisible(false);
+            return;
+        }
+        mInjector.getSummaryProviderManager().updateMenuState(showSummary);
     }
 
     protected void updateSort(MenuItem sort) {
@@ -330,16 +535,21 @@ public abstract class MenuManager {
         Menus.setEnabledAndVisible(settings, false);
     }
 
-    protected void updateSettings(MenuItem settings, RootInfo root) {
+    protected void updateSettings(MenuItem settings, SidebarEntryItemInfo itemInfo) {
         Menus.setEnabledAndVisible(settings, false);
     }
 
-    protected void updateEject(MenuItem eject, RootInfo root) {
+    protected void updateEject(MenuItem eject, SidebarEntryItemInfo itemInfo) {
         Menus.setEnabledAndVisible(eject, false);
     }
 
     protected void updateNewWindow(MenuItem newWindow) {
         Menus.setEnabledAndVisible(newWindow, false);
+    }
+
+    protected void updatePaste(MenuItem paste) {
+        Menus.setEnabledAndVisible(
+                paste, mDirDetails.hasItemsToPaste() && mDirDetails.canCreateDoc());
     }
 
     protected void updateSelect(MenuItem select, SelectionDetails selectionDetails) {
@@ -355,8 +565,7 @@ public abstract class MenuManager {
         Menus.setEnabledAndVisible(openInNewWindow, false);
     }
 
-    protected void updateOpenInNewWindow(
-            MenuItem openInNewWindow, RootInfo root) {
+    protected void updateOpenInNewWindow(MenuItem openInNewWindow, SidebarEntryItemInfo itemInfo) {
         Menus.setEnabledAndVisible(openInNewWindow, false);
     }
 
@@ -365,25 +574,56 @@ public abstract class MenuManager {
     }
 
     protected void updateDelete(MenuItem delete, SelectionDetails selectionDetails) {
-        Menus.setEnabledAndVisible(delete, false);
+        boolean canDelete = selectionDetails.canDelete();
+        if (!isTrashFlowEnabled()) {
+            // When trash is disabled, promote "Delete" to the primary action bar.
+            // This ensures users have a direct way to delete items when trash isn't available.
+            Menus.setEnabledAndVisible(delete, canDelete);
+            delete.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        } else if (selectionDetails.canTrash()
+                && mState.stack.getRoot() != null
+                && mState.stack.getRoot().isLocalOnly()) {
+            // Hide "Delete" (Delete Forever) if moving to trash is possible on a local root.
+            Menus.setEnabledAndVisible(delete, false);
+        } else {
+            // Otherwise, show "Delete" in the overflow menu based on selection capability.
+            Menus.setEnabledAndVisible(delete, canDelete);
+
+            // If the item cannot be trashed (e.g., Google Drive), promote "Delete Forever"
+            // to the primary action bar so the Trash bin icon remains visible.
+            if (!selectionDetails.canTrash()) {
+                delete.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+            } else {
+                delete.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+            }
+        }
     }
 
     protected void updateRename(MenuItem rename, SelectionDetails selectionDetails) {
-        Menus.setEnabledAndVisible(rename, false);
+        Menus.setEnabledAndVisible(
+                rename, !selectionDetails.containsPartialFiles() && selectionDetails.canRename());
     }
 
     /**
-     * This method is called for standard activity option menu as opposed
-     * to when there is a selection.
+     * This method is called for standard activity option menu as opposed to when there is a
+     * selection.
      */
-    protected void updateInspect(MenuItem inspector) {
-        Menus.setEnabledAndVisible(inspector, false);
+    protected void updateInspect(MenuItem inspect) {
+        boolean visible = mFeatures.isInspectorEnabled();
+        Menus.setEnabledAndVisible(inspect, visible && mDirDetails.canInspectDirectory());
     }
 
-    /**
-     * This method is called for action mode, when a selection exists.
-     */
+    /** This method is called for action mode, when a selection exists. */
     protected void updateInspect(MenuItem inspect, SelectionDetails selectionDetails) {
+        boolean visible = mFeatures.isInspectorEnabled() && selectionDetails.size() <= 1;
+        Menus.setEnabledAndVisible(inspect, visible);
+    }
+
+    /**
+     * This method is called during a sidebar context menu click with a reference to the
+     * item's information.
+     */
+    protected void updateInspect(MenuItem inspect, SidebarEntryItemInfo itemInfo) {
         Menus.setEnabledAndVisible(inspect, false);
     }
 
@@ -399,8 +639,36 @@ public abstract class MenuManager {
         Menus.setEnabledAndVisible(copyTo, false);
     }
 
+    protected void updateCopyAndCut(
+            MenuItem copy, MenuItem cut, SelectionDetails selectionDetails) {
+        final boolean canRestore = isTrashFlowEnabled() && selectionDetails.canRestore();
+        final boolean canCopy =
+                selectionDetails.size() > 0
+                        && !selectionDetails.containsPartialFiles()
+                        && !canRestore;
+        final boolean canDelete = selectionDetails.canDelete();
+        final boolean canCut = canCopy && canDelete;
+        if (isSyncStateEnabled() && selectionDetails.containsDocumentsWithUnavailableContent()) {
+            // Disable actions as they are not valid right now because the required content is not
+            // available.
+            Menus.disableAndSetVisibility(copy, /* visible= */ canCopy);
+            Menus.disableAndSetVisibility(cut, /* visible= */ canCut);
+            return;
+        }
+        Menus.setEnabledAndVisible(copy, canCopy);
+        Menus.setEnabledAndVisible(cut, canCut);
+    }
+
     protected void updateCompress(@NonNull MenuItem it, @NonNull SelectionDetails selection) {
-        Menus.setEnabledAndVisible(it, false);
+        final boolean enabled =
+                mFeatures.isArchiveCreationEnabled()
+                        && mDirDetails.canCreateDoc()
+                        && !selection.containsPartialFiles()
+                        && !selection.canExtract();
+        if (enabled && isZipNgFlagEnabled()) it.setTitle(getRes(R.string.menu_zip));
+        if (!disableIfContentUnavailable(it, selection, enabled)) {
+            Menus.setEnabledAndVisible(it, enabled);
+        }
     }
 
     protected void updateExtractTo(MenuItem extractTo, SelectionDetails selectionDetails) {
@@ -419,11 +687,12 @@ public abstract class MenuManager {
         Menus.setEnabledAndVisible(pasteInto, false);
     }
 
-    protected void updatePasteInto(MenuItem pasteInto, RootInfo root, DocumentInfo docInfo) {
+    protected void updatePasteInto(MenuItem pasteInto, SidebarEntryItemInfo itemInfo,
+            DocumentInfo docInfo) {
         Menus.setEnabledAndVisible(pasteInto, false);
     }
 
-    protected void updateOpenInContextMenu(MenuItem open, SelectionDetails selectionDetails) {
+    protected void updateOpen(MenuItem open, SelectionDetails selectionDetails) {
         Menus.setEnabledAndVisible(open, false);
     }
 
@@ -435,6 +704,15 @@ public abstract class MenuManager {
         Menus.setEnabledAndVisible(it, false);
     }
 
+    protected void updateMoveToTrash(MenuItem moveToTrash, SelectionDetails selectionDetails) {
+        Menus.setEnabledAndVisible(moveToTrash, false);
+    }
+
+    protected void updateRestoreFromTrash(MenuItem restoreFromTrash,
+            SelectionDetails selectionDetails) {
+        Menus.setEnabledAndVisible(restoreFromTrash, false);
+    }
+
     protected abstract void updateSelectAll(MenuItem selectAll);
 
     protected abstract void updateSelectAll(MenuItem selectAll, SelectionDetails selectionDetails);
@@ -442,7 +720,26 @@ public abstract class MenuManager {
     protected abstract void updateDeselectAll(
             MenuItem deselectAll, SelectionDetails selectionDetails);
 
-    protected abstract void updateCreateDir(MenuItem createDir);
+    protected void updateCreateDir(MenuItem createDir) {
+        Menus.setEnabledAndVisible(createDir, mDirDetails.canCreateDirectory());
+    }
+
+    /**
+     * Disable the menu item and return true if the selection contains documents with unavailable
+     * content. Otherwise return false.
+     *
+     * <p>When disabling the item, keep it visible if it is normally enabled, otherwise hide it.
+     */
+    protected boolean disableIfContentUnavailable(
+            MenuItem item, SelectionDetails selectionDetails, boolean normallyEnabled) {
+        if (isSyncStateEnabled() && selectionDetails.containsDocumentsWithUnavailableContent()) {
+            // Disable action as it is not valid right now because the required content is not
+            // available.
+            Menus.disableAndSetVisibility(item, /* visible= */ normallyEnabled);
+            return true;
+        }
+        return false;
+    }
 
     /**
      * Access to meta data about the selection.
@@ -465,6 +762,11 @@ public abstract class MenuManager {
 
         /** Returns whether the selection contains at least a file located in a mounted archive. */
         boolean containsFilesInArchive();
+
+        /**
+         * Returns whether the selection contains at least a document that has unavailable content.
+         */
+        boolean containsDocumentsWithUnavailableContent();
 
         /**
          * Returns whether the selection contains exactly one file which is also a supported archive
@@ -495,6 +797,21 @@ public abstract class MenuManager {
         boolean canOpen();
 
         boolean canViewInOwner();
+
+        /**
+         * Check whether to show the trash option on the selection
+         */
+        boolean canTrash();
+
+        /**
+         * Check whether to show the restore option on the selection.
+         */
+        boolean canRestore();
+
+        /**
+         * Returns a set of unique MIME types of the selected documents.
+         */
+        Set<String> mimeTypes();
     }
 
     public static class DirectoryDetails {
@@ -513,11 +830,21 @@ public abstract class MenuManager {
         }
 
         public boolean canCreateDoc() {
-            return isInRecents() ? false : mActivity.getCurrentDirectory().isCreateSupported();
+            return isInRecents()
+                    ? false
+                    // This can be called to evaluate the option menu "Paste" visibility, where
+                    // the navigation stack is empty, thus the non-null check below.
+                    : (mActivity.getCurrentDirectory() != null
+                            && mActivity.getCurrentDirectory().isCreateSupported());
         }
 
         public boolean isInRecents() {
             return mActivity.isInRecents();
+        }
+
+        /** Is the current directory the trash root. */
+        public boolean isTrashTopLevel() {
+            return mActivity.mState.stack.isTrashTopLevel();
         }
 
         /** Is the current directory showing the contents of an archive? */
@@ -531,7 +858,7 @@ public abstract class MenuManager {
         }
 
         public boolean canInspectDirectory() {
-            return mActivity.canInspectDirectory() && !isInRecents();
+            return mActivity.canInspectDirectory() && !isInRecents() && !isTrashTopLevel();
         }
     }
 }

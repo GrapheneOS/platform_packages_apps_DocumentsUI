@@ -17,6 +17,7 @@
  */
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:tools="http://schemas.android.com/tools"
         package="com.android.documentsui">
 
     <uses-sdk android:minSdkVersion="30"/>
@@ -35,6 +36,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS"/>
 
+    <!-- Permission required for reading the network status -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <!-- Permissions required for reading and logging compat changes -->
     <uses-permission android:name="android.permission.LOG_COMPAT_CHANGE"/>
     <uses-permission android:name="android.permission.READ_COMPAT_CHANGE_CONFIG"/>
@@ -43,6 +47,18 @@
 
     <!-- Permissions required for reading device configs -->
     <uses-permission android:name="android.permission.READ_DEVICE_CONFIG"/>
+
+    <!-- Declaring the permission for apps wanting to launch DocsUI through the home screen. -->
+    <permission
+        android:name="com.android.documentsui.LAUNCH_FILE_MANAGER"
+        android:featureFlag="com.android.documentsui.flags.home_screen_files_ro"
+        android:protectionLevel="signature|recents" />
+
+    <!-- Declaring the permission for apps wanting to trigger file operations to the home screen. -->
+    <permission
+        android:name="com.android.documentsui.HOME_SCREEN_FILE_OPERATIONS"
+        android:featureFlag="com.android.documentsui.flags.homescreen_file_operations_contentprovider"
+        android:protectionLevel="signature|recents" />
 
     <application
         android:name=".DocumentsApplication"
@@ -63,7 +79,6 @@
             android:name=".picker.TrampolineActivity"
             android:exported="true"
             android:theme="@android:style/Theme.NoDisplay"
-            android:featureFlag="com.android.documentsui.flags.redirect_get_content_ro"
             android:visibleToInstantApps="true">
             <intent-filter android:priority="120">
                 <action android:name="android.intent.action.GET_CONTENT" />
@@ -73,11 +88,17 @@
             </intent-filter>
         </activity>
 
+        <!-- There are 2 PickActivity with different themes, one used for feature off, one used
+             for feature on. The content of these 2 <activity> should be kept in sync. Remove the
+             feature off one once the feature is fully rolleo out.
+         -->
         <activity
             android:name=".picker.PickActivity"
             android:exported="true"
             android:theme="@style/LauncherTheme"
-            android:visibleToInstantApps="true">
+            android:visibleToInstantApps="true"
+            android:featureFlag="!com.android.documentsui.flags.desktop_ux_phase_2_ro">
+            <!-- LINT.IfChange(pick_activity_feature_off) -->
             <intent-filter android:priority="100">
                 <action android:name="android.intent.action.OPEN_DOCUMENT" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -100,12 +121,48 @@
                 <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <!-- LINT.ThenChange(./AndroidManifest.xml:pick_activity_feature_on) -->
+        </activity>
+
+        <!-- PickActivity styled as a dialog for desktop. -->
+        <activity
+            android:name=".picker.PickActivity"
+            android:exported="true"
+            android:theme="@style/PickDialogTheme"
+            android:visibleToInstantApps="true"
+            android:featureFlag="com.android.documentsui.flags.desktop_ux_phase_2_ro"
+            android:configChanges="locale|layoutDirection">
+            <!-- LINT.IfChange(pick_activity_feature_on) -->
+            <intent-filter android:priority="100">
+                <action android:name="android.intent.action.OPEN_DOCUMENT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.OPENABLE" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter android:priority="100">
+                <action android:name="android.intent.action.CREATE_DOCUMENT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.OPENABLE" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter android:priority="100">
+                <action android:name="android.intent.action.GET_CONTENT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.OPENABLE" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter android:priority="100">
+                <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!-- LINT.ThenChange(./AndroidManifest.xml:pick_activity_feature_off) -->
         </activity>
 
         <activity
             android:name=".files.LauncherActivity"
             android:label="@string/launcher_label"
             android:icon="@drawable/launcher_icon"
+            android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay">
         </activity>
 
@@ -122,7 +179,12 @@
             android:targetActivity=".files.LauncherActivity"
             android:label="@string/launcher_label"
             android:exported="true"
-            android:icon="@drawable/launcher_icon" >
+            android:resizeableActivity="true"
+            android:taskAffinity=""
+            android:icon="@drawable/launcher_icon">
+            <property
+                android:name="android.window.PROPERTY_SUPPORTS_MULTI_INSTANCE_SYSTEM_UI"
+                android:value="true"/>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -132,9 +194,15 @@
 
         <activity
             android:name=".files.FilesActivity"
-            android:documentLaunchMode="intoExisting"
+            android:taskAffinity=""
+            android:launchMode="standard"
+            android:documentLaunchMode="none"
             android:exported="true"
-            android:theme="@style/LauncherTheme">
+            android:theme="@style/LauncherTheme"
+            android:configChanges="locale|layoutDirection">
+            <property
+                android:name="android.window.PROPERTY_SUPPORTS_MULTI_INSTANCE_SYSTEM_UI"
+                android:value="true"/>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
             </intent-filter>
@@ -149,6 +217,23 @@
                 <data android:mimeType="vnd.android.document/directory" />
             </intent-filter>
         </activity>
+
+        <activity-alias
+            android:name=".LaunchFilesActivity"
+            android:targetActivity=".files.FilesActivity"
+            android:exported="true"
+            android:permission="com.android.documentsui.LAUNCH_FILE_MANAGER"
+            android:featureFlag="com.android.documentsui.flags.home_screen_files_ro">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="application/zip"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.os.storage.action.MANAGE_STORAGE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
 
         <activity-alias android:name=".ViewDownloadsActivity"
                         android:targetActivity=".files.FilesActivity"
@@ -191,6 +276,21 @@
             </intent-filter>
         </provider>
 
+        <!-- ContentProvider allowing Launcher to enqueue file operations to move/copy to homescreen. -->
+        <provider
+            android:name=".provider.HomeScreenFileOperationProvider"
+            android:featureFlag="com.android.documentsui.flags.homescreen_file_operations_contentprovider"
+            android:authorities="com.android.documentsui.home_screen_file_operations"
+            android:exported="true"
+            android:process=":com.android.documentsui.providers"
+            android:permission="com.android.documentsui.HOME_SCREEN_FILE_OPERATIONS" />
+
+        <!-- Disable automatic initialization of androidx.startup to avoid crash -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            tools:node="remove" />
+
         <receiver android:name=".PackageReceiver"
             android:exported="true">
             <intent-filter>
@@ -215,8 +315,8 @@
         </receiver>
 
         <!-- Run FileOperationService in a separate process so that we can use FileLock class to
-            wait until jumbo clip is done writing to disk before reading it. See ClipStorage for
-            details. -->
+            wait until jumbo clip is done writing to disk before reading it. See ClipStorage and
+            DocumentClipper for details. -->
         <service
             android:name=".services.FileOperationService"
             android:exported="false"

@@ -48,6 +48,15 @@
         android:visible="false"
         app:actionLayout="@layout/job_progress_toolbar_item"
         app:showAsAction="always" />
+    <!-- Extracting files opens the picker regardless of whether any files are
+         selected. Therefore, the standard "Extract" title is used. -->
+    <item
+        android:id="@+id/option_menu_extract_all"
+        android:enabled="false"
+        android:icon="@drawable/ic_menu_extract_m3"
+        android:title="@string/menu_extract"
+        android:visible="false"
+        app:showAsAction="always" />
     <item
         android:id="@+id/sub_menu_grid"
         android:title="@string/menu_grid"
@@ -58,64 +67,81 @@
         android:title="@string/menu_list"
         android:icon="@drawable/ic_menu_view_list_m3"
         app:showAsAction="always" />
-<!-- This group is being hidden when searching is in full bar mode-->
-    <group android:id="@+id/group_hide_when_searching">
+<!-- The following groups are being hidden when searching is in full bar mode-->
+    <group
+        android:id="@+id/menu_clipboard_group">
         <item
-            android:id="@+id/option_menu_debug"
-            android:title="Debug"
-            android:icon="@drawable/ic_debug_menu_m3"
-            android:visible="false"
-            app:showAsAction="always"/>
+            android:id="@+id/option_menu_paste_from_clipboard"
+            android:title="@string/menu_paste_from_clipboard"
+            android:visible="false" />
+    </group>
+    <group android:id="@+id/menu_folder_manage_group">
         <item
             android:id="@+id/option_menu_new_window"
-            android:title="@string/menu_new_window"
             android:alphabeticShortcut="n"
+            android:title="@string/menu_new_window"
             android:visible="false"
-            app:showAsAction="never"/>
+            app:showAsAction="never" />
         <item
             android:id="@+id/option_menu_create_dir"
-            android:title="@string/menu_create_dir"
             android:icon="@drawable/ic_create_new_folder_m3"
-            android:alphabeticShortcut="e"
+            android:title="@string/menu_create_dir"
             android:visible="false"
-            app:showAsAction="never"/>
+            app:showAsAction="never" />
         <item
             android:id="@+id/option_menu_sort"
-            android:title="@string/menu_sort"
             android:icon="@drawable/ic_sort_m3"
-            android:showAsAction="never"
+            app:showAsAction="never"
+            android:title="@string/menu_sort"
             android:visible="false" />
+    </group>
+    <group android:id="@+id/menu_modifier_group">
         <item
             android:id="@+id/option_menu_select_all"
-            android:title="@string/menu_select_all"
             android:alphabeticShortcut="a"
+            android:title="@string/menu_select_all"
             android:visible="false"
-            app:showAsAction="never"/>
+            app:showAsAction="never" />
         <item
-            android:id="@+id/option_menu_extract_all"
-            android:title="@string/menu_extract_all"
-            android:icon="@drawable/ic_menu_extract_m3"
-            android:enabled="false"
+            android:id="@+id/option_menu_show_hidden_files"
+            android:title="@string/menu_show_hidden_files"
             android:visible="false"
-            app:showAsAction="always"/>
+            app:showAsAction="never" />
+        <item
+            android:id="@+id/option_menu_inspect"
+            android:title="@string/menu_inspect"
+            android:visible="false"
+            app:showAsAction="never" />
+    </group>
+    <group android:id="@+id/menu_settings_group">
         <item
             android:id="@+id/option_menu_settings"
             android:title="@string/menu_settings"
             android:visible="false"
-            app:showAsAction="never"/>
-       <item
-           android:id="@+id/option_menu_inspect"
-           android:title="@string/menu_inspect"
-           android:visible="false"
-           app:showAsAction="never"/>
+            app:showAsAction="never" />
+    </group>
+    <group android:id="@+id/menu_manage_device_group">
         <item
-            android:id="@+id/option_menu_show_hidden_files"
-            android:title="@string/menu_show_hidden_files"
+            android:id="@+id/option_menu_manage_device"
+            android:title="@string/manage_device"
+            android:visible="false"
+            app:showAsAction="never"/>
+    </group>
+    <group android:id="@+id/menu_debug_group">
+        <item
+            android:id="@+id/option_menu_debug"
+            android:icon="@drawable/ic_debug_menu_m3"
+            android:title="Debug"
+            android:visible="false"
+            app:showAsAction="always" />
+        <item
+            android:id="@+id/option_show_summary"
+            android:title="@string/option_show_summary_column"
             android:visible="false"
             app:showAsAction="never"/>
         <item
             android:id="@+id/option_menu_launcher"
             android:visible="false"
-            app:showAsAction="never"/>
+            app:showAsAction="never" />
     </group>
 </menu>

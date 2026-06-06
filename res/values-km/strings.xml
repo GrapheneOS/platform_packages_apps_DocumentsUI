@@ -17,11 +17,19 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="missing_rename_error" msgid="9098952207447981103">"អ្នកត្រូវប្ដូរឈ្មោះវា"</string>
+    <string name="empty_string_rename_error" msgid="2758796092556148316">"បញ្ចូល​ឈ្មោះ"</string>
+    <string name="hidden_file_rename_warning" msgid="5427365657393208836">"ឯកសារដែលមាន . នៅខាងដើមនៃឈ្មោះរបស់ឯកសារទាំងនេះត្រូវបានលាក់"</string>
+    <string name="rename_invalid_character" msgid="5795828095376129943">"តួអក្សរ​មិនត្រឹមត្រូវ៖ "</string>
     <string name="add_folder_name_error" msgid="6014615052491406810">"អ្នកត្រូវបញ្ចូលឈ្មោះថត"</string>
     <string name="files_label" msgid="771781190045103748">"ឯកសារ"</string>
     <string name="downloads_label" msgid="5462789470049501103">"ដោនឡូត"</string>
     <!-- no translation found for app_label (8089292432455111409) -->
     <skip />
+    <string name="summary_consent_title" msgid="649526095415341516"></string>
+    <string name="summary_consent_message" msgid="5608129539202973666"></string>
+    <string name="summary_consent_ok_button" msgid="7813177426978382632">"បើក"</string>
+    <string name="summary_consent_cancel_button" msgid="2971058893677958570">"កុំ​សួរ​ខ្ញុំ​ម្ដងទៀត"</string>
+    <string name="summary_consent_remind_later_button" msgid="1499532238918418225">"កុំទាន់"</string>
     <!-- no translation found for launcher_label (799410258349837668) -->
     <skip />
     <string name="title_open" msgid="3165686459158020921">"បើកពី"</string>
@@ -31,12 +39,16 @@
     <string name="menu_list" msgid="6714267452146410402">"ទិដ្ឋភាព​បញ្ជី"</string>
     <string name="menu_search" msgid="1876699106790719849">"ស្វែងរក"</string>
     <string name="menu_settings" msgid="6520844520117939047">"ការ​កំណត់​ឧបករណ៍​ផ្ទុក"</string>
+    <string name="manage_device" msgid="329180710072251010">"គ្រប់គ្រង​ឧបករណ៍"</string>
     <string name="menu_open" msgid="9092138100049759315">"បើក"</string>
     <string name="menu_open_with" msgid="5507647065467520229">"បើកដោយប្រើ"</string>
     <string name="menu_open_in_new_window" msgid="6686563636123311276">"បើកក្នុងផ្ទាំងវិនដូថ្មី"</string>
     <string name="menu_save" msgid="5195367497138965168">"រក្សាទុក"</string>
     <string name="menu_share" msgid="4307140947108068356">"ចែករំលែក​"</string>
     <string name="menu_delete" msgid="1022254131543256626">"លុប"</string>
+    <string name="menu_permanently_delete" msgid="7144967435018939304">"លុបចោលរហូត"</string>
+    <string name="menu_move_to_trash" msgid="1809017212900920775">"ផ្លាស់ទី​ទៅ​ធុងសំរាម"</string>
+    <string name="menu_restore_from_trash" msgid="6335501796145576127">"ស្ដារ"</string>
     <string name="menu_select_all" msgid="7600576812185570403">"ជ្រើស​រើសទាំងអស់"</string>
     <string name="menu_deselect_all" msgid="7729916068862742979">"ដក​ការជ្រើសរើស​ទាំងអស់"</string>
     <string name="menu_select" msgid="1366061076507142387">"ជ្រើសរើស"</string>
@@ -53,6 +65,9 @@
     <string name="menu_inspect" msgid="7279855349299446224">"ទទួល​ព័ត៌មាន"</string>
     <string name="menu_show_hidden_files" msgid="5140676344684492769">"បង្ហាញឯកសារ​ដែលបានលាក់"</string>
     <string name="menu_hide_hidden_files" msgid="5654495713350153702">"កុំបង្ហាញ​ឯកសារដែល​បានលាក់"</string>
+    <string name="menu_refresh" msgid="1724946627254685997">"ផ្ទុក​ឡើងវិញ"</string>
+    <string name="option_show_summary_column" msgid="1008012395393952119">"បង្ហាញជួរឈរការពណ៌នា"</string>
+    <string name="option_hide_summary_column" msgid="8091410079217079948">"កុំបង្ហាញជួរឈរការពណ៌នា"</string>
     <string name="menu_view_in_owner" msgid="7228948660557554770">"មើល​នៅក្នុង <xliff:g id="SOURCE">%1$s</xliff:g>"</string>
     <string name="menu_new_window" msgid="2947837751796109126">"ផ្ទាំងវិនដូថ្មី"</string>
     <string name="menu_cut_to_clipboard" msgid="2878752142015026229">"កាត់"</string>
@@ -72,9 +87,10 @@
     <string name="button_show_provider" msgid="6905880493806292753">"បង្ហាញ​នៅក្នុង​ក្រុមហ៊ុន​ផ្តល់សេវា"</string>
     <string name="button_back" msgid="1888621708934742182">"ថយក្រោយ"</string>
     <string name="button_show_in_folder" msgid="6674673478637689386">"បង្ហាញនៅក្នុងថត"</string>
+    <string name="button_open_trash" msgid="8152584341121216006">"បើក​ធុងសំរាម"</string>
     <string name="not_sorted" msgid="7813496644889115530">"Not sorted"</string>
     <string name="sort_dimension_name" msgid="6325591541414177579">"ឈ្មោះ"</string>
-    <string name="sort_dimension_summary" msgid="7724534446881397860">"សេចក្តីសង្ខេប"</string>
+    <string name="sort_dimension_summary" msgid="8050531309626240067">"ការពណ៌នា"</string>
     <string name="sort_dimension_file_type" msgid="5779709622922085381">"ប្រភេទ"</string>
     <string name="sort_dimension_size" msgid="2190547351159472884">"ទំហំ"</string>
     <string name="sort_dimension_date" msgid="4231005651895254033">"បានកែសម្រួល"</string>
@@ -116,6 +132,7 @@
     <string name="cross_profile_action_not_allowed_title" msgid="6611281348716476478">"សកម្មភាពនេះ​មិនត្រូវបាន​អនុញ្ញាតទេ"</string>
     <string name="cross_profile_action_not_allowed_message" msgid="7331275433061690947">"ដើម្បី​ស្វែងយល់​បន្ថែម សូម​ទាក់ទង​អ្នកគ្រប់គ្រងផ្នែក​ព័ត៌មានវិទ្យា​របស់អ្នក"</string>
     <string name="root_recent" msgid="1080156975424341623">"ថ្មីៗ"</string>
+    <string name="root_trash" msgid="1869929519939073178">"ធុង​សំរាម"</string>
     <string name="root_available_bytes" msgid="8269870862691408864">"ទំនេរ <xliff:g id="SIZE">%1$s</xliff:g>"</string>
     <string name="root_type_service" msgid="6521366147466512289">"សេវាកម្មឧបករណ៍ផ្ទុក"</string>
     <string name="root_type_shortcut" msgid="6059343175525442279">"ផ្លូវកាត់"</string>
@@ -128,15 +145,19 @@
     <string name="toast_failed_delete" msgid="3453846588205817591">"មិនអាចលុបឯកសារមួយចំនួន"</string>
     <string name="toast_share_over_limit" msgid="5805442886537093015">"មិនអាច​ចែករំលែក​ឯកសារ​ច្រើន​ជាង <xliff:g id="COUNT">%1$d</xliff:g> បាន​ទេ"</string>
     <string name="toast_action_not_allowed" msgid="1329382474450572415">"សកម្មភាពមិនត្រូវបានអនុញ្ញាត"</string>
-    <string name="no_application_dialog_title" msgid="515133936841913019">"បើក​ដោយ​ប្រើ…"</string>
+    <string name="toast_op_not_allowed_for_shortcuts" msgid="8644996352874874167">"មិនអនុញ្ញាតឱ្យធ្វើសកម្មភាពនេះទេ"</string>
+    <string name="no_application_dialog_title" msgid="693344961697142788">"រកមិនឃើញកម្មវិធីទេ"</string>
     <string name="no_application_dialog_message" msgid="5444094365658346573">"មិនមានការដំឡើងកម្មវិធី​ដែលអាចប្រើបានទេ។ សាកល្បងដំឡើងកម្មវិធីពី Play Store។"</string>
     <string name="no_application_dialog_button" msgid="5317480122655874659">"ស្វែងរក​នៅលើ Play Store"</string>
     <string name="share_via" msgid="8725082736005677161">"ចែករំលែក​តាម"</string>
     <string name="copy_notification_title" msgid="52256435625098456">"កំពុងចម្លងឯកសារ"</string>
     <string name="compress_notification_title" msgid="6830195148113751021">"កំពុង​បង្ហាប់​ឯកសារ"</string>
+    <string name="zip_notification_title" msgid="2858653527172763548">"កំពុងបង្ហាប់ឯកសារ"</string>
     <string name="extract_notification_title" msgid="5067393961754430469">"កំពុង​ស្រង់​ឯកសារ"</string>
     <string name="move_notification_title" msgid="3173424987049347605">"កំពុងផ្លាស់ទីឯកសារ"</string>
     <string name="delete_notification_title" msgid="2512757431856830792">"កំពុងលុបឯកសារ"</string>
+    <string name="move_to_trash_notification_title" msgid="6134372996525273852">"កំពុងដាក់ឯកសារទៅក្នុងធុងសំរាម"</string>
+    <string name="restore_from_trash_notification_title" msgid="6818405564188548805">"ការស្ដារឯកសារ"</string>
     <string name="copy_remaining" msgid="5390517377265177727">"នៅសល់ <xliff:g id="DURATION">%s</xliff:g>"</string>
     <plurals name="copy_begin" formatted="false" msgid="151184708996738192">
       <item quantity="other">កំពុង​ចម្លងធាតុ <xliff:g id="COUNT_1">%1$d</xliff:g> ។</item>
@@ -158,66 +179,90 @@
       <item quantity="other">កំពុង​លុបធាតុ <xliff:g id="COUNT_1">%1$d</xliff:g> ។</item>
       <item quantity="one">កំពុង​លុបធាតុ <xliff:g id="COUNT_0">%1$d</xliff:g> ។</item>
     </plurals>
+    <string name="trashing" msgid="1363875848930103999">"{count,plural, =1{កំពុងដាក់ឯកសារ # ទៅក្នុងធុង​សំរាម}other{កំពុងដាក់ឯកសារ # ទៅក្នុងធុងសំរាម}}"</string>
+    <string name="restoring_from_trash" msgid="5480701724791535806">"{count,plural, =1{កំពុង​ស្ដារ​ឯកសារ #}other{កំពុងស្ដារឯកសារ #}}"</string>
     <string name="undo" msgid="2902438994196400565">"មិនធ្វើវិញ"</string>
     <string name="copy_preparing" msgid="4759516490222449324">"កំពុងរៀបចំ..."</string>
     <string name="compress_preparing" msgid="7401605598969019696">"កំពុងរៀបចំ..."</string>
     <string name="extract_preparing" msgid="4796626960061745796">"កំពុងរៀបចំ..."</string>
     <string name="move_preparing" msgid="6504239656430530761">"កំពុងរៀបចំ..."</string>
     <string name="delete_preparing" msgid="7339349837842802508">"កំពុងរៀបចំ..."</string>
+    <string name="move_to_trash_preparing" msgid="6180195603212537441">"កំពុងរៀបចំ..."</string>
+    <string name="restore_from_trash_preparing" msgid="2829747628222239861">"កំពុងរៀបចំ..."</string>
     <string name="delete_progress" msgid="2627631054702306423">"<xliff:g id="COUNT_0">%1$d</xliff:g> / <xliff:g id="TOTALCOUNT">%2$d</xliff:g>"</string>
-    <!-- no translation found for copy_error_notification_title (5426120176307563562) -->
-    <skip />
-    <!-- no translation found for compress_error_notification_title (7238511273511460182) -->
-    <skip />
-    <!-- no translation found for extract_error_notification_title (2644824788957108658) -->
-    <skip />
-    <!-- no translation found for move_error_notification_title (7094494564254143696) -->
-    <skip />
-    <!-- no translation found for delete_error_notification_title (6510460288416352803) -->
-    <skip />
+    <string name="move_to_trash_progress" msgid="7117416860391196406">"<xliff:g id="COUNT_0">%1$d</xliff:g> / <xliff:g id="TOTALCOUNT">%2$d</xliff:g>"</string>
+    <string name="restore_from_trash_progress" msgid="6003816126633922428">"<xliff:g id="COUNT_0">%1$d</xliff:g> / <xliff:g id="TOTALCOUNT">%2$d</xliff:g>"</string>
+    <string name="copy_error_notification_title" msgid="5426120176307563562">"{count,plural, =1{មិនអាចចម្លងធាតុ <xliff:g id="COUNT_0">{count}</xliff:g> បានទេ}other{មិនអាចចម្លងធាតុ <xliff:g id="COUNT_1">{count}</xliff:g> បានទេ}}"</string>
+    <string name="copy_error_2" msgid="2553643062672015237">"{count,plural, =1{មិនអាចចម្លងឯកសារ # បានទេ}other{មិនអាចចម្លងឯកសារ # បានទេ}}"</string>
+    <string name="compress_error_notification_title" msgid="7238511273511460182">"{count,plural, =1{មិនអាចបង្ហាប់ធាតុ <xliff:g id="COUNT_0">{count}</xliff:g> បានទេ}other{មិនអាចបង្ហាប់ធាតុ <xliff:g id="COUNT_1">{count}</xliff:g> បានទេ}}"</string>
+    <string name="compress_error_2" msgid="7035005747251809554">"{count,plural, =1{មិន​អាច​បង្ហាប់ឯកសារ # ​បាន​ទេ}other{មិន​អាច​បង្ហាប់ឯកសារ # ​បាន​ទេ}}"</string>
+    <string name="extract_error_2" msgid="6428683221773394140">"{count,plural, =1{មិនអាចដកស្រង់ឯកសារ # បានទេ}other{មិនអាចដកស្រង់ឯកសារ # បានទេ}}"</string>
+    <string name="move_error_notification_title" msgid="7094494564254143696">"{count,plural, =1{មិនអាចផ្លាស់ទីធាតុ <xliff:g id="COUNT_0">{count}</xliff:g> បានទេ}other{មិនអាចផ្លាស់ទីធាតុ <xliff:g id="COUNT_1">{count}</xliff:g> បានទេ}}"</string>
+    <string name="move_error_2" msgid="8089293906168239907">"{count,plural, =1{មិនអាចផ្លាស់ទីឯកសារ # បានទេ}other{មិនអាចផ្លាស់ទីឯកសារ # បានទេ}}"</string>
+    <string name="delete_error_notification_title" msgid="6510460288416352803">"{count,plural, =1{មិនអាចលុបធាតុ <xliff:g id="COUNT_0">{count}</xliff:g> បានទេ}other{មិនអាចលុបធាតុ <xliff:g id="COUNT_1">{count}</xliff:g> បានទេ}}"</string>
+    <string name="delete_error_2" msgid="5368270399330057918">"{count,plural, =1{មិនអាចលុបឯកសារ # បានទេ}other{មិនអាចលុបឯកសារ # បានទេ}}"</string>
+    <string name="trash_error_2" msgid="5039906473394301366">"{count,plural, =1{មិនអាចដាក់ឯកសារ # ទៅក្នុងធុង​សំរាមបានទេ}other{មិនអាចដាក់ឯកសារ # ទៅក្នុងធុង​សំរាមបានទេ}}"</string>
+    <string name="restore_error_2" msgid="3095191316757396713">"{count,plural, =1{មិនអាចស្ដារឯកសារ # បានទេ}other{មិនអាចស្ដារឯកសារ # បានទេ}}"</string>
     <string name="notification_touch_for_details" msgid="2385563502445129570">"ប៉ះដើម្បីមើលព័ត៌មានលម្អិត"</string>
     <string name="close" msgid="905969391788869975">"បិទ​"</string>
     <plurals name="copy_failure_alert_content" formatted="false" msgid="5570549471912990536">
       <item quantity="other">ឯកសារ​ទាំងនេះ​មិនត្រូវ​បាន​ចម្លង​ទេ៖ <xliff:g id="LIST_1">%1$s</xliff:g></item>
       <item quantity="one">ឯកសារ​នេះ​មិនត្រូវ​បាន​ចម្លង​ទេ៖ <xliff:g id="LIST_0">%1$s</xliff:g></item>
     </plurals>
+    <string name="copy_failure_alert_title" msgid="7723812563283375273">"{count,plural, =1{ឯកសារនេះមិនត្រូវបានចម្លងទេ៖}other{ឯកសារទាំងនេះមិនត្រូវបានចម្លងទេ៖}}"</string>
     <plurals name="compress_failure_alert_content" formatted="false" msgid="5760632881868842400">
       <item quantity="other">ឯកសារ​ទាំងនេះ​មិន​ត្រូវ​បាន​បង្ហាប់ទេ៖ <xliff:g id="LIST_1">%1$s</xliff:g></item>
       <item quantity="one">ឯកសារ​នេះ​មិន​ត្រូវ​បាន​បង្ហាប់ទេ៖ <xliff:g id="LIST_0">%1$s</xliff:g></item>
     </plurals>
+    <string name="compress_failure_alert_title" msgid="4443538179586440935">"{count,plural, =1{ឯកសារនេះមិនត្រូវបានបង្ហាប់ទេ៖}other{ឯកសារទាំងនេះមិនត្រូវបានបង្ហាប់ទេ៖}}"</string>
     <plurals name="extract_failure_alert_content" formatted="false" msgid="7572748127571720803">
       <item quantity="other">ឯកសារ​ទាំងនេះ​មិន​ត្រូវ​បាន​ស្រង់​ទេ៖ <xliff:g id="LIST_1">%1$s</xliff:g></item>
       <item quantity="one">ឯកសារ​នេះ​មិន​ត្រូវ​បាន​ស្រង់​ទេ៖ <xliff:g id="LIST_0">%1$s</xliff:g></item>
     </plurals>
+    <string name="extract_failure_alert_title" msgid="1720241850610374">"{count,plural, =1{ឯកសារនេះមិនត្រូវបានដកស្រង់ទេ៖}other{ឯកសារទាំងនេះមិនត្រូវបានដកស្រង់ទេ៖}}"</string>
     <plurals name="move_failure_alert_content" formatted="false" msgid="2747390342670799196">
       <item quantity="other">ឯកសារ​ទាំងនេះ​មិន​ត្រូវ​បាន​ផ្លាស់ទី​ទេ៖ <xliff:g id="LIST_1">%1$s</xliff:g></item>
       <item quantity="one">ឯកសារ​នេះ​មិន​ត្រូវ​បាន​ផ្លាស់ទី​ទេ៖ <xliff:g id="LIST_0">%1$s</xliff:g></item>
     </plurals>
+    <string name="move_failure_alert_title" msgid="4574011719660769064">"{count,plural, =1{ឯកសារនេះមិនត្រូវបានផ្លាស់ទីទេ៖}other{ឯកសារទាំងនេះមិនត្រូវបានផ្លាស់ទីទេ៖}}"</string>
     <plurals name="delete_failure_alert_content" formatted="false" msgid="6122372614839711711">
       <item quantity="other">ឯកសារ​ទាំងនេះ​មិន​ត្រូវ​បាន​លុប​ទេ៖ <xliff:g id="LIST_1">%1$s</xliff:g></item>
       <item quantity="one">ឯកសារ​នេះ​មិន​ត្រូវ​បាន​លុប​ទេ៖ <xliff:g id="LIST_0">%1$s</xliff:g></item>
     </plurals>
+    <string name="delete_failure_alert_title" msgid="1416471664552009873">"{count,plural, =1{ឯកសារ​នេះ​មិន​ត្រូវ​បាន​លុប​ទេ៖}other{ឯកសារ​ទាំងនេះ​មិន​ត្រូវ​បាន​លុប​ទេ៖}}"</string>
+    <string name="trash_failure_alert_title" msgid="5133847817235721185">"{count,plural, =1{ឯកសារនេះមិនត្រូវបានដាក់ក្នុងធុងសំរាមទេ៖}other{ឯកសារទាំងនេះមិនត្រូវបានដាក់ក្នុងធុងសំរាមទេ៖}}"</string>
+    <string name="restore_from_trash_failure_alert_title" msgid="8539033885115121134">"{count,plural, =1{ឯកសារនេះមិនត្រូវបានស្ដារទេ៖}other{ឯកសារទាំងនេះមិនត្រូវបានស្ដារទេ៖}}"</string>
     <plurals name="copy_converted_warning_content" formatted="false" msgid="7433742181712126588">
       <item quantity="other">ឯកសារ​ទាំងនេះ​មិនត្រូវ​បាន​បម្លែង​ទៅ​ទម្រង់​ផ្សេង​ទេ៖ <xliff:g id="LIST_1">%1$s</xliff:g></item>
       <item quantity="one">ឯកសារ​នេះ​មិនត្រូវ​បាន​បម្លែង​ទៅ​ទម្រង់​ផ្សេង​ទេ៖ <xliff:g id="LIST_0">%1$s</xliff:g></item>
     </plurals>
-    <plurals name="clipboard_files_clipped" formatted="false" msgid="4847061634862926902">
-      <item quantity="other">បាន​ចម្លងធាតុ <xliff:g id="COUNT_1">%1$d</xliff:g> ទៅអង្គចងចាំ។</item>
-      <item quantity="one">បាន​ចម្លងធាតុ <xliff:g id="COUNT_0">%1$d</xliff:g> ទៅ​អង្គចងចាំ។</item>
-    </plurals>
+    <string name="copy_converted_warning_title" msgid="312091919227984842">"{count,plural, =1{ឯកសារ​នេះ​ត្រូវ​បាន​បំប្លែង​ទៅជា​ទម្រង់​ផ្សេងទៀត៖}other{ឯកសារ​ទាំងនេះ​ត្រូវ​បាន​បំប្លែង​ទៅជា​ទម្រង់​ផ្សេងទៀត៖}}"</string>
+    <string name="clipboard_files_added" msgid="168194813269188197">"{count,plural, =1{បានបញ្ចូលធាតុ # ទៅឃ្លីបបត}other{បានបញ្ចូលធាតុ # ទៅឃ្លីបបត}}"</string>
+    <string name="read_only_label" msgid="894442752344379606">"បាន​តែ​អាន"</string>
+    <string name="read_only_explanation" msgid="213951358525192590">"អ្នកអាចមើលឯកសារទាំងនេះបាន ប៉ុន្តែសកម្មភាពមួយចំនួនមិនអាចប្រើបានទេ"</string>
     <string name="cannot_extract_in_read_only_folder" msgid="8234900543730064252">"បណ្ណសារនេះស្ថិតនៅក្នុងទីតាំងដែលបានតែអានប៉ុណ្ណោះ និងមិនអាចដកស្រង់នៅទីនេះបានទេ។"</string>
     <string name="file_operation_rejected" msgid="4301554203329008794">"មិនស្គាល់ប្រតិបត្តិការឯកសារនេះទេ។"</string>
     <string name="file_operation_error" msgid="2234357335716533795">"មិនអាចធ្វើប្រតិបត្តិការឯកសារនេះបានទេ។"</string>
     <string name="rename_error" msgid="6700093173508118635">"បានបរាជ័យក្នុងការប្តូរឈ្មោះឯកសារ"</string>
     <string name="menu_eject_root" msgid="9215040039374893613">"ដកចេញ"</string>
     <string name="notification_copy_files_converted_title" msgid="6916768494891833365">"ឯកសារមួយចំនួនត្រូវបានបម្លែង"</string>
-    <string name="copy_in_progress" msgid="3314396340163205014">"{count,plural, =1{កំពុងចម្លង “<xliff:g id="FILENAME">{filename}</xliff:g>” ទៅ “<xliff:g id="DIRECTORY_0">{directory}</xliff:g>”}other{កំពុងចម្លងឯកសារ # ទៅ “<xliff:g id="DIRECTORY_1">{directory}</xliff:g>”}}"</string>
-    <string name="extract_in_progress" msgid="519951867474301835">"{count,plural, =1{កំពុងដកស្រង់ “<xliff:g id="FILENAME">{filename}</xliff:g>” ទៅ “<xliff:g id="DIRECTORY_0">{directory}</xliff:g>”}other{កំពុងដកស្រង់បណ្ណសារ # ទៅ “<xliff:g id="DIRECTORY_1">{directory}</xliff:g>”}}"</string>
-    <string name="move_in_progress" msgid="2569791135683944801">"{count,plural, =1{កំពុងផ្លាស់ទី “<xliff:g id="FILENAME">{filename}</xliff:g>” ទៅ “<xliff:g id="DIRECTORY_0">{directory}</xliff:g>”}other{កំពុងផ្លាស់ទីឯកសារ # ទៅ “<xliff:g id="DIRECTORY_1">{directory}</xliff:g>”}}"</string>
-    <string name="delete_in_progress" msgid="9032473164450943788">"{count,plural, =1{កំពុងលុប “<xliff:g id="FILENAME">{filename}</xliff:g>”}other{កំពុងលុបឯកសារ #}}"</string>
-    <string name="compress_in_progress" msgid="7768916918745485546">"{count,plural, =1{កំពុង​បង្ហាប់ “<xliff:g id="FILENAME">{filename}</xliff:g>“}other{កំពុងបង្ហាប់ឯកសារ #}}"</string>
+    <string name="copy_specific_file_in_progress" msgid="2492589332201937030">"កំពុងចម្លង “<xliff:g id="FILENAME">{filename}</xliff:g>” ទៅ “<xliff:g id="DIRECTORY">{directory}</xliff:g>”"</string>
+    <string name="copy_in_progress" msgid="6872096819249174615">"{count,plural, =1{កំពុងចម្លងឯកសារ # ទៅ “<xliff:g id="DIRECTORY_0">{directory}</xliff:g>”}other{កំពុងចម្លងឯកសារ # ទៅ “<xliff:g id="DIRECTORY_1">{directory}</xliff:g>”}}"</string>
+    <string name="extract_specific_file_in_progress" msgid="1162381859640495308">"កំពុងដកស្រង់ “<xliff:g id="FILENAME">{filename}</xliff:g>” ទៅ “<xliff:g id="DIRECTORY">{directory}</xliff:g>”"</string>
+    <string name="extract_in_progress" msgid="4629395179865084830">"{count,plural, =1{កំពុងដកស្រង់ឯកសារ # ទៅ “<xliff:g id="DIRECTORY_0">{directory}</xliff:g>”}other{កំពុងដកស្រង់ឯកសារ # ទៅ “<xliff:g id="DIRECTORY_1">{directory}</xliff:g>”}}"</string>
+    <string name="move_specific_file_in_progress" msgid="6369336484584073740">"កំពុងផ្លាស់ទី “<xliff:g id="FILENAME">{filename}</xliff:g>” ទៅ “<xliff:g id="DIRECTORY">{directory}</xliff:g>”"</string>
+    <string name="move_in_progress" msgid="326356777470353315">"{count,plural, =1{កំពុងផ្លាស់ទីឯកសារ # ទៅ “<xliff:g id="DIRECTORY_0">{directory}</xliff:g>”}other{កំពុងផ្លាស់ទីឯកសារ # ទៅ “<xliff:g id="DIRECTORY_1">{directory}</xliff:g>”}}"</string>
+    <string name="delete_specific_file_in_progress" msgid="7262273537447952230">"កំពុងលុប “<xliff:g id="FILENAME">{filename}</xliff:g>”"</string>
+    <string name="delete_in_progress" msgid="7743890721129810508">"{count,plural, =1{កំពុងលុបឯកសារ #}other{កំពុងលុបឯកសារ #}}"</string>
+    <string name="trash_specific_file_in_progress" msgid="8266568481798889707">"កំពុងដាក់ “<xliff:g id="FILENAME">{filename}</xliff:g>” ទៅក្នុងធុង​សំរាម"</string>
+    <string name="trash_in_progress" msgid="2509104069807418022">"{count,plural, =1{កំពុងដាក់ឯកសារ # ទៅក្នុងធុង​សំរាម}other{កំពុងដាក់ឯកសារ # ទៅក្នុងធុងសំរាម}}"</string>
+    <string name="restore_specific_file_in_progress" msgid="6034897285865039861">"កំពុងស្ដារ “<xliff:g id="FILENAME">{filename}</xliff:g>”"</string>
+    <string name="restore_in_progress" msgid="9063203913920540783">"{count,plural, =1{កំពុង​ស្ដារ​ឯកសារ #}other{កំពុងស្ដារឯកសារ #}}"</string>
+    <string name="compress_specific_file_in_progress" msgid="7855233703746784378">"កំពុងបង្ហាប់ “<xliff:g id="FILENAME">{filename}</xliff:g>”"</string>
+    <string name="compress_in_progress" msgid="5311444499230611877">"{count,plural, =1{កំពុងបង្ហាប់ឯកសារ #}other{កំពុងបង្ហាប់ឯកសារ #}}"</string>
     <string name="job_progress_icon_label" msgid="1387365706178067075">"បង្ហាញដំណើរការឯកសារ"</string>
     <string name="job_progress_panel_title" msgid="1640388840961608168">"ដំណើរវិវឌ្ឍន៍នៃឯកសារ"</string>
+    <string name="job_progress_panel_dismiss_all" msgid="5858398094668912463">"ច្រានចោលទាំងអស់"</string>
     <string name="job_progress_item_completed" msgid="3933347715328014840">"បានបញ្ចប់"</string>
     <string name="job_progress_item_canceled" msgid="8915289522101993231">"បាន​បោះបង់"</string>
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"មើលព័ត៌មានលម្អិត"</string>
@@ -227,11 +272,15 @@
     <string name="delete_completed" msgid="4149401155614626199">"បាន​លុប"</string>
     <string name="compress_completed" msgid="6522047921428919799">"បានបង្ហាប់"</string>
     <string name="extract_completed" msgid="8824595789915249972">"បានដកស្រង់"</string>
+    <string name="trash_completed" msgid="5527806383436622529">"ក្នុងធុងសំរាម"</string>
+    <string name="restore_completed" msgid="4705296829051759784">"បានស្ដារ"</string>
     <string name="copy_failed" msgid="3700193913993844675">"មិនអាច​ចម្លងបានទេ"</string>
     <string name="move_failed" msgid="7692364307225994220">"មិនអាចផ្លាស់ទីបានទេ"</string>
     <string name="delete_failed" msgid="2642684566325252513">"មិនអាច​លុប​បានទេ"</string>
     <string name="compress_failed" msgid="7397502181042157261">"មិនអាចបង្ហាប់បានទេ"</string>
     <string name="extract_failed" msgid="8372397499452831323">"មិនអាចដកស្រង់ចេញបានទេ"</string>
+    <string name="trash_failed" msgid="4655759218201171408">"មិនអាចដាក់ក្នុងធុងសំរាម"</string>
+    <string name="restore_failed" msgid="1967876571708544126">"មិនអាចស្ដារបានទេ"</string>
     <string name="expand_label" msgid="5683357671239615207">"ពង្រីក"</string>
     <string name="collapse_label" msgid="4530974883269531062">"បង្រួម"</string>
     <string name="open_external_dialog_request" msgid="8173558471322861268">"ផ្តល់សិទ្ធិឲ្យ <xliff:g id="APPNAME"><b>^1</b></xliff:g> ដើម្បីចូលដំណើរការថត <xliff:g id="DIRECTORY"><i>^2</i></xliff:g> នៅលើ <xliff:g id="STORAGE"><i>^3</i></xliff:g> ឬ?"</string>
@@ -253,20 +302,11 @@
       <item quantity="other">ធាតុ <xliff:g id="COUNT_1">%1$d</xliff:g></item>
       <item quantity="one"><xliff:g id="COUNT_0">%1$d</xliff:g> ធាតុ</item>
     </plurals>
-    <string name="delete_filename_confirmation_message" msgid="8338069763240613258">"លុប \"<xliff:g id="NAME">%1$s</xliff:g>\" ឬ?"</string>
-    <string name="delete_foldername_confirmation_message" msgid="9084085260877704140">"លុបថត \"<xliff:g id="NAME">%1$s</xliff:g>\" និងមាតិការបស់វាឬ?"</string>
-    <plurals name="delete_files_confirmation_message" formatted="false" msgid="4866664063250034142">
-      <item quantity="other">លុបឯកសារ <xliff:g id="COUNT_1">%1$d</xliff:g> ឬ?</item>
-      <item quantity="one">លុបឯកសារ <xliff:g id="COUNT_0">%1$d</xliff:g> ឬ?</item>
-    </plurals>
-    <plurals name="delete_folders_confirmation_message" formatted="false" msgid="1028946402799686388">
-      <item quantity="other">លុបថត <xliff:g id="COUNT_1">%1$d</xliff:g> និងខ្លឹមសាររបស់វាឬ?</item>
-      <item quantity="one">លុបថត <xliff:g id="COUNT_0">%1$d</xliff:g> និងខ្លឹមសាររបស់វាឬ?</item>
-    </plurals>
-    <plurals name="delete_items_confirmation_message" formatted="false" msgid="7285090426511028179">
-      <item quantity="other">លុបធាតុ <xliff:g id="COUNT_1">%1$d</xliff:g> ឬ?</item>
-      <item quantity="one">លុបធាតុ <xliff:g id="COUNT_0">%1$d</xliff:g> ឬ?</item>
-    </plurals>
+    <string name="delete_forever_dialog_title" msgid="799779565921010957">"លុបចោល​រហូត​ឬ?"</string>
+    <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{“<xliff:g id="NAME">{name}</xliff:g>” នឹងត្រូវបានលុបចោលរហូត។ មិន​អាច​ត្រឡប់​សកម្មភាពនេះ​វិញ​បាន​ទេ។}other{ធាតុ # នឹងត្រូវបាន​លុបចោលរហូត។ មិន​អាច​ត្រឡប់​សកម្មភាពនេះ​វិញ​បាន​ទេ។}}"</string>
+    <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{“<xliff:g id="NAME">{name}</xliff:g>” នឹងត្រូវបានលុបចោលរហូត។ មិន​អាច​ត្រឡប់​សកម្មភាពនេះ​វិញ​បាន​ទេ។}other{ធាតុ # នៅក្នុង​ធុងសំរាម​នឹងត្រូវបាន​លុបចោល​រហូត។ មិន​អាច​ត្រឡប់​សកម្មភាពនេះ​វិញ​បាន​ទេ។}}"</string>
+    <string name="delete_confirmation_title_non_local_roots" msgid="4716959317322789376">"{count,plural, =1{លុប​ធាតុឬ?}other{លុប​ធាតុ # ឬ?}}"</string>
+    <string name="delete_confirmation_message_non_local_roots" msgid="4481530122766703061">"{count,plural, =1{“<xliff:g id="NAME">{name}</xliff:g>” នឹងត្រូវបានលុប។ អាស្រ័យលើទីតាំងរបស់ធាតុ ធាតុនោះអាចត្រូវបានផ្លាស់ទីទៅធុង​សំរាម ឬលុបជាអចិន្ត្រៃយ៍។}other{ធាតុ # នឹងត្រូវបានលុប។ អាស្រ័យលើទីតាំងរបស់ធាតុ ធាតុទាំងនោះអាចត្រូវបានផ្លាស់ទីទៅធុងសំរាម ឬលុបជាអចិន្ត្រៃយ៍។}}"</string>
     <string name="images_shortcut_label" msgid="2545168016070493574">"រូបភាព"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"មិន​អាច​បើក​ប័ណ្ណសារ​សម្រាប់​ការ​រុករក​បានទេ​ ដោយសារ​ឯកសារ​ខូច​ ឬ​មិន​ស្គាល់​ទម្រង់​ឯកសារ​។"</string>
     <string name="name_conflict" msgid="28407269328862986">"ឯកសារ​ដែល​មាន​ឈ្មោះ​នេះ​មានរួចហើយ។"</string>
@@ -274,7 +314,10 @@
     <string name="cant_display_content" msgid="8633226333229417237">"មិនអាច​បង្ហាញ​មាតិកា​បានទេ"</string>
     <string name="sign_in" msgid="6253762676723505592">"ចូល"</string>
     <string name="new_archive_file_name" msgid="1604650338077249838">"បណ្ណសារ<xliff:g id="EXTENSION">%s</xliff:g>"</string>
-    <string name="overwrite_file_confirmation_message" msgid="2496109652768222716">"ចម្លងជាន់ពីលើ <xliff:g id="NAME">%1$s</xliff:g>?"</string>
+    <string name="new_archive_file_name_2" msgid="6787685985722032255">"ទុក​ក្នុង​បណ្ណសារ"</string>
+    <string name="overwrite_file_confirmation_title" msgid="4314969202559855159">"ជំនួសឯកសារឬ?"</string>
+    <string name="overwrite_file_confirmation_message" msgid="7780746502731666434">"ឯកសារដែលបានដាក់​ឈ្មោះថា \"<xliff:g id="NAME">%1$s</xliff:g>\" មានរួចហើយ។"</string>
+    <string name="overwrite_file_confirmation_positive_button" msgid="5343276672335028419">"ជំនួស"</string>
     <string name="continue_in_background" msgid="1974214559047793331">"បន្ត​នៅផ្ទៃ​ខាងក្រោយ"</string>
     <plurals name="selected_count" formatted="false" msgid="7555250236512981129">
       <item quantity="other">បាន​ជ្រើសរើស <xliff:g id="COUNT_1">%1$d</xliff:g></item>
@@ -300,28 +343,39 @@
     <string name="chip_title_documents" msgid="7432457563000753983">"ឯកសារ"</string>
     <string name="chip_title_large_files" msgid="7740269190493883980">"ឯកសារទំហំធំ"</string>
     <string name="chip_title_from_this_week" msgid="4961536405220379672">"សប្ដាហ៍​នេះ"</string>
-    <string name="input_hint_new_folder" msgid="479672411219725677">"ឈ្មោះ​ថត"</string>
-    <string name="input_hint_rename" msgid="8390711744270994452">"ឈ្មោះ​ថ្មី"</string>
+    <string name="input_hint_new_folder" msgid="5579927005544975259">"ឈ្មោះ"</string>
+    <string name="input_hint_rename" msgid="4501630494874065128">"ឈ្មោះ"</string>
     <string name="preview_file" msgid="4056622696305432343">"មើលឯកសារ <xliff:g id="FILENAME">%1$s</xliff:g> សាកល្បង"</string>
     <string name="preview_work_file" msgid="4495643735563487273">"មើល​ឯកសារ​ការងារ <xliff:g id="FILENAME">%1$s</xliff:g> សាកល្បង"</string>
     <string name="preview_cross_profile_file" msgid="7457849216193029610">"មើលឯកសារ<xliff:g id="PROFILE">%1$s</xliff:g> <xliff:g id="FILENAME">%2$s</xliff:g> សាកល្បង"</string>
     <string name="apps_row_title" msgid="3340490016663092925">"រុករក​ឯកសារ​នៅក្នុង​កម្មវិធី​ផ្សេងទៀត"</string>
     <string name="anonymous_application" msgid="7633027057951625862">"អនាមិក"</string>
     <string name="open_tree_button" msgid="6402871398424497776">"ប្រើថតនេះ"</string>
-    <string name="open_tree_dialog_title" msgid="6339509533852318569">"អនុញ្ញាតឱ្យ <xliff:g id="APPNAME">%1$s</xliff:g> ចូលប្រើឯកសារ​នៅក្នុង <xliff:g id="DIRECTORY">%2$s</xliff:g> ដែរទេ?"</string>
-    <string name="open_tree_dialog_message" msgid="4120695398430659628">"ការធ្វើបែបនេះ​នឹងអនុញ្ញាតឱ្យ <xliff:g id="APPNAME">%1$s</xliff:g> ចូលប្រើខ្លឹមសារ​បច្ចុប្បន្ន និងនាពេលអនាគត ដែលបានរក្សាទុក​នៅក្នុង <xliff:g id="DIRECTORY">%2$s</xliff:g>។"</string>
+    <string name="open_tree_dialog_title" msgid="4851450731067189325">"អនុញ្ញាតឱ្យ <xliff:g id="APPNAME">%1$s</xliff:g> ចូលប្រើថតឬ?"</string>
+    <string name="open_tree_dialog_message" msgid="962249605918827059">"អនុញ្ញាតឱ្យចូលប្រើសម្រាប់ \"<xliff:g id="DIRECTORY">%1$s</xliff:g>\"។"</string>
     <string name="directory_blocked_header_title" msgid="1164584889578740066">"មិនអាចប្រើ​ថតនេះ​បានទេ"</string>
     <string name="directory_blocked_header_subtitle" msgid="2829150911849033408">"ដើម្បី​ការពារ​ឯកជនភាព​របស់អ្នក សូម​ជ្រើសរើស​ថតផ្សេងទៀត"</string>
     <string name="create_new_folder_button" msgid="8859613309559794890">"បង្កើត​ថត​ថ្មី"</string>
     <string name="search_bar_hint" msgid="146031513183888721">"ស្វែងរកឧបករណ៍នេះ"</string>
+    <string name="search_bar_generic_hint" msgid="8923500515355253888">"ស្វែងរក"</string>
+    <string name="search_results" msgid="7662182646512984171">"លទ្ធផលស្វែងរក"</string>
     <string name="search_bar_clear" msgid="2072000748823434188">"សម្អាតអក្សរ"</string>
     <string name="search_location_root_folder" msgid="4280523560213522303">"ថតដើម"</string>
     <string name="search_location_everywhere" msgid="747799487494833887">"គ្រប់ទីកន្លែង"</string>
+    <string name="search_location_this_folder" msgid="6458835123175563013">"ថតនេះ"</string>
     <string name="search_last_modified_any_time" msgid="6027501367865939696">"ពេលណាក៏បាន"</string>
     <string name="search_last_modified_1_day" msgid="7775353928859139915">"ថ្ងៃនេះ"</string>
     <string name="search_last_modified_2_days" msgid="7885735119033678756">"ម្សិលមិញ"</string>
-    <string name="search_last_modified_7_days" msgid="7634290601544418836">"សប្ដាហ៍មុន"</string>
-    <string name="search_last_modified_30_days" msgid="4936787546211708940">"ខែមុន"</string>
+    <!-- no translation found for search_last_modified_7_days (2196848438553364656) -->
+    <skip />
+    <!-- no translation found for search_last_modified_last_week (4091781619567116170) -->
+    <skip />
+    <!-- no translation found for search_last_modified_30_days (1908328924623630931) -->
+    <skip />
+    <!-- no translation found for search_last_modified_last_month (2599783690911771529) -->
+    <skip />
+    <!-- no translation found for search_last_modified_this_year (7255990517864657031) -->
+    <skip />
     <string name="search_last_modified_365_days" msgid="7147134152974373466">"ឆ្នាំមុន"</string>
     <string name="search_file_type_all" msgid="6613664493134355781">"ប្រភេទទាំងអស់"</string>
     <string name="delete_search_history" msgid="2202015025607694515">"លុប​ប្រវត្តិស្វែងរក <xliff:g id="TEXT">%1$s</xliff:g>"</string>
@@ -339,8 +393,20 @@
     <string name="peek_metadata_size" msgid="2377426288276139988">"ទំហំ"</string>
     <string name="peek_metadata_type" msgid="1386923517471758392">"វាយបញ្ចូល"</string>
     <string name="peek_metadata_date_modified" msgid="5403086549396155362">"កាលបរិច្ឆេទ​ដែលបាន​កែប្រែ"</string>
+    <string name="get_info_positive_button" msgid="667388202590744953">"យល់ព្រម"</string>
+    <string name="get_info_unknown_file_type" msgid="7976646447316381912">"មិនស្គាល់"</string>
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"លាក់ការមើលឯកសារសាកល្បង"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"ការមើលរូបភាព <xliff:g id="FILENAME">%s</xliff:g> សាកល្បង"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"លាក់ផ្ទាំងព័ត៌មាន"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"បង្ហាញផ្ទាំងព័ត៌មាន"</string>
+    <string name="trash_page_empty_title" msgid="7738038596025884023">"ធុង​សំរាម​គឺ​ទទេ"</string>
+    <string name="empty_trash_banner_message" msgid="2993707579621525486">"ធាតុនៅក្នុង​ធុងសំរាម​លើសពី 30 ថ្ងៃ​នឹង​ត្រូវបាន​លុបចេញ​ដោយស្វ័យប្រវត្តិ"</string>
+    <string name="empty_trash_banner_button" msgid="1519946484798771236">"សម្អាត​ធុង​សំរាម"</string>
+    <string name="empty_trash_dialog_title" msgid="4514618908297336521">"សម្អាត​ធុង​សំរាម​ឬ?"</string>
+    <string name="empty_trash_dialog_message" msgid="520865296928962854">"ធាតុ​ទាំងអស់​នៅក្នុង​ធុងសំរាម​នឹងត្រូវបាន​លុបចោល​រហូត។ មិនអាចត្រឡប់សកម្មភាពនេះវិញ​បានទេ។"</string>
+    <string name="empty_trash_dialog_action_button" msgid="4265315882979882955">"លុបចោលរហូត"</string>
+    <string name="file_open_in_trash_dialog_title" msgid="2243034805337666376">"{count,plural, =1{ធាតុស្ថិតនៅក្នុងធុង​សំរាម}other{ធាតុស្ថិតនៅក្នុងធុង​សំរាម}}"</string>
+    <string name="file_open_in_trash_dialog_message" msgid="907046525752260366">"{count,plural, =1{ដើម្បីចូលប្រើធាតុនេះ សូមស្ដារវា ឬអូសវាចេញពីធុងសំរាម}other{ដើម្បីចូលប្រើធាតុទាំងនេះ សូមស្ដារធាតុទាំងនេះ ឬអូសធាតុទាំងនេះចេញពីធុងសំរាម}}"</string>
+    <string name="file_open_in_trash_dialog_restore_action_button" msgid="3361861500466913305">"ស្ដារ"</string>
+    <string name="you_are_offline_banner_message" msgid="4188603129472293852">"បច្ចុប្បន្ននេះ អ្នកគ្មាន​អ៊ីនធឺណិត​ទេ។ មិនអាចប្រើឯកសារ និងមុខងារមួយចំនួនបានទេ។ ភ្ជាប់ទៅអ៊ីនធឺណិត ដើម្បីទទួលបានសិទ្ធិចូលប្រើពេញលេញ។"</string>
 </resources>

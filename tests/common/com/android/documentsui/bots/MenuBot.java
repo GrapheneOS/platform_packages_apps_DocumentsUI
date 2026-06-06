@@ -16,27 +16,46 @@
 
 package com.android.documentsui.bots;
 
-import static junit.framework.Assert.assertFalse;
-import static junit.framework.Assert.assertTrue;
+import static androidx.test.espresso.Espresso.onData;
+import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
+import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.RootMatchers.isPlatformPopup;
+import static androidx.test.espresso.matcher.ViewMatchers.isEnabled;
+import static androidx.test.espresso.matcher.ViewMatchers.withClassName;
+import static androidx.test.espresso.matcher.ViewMatchers.withId;
+import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
+import static com.android.documentsui.actions.TouchscreenTapActionKt.touchscreenTap;
+
+import static org.hamcrest.CoreMatchers.allOf;
+import static org.hamcrest.CoreMatchers.endsWith;
+import static org.hamcrest.CoreMatchers.not;
+
+import android.annotation.LayoutRes;
 import android.content.Context;
+import android.view.MenuItem;
 
+import androidx.annotation.IdRes;
+import androidx.annotation.StringRes;
+import androidx.test.espresso.ViewInteraction;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.UiDevice;
-import androidx.test.uiautomator.UiObject2;
-import androidx.test.uiautomator.UiObjectNotFoundException;
-import androidx.test.uiautomator.Until;
 
-import java.util.Map;
+import com.android.documentsui.actions.WaitUntilVisible;
+
+import org.hamcrest.Description;
+import org.hamcrest.TypeSafeMatcher;
 
 /**
  * A test helper class that provides support for controlling menu items.
  */
 public class MenuBot extends Bots.BaseBot {
 
-    public MenuBot(
-            UiDevice device, Context context, int timeout) {
-        super(device, context, timeout);
+    private static final String TAG = "MenuBot";
+
+    public MenuBot(UiDevice device, Context context, long timeout, @LayoutRes Integer layoutId) {
+        super(device, context, timeout, layoutId);
     }
 
     public boolean hasMenuItem(String menuLabel) {
@@ -47,21 +66,90 @@ public class MenuBot extends Bots.BaseBot {
         return mDevice.findObject(By.desc(menuDesc)) != null;
     }
 
-    public void clickMenuItem(String label) throws UiObjectNotFoundException {
-        final UiObject2 item = mDevice.wait(Until.findObject(By.text(label)), mTimeout);
-        if (item == null) {
-            throw new UiObjectNotFoundException("Cannot find the '" + label + "' menu item");
-        }
-        item.click();
+    /** Clicks the menu item with the given label. */
+    public void clickMenuItem(String label) {
+        findListMenuItem(label).perform(touchscreenTap());
     }
 
-    public void assertPresentMenuItems(Map<String, Boolean> menuStates) throws Exception {
-        for (String key : menuStates.keySet()) {
-            if (menuStates.get(key)) {
-                assertTrue(key + " expected to be shown", hasMenuItem(key));
-            } else {
-                assertFalse(key + " expected not to be shown", hasMenuItem(key));
+    /** Finds the action menu item with the given label within the toolbar. */
+    public ViewInteraction findToolbarActionMenuItem(@IdRes int id) {
+        // The label is stored as the content description of the action menu item.
+        return onView(allOf(withClassName(endsWith("ActionMenuItemView")), withId(id)))
+                .perform(new WaitUntilVisible(mTimeout));
+    }
+
+    /** Finds the list menu item with the given label, scrolling to it if necessary. */
+    public ViewInteraction findListMenuItem(String menuLabel) {
+        // onData scrolls to the item.
+        return onData(new MenuItemMatcher(menuLabel))
+                .inAdapterView(withClassName(endsWith("MenuDropDownListView")))
+                .inRoot(isPlatformPopup())
+                .perform(new WaitUntilVisible(mTimeout));
+    }
+
+    /** Asserts that given menu items are visible and disabled. */
+    public void assertListMenuItemsVisibleAndDisabled(@StringRes int... menuItemResIds) {
+        for (int id : menuItemResIds) {
+            String menuLabel = mContext.getString(id);
+            // Check that the menu item is disabled.
+            findListMenuItem(menuLabel).check(matches(not(isEnabled())));
+        }
+    }
+
+    /**
+     * Asserts that given menu items are visible and enabled (and attempts to scroll to them if not
+     * in view).
+     */
+    public void assertListMenuItemsVisibleAndEnabled(@StringRes int... menuItemResIds) {
+        for (int id : menuItemResIds) {
+            String menuLabel = mContext.getString(id);
+            // Check that the menu item is enabled.
+            findListMenuItem(menuLabel).check(matches(isEnabled()));
+        }
+    }
+
+    /** Asserts that given menu items are not visible. */
+    public void assertListMenuItemsGone(@StringRes int... menuItemResIds) {
+        for (int id : menuItemResIds) {
+            String menuLabel = mContext.getString(id);
+            onView(withText(menuLabel)).inRoot(isPlatformPopup()).check(doesNotExist());
+        }
+    }
+
+    /** Asserts that given action menu items within the toolbar are visible and disabled. */
+    public void assertToolbarMenuItemsVisibleAndDisabled(@IdRes int... menuItemResIds) {
+        for (int id : menuItemResIds) {
+            findToolbarActionMenuItem(id).check(matches(not(isEnabled())));
+        }
+    }
+
+    /** Asserts that given action menu items within the toolbar are visible and disabled. */
+    public void assertToolbarMenuItemsVisibleAndEnabled(@IdRes int... menuItemResIds) {
+        for (int id : menuItemResIds) {
+            findToolbarActionMenuItem(id).check(matches(isEnabled()));
+        }
+    }
+
+    /** Matcher used for finding a MenuItem. */
+    private static class MenuItemMatcher extends TypeSafeMatcher<Object> {
+        private final String mLabel;
+
+        MenuItemMatcher(String label) {
+            mLabel = label;
+        }
+
+        @Override
+        public boolean matchesSafely(Object item) {
+            if (!(item instanceof MenuItem menuItem)) {
+                return false;
             }
+            final CharSequence title = menuItem.getTitle();
+            return title != null && mLabel.equalsIgnoreCase(title.toString());
+        }
+
+        @Override
+        public void describeTo(Description description) {
+            description.appendText("with menu item title: " + mLabel);
         }
     }
 }

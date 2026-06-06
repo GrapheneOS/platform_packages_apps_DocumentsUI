@@ -17,10 +17,13 @@ package com.android.documentsui
 
 import android.view.MenuItem
 import android.view.View
+import androidx.core.view.MenuCompat
 import androidx.core.view.isNotEmpty
 import androidx.recyclerview.selection.MutableSelection
 import androidx.recyclerview.selection.SelectionTracker
 import com.android.documentsui.base.EventHandler
+import com.android.documentsui.dirlist.FocusHandler
+import com.android.documentsui.util.FlagUtils.Companion.isVisualSignalsFlagEnabled
 import com.android.documentsui.util.Material3Config.Companion.getRes
 import com.google.android.material.appbar.MaterialToolbar
 
@@ -30,9 +33,11 @@ import com.google.android.material.appbar.MaterialToolbar
  * enabled.
  */
 class SelectionBarController(
+    private val appBar: MaterialToolbar,
     private val selectionBar: MaterialToolbar,
+    private val focusHandler: FocusHandler?,
     private val menuManager: MenuManager,
-    private val selectionManager: DocsSelectionHelper
+    private val selectionManager: DocsSelectionHelper,
 ) : SelectionTracker.SelectionObserver<String>() {
     // The clicker and selectionDetails are initialised in the DirectoryFragment and thus gets setup
     // each time the directory changes.
@@ -54,36 +59,38 @@ class SelectionBarController(
     /**
      * Method that is used by the DirectoryFragment to effectively "reset" the current selection and
      * menu item click function when the directory fragment is changed. This enforces the
+     *
      * @ContentScoped invariant.
      */
     fun updateSelection(
         selectionDetails: MenuManager.SelectionDetails,
-        menuItemClicker: EventHandler<MenuItem>
+        menuItemClicker: EventHandler<MenuItem>,
     ): SelectionBarController {
         this.selectionDetails = selectionDetails
         this.menuItemClicker = menuItemClicker
         return this
     }
 
+    /** Clears selection and focus. */
     fun closeSelectionBar() {
         selectionManager.clearSelection()
+        focusHandler?.clearFocus()
     }
 
     private fun updateSelectionBar() {
         if (selectedItems.isEmpty) {
+            appBar.visibility = View.VISIBLE
             selectionBar.visibility = View.GONE
             return
         }
         selectionBar.visibility = View.VISIBLE
+        appBar.visibility = View.GONE
+
         val quantity: Int = selectedItems.size()
         val title: String =
             selectionBar.context
                 .getResources()
-                .getQuantityString(
-                    getRes(R.plurals.elements_selected),
-                    quantity,
-                    quantity
-                )
+                .getQuantityString(getRes(R.plurals.elements_selected), quantity, quantity)
         selectionBar.title = title
         selectionBar.setNavigationIcon(getRes(R.drawable.ic_cancel))
         selectionBar.setNavigationContentDescription(R.string.clear_selection)
@@ -97,8 +104,17 @@ class SelectionBarController(
         val isMenuInflated = selectionBar.menu != null && selectionBar.menu.isNotEmpty()
         if (!isMenuInflated) {
             selectionBar.inflateMenu(getRes(R.menu.action_mode_menu))
+            MenuCompat.setGroupDividerEnabled(selectionBar.menu, true)
+            if (isVisualSignalsFlagEnabled()) {
+                menuManager.instantiateActionMenuJobProgress(
+                    selectionBar.menu.findItem(getRes(R.id.action_menu_job_progress))
+                )
+            }
         }
-        selectionBar.visibility = View.VISIBLE
         menuManager.updateActionMenu(selectionBar.menu, selectionDetails)
+    }
+
+    fun invalidate() {
+        updateSelectionMenu()
     }
 }

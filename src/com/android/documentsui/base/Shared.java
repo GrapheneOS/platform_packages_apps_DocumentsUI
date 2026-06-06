@@ -21,6 +21,8 @@ import static android.text.TextUtils.SAFE_STRING_FLAG_TRIM;
 
 import static com.android.documentsui.ChangeIds.RESTRICT_STORAGE_ACCESS_FRAMEWORK;
 import static com.android.documentsui.base.SharedMinimal.TAG;
+import static com.android.documentsui.util.ComponentUtilsKt.isComponentEnabled;
+import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.app.Activity;
@@ -33,10 +35,11 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.res.Configuration;
-import android.net.Uri;
+import android.icu.text.Collator;
+import android.icu.text.RuleBasedCollator;
+import android.icu.util.ULocale;
 import android.os.Looper;
 import android.os.Process;
-import android.provider.DocumentsContract;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.text.format.DateUtils;
@@ -52,7 +55,6 @@ import com.android.documentsui.R;
 import com.android.documentsui.ui.MessageBuilder;
 import com.android.documentsui.util.VersionUtils;
 
-import java.text.Collator;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -72,12 +74,14 @@ public final class Shared {
     public static final String METADATA_KEY_AUDIO = "android.media.metadata.audio";
     public static final String METADATA_KEY_VIDEO = "android.media.metadata.video";
     public static final String METADATA_VIDEO_LATITUDE = "android.media.metadata.video:latitude";
-    public static final String METADATA_VIDEO_LONGITUTE = "android.media.metadata.video:longitude";
+    public static final String METADATA_VIDEO_LONGITUDE = "android.media.metadata.video:longitude";
 
     /**
      * Extra flag used to store the current stack so user opens in right spot.
      */
     public static final String EXTRA_STACK = "com.android.documentsui.STACK";
+
+    public static final String EXTRA_SELECTED_SHORTCUT = "com.android.documentsui.SELECTED_SHORCUT";
 
     /**
      * Extra flag used to store query of type String in the bundle.
@@ -103,6 +107,24 @@ public final class Shared {
      * Extra flag used to store document of DocumentInfo type in the bundle.
      */
     public static final String EXTRA_DOC = "document";
+
+    /**
+     * Optional boolean included in a directory {@link Cursor#getExtras()} to initiate an
+     * asynchronous query. This is passed on the first request to the system DocumentsProviders to
+     * force asynchronous loading to allow for the binder thread to be released whilst long-running
+     * listings happen.
+     */
+    public static final String QUERY_ARG_USE_ASYNC = "android:query-arg-use-async";
+
+    /**
+     * Bundle key for the requery sequence number. This is provided by the system DocumentsProviders
+     * on the Cursor from the first result and can be used to requery the DocumentsProvider to get
+     * the fully populated Cursor once the background thread has finished populating it.
+     */
+    public static final String QUERY_ARG_REQUERY_SEQUENCE = "android:query-arg-requery-sequence";
+
+    /** Extra flag used to store the summary of a document. */
+    public static final String EXTRA_SUMMARY = "com.android.documentsui.SUMMARY";
 
     /**
      * Extra flag used to store DirectoryFragment's selection of Selection type in the bundle.
@@ -139,16 +161,50 @@ public final class Shared {
      */
     public static final int CHECK_ANIMATION_DURATION = 100;
 
-    /**
-     * Class name of launcher icon avtivity.
-     */
+    /** Class name of launcher icon activity. */
     public static final String LAUNCHER_TARGET_CLASS = "com.android.documentsui.LauncherActivity";
 
-    private static final Collator sCollator;
+    /**
+     * Monitor status of locale-sensitive collators.
+     */
+    private static volatile CollatorState sCollatorState;
 
-    static {
-        sCollator = Collator.getInstance();
-        sCollator.setStrength(Collator.SECONDARY);
+    private static final class CollatorState {
+        final ULocale mLocale;
+        final RuleBasedCollator mCollator;
+        final RuleBasedCollator mNumericCollator;
+
+        CollatorState(ULocale locale) {
+            mLocale = locale;
+            mCollator = (RuleBasedCollator) Collator.getInstance(locale);
+            mCollator.setStrength(Collator.SECONDARY);
+            mCollator.freeze();
+
+            mNumericCollator = mCollator.cloneAsThawed();
+            mNumericCollator.setNumericCollation(true);
+            mNumericCollator.freeze();
+        }
+    }
+
+    /**
+     * Returns a thread-safe, cached {@link CollatorState} instance for the current default locale.
+     *
+     * @return A non-null {@link CollatorState} for the current locale.
+     */
+    private static CollatorState getCollatorState() {
+        final ULocale locale = ULocale.getDefault();
+
+        // Update collators if locale has changed. Prevents unnecessary locking otherwise.
+        CollatorState collatorState = sCollatorState;
+        if (collatorState == null || !collatorState.mLocale.equals(locale)) {
+            synchronized (Shared.class) {
+                collatorState = sCollatorState;
+                if (collatorState == null || !collatorState.mLocale.equals(locale)) {
+                    sCollatorState = new CollatorState(locale);
+                }
+            }
+        }
+        return sCollatorState;
     }
 
     /**
@@ -213,11 +269,11 @@ public final class Shared {
     }
 
     /**
-     * Compare two strings against each other using system default collator in a
-     * case-insensitive mode. Clusters strings prefixed with {@link DIR_PREFIX}
-     * before other items.
+     * Compare two strings against each other using system default collator in a case-insensitive
+     * mode. Clusters strings prefixed with {@link DIR_PREFIX} before other items.
      */
     public static int compareToIgnoreCaseNullable(String lhs, String rhs) {
+        final CollatorState collatorState = getCollatorState();
         final boolean leftEmpty = TextUtils.isEmpty(lhs);
         final boolean rightEmpty = TextUtils.isEmpty(rhs);
 
@@ -225,19 +281,16 @@ public final class Shared {
         if (leftEmpty) return -1;
         if (rightEmpty) return 1;
 
-        return sCollator.compare(lhs, rhs);
-    }
-
-    private static boolean isSystemApp(ApplicationInfo ai) {
-        return (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
-    }
-
-    private static boolean isUpdatedSystemApp(ApplicationInfo ai) {
-        return (ai.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
+        final RuleBasedCollator collator =
+                isUseMaterial3FlagEnabled()
+                        ? collatorState.mNumericCollator
+                        : collatorState.mCollator;
+        return collator.compare(lhs, rhs);
     }
 
     /**
      * Returns the calling package, possibly overridden by EXTRA_PACKAGE_NAME.
+     *
      * @param activity
      * @return
      */
@@ -247,9 +300,9 @@ public final class Shared {
         try {
             ApplicationInfo info =
                     activity.getPackageManager().getApplicationInfo(callingPackage, 0);
-            if (isSystemApp(info) || isUpdatedSystemApp(info)) {
-                final String extra = activity.getIntent().getStringExtra(
-                        Intent.EXTRA_PACKAGE_NAME);
+            if (activity.getIntent() != null
+                    && isTrustedSystemSignature(activity.getPackageManager(), info.uid)) {
+                final String extra = activity.getIntent().getStringExtra(Intent.EXTRA_PACKAGE_NAME);
                 if (extra != null && !TextUtils.isEmpty(extra)) {
                     callingPackage = extra;
                 }
@@ -261,6 +314,21 @@ public final class Shared {
             // For that reason, we ignore this exception.
         }
         return callingPackage;
+    }
+
+    /**
+     * Verifies if a package is signed with the device's platform certificate.
+     *
+     * @param pm PackageManager instance.
+     * @param callingUid The UID of the package to verify.
+     * @return {@code true} if the package matches the platform system signature.
+     */
+    private static boolean isTrustedSystemSignature(PackageManager pm, int callingUid) {
+        // Only allow name spoofing if the calling app is signed with the device's platform key
+        // (the same key used by the Android OS itself). Compare the caller's signature with
+        // the system UID (UID 1000), which represents the platform signature.
+        return pm.checkSignatures(callingUid, android.os.Process.SYSTEM_UID)
+                == PackageManager.SIGNATURE_MATCH;
     }
 
     /**
@@ -293,22 +361,6 @@ public final class Shared {
                 result.toString(), 500, 0, SAFE_STRING_FLAG_TRIM | SAFE_STRING_FLAG_SINGLE_LINE);
     }
 
-    /**
-     * Returns the default directory to be presented after starting the activity.
-     * Method can be overridden if the change of the behavior of the the child activity is needed.
-     */
-    public static Uri getDefaultRootUri(Activity activity) {
-        Uri defaultUri = Uri.parse(activity.getResources().getString(R.string.default_root_uri));
-
-        if (!DocumentsContract.isRootUri(activity, defaultUri)) {
-            Log.e(TAG, "Default Root URI is not a valid root URI, falling back to Downloads.");
-            defaultUri = DocumentsContract.buildRootUri(Providers.AUTHORITY_DOWNLOADS,
-                    Providers.ROOT_ID_DOWNLOADS);
-        }
-
-        return defaultUri;
-    }
-
     public static boolean isHardwareKeyboardAvailable(Context context) {
         return context.getResources().getConfiguration().keyboard != Configuration.KEYBOARD_NOKEYS;
     }
@@ -327,14 +379,12 @@ public final class Shared {
      */
     public static boolean isLauncherEnabled(Context context) {
         PackageManager pm = context.getPackageManager();
-        if (pm != null) {
-            final ComponentName component = new ComponentName(
-                    context.getPackageName(), LAUNCHER_TARGET_CLASS);
-            final int value = pm.getComponentEnabledSetting(component);
-            return value == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
-        }
-
-        return false;
+        if (pm == null) return false;
+        ComponentName component = new ComponentName(context, LAUNCHER_TARGET_CLASS);
+        return isUseMaterial3FlagEnabled()
+                ? isComponentEnabled(pm, component)
+                : pm.getComponentEnabledSetting(component)
+                        == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
     }
 
     public static String getDeviceName(ContentResolver resolver) {

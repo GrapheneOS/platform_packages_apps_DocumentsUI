@@ -16,6 +16,9 @@
 
 package com.android.documentsui.clipping;
 
+import static com.android.documentsui.util.FlagUtils.isSearchV2Enabled;
+import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
@@ -27,6 +30,7 @@ import android.provider.DocumentsContract;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.recyclerview.selection.Selection;
 
 import com.android.documentsui.base.DocumentInfo;
@@ -41,6 +45,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -53,6 +58,7 @@ final class RuntimeDocumentClipper implements DocumentClipper {
     private static final String TAG = "DocumentClipper";
     private static final String SRC_PARENT_KEY = "clipper:srcParent";
     private static final String OP_TYPE_KEY = "clipper:opType";
+    private static final String SRC_IS_RECENTS_VIEW_KEY = "clipper:isRecentsView";
 
     private final Context mContext;
     private final ClipStore mClipStore;
@@ -62,6 +68,13 @@ final class RuntimeDocumentClipper implements DocumentClipper {
         mContext = context;
         mClipStore = clipStore;
         mClipboard = context.getSystemService(ClipboardManager.class);
+    }
+
+    @VisibleForTesting
+    RuntimeDocumentClipper(Context context, ClipStore clipStore, ClipboardManager clipboard) {
+        mContext = context;
+        mClipStore = clipStore;
+        mClipboard = clipboard;
     }
 
     @Override
@@ -200,7 +213,10 @@ final class RuntimeDocumentClipper implements DocumentClipper {
 
     @Override
     public void clipDocumentsForCut(
-            Function<String, Uri> uriBuilder, Selection<String> selection, DocumentInfo parent) {
+            Function<String, Uri> uriBuilder,
+            Selection<String> selection,
+            DocumentInfo parent,
+            boolean isFromRecents) {
         assert(!selection.isEmpty());
         assert(parent.derivedUri != null);
 
@@ -210,6 +226,11 @@ final class RuntimeDocumentClipper implements DocumentClipper {
 
         PersistableBundle bundle = data.getDescription().getExtras();
         bundle.putString(SRC_PARENT_KEY, parent.derivedUri.toString());
+        // If search_v2 is enabled we need to know if the file is cut from Recents view to do
+        // special handling (check copyFromClipData() below) to support the Cut/Paste flow.
+        if (isSearchV2Enabled()) {
+            bundle.putString(SRC_IS_RECENTS_VIEW_KEY, String.valueOf(isFromRecents));
+        }
 
         mClipboard.setPrimaryClip(data);
     }
@@ -272,7 +293,23 @@ final class RuntimeDocumentClipper implements DocumentClipper {
         }
 
         PersistableBundle bundle = clipData.getDescription().getExtras();
+        if (bundle == null) {
+            Log.i(TAG, "Unable to determine operation type due to null bundle. Ignoring.");
+            callback.onOperationResult(
+                    FileOperations.Callback.STATUS_REJECTED,
+                    FileOperationService.OPERATION_UNKNOWN,
+                    0);
+            return;
+        }
+
         @OpType int opType = getOpType(bundle);
+        if (opType == FileOperationService.OPERATION_UNKNOWN) {
+            // Copying from clip data only supports copying content URIs currently. If raw file
+            // contents are on the clipboard, ignore that for now with a rejection status.
+            callback.onOperationResult(FileOperations.Callback.STATUS_REJECTED, opType, 0);
+            return;
+        }
+
         try {
             if (!canCopy(dstStack.peek())) {
                 callback.onOperationResult(
@@ -290,6 +327,31 @@ final class RuntimeDocumentClipper implements DocumentClipper {
             String srcParentString = bundle.getString(SRC_PARENT_KEY);
             Uri srcParent = srcParentString == null ? null : Uri.parse(srcParentString);
 
+            if (opType == FileOperationService.OPERATION_MOVE
+                    && Objects.equals(srcParent, dstStack.peek().getDocumentUri())) {
+                Log.i(
+                        TAG,
+                        "Attempting to perform a cut and paste operation within the same folder."
+                                + " Ignoring and treating as no operation.");
+                callback.onOperationResult(
+                        isUseMaterial3FlagEnabled()
+                                ? FileOperations.Callback.STATUS_ACCEPTED
+                                : FileOperations.Callback.STATUS_REJECTED,
+                        getOpType(clipData),
+                        uris.getItemCount());
+                return;
+            }
+
+            // If the user is in the "Recent" view, there is no meaningful parent URI, but the
+            // FileOperationService can successfully deal with this for move operations. This is
+            // only enabled for Search v2 as using the old loaders masks out flags like
+            // FLAG_SUPPORTS_DELETE for the "Recent" view.
+            if (isSearchV2Enabled()
+                    && opType == FileOperationService.OPERATION_MOVE
+                    && Boolean.parseBoolean(bundle.getString(SRC_IS_RECENTS_VIEW_KEY))) {
+                srcParent = null;
+            }
+
             FileOperation operation = new FileOperation.Builder()
                     .withOpType(opType)
                     .withSrcParent(srcParent)
@@ -297,12 +359,92 @@ final class RuntimeDocumentClipper implements DocumentClipper {
                     .withSrcs(uris)
                     .build();
 
-            FileOperations.start(mContext, operation, callback, FileOperations.createJobId());
+            FileOperations.start(
+                    mContext,
+                    operation,
+                    (status, fileOpType, docCount) -> {
+                        callback.onOperationResult(status, fileOpType, docCount);
+                        if (status == FileOperations.Callback.STATUS_ACCEPTED
+                                && fileOpType == FileOperationService.OPERATION_MOVE) {
+                            Log.i(TAG, "Clearing the primary clip after a move operation.");
+                            mClipboard.clearPrimaryClip();
+                        }
+                    },
+                    FileOperations.createJobId());
         } catch (IOException e) {
             Log.e(TAG, "Cannot create uris supplier.", e);
             callback.onOperationResult(FileOperations.Callback.STATUS_REJECTED, opType, 0);
             return;
+        } catch (UnsupportedOperationException e) {
+            Log.e(TAG, "Operation type is not supported", e);
+            callback.onOperationResult(FileOperations.Callback.STATUS_REJECTED, opType, 0);
         }
+    }
+
+    @Override
+    public void trashFromClipData(
+            DocumentStack dstStack, ClipData clipData, FileOperations.Callback callback) {
+        if (clipData == null || clipData.getItemCount() == 0) {
+            return;
+        }
+
+        List<Uri> uris = new ArrayList<>(clipData.getItemCount());
+        for (int i = 0; i < clipData.getItemCount(); i++) {
+            uris.add(clipData.getItemAt(i).getUri());
+        }
+
+        UrisSupplier srcs;
+        try {
+            srcs = UrisSupplier.create(uris, mClipStore);
+        } catch (Exception e) {
+            callback.onOperationResult(
+                    FileOperations.Callback.STATUS_FAILED,
+                    FileOperationService.OPERATION_TRASH,
+                    uris.size());
+            return;
+        }
+
+        FileOperation operation =
+                new FileOperation.Builder()
+                        .withOpType(FileOperationService.OPERATION_TRASH)
+                        .withSrcs(srcs)
+                        .withDestination(dstStack)
+                        .build();
+
+        FileOperations.start(mContext, operation, callback, FileOperations.createJobId());
+    }
+
+    @Override
+    public void restoreFromTrashClipData(
+            DocumentStack dstStack, ClipData clipData, FileOperations.Callback callback) {
+        if (clipData == null || clipData.getItemCount() == 0) {
+            return;
+        }
+
+        List<Uri> uris = new ArrayList<>(clipData.getItemCount());
+        for (int i = 0; i < clipData.getItemCount(); i++) {
+            uris.add(clipData.getItemAt(i).getUri());
+        }
+
+        UrisSupplier srcs;
+        try {
+            srcs = UrisSupplier.create(uris, mClipStore);
+        } catch (Exception e) {
+            callback.onOperationResult(
+                    FileOperations.Callback.STATUS_FAILED,
+                    FileOperationService.OPERATION_RESTORE,
+                    uris.size());
+            return;
+        }
+
+        FileOperation operation =
+                new FileOperation.Builder()
+                        .withOpType(FileOperationService.OPERATION_RESTORE)
+                        .withSrcs(srcs)
+                        .withDestination(dstStack)
+                        .build();
+
+        FileOperations.start(mContext, operation, callback, FileOperations.createJobId());
     }
 
     /**
@@ -323,7 +465,7 @@ final class RuntimeDocumentClipper implements DocumentClipper {
     }
 
     private @OpType int getOpType(PersistableBundle bundle) {
-        return bundle.getInt(OP_TYPE_KEY);
+        return bundle.getInt(OP_TYPE_KEY, FileOperationService.OPERATION_UNKNOWN);
     }
 
     private static ClipData createClipData(

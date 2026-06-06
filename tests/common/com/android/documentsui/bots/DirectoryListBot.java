@@ -17,11 +17,27 @@
 package com.android.documentsui.bots;
 
 import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.ViewMatchers.hasDescendant;
+import static androidx.test.espresso.matcher.ViewMatchers.hasFocus;
 import static androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA;
+import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
+import static androidx.test.espresso.matcher.ViewMatchers.isEnabled;
+import static androidx.test.espresso.matcher.ViewMatchers.isNotEnabled;
+import static androidx.test.espresso.matcher.ViewMatchers.isRoot;
+import static androidx.test.espresso.matcher.ViewMatchers.isSelected;
 import static androidx.test.espresso.matcher.ViewMatchers.withContentDescription;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
+import static androidx.test.espresso.matcher.ViewMatchers.withSubstring;
+import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
+import static com.android.documentsui.actions.TouchscreenLongTapActionKt.touchscreenLongTap;
+import static com.android.documentsui.actions.TouchscreenTapActionKt.touchscreenTap;
+import static com.android.documentsui.bots.Matchers.documentMatcher;
+import static com.android.documentsui.bots.Matchers.firstDocumentMatcher;
+import static com.android.documentsui.bots.Matchers.present;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+import static com.android.documentsui.util.Material3Config.getRes;
 
 import static junit.framework.Assert.assertEquals;
 import static junit.framework.Assert.assertFalse;
@@ -30,7 +46,9 @@ import static junit.framework.Assert.assertTrue;
 import static junit.framework.Assert.fail;
 
 import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.equalTo;
 
+import android.annotation.LayoutRes;
 import android.app.UiAutomation;
 import android.content.Context;
 import android.graphics.Point;
@@ -39,11 +57,17 @@ import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
+import android.view.ViewGroup;
 
+import androidx.annotation.IdRes;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.espresso.ViewAction;
+import androidx.test.espresso.ViewInteraction;
+import androidx.test.espresso.action.ViewActions;
+import androidx.test.espresso.contrib.RecyclerViewActions;
+import androidx.test.espresso.matcher.BoundedDiagnosingMatcher;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.BySelector;
-import androidx.test.uiautomator.Configurator;
 import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.UiObject;
 import androidx.test.uiautomator.UiObject2;
@@ -53,18 +77,29 @@ import androidx.test.uiautomator.UiSelector;
 import androidx.test.uiautomator.Until;
 
 import com.android.documentsui.R;
+import com.android.documentsui.actions.RightClickActionKt;
+import com.android.documentsui.actions.WaitUntilDoesNotExist;
+import com.android.documentsui.actions.WaitUntilExists;
+import com.android.documentsui.actions.WaitUntilExistsInRecyclerView;
+import com.android.documentsui.actions.WaitUntilGone;
+import com.android.documentsui.actions.WaitUntilGoneFromRecyclerView;
+import com.android.documentsui.actions.WaitUntilVisible;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import junit.framework.AssertionFailedError;
+
+import org.hamcrest.Description;
+import org.hamcrest.Matcher;
+
+import javax.annotation.Nullable;
 
 /**
- * A test helper class that provides support for controlling directory list
- * and making assertions against the state of it.
+ * A test helper class that provides support for controlling directory list and making assertions
+ * against the state of it.
  */
 public class DirectoryListBot extends Bots.BaseBot {
 
     private static final int MAX_LAYOUT_LEVEL = 10;
+    private static final int MAX_SEARCH_SWIPES = 1000;
 
     private final String mDirContainerId;
     private final String mDirListId;
@@ -75,9 +110,54 @@ public class DirectoryListBot extends Bots.BaseBot {
 
     private final UiAutomation mAutomation;
 
+    /**
+     * Espresso matcher that can be used to assert whether or not there are exactly {@code
+     * expectedCount} items in the directory list (or grid) with the specified filename. Note that
+     * this does not scroll the RecyclerView: the items must be already visible.
+     *
+     * @param filename the filename to look for.
+     * @param expectedCount the number of times to expect the filename.
+     */
+    public static Matcher<View> withDisplayedFilenameCount(
+            final String filename, final int expectedCount) {
+        return new BoundedDiagnosingMatcher<View, RecyclerView>(RecyclerView.class) {
+            @Override
+            protected boolean matchesSafely(
+                    RecyclerView recyclerView, Description mismatchDescription) {
+                final ViewGroup viewGroup = (ViewGroup) recyclerView;
+                int matchingFilenames = 0;
+
+                for (int i = 0; i < viewGroup.getChildCount(); i++) {
+                    View child = viewGroup.getChildAt(i);
+                    if (hasDescendant(withText(equalTo(filename))).matches(child)) {
+                        matchingFilenames++;
+                    }
+                }
+
+                if (matchingFilenames == expectedCount) {
+                    return true;
+                } else {
+                    mismatchDescription.appendText(
+                            "actual count of matching filenames was: " + matchingFilenames);
+                    return false;
+                }
+            }
+
+            @Override
+            public void describeMoreTo(Description description) {
+                description.appendText(
+                        "with count:" + expectedCount + " filenames matching: " + filename);
+            }
+        };
+    }
+
     public DirectoryListBot(
-            UiDevice device, UiAutomation automation, Context context, int timeout) {
-        super(device, context, timeout);
+            UiDevice device,
+            UiAutomation automation,
+            Context context,
+            long timeout,
+            @LayoutRes Integer layoutId) {
+        super(device, context, timeout, layoutId);
         mAutomation = automation;
         mDirContainerId = mTargetPackage + ":id/container_directory";
         mDirListId = mTargetPackage + ":id/dir_list";
@@ -85,8 +165,7 @@ public class DirectoryListBot extends Bots.BaseBot {
         mPreviewId = mTargetPackage + ":id/preview_icon";
         mListSelectionRegionId = mTargetPackage + ":id/icon";
         mGridSelectionRegionId =
-                mTargetPackage
-                        + (isUseMaterial3FlagEnabled() ? ":id/selection_circle" : ":id/icon");
+                mTargetPackage + (isUseMaterial3FlagEnabled() ? ":id/thumbnail" : ":id/icon");
     }
 
     public void assertDocumentsCount(int count) throws UiObjectNotFoundException {
@@ -95,61 +174,103 @@ public class DirectoryListBot extends Bots.BaseBot {
     }
 
     /**
-     * Checks if the given set of file labels is visible, without scrolling.
-     * @param labels The labels to be found in the current view.
-     * @throws UiObjectNotFoundException If files with given labels do not exist.
+     * Asserts that the summary column for a given document has the expected text. This method will
+     * scroll the list/grid if necessary to find the document.
+     *
+     * @param label The display name of the document file.
+     * @param expectedSummary The text expected to be in the summary column.
      */
-    public void assertDocumentsVisible(String... labels) throws UiObjectNotFoundException {
-        assertDocumentsExistWithScroll(false, labels);
+    public void assertDocumentSummary(String label, String expectedSummary) {
+        // First, ensure the document is scrolled into view.
+        waitForDocument(label);
+
+        // Find the title element for the document.
+        UiObject2 titleElement = mDevice.findObject(By.text(label));
+        assertNotNull("Could not find document with label: " + label, titleElement);
+
+        // Traverse up the view hierarchy to find the root of the list item the 'item_root'.
+        UiObject2 itemRoot = findItemRoot(titleElement);
+        assertEquals("Could not find item_root view", mItemRootId, itemRoot.getResourceName());
+
+        // Now, find the summary TextView within that item's hierarchy.
+        UiObject2 summaryView = itemRoot.findObject(By.textContains(expectedSummary));
+
+        // Assert that the summary view exists and its text is correct.
+        assertNotNull(
+                "Summary view not found for document: '"
+                        + label
+                        + "' summary: '"
+                        + expectedSummary
+                        + "'",
+                summaryView);
     }
 
     /**
-     * Checks if the given set of file labels is visible, with scrolling.
-     * @param labels The labels to be found in the current view, scrolling included.
-     * @throws UiObjectNotFoundException If files with given labels do not exist.
+     * Asserts that target objects, identified by objectResourceIds, within the bounds of the
+     * document item, found by its label, become (or are already) visible.
+     *
+     * @param label The text label of the document item to find.
+     * @param objectResourceIds The resource IDs of the objects expected to be on the document.
      */
-    public void assertDocumentsPresent(String... labels) throws UiObjectNotFoundException {
-        assertDocumentsExistWithScroll(true, labels);
+    public void assertObjectsEventuallyAppearOnDocument(
+            String label, @IdRes int... objectResourceIds) throws AssertionFailedError {
+        // Wait for the document to exist first.
+        waitForDocument(label);
+        for (int id : objectResourceIds) {
+            // Check each object appears on the document.
+            onView(allOf(withId(id), isDescendantOfA(documentMatcher(label))))
+                    .perform(new WaitUntilVisible(mTimeout));
+        }
     }
 
     /**
-     * Checks if the given set of file labels is exists. The scroll variable controls if the code
-     * is allowed to scroll the file panel to try to locate the documents.
-     * @param scroll If file view may be scrolled to find the specified file labels.
-     * @param labels The labels to be found in the current view, scrolling included.
-     * @throws UiObjectNotFoundException If files with given labels do not exist.
+     * Asserts that target objects, identified by objectResourceIds, within the bounds of the
+     * document item, found by its label, become (or are already) hidden.
+     *
+     * @param label The text label of the document item to find.
+     * @param objectResourceIds The resource IDs of the objects expected to disappear from the
+     *     document.
      */
-    public void assertDocumentsExistWithScroll(boolean scroll, String... labels)
+    public void assertObjectsEventuallyHiddenOnDocument(
+            String label, @IdRes int... objectResourceIds) {
+        // Find document to exist first.
+        waitForDocument(label);
+        for (int id : objectResourceIds) {
+            // Check each object disappears from the document.
+            onView(allOf(withId(id), isDescendantOfA(documentMatcher(label))))
+                    .perform(new WaitUntilGone(mTimeout));
+        }
+    }
+
+    /**
+     * Asserts that the sync state icons are not visible on the document.
+     *
+     * @param label The display name of the document file.
+     */
+    public void assertDocumentSyncIconsNotVisible(String label) {
+        assertObjectsEventuallyHiddenOnDocument(
+                label,
+                android.R.id.progress,
+                R.id.sync_error_icon,
+                R.id.upload_icon,
+                R.id.progress_tick_icon);
+    }
+
+    /** Asserts that the document with the given label is disabled. */
+    public void assertDocumentDisabled(String label) throws AssertionFailedError {
+        findDocument(label).check(matches(isNotEnabled()));
+    }
+
+    /** Asserts that the document with the given label is enabled. */
+    public void assertDocumentEnabled(String label) throws AssertionFailedError {
+        findDocument(label).check(matches(isEnabled()));
+    }
+
+    public void assertDocumentsCountOnList(boolean exists, int count)
             throws UiObjectNotFoundException {
-        List<String> absent = new ArrayList<>();
-        for (String label : labels) {
-            if (!findDocument(label, scroll).exists()) {
-                absent.add(label);
-            }
-        }
-        if (!absent.isEmpty()) {
-            fail("Expected documents " + Arrays.asList(labels)
-                    + ", but missing " + absent);
-        }
-    }
-
-    public void assertDocumentsAbsent(String... labels) throws UiObjectNotFoundException {
-        List<String> found = new ArrayList<>();
-        for (String label : labels) {
-            if (findDocument(label).exists()) {
-                found.add(label);
-            }
-        }
-        if (!found.isEmpty()) {
-            fail("Expected documents not present" + Arrays.asList(labels)
-                    + ", but present " + found);
-        }
-    }
-
-    public void assertDocumentsCountOnList(boolean exists, int count) throws UiObjectNotFoundException {
         UiObject docsList = findDocumentsList();
         assertEquals(exists, docsList.exists());
-        if(docsList.exists()) {
+        if (docsList.exists()) {
             assertEquals(count, docsList.getChildCount());
         }
     }
@@ -191,50 +312,83 @@ public class DirectoryListBot extends Bots.BaseBot {
         assertEquals(message, messageTextView.getText());
     }
 
+    /** Checks that the no results page is displayed. */
+    public void waitAndAssertNoResultsMessage(String rootTitle) throws UiObjectNotFoundException {
+        String message;
+        if (isUseMaterial3FlagEnabled()) {
+            message = mContext.getString(getRes(R.string.no_results));
+        } else {
+            // When the flag is off, the message includes the root title.
+            message = String.format(mContext.getString(R.string.no_results), rootTitle);
+        }
+
+        waitAndAssertPlaceholderMessageText(message);
+    }
+
     private UiObject findHeaderMessageTextView() {
-        return findObject(
-                mDirContainerId,
-                mTargetPackage + ":id/message_textview");
+        return findObject(mDirContainerId, mTargetPackage + ":id/message_textview");
     }
 
     private UiObject findHeaderMessageButton() {
-        return findObject(
-                mDirContainerId,
-                mTargetPackage + ":id/dismiss_button");
+        return findObject(mDirContainerId, mTargetPackage + ":id/dismiss_button");
     }
 
     private UiObject findPlaceholderMessageTextView() throws UiObjectNotFoundException {
         final String childResourceId = mTargetPackage + ":id/message";
-        new UiScrollable(new UiSelector().resourceId(mDirContainerId)).scrollIntoView(
-                new UiSelector().text(childResourceId));
+        scrollIntoView(new UiSelector().resourceId(mDirContainerId), childResourceId);
         return findObject(mDirContainerId, childResourceId);
     }
 
     public void waitForHolderMessage() throws UiObjectNotFoundException {
-        findPlaceholderMessageTextView().waitForExists(mTimeout);
+        if (!findPlaceholderMessageTextView().waitForExists(mTimeout)) {
+            throw new UiObjectNotFoundException("Holder message not found after timeout");
+        }
     }
 
-    public void openDocument(String label) throws UiObjectNotFoundException {
-        int toolType = Configurator.getInstance().getToolType();
-        Configurator.getInstance().setToolType(MotionEvent.TOOL_TYPE_FINGER);
-        UiObject doc = findDocument(label, true);
-        doc.click();
-        Configurator.getInstance().setToolType(toolType);
+    /** Open the document with the given label. */
+    public void openDocument(String label) {
+        actionOnDocumentItem(label, touchscreenTap());
     }
 
     /**
+     * Selects the given document, identified by its label, assuming that it is not already
+     * selected. It does not change the selectedness of other documents.
+     *
      * @param label The filename of the document
-     * @param number Which nth document it is. The number corresponding to "n selected"
+     * @param numSelected Which nth document it is. The number corresponding to "n selected"
      */
-    public void selectDocument(String label, int number) throws UiObjectNotFoundException {
+    public void selectDocument(String label, int numSelected) throws UiObjectNotFoundException {
+        // Wait for document to exist first.
         waitForDocument(label);
-        UiObject2 selectionHotspot = findSelectionHotspot(label);
-        selectionHotspot.click();
 
-        // Wait until selection is fully done: onSingleTapConfirmed, not just onSingleTapUp. This
-        // also avoids a future click being registered as double clicking.
-        SystemClock.sleep((ViewConfiguration.getDoubleTapTimeout() * 3) / 2);
-        assertSelection(number);
+        // Long tap on the selection hotspot.
+        onView(allOf(withId(getSelectionHotspotId()), isDescendantOfA(documentMatcher(label))))
+                .perform(touchscreenLongTap());
+
+        // Check the selection was successful.
+        assertSelection(numSelected);
+    }
+
+    /**
+     * Select the first document that has a selectable region in the list or grid view. This method
+     * assumes that no documents are already selected.
+     */
+    public void selectFirstDocument() {
+        // Wait for the 0th document to exist first.
+        waitForFirstDocument();
+
+        // Long tap on the selection hotspot.
+        onView(allOf(withId(getSelectionHotspotId()), isDescendantOfA(firstDocumentMatcher())))
+                .perform(touchscreenLongTap());
+
+        // Check the selection was successful.
+        assertSelection(1);
+    }
+
+    private int getSelectionHotspotId() {
+        return (mBots.main.isInGridMode() && isUseMaterial3FlagEnabled())
+                ? R.id.thumbnail
+                : R.id.icon;
     }
 
     private BySelector getSelectionRegionSelector() {
@@ -245,18 +399,13 @@ public class DirectoryListBot extends Bots.BaseBot {
         return selectionRegionSelector;
     }
 
-    /** Select the first document that has a selectable region in the list or grid view. */
-    public void selectFirstDocument() throws UiObjectNotFoundException {
-        final BySelector list = By.res(mDirListId);
-        final BySelector selectionRegionSelector = getSelectionRegionSelector();
-
-        UiObject2 firstAvailableSelectionHotspot =
-                mDevice.findObject(list).findObject(selectionRegionSelector);
-        firstAvailableSelectionHotspot.click();
-        assertSelection(1);
+    /** Finds a list item's (whose text has the given label) selection hotspot. */
+    public UiObject2 findSelectionHotspot(String label) throws UiObjectNotFoundException {
+        return findItemAndSelectionHotspot(label)[1];
     }
 
-    public UiObject2 findSelectionHotspot(String label) throws UiObjectNotFoundException {
+    /** Finds a list item (whose text has the given label) and the selection hotspot within it. */
+    public UiObject2[] findItemAndSelectionHotspot(String label) throws UiObjectNotFoundException {
         final BySelector list = By.res(mDirListId);
 
         BySelector selector = By.hasChild(By.text(label));
@@ -274,19 +423,26 @@ public class DirectoryListBot extends Bots.BaseBot {
                 break;
             }
         }
-        return selectionHotspot;
+        return new UiObject2[] {parent, selectionHotspot};
     }
 
-    /**
-     * Clicks the "X" cancel selection button.
-     */
+    /** Clicks the "X" cancel selection button. */
     public void clearSelection() {
-        int parentId = isUseMaterial3FlagEnabled()
-                ? R.id.selection_bar : androidx.appcompat.R.id.action_mode_bar;
-        int contentDescription = isUseMaterial3FlagEnabled()
-                ? R.string.clear_selection : android.R.string.cancel;
-        onView(allOf(withContentDescription(contentDescription),
-                isDescendantOfA(withId(parentId)))).perform(clickAndRetryOnLongPress());
+        boolean useMaterial3 = isUseMaterial3FlagEnabled();
+        int parentId = useMaterial3 ? R.id.selection_bar : androidx.appcompat.R.id.action_mode_bar;
+        int contentDescription = useMaterial3 ? R.string.clear_selection : android.R.string.cancel;
+        ViewInteraction interaction =
+                onView(
+                        allOf(
+                                withContentDescription(contentDescription),
+                                isDescendantOfA(withId(parentId))));
+
+        if (useMaterial3) {
+            interaction.perform(clickAndRetryOnLongPress());
+        } else {
+            // For non-material 3 a long press will still trigger a click.
+            interaction.perform(ViewActions.click());
+        }
     }
 
     public void pasteFilesFromClipboard() {
@@ -297,92 +453,192 @@ public class DirectoryListBot extends Bots.BaseBot {
         return mDevice.wait(Until.findObject(By.text(message)), mTimeout);
     }
 
-    public void waitForDocument(String label) throws UiObjectNotFoundException {
-        findDocument(label).waitForExists(mTimeout);
+    /**
+     * Wait for the document with the given label to exist in the directory list and scrolls it into
+     * view. Uses the default timeout.
+     */
+    public void waitForDocument(String label) {
+        waitForDocument(label, mTimeout);
     }
 
-    public UiObject findDocument(String label) throws UiObjectNotFoundException {
-        return findDocument(label, false);
+    /**
+     * Wait for the document with the given label to exist in the directory list and scrolls it into
+     * view. If timeoutMs is 0, the document will not be waited on.
+     */
+    public void waitForDocument(String label, Long timeout) {
+        // Wait for the document to exist in the directory list.
+        onView(withId(R.id.dir_list))
+                .perform(new WaitUntilExistsInRecyclerView(documentMatcher(label), timeout));
     }
 
-    public UiObject findDocument(String label, boolean withScroll)
-            throws UiObjectNotFoundException {
+    /**
+     * Wait for the 0th document to exist in the directory list and scrolls it into view. Uses the
+     * default timeout.
+     */
+    public void waitForFirstDocument() {
+        // Wait for at least one document to exist in the directory list.
+        onView(withId(R.id.dir_list))
+                .perform(new WaitUntilExistsInRecyclerView(withId(R.id.item_root), mTimeout));
+    }
+
+    /**
+     * Returns a ViewInteraction representing the document with the given label, waiting for it and
+     * scrolling if necessary to ensure that it exists and is completely visible.
+     */
+    public ViewInteraction findDocument(String label) {
+        waitForDocument(label);
+        return onView(documentMatcher(label));
+    }
+
+    /**
+     * Returns a ViewInteraction representing the first document in the directory list, waiting for
+     * it to exist and scrolling to it.
+     */
+    public ViewInteraction findFirstDocument() {
+        waitForFirstDocument();
+        return onView(firstDocumentMatcher());
+    }
+
+    /**
+     * Wait until a document with the given label is gone from the directory list, scrolling if
+     * necessary. This is different to performing the action {@code WaitUntilGone} because that
+     * assumes the document continues to exist but becomes hidden.
+     */
+    public void waitUntilDocumentDoesNotExist(String label) {
+        onView(withId(R.id.dir_list))
+                .perform(new WaitUntilGoneFromRecyclerView(documentMatcher(label), mTimeout));
+    }
+
+    /** Perform the specified action on the item with the specified label in the directory list. */
+    public void actionOnDocumentItem(String label, ViewAction action) {
+        waitForDocument(label);
+        var dirListMatcher = allOf(withId(R.id.dir_list), isDisplayed());
+        onView(dirListMatcher)
+                .perform(RecyclerViewActions.actionOnItem(documentMatcher(label), action));
+    }
+
+    /** Returns the bounds of the UiObject representing the document with the given label. */
+    public Rect findDocumentBounds(String label) throws UiObjectNotFoundException {
+        return findDocumentUiObject(label).getVisibleBounds();
+    }
+
+    /** Returns the UiObject representing the document with the given label. */
+    private UiObject findDocumentUiObject(String label) throws UiObjectNotFoundException {
+        // Wait for the document to exist first.
+        waitForDocument(label);
         final UiSelector docList = findDocumentsListSelector();
-
-        // Wait for the first list item to appear
-        new UiObject(docList.childSelector(new UiSelector())).waitForExists(mTimeout);
-
-        if (withScroll) {
-            new UiScrollable(docList).scrollIntoView(new UiSelector().text(label));
+        scrollIntoView(docList, label);
+        if (mBots.main.isInGridMode()) {
+            // For grid items, the label still might be out of view, even if the element is in
+            // view. Scroll again to ensure the label is visible.
+            getScrollable(docList).scrollTextIntoView(label);
         }
         return mDevice.findObject(docList.childSelector(new UiSelector().text(label)));
     }
 
-    public boolean hasDocuments(String... labels) throws UiObjectNotFoundException {
-        for (String label : labels) {
-            if (!findDocument(label).exists()) {
-                return false;
-            }
+    /** Return true if the document with the given label exists in the directory list. */
+    public Boolean hasDocument(String label) {
+        try {
+            waitForDocument(label, /* timeout= */ 0L);
+            return true;
+        } catch (Throwable t) {
+            return false;
         }
-        return true;
     }
 
     public boolean hasDocumentPreview(String label) {
         final BySelector list = By.res(mDirListId);
 
-        UiObject2 parent = mDevice.findObject(list).findObject(By.text(label));
-        for (int i = 1; i <= MAX_LAYOUT_LEVEL; i++) {
-            parent = parent.getParent();
-            if (mItemRootId.equals(parent.getResourceName())) {
-                break;
-            }
-        }
-
-        return parent.hasObject(By.res(mPreviewId));
+        UiObject2 parent = findItemRoot(mDevice.findObject(list).findObject(By.text(label)));
+        return parent != null && parent.hasObject(By.res(mPreviewId));
     }
 
-    public void assertFirstDocumentHasFocus() throws UiObjectNotFoundException {
-        final UiSelector docList = findDocumentsListSelector();
+    /** Traverse up the view hierarchy to find the root of the list item the 'item_root'. */
+    private @Nullable UiObject2 findItemRoot(UiObject2 initialParent) {
+        UiObject2 parent = initialParent;
+        for (int i = 0; i < MAX_LAYOUT_LEVEL; i++) {
+            if (mItemRootId.equals(parent.getResourceName())) {
+                return parent;
+            }
+            parent = parent.getParent();
+            assertNotNull("Failed to find item_root parent for document: " + initialParent, parent);
+        }
 
-        // Wait for the first list item to appear
-        UiObject doc = new UiObject(docList.childSelector(new UiSelector()));
-        doc.waitForExists(mTimeout);
+        return null;
+    }
 
-        assertTrue(doc.isFocused());
+    /** Assert that the document with the specified {@code label} is the focused item. */
+    public void assertDocumentHasFocus(String label) {
+        findDocument(label).check(matches(hasFocus()));
+    }
+
+    /** Assert that the documents with the specified {@code labels} are selected. */
+    public void assertDocumentsSelected(String... labels) {
+        for (String label : labels) {
+            findDocument(label).check(matches(isSelected()));
+        }
+    }
+
+    /** Assert that the 0th document in the directory list is the focused item. */
+    public void assertFirstDocumentHasFocus() {
+        findFirstDocument().check(matches(hasFocus()));
+    }
+
+    /** Returns whether a document currently displayed in the directory list is focused. */
+    public boolean anyDocumentHasFocus() {
+        return present(allOf(withId(R.id.item_root), hasFocus()));
     }
 
     public UiObject findDocumentsList() {
-        return findObject(
-                mDirContainerId,
-                mDirListId);
+        return findObject(mDirContainerId, mDirListId);
     }
 
     private UiSelector findDocumentsListSelector() {
-        return new UiSelector().resourceId(
-                mDirContainerId).childSelector(
-                new UiSelector().resourceId(mDirListId));
+        return new UiSelector()
+                .resourceId(mDirContainerId)
+                .childSelector(new UiSelector().resourceId(mDirListId));
     }
 
+    /** Assert that the directory list or its descendants are focused. */
     public void assertHasFocus() {
-        assertHasFocus(mDirListId);
+        assertFocus(mDirListId, /* hasFocus= */ true);
     }
 
+    /** Assert that neither directory list nor its descendants are focused. */
+    public void assertHasNoFocus() {
+        assertFocus(mDirListId, /* hasFocus= */ false);
+    }
+
+    /** Assert that 0 things are selected. */
+    public void assertNoSelection() {
+        onView(isRoot())
+                .perform(
+                        new WaitUntilDoesNotExist(
+                                allOf(withSubstring(" selected"), isDisplayed()), mTimeout));
+    }
+
+    /** Assert that N things are selected, for positive N. */
     public void assertSelection(int numSelected) {
-        String assertSelectionText = numSelected + " selected";
-        UiObject2 selectionText = mDevice.wait(
-                Until.findObject(By.text(assertSelectionText)), mTimeout);
-        assertNotNull(selectionText);
+        if (numSelected == 0) {
+            assertNoSelection();
+            return;
+        }
+        var selectionText = numSelected + " selected";
+        onView(isRoot())
+                .perform(
+                        new WaitUntilExists(
+                                allOf(withText(selectionText), isDisplayed()), mTimeout));
     }
 
     public void assertOrder(String[] dirs, String[] files) throws UiObjectNotFoundException {
-        int remaining = mTimeout;
+        long remaining = mTimeout;
         if (remaining < 0) {
             remaining = 0;
         }
         // 1048576 is (1 << 20), a power of two close to one million. The value is basically
         // arbitrary. We just want our sleeps to start as a small fraction of the default timeout,
         // but double in length each iteration.
-        int retryTimeout = remaining / 1048576;
+        long retryTimeout = remaining / 1048576;
         if ((retryTimeout < 1) && (remaining != 0)) {
             retryTimeout = 1;
         }
@@ -425,13 +681,13 @@ public class DirectoryListBot extends Bots.BaseBot {
         }
     }
 
-    public void rightClickDocument(String label) throws UiObjectNotFoundException {
-        Rect startCoord = findDocument(label, true).getBounds();
-        rightClickDocument(new Point(startCoord.centerX(), startCoord.centerY()));
+    /** Right-clicks on the document with the given label. */
+    public void rightClickDocument(String label) {
+        actionOnDocumentItem(label, RightClickActionKt.rightClick());
     }
 
-    public void rightClickDocument(Point point) throws UiObjectNotFoundException {
-        // TODO: Use Espresso instead of doing the events mock ourselves
+    /** Sends a right click at the given point. */
+    public void rightClick(Point point) {
         MotionEvent motionDown =
                 getTestRightClickMotionEvent(MotionEvent.ACTION_DOWN, point.x, point.y);
         mAutomation.injectInputEvent(motionDown, true);
@@ -443,10 +699,46 @@ public class DirectoryListBot extends Bots.BaseBot {
         mAutomation.injectInputEvent(motionUp, true);
     }
 
-    private void checkOrder(String first, String second) throws NotInOrderException,
-            UiObjectNotFoundException {
-        final UiObject firstObj = findDocument(first);
-        final UiObject secondObj = findDocument(second);
+    private UiScrollable getScrollable(UiSelector selector) {
+        UiScrollable scrollable = new UiScrollable(selector);
+        // In drawer_layout the file list occupied the whole app window height because of
+        // the CollapsingToolbarLayout, so "scrollIntoView" might start swipe on the
+        // app bar or breadcrumb area, which doesn't actually trigger the scroll of the list.
+        // Setting a dead zone here to avoid starting swipe on these areas.
+        // Note: 0.2 is just an estimated percentage here (the dead zone ratio on 4 sides, we
+        // only need dead zone for the top and the bottom, but there's no API to set specific
+        // sides).
+        final boolean docListCoveredByOtherViews = inDrawerLayout() && isUseMaterial3FlagEnabled();
+        if (docListCoveredByOtherViews) {
+            scrollable.setSwipeDeadZonePercentage(0.2);
+        }
+        // scrollIntoView will only attempt to scroll MaxSearchSwipes number of times.
+        // For directories containing a large number of files this default value is inadequate.
+        // Replace the default value with a larger one that will ensure the file
+        // is found if it is present.
+        scrollable.setMaxSearchSwipes(MAX_SEARCH_SWIPES);
+        return scrollable;
+    }
+
+    /**
+     * Scroll the provided on-screen element for text defined by {@code label}.
+     *
+     * <p>Wrapper around {@link UiScrollable#scrollIntoView(UiSelector)} with additional dead-zone
+     * and max search swipe configuration to handle various device form factors and UI layouts.
+     *
+     * @param selector A UiSelector that specifies the scrollable container view itself.
+     * @param label the text to search for when scrolling.
+     * @throws UiObjectNotFoundException if the text matching {@code label} is not found.
+     */
+    private void scrollIntoView(UiSelector selector, String label)
+            throws UiObjectNotFoundException {
+        getScrollable(selector).scrollIntoView(new UiSelector().text(label));
+    }
+
+    private void checkOrder(String first, String second)
+            throws NotInOrderException, UiObjectNotFoundException {
+        final UiObject firstObj = findDocumentUiObject(first);
+        final UiObject secondObj = findDocumentUiObject(second);
 
         final int layoutDirection = mContext.getResources().getConfiguration().getLayoutDirection();
         final Rect firstBound = firstObj.getVisibleBounds();

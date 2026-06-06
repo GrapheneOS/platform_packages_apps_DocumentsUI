@@ -17,7 +17,9 @@
 package com.android.documentsui;
 
 import static com.android.documentsui.StubProvider.ROOT_0_ID;
-import static com.android.documentsui.base.Providers.AUTHORITY_STORAGE;
+import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isUsePeekPreviewFlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.TruthJUnit.assume;
@@ -25,27 +27,29 @@ import static com.google.common.truth.TruthJUnit.assume;
 import static junit.framework.Assert.assertEquals;
 import static junit.framework.Assert.assertNotNull;
 
+import static org.junit.Assume.assumeTrue;
+
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.ClipData;
-import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.SystemClock;
 import android.platform.test.annotations.DesktopTest;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.provider.DocumentsContract;
+import android.view.KeyEvent;
 
+import androidx.annotation.StringRes;
+import androidx.lifecycle.Lifecycle;
+import androidx.test.core.app.ActivityScenario;
 import androidx.test.filters.LargeTest;
-import androidx.test.platform.app.InstrumentationRegistry;
-import androidx.test.rule.ActivityTestRule;
-import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.UiObjectNotFoundException;
 
 import com.android.documentsui.base.DocumentInfo;
-import com.android.documentsui.bots.Bots;
+import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.flags.Flags;
+import com.android.documentsui.inspector.InspectorActivity;
 import com.android.documentsui.picker.PickActivity;
 import com.android.documentsui.rules.OverrideFlagsRule;
 import com.android.documentsui.rules.TestFilesRule;
@@ -59,20 +63,15 @@ import com.google.common.collect.Lists;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
 import org.junit.runners.Parameterized.Parameter;
 import org.junit.runners.Parameterized.Parameters;
 
 @LargeTest
-@RunWith(Parameterized.class)
-public class PickActivityTest {
+public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
 
     private static final String RESULT_EXTRA = "test_result_extra";
     private static final String RESULT_DATA = "123321";
 
-    private Context mTargetContext;
-    private Intent mIntentGetContent;
     private TestDialogController mTestDialogs;
     private TestConfigStore mTestConfigStore;
 
@@ -94,37 +93,32 @@ public class PickActivityTest {
     @Rule
     public final TestFilesRule mTestFilesRule =
             new TestFilesRule()
-                    .createFileInRoot(ROOT_0_ID, TestFilesRule.FILE_NAME_1, "text/plain")
-                    .createFileInRoot(ROOT_0_ID, TestFilesRule.FILE_NAME_2, "image/png");
+                    .createTestFiles(
+                            (docsHelper) -> {
+                                final RootInfo root = docsHelper.getRoot(ROOT_0_ID);
+                                docsHelper.createDocument(
+                                        root, "text/plain", TestFilesRule.FILE_NAME_1);
+                                docsHelper.createDocument(
+                                        root, "image/png", TestFilesRule.FILE_NAME_2);
+                            });
 
-    @Rule
-    public final ActivityTestRule<PickActivity> mRule =
-            new ActivityTestRule<>(PickActivity.class, false, false);
+    @Override
+    protected void launchActivity() {
+        Intent getContentIntent = new Intent(context, PickActivity.class);
+        getContentIntent.setAction(Intent.ACTION_GET_CONTENT);
+        getContentIntent.addCategory(Intent.CATEGORY_OPENABLE);
+        getContentIntent.setType("*/*");
 
-    private Bots mBots = null;
+        // Open picker in default initial directory.
+        getContentIntent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, rootDir0.getUri());
+        mActivityScenario = ActivityScenario.launchActivityForResult(getContentIntent);
+    }
 
     @Before
-    public void setUp() throws Exception {
-        mTargetContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
-
-        mIntentGetContent = new Intent(Intent.ACTION_GET_CONTENT);
-        mIntentGetContent.addCategory(Intent.CATEGORY_OPENABLE);
-        mIntentGetContent.setType("*/*");
-        Uri hintUri = DocumentsContract.buildRootUri(AUTHORITY_STORAGE, "primary");
-        mIntentGetContent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, hintUri);
-
+    public void setUpTest() throws Exception {
         mTestDialogs = new TestDialogController();
         mTestConfigStore = new TestConfigStore();
-
         isPrivateSpaceEnabled = SdkLevel.isAtLeastS() && isPrivateSpaceEnabled;
-
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-        mBots =
-                new Bots(
-                        UiDevice.getInstance(instrumentation),
-                        instrumentation.getUiAutomation(),
-                        mTargetContext,
-                        5000);
     }
 
     @Test
@@ -134,19 +128,22 @@ public class PickActivityTest {
         doc.authority = "authority";
         doc.documentId = "documentId";
 
-        PickActivity pickActivity = mRule.launchActivity(mIntentGetContent);
-        pickActivity.mState.configStore = mTestConfigStore;
-        if (isPrivateSpaceEnabled) {
-            mTestConfigStore.enablePrivateSpaceInPhotoPicker();
-            pickActivity.mState.canForwardToProfileIdMap.put(TestProvidersAccess.USER_ID, true);
-        } else {
-            pickActivity.mState.canShareAcrossProfile = true;
-        }
-        pickActivity.onDocumentPicked(doc);
+        mActivityScenario.onActivity(
+                pickActivity -> {
+                    pickActivity.mState.configStore = mTestConfigStore;
+                    if (isPrivateSpaceEnabled) {
+                        mTestConfigStore.enablePrivateSpaceInPhotoPicker();
+                        pickActivity.mState.canForwardToProfileIdMap.put(
+                                TestProvidersAccess.USER_ID, true);
+                    } else {
+                        pickActivity.mState.canShareAcrossProfile = true;
+                    }
+                    pickActivity.onDocumentPicked(doc);
+                });
         SystemClock.sleep(3000);
 
-        Instrumentation.ActivityResult result = mRule.getActivityResult();
-        assertThat(pickActivity.isFinishing()).isTrue();
+        Instrumentation.ActivityResult result = mActivityScenario.getResult();
+        assertThat(mActivityScenario.getState()).isEqualTo(Lifecycle.State.DESTROYED);
         assertThat(result.getResultCode()).isEqualTo(Activity.RESULT_OK);
         assertThat(result.getResultData().getData()).isEqualTo(doc.getDocumentUri());
     }
@@ -159,20 +156,23 @@ public class PickActivityTest {
             doc.authority = "authority";
             doc.documentId = "documentId";
 
-            PickActivity pickActivity = mRule.launchActivity(mIntentGetContent);
-            pickActivity.mState.configStore = mTestConfigStore;
-            if (isPrivateSpaceEnabled) {
-                mTestConfigStore.enablePrivateSpaceInPhotoPicker();
-                pickActivity.mState.canForwardToProfileIdMap.put(TestProvidersAccess.USER_ID, true);
-                pickActivity.mState.canForwardToProfileIdMap.put(
-                        TestProvidersAccess.OtherUser.USER_ID, true);
-            } else {
-                pickActivity.mState.canShareAcrossProfile = true;
-            }
-            pickActivity.onDocumentPicked(doc);
+            mActivityScenario.onActivity(
+                    pickActivity -> {
+                        pickActivity.mState.configStore = mTestConfigStore;
+                        if (isPrivateSpaceEnabled) {
+                            mTestConfigStore.enablePrivateSpaceInPhotoPicker();
+                            pickActivity.mState.canForwardToProfileIdMap.put(
+                                    TestProvidersAccess.USER_ID, true);
+                            pickActivity.mState.canForwardToProfileIdMap.put(
+                                    TestProvidersAccess.OtherUser.USER_ID, true);
+                        } else {
+                            pickActivity.mState.canShareAcrossProfile = true;
+                        }
+                        pickActivity.onDocumentPicked(doc);
+                    });
             SystemClock.sleep(3000);
 
-            Instrumentation.ActivityResult result = mRule.getActivityResult();
+            Instrumentation.ActivityResult result = mActivityScenario.getResult();
             assertThat(result.getResultCode()).isEqualTo(Activity.RESULT_OK);
             assertThat(result.getResultData().getData()).isEqualTo(doc.getDocumentUri());
         }
@@ -185,35 +185,119 @@ public class PickActivityTest {
         doc.authority = "authority";
         doc.documentId = "documentId";
 
-        PickActivity pickActivity = mRule.launchActivity(mIntentGetContent);
-        pickActivity.mState.configStore = mTestConfigStore;
-        if (isPrivateSpaceEnabled) {
-            mTestConfigStore.enablePrivateSpaceInPhotoPicker();
-            pickActivity.mState.canForwardToProfileIdMap.put(TestProvidersAccess.USER_ID, true);
-        } else {
-            pickActivity.mState.canShareAcrossProfile = false;
-        }
-        pickActivity.getInjector().dialogs = mTestDialogs;
-        pickActivity.onDocumentPicked(doc);
+        mActivityScenario.onActivity(
+                pickActivity -> {
+                    pickActivity.mState.configStore = mTestConfigStore;
+                    if (isPrivateSpaceEnabled) {
+                        mTestConfigStore.enablePrivateSpaceInPhotoPicker();
+                        pickActivity.mState.canForwardToProfileIdMap.put(
+                                TestProvidersAccess.USER_ID, true);
+                    } else {
+                        pickActivity.mState.canShareAcrossProfile = false;
+                    }
+                    pickActivity.getInjector().dialogs = mTestDialogs;
+                    pickActivity.onDocumentPicked(doc);
+                });
         SystemClock.sleep(3000);
 
-        assertThat(pickActivity.isFinishing()).isFalse();
         mTestDialogs.assertActionNotAllowedShown();
+        assertThat(mActivityScenario.getState()).isNotEqualTo(Lifecycle.State.DESTROYED);
     }
 
     @Test
     public void testOptionMenuWorksWhileOptionSelected() throws UiObjectNotFoundException {
-        // Launch the PickActivity using `GET_CONTENT` action, and navigate to test root.
-        mRule.launchActivity(mIntentGetContent);
-        mBots.roots.openRoot(ROOT_0_ID);
-
         // Switch to list mode and select the test document.
-        mBots.main.switchToListMode();
-        mBots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
+        bots.main.switchToListMode();
+        bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
 
         // Open the overflow menu and assert that the Sort by menu option is there.
-        mBots.main.openOverflowMenu();
-        mBots.menu.hasMenuItem("Sort by...");
+        bots.main.openOverflowMenu();
+        bots.menu.hasMenuItem("Sort by...");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    public void testOptionMenuWorksWhileOptionSelected_M3Enabled()
+            throws UiObjectNotFoundException {
+        // Switch to list mode and select the test document.
+        bots.main.switchToListMode();
+        bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
+
+        // Open the overflow menu and assert that the expected menu options are there.
+        bots.main.openOverflowMenu();
+        bots.menu.hasMenuItem(context.getString(R.string.menu_rename));
+        bots.menu.hasMenuItem(context.getString(R.string.menu_inspect));
+        final @StringRes int zipMenuId =
+                isZipNgFlagEnabled() ? R.string.menu_zip : R.string.menu_compress;
+        bots.menu.hasMenuItem(context.getString(zipMenuId));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    public void testContextMenu_rename() throws UiObjectNotFoundException {
+        // Right click FILE_NAME_1 to trigger rename.
+        bots.directory.rightClickDocument(TestFilesRule.FILE_NAME_1);
+        bots.menu.clickMenuItem(context.getString(R.string.menu_rename));
+        device.waitForIdle();
+
+        // Input a new name.
+        final String newName = "renamed inside picker";
+        bots.main.setDialogText(newName);
+        bots.keyboard.pressImeActionButtonOnEditText();
+
+        // Assert the old file is gone, the new file appears.
+        bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.FILE_NAME_1);
+        bots.directory.waitForDocument(newName);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    public void testContextMenu_getInfo() {
+        // Right click FILE_NAME_1 to trigger get info.
+        bots.directory.rightClickDocument(TestFilesRule.FILE_NAME_1);
+        bots.menu.clickMenuItem(context.getString(R.string.menu_inspect));
+        device.waitForIdle();
+
+        // Assert inspector activity is shown.
+        if (!isUsePeekPreviewFlagEnabled()) {
+            Instrumentation.ActivityMonitor monitor =
+                    new Instrumentation.ActivityMonitor(
+                            InspectorActivity.class.getName(), null, false);
+            monitor.waitForActivityWithTimeout(5000);
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    public void testContextMenu_delete() throws UiObjectNotFoundException {
+        // Right click FILE_NAME_1 to trigger delete.
+        bots.directory.rightClickDocument(TestFilesRule.FILE_NAME_1);
+        bots.menu.clickMenuItem(context.getString(R.string.menu_permanently_delete));
+        bots.main.clickDialogOkButton(/* closeSoftKeyboard */ false);
+
+        // Assert the file is gone.
+        bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.FILE_NAME_1);
+    }
+
+    @Test
+    public void testContextMenu_zip() {
+        // We can't use EnableFlags here because: @EnableFlags(FLAG_USE_MATERIAL3) will override
+        // the M3 flag to true thus the isZipNgFlagEnabled() is also true, but the override doesn't
+        // affect the CompressJob service, which internally use the flag name to control the zipped
+        // file name, which eventually results in: the ZipNg flag is ON in this test context, but
+        // it's OFF in the CompressJob service.
+        assumeTrue(
+                "Skipping test: the use_material3 flag is OFF on the test device.",
+                isUseMaterial3FlagEnabled());
+
+        // Right click FILE_NAME_1 to trigger zip.
+        bots.directory.rightClickDocument(TestFilesRule.FILE_NAME_1);
+        bots.menu.clickMenuItem(context.getString(R.string.menu_zip));
+
+        // Assert a zip file is created.
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1);
+        final String zipFileName = isZipNgFlagEnabled() ? "file1.zip" : "file1.log.zip";
+        bots.directory.waitForDocument(zipFileName);
     }
 
     @DesktopTest(cujs = {"b/434068578"})
@@ -221,137 +305,164 @@ public class PickActivityTest {
     @EnableFlags({Flags.FLAG_USE_MATERIAL3})
     public void testPickFilesFragment_ActionOpenDocument_SingleFile()
             throws UiObjectNotFoundException {
-
-        Intent intentOpenDocument = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        // Close the existing activity first because we need a different intent.
+        mActivityScenario.close();
+        // Wait some time before launching the new activity to make it more stable.
+        SystemClock.sleep(1000);
+        Intent intentOpenDocument = new Intent(context, PickActivity.class);
+        intentOpenDocument.setAction(Intent.ACTION_OPEN_DOCUMENT);
         intentOpenDocument.addCategory(Intent.CATEGORY_OPENABLE);
         intentOpenDocument.setType("*/*");
-        PickActivity pickActivity = mRule.launchActivity(mIntentGetContent);
-        mBots.roots.openRoot(ROOT_0_ID);
+        intentOpenDocument.putExtra(
+                DocumentsContract.EXTRA_INITIAL_URI, rootDir0.getUri());
+        mActivityScenario = ActivityScenario.launchActivityForResult(intentOpenDocument);
 
         // There should be a Cancel (button2) and Select (button1) button.
         boolean showPickerCancelButton =
-                mTargetContext.getResources().getBoolean(R.bool.show_picker_cancel_button);
+                context.getResources().getBoolean(R.bool.show_picker_cancel_button);
         if (showPickerCancelButton) {
-            mBots.picker.checkCancelButtonDisplayed();
-            mBots.picker.checkCancelButtonEnabled();
+            bots.picker.checkCancelButtonDisplayed();
+            bots.picker.checkCancelButtonEnabled();
         }
-        mBots.picker.checkPickButtonDisplayed();
+        bots.picker.checkPickButtonDisplayed();
         // The Select button should be disabled since there are no selected files.
 
-        mBots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
+        bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
 
         // The Select button should be enabled since there is a selected file.
-        mBots.picker.checkPickButtonEnabled();
+        bots.picker.checkPickButtonEnabled();
 
         // Click the Select button to pick the selected file.
-        mBots.picker.clickPickButton();
+        bots.picker.clickPickButton();
         SystemClock.sleep(3000);
 
         // Check that the file was picked.
-        Instrumentation.ActivityResult result = mRule.getActivityResult();
+        Instrumentation.ActivityResult result = mActivityScenario.getResult();
         assertThat(result.getResultCode()).isEqualTo(Activity.RESULT_OK);
-        assertThat(result.getResultData().getData()).isEqualTo(
-                mTestFilesRule.getUriInRoot(ROOT_0_ID, TestFilesRule.FILE_NAME_1));
+        assertThat(result.getResultData().getData())
+                .isEqualTo(mTestFilesRule.getUriInRoot(ROOT_0_ID, TestFilesRule.FILE_NAME_1));
 
         // Check that the activity is finishing.
-        assertThat(pickActivity.isFinishing()).isTrue();
+        assertThat(mActivityScenario.getState()).isEqualTo(Lifecycle.State.DESTROYED);
     }
 
     @DesktopTest(cujs = {"b/434068578"})
     @Test
     @EnableFlags({Flags.FLAG_USE_MATERIAL3})
     public void testPickFilesFragment_ActionGetContent_MultiFiles() throws Exception {
-        // Allow multiple files to be selected.
-        mIntentGetContent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        PickActivity pickActivity = mRule.launchActivity(mIntentGetContent);
-
-        mBots.roots.openRoot(ROOT_0_ID);
+        // Close the existing activity first because we need a different intent.
+        mActivityScenario.close();
+        // Wait some time before launching the new activity to make it more stable.
+        SystemClock.sleep(1000);
+        Intent intent = new Intent(context, PickActivity.class);
+        intent.setAction(Intent.ACTION_GET_CONTENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, rootDir0.getUri());
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        mActivityScenario = ActivityScenario.launchActivityForResult(intent);
 
         // There should be a Cancel (button2) and Select (button1) button.
         boolean showPickerCancelButton =
-                mTargetContext.getResources().getBoolean(R.bool.show_picker_cancel_button);
+                context.getResources().getBoolean(R.bool.show_picker_cancel_button);
         if (showPickerCancelButton) {
-            mBots.picker.checkCancelButtonDisplayed();
-            mBots.picker.checkCancelButtonEnabled();
+            bots.picker.checkCancelButtonDisplayed();
+            bots.picker.checkCancelButtonEnabled();
         }
-        mBots.picker.checkPickButtonDisplayed();
+        bots.picker.checkPickButtonDisplayed();
         // The Select button should be disabled since there are no selected files.
-        mBots.picker.checkPickButtonDisabled();
+        bots.picker.checkPickButtonDisabled();
 
-        mBots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
-        mBots.directory.selectDocument(TestFilesRule.FILE_NAME_2, 2);
+        bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
+        bots.directory.selectDocument(TestFilesRule.FILE_NAME_2, 2);
 
         // The Select button should be enabled since there are selected files.
-        mBots.picker.checkPickButtonEnabled();
+        bots.picker.checkPickButtonEnabled();
 
-        mBots.directory.clearSelection();
+        bots.directory.clearSelection();
 
         // The Select button should be disabled since there are no selected files.
-        mBots.picker.checkPickButtonDisabled();
+        bots.picker.checkPickButtonDisabled();
 
         // Select the files again and click the Select button to pick the selected files.
-        mBots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
-        mBots.directory.selectDocument(TestFilesRule.FILE_NAME_2, 2);
-        mBots.picker.checkPickButtonEnabled();
-        mBots.picker.clickPickButton();
+        bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
+        bots.directory.selectDocument(TestFilesRule.FILE_NAME_2, 2);
+        bots.picker.checkPickButtonEnabled();
+        bots.picker.clickPickButton();
         SystemClock.sleep(3000);
 
         // Check that the files were picked.
-        Instrumentation.ActivityResult result = mRule.getActivityResult();
+        Instrumentation.ActivityResult result = mActivityScenario.getResult();
         assertThat(result.getResultCode()).isEqualTo(Activity.RESULT_OK);
         ClipData clipData = result.getResultData().getClipData();
         assertNotNull(clipData);
         assertEquals(clipData.getItemCount(), 2);
-        assertEquals(mTestFilesRule.getUriInRoot(ROOT_0_ID, TestFilesRule.FILE_NAME_1),
+        assertEquals(
+                mTestFilesRule.getUriInRoot(ROOT_0_ID, TestFilesRule.FILE_NAME_1),
                 clipData.getItemAt(0).getUri());
-        assertEquals(mTestFilesRule.getUriInRoot(ROOT_0_ID, TestFilesRule.FILE_NAME_2),
+        assertEquals(
+                mTestFilesRule.getUriInRoot(ROOT_0_ID, TestFilesRule.FILE_NAME_2),
                 clipData.getItemAt(1).getUri());
 
         // Check that the activity is finishing.
-        assertThat(pickActivity.isFinishing()).isTrue();
+        assertThat(mActivityScenario.getState()).isEqualTo(Lifecycle.State.DESTROYED);
     }
 
     @DesktopTest(cujs = {"b/434068578"})
     @Test
     @EnableFlags({Flags.FLAG_USE_MATERIAL3})
     public void testPickFilesFragment_ClickCancel() throws UiObjectNotFoundException {
-        assume().that(mTargetContext.getResources().getBoolean(R.bool.show_picker_cancel_button))
-                .isTrue();
-
-        PickActivity pickActivity = mRule.launchActivity(mIntentGetContent);
-
-        mBots.roots.openRoot(ROOT_0_ID);
+        assume().that(context.getResources().getBoolean(R.bool.show_picker_cancel_button)).isTrue();
 
         // There should be a Cancel (button2) and Select (button1) button.
-        mBots.picker.checkCancelButtonDisplayed();
-        mBots.picker.checkCancelButtonEnabled();
-        mBots.picker.checkPickButtonDisplayed();
+        bots.picker.checkCancelButtonDisplayed();
+        bots.picker.checkCancelButtonEnabled();
+        bots.picker.checkPickButtonDisplayed();
 
-        mBots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
+        bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
 
         // Click Cancel.
-        mBots.picker.clickCancelButton();
+        bots.picker.clickCancelButton();
+        SystemClock.sleep(3000);
 
         // Check that the files weren't picked.
-        Instrumentation.ActivityResult result = mRule.getActivityResult();
+        Instrumentation.ActivityResult result = mActivityScenario.getResult();
         assertThat(result.getResultCode()).isEqualTo(Activity.RESULT_CANCELED);
 
         // Check that the activity is finishing.
-        assertThat(pickActivity.isFinishing()).isTrue();
+        assertThat(mActivityScenario.getState()).isEqualTo(Lifecycle.State.DESTROYED);
     }
 
     @DesktopTest(cujs = {"b/434068578"})
     @Test
     @DisableFlags({Flags.FLAG_USE_MATERIAL3})
     public void testPickFilesFragment_FlagDisabled() throws UiObjectNotFoundException {
-        mRule.launchActivity(mIntentGetContent);
-
-        mBots.roots.openRoot(ROOT_0_ID);
-
-        mBots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
+        bots.main.switchToListMode();
+        bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
 
         // The Cancel (button2) and Select (button1) buttons should not exist.
-        mBots.picker.checkCancelButtonDoesNotExist();
-        mBots.picker.checkPickButtonDoesNotExist();
+        bots.picker.checkCancelButtonDoesNotExist();
+        bots.picker.checkPickButtonDoesNotExist();
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3})
+    public void testPickFilesFragment_PressEscape_DismissesPicker() throws Exception {
+        device.waitForIdle();
+
+        // Simulate pressing the physical Escape key
+        device.pressKeyCode(KeyEvent.KEYCODE_ESCAPE);
+
+        device.waitForIdle();
+
+        // Wait briefly for the dismissal animation/lifecycle to complete
+        SystemClock.sleep(3000);
+
+        // Verify that the result is CANCELED (since no file was picked)
+        Instrumentation.ActivityResult result = mActivityScenario.getResult();
+        assertThat(result.getResultCode()).isEqualTo(Activity.RESULT_CANCELED);
+
+        // Verify that the picker activity is fully destroyed
+        assertThat(mActivityScenario.getState()).isEqualTo(Lifecycle.State.DESTROYED);
     }
 }

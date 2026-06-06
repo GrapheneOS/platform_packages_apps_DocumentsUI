@@ -16,6 +16,8 @@
 
 package com.android.documentsui;
 
+import static com.android.documentsui.TrashDocumentHelper.TRASH_LOCATION;
+
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -39,7 +41,11 @@ import android.provider.DocumentsProvider;
 import android.text.TextUtils;
 import android.util.Log;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
+
+import com.android.modules.utils.build.SdkLevel;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -47,14 +53,16 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 
 public class StubProvider extends DocumentsProvider {
@@ -89,13 +97,13 @@ public class StubProvider extends DocumentsProvider {
             Document.COLUMN_LAST_MODIFIED, Document.COLUMN_FLAGS, Document.COLUMN_SIZE,
     };
 
-    private final Map<String, StubDocument> mStorage = new HashMap<>();
-    private final Map<String, RootInfo> mRoots = new HashMap<>();
+    private final Map<String, StubDocument> mStorage = new ConcurrentHashMap<>();
+    private final Map<String, RootInfo> mRoots = new ConcurrentHashMap<>();
     private final Object mWriteLock = new Object();
 
     private String mAuthority = DEFAULT_AUTHORITY;
     private SharedPreferences mPrefs;
-    private Set<String> mSimulateReadErrorIds = new HashSet<>();
+    private Set<String> mSimulateReadErrorIds = ConcurrentHashMap.newKeySet();
     private long mLoadingDuration = 0;
     private boolean mRootNotification = true;
 
@@ -129,13 +137,36 @@ public class StubProvider extends DocumentsProvider {
         for (String rootId : rootIds) {
             // Make a subdir in the cache dir for each root.
             final File file = new File(getContext().getCacheDir(), rootId);
-            if (file.mkdir()) {
-                Log.i(TAG, "Created new root directory @ " + file.getPath());
+            final Path path = file.toPath();
+            // Although removeChildrenRecursively() above removes all the children, but the
+            // deletion can fail, so we still check and clean up the root directory here.
+            try {
+                if (Files.deleteIfExists(path)) {
+                    Log.i(
+                            TAG,
+                            "Successfully deleted the preexisting root @ "
+                                    + file.getAbsolutePath());
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException(
+                        "Failed to delete the preexisting root @ " + file.getAbsolutePath(), e);
+            }
+            // File doesn't exist or gets cleaned up above, create new one.
+            try {
+                Files.createDirectory(path);
+                Log.i(TAG, "Created new root directory @ " + file.getAbsolutePath());
+            } catch (IOException e) {
+                throw new IllegalStateException(
+                        "Failed to create root directory @ " + file.getAbsolutePath(), e);
             }
             final RootInfo rootInfo = new RootInfo(file, getSize(rootId));
 
-            if(rootId.equals(ROOT_1_ID)) {
+            if (rootId.equals(ROOT_1_ID)) {
                 rootInfo.setSearchEnabled(false);
+            }
+
+            if (isTrashApiEnabled()) {
+                rootInfo.flags |= Root.FLAG_SUPPORTS_QUERY_TRASH;
             }
 
             mStorage.put(rootInfo.document.documentId, rootInfo.document);
@@ -155,11 +186,12 @@ public class StubProvider extends DocumentsProvider {
 
     @Override
     public Cursor queryRoots(String[] projection) throws FileNotFoundException {
-        final MatrixCursor result = new MatrixCursor(projection != null ? projection
-                : DEFAULT_ROOT_PROJECTION);
-        for (Map.Entry<String, RootInfo> entry : mRoots.entrySet()) {
-            final String id = entry.getKey();
-            final RootInfo info = entry.getValue();
+        final MatrixCursor result =
+                new MatrixCursor(projection != null ? projection : DEFAULT_ROOT_PROJECTION);
+        List<String> sortedIds = new ArrayList<>(mRoots.keySet());
+        Collections.sort(sortedIds);
+        for (String id : sortedIds) {
+            final RootInfo info = mRoots.get(id);
             final RowBuilder row = result.newRow();
             row.add(Root.COLUMN_ROOT_ID, id);
             row.add(Root.COLUMN_FLAGS, info.flags);
@@ -173,8 +205,11 @@ public class StubProvider extends DocumentsProvider {
     @Override
     public Cursor queryDocument(String documentId, String[] projection)
             throws FileNotFoundException {
-        final MatrixCursor result = new MatrixCursor(projection != null ? projection
-                : DEFAULT_DOCUMENT_PROJECTION);
+        if (documentId == null) {
+            throw new FileNotFoundException();
+        }
+        final MatrixCursor result =
+                new MatrixCursor(projection != null ? projection : DEFAULT_DOCUMENT_PROJECTION);
         final StubDocument file = mStorage.get(documentId);
         if (file == null) {
             throw new FileNotFoundException();
@@ -185,6 +220,9 @@ public class StubProvider extends DocumentsProvider {
 
     @Override
     public boolean isChildDocument(String parentDocId, String docId) {
+        if (parentDocId == null || docId == null) {
+            return false;
+        }
         final StubDocument parentDocument = mStorage.get(parentDocId);
         final StubDocument childDocument = mStorage.get(docId);
 
@@ -209,6 +247,9 @@ public class StubProvider extends DocumentsProvider {
     @Override
     public String createDocument(String parentId, String mimeType, String displayName)
             throws FileNotFoundException {
+        if (parentId == null) {
+            throw new FileNotFoundException();
+        }
         StubDocument parent = mStorage.get(parentId);
         File file = createFile(parent, mimeType, displayName);
 
@@ -226,10 +267,19 @@ public class StubProvider extends DocumentsProvider {
     @Override
     public void deleteDocument(String documentId)
             throws FileNotFoundException {
-        final StubDocument document = mStorage.get(documentId);
-        final long fileSize = document.file.length();
-        if (document == null || !document.file.delete())
+        if (documentId == null) {
             throw new FileNotFoundException();
+        }
+        final StubDocument document = mStorage.get(documentId);
+        if (document == null)
+            throw new FileNotFoundException();
+        final long fileSize = document.file.length();
+        try {
+            Files.delete(document.file.toPath());
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                    "Failed to delete document: " + document.file.getAbsolutePath(), e);
+        }
         synchronized (mWriteLock) {
             document.rootInfo.size -= fileSize;
             mStorage.remove(documentId);
@@ -239,6 +289,130 @@ public class StubProvider extends DocumentsProvider {
         getContext().getContentResolver().notifyChange(
                 DocumentsContract.buildDocumentUri(mAuthority, document.documentId),
                 null, false);
+        notifyTrashChanged(document.rootInfo.name);
+    }
+
+    @Override
+    public String trashDocument(String documentId) throws FileNotFoundException {
+        if (documentId == null) {
+            throw new FileNotFoundException();
+        }
+        final StubDocument document = mStorage.get(documentId);
+        if (document == null) {
+            throw new FileNotFoundException("Document not found: " + documentId);
+        }
+
+        final File originalFile = document.file;
+        if (!originalFile.exists()) {
+            throw new FileNotFoundException("File does not exist: " + originalFile.getPath());
+        }
+
+        StubDocument root0Document = mRoots.get(ROOT_0_ID).document;
+        if (root0Document == null) {
+            throw new IllegalStateException(
+                    "ROOT_0_ID document not found, cannot create trash directory document.");
+        }
+
+        final File rootFile = root0Document.file;
+
+        if (!originalFile.getPath().startsWith(rootFile.getPath())) {
+            throw new FileNotFoundException(
+                    "File does not exist in ROOT_0_ID");
+        }
+
+        final List<File> files = TrashDocumentHelper.INSTANCE.moveToTrash(originalFile, rootFile);
+        final File trashStorageDir = files.get(0);
+        final File trashedFile = files.get(1);
+
+        mStorage.remove(documentId);
+
+
+        StubDocument trashedFileDocument;
+        synchronized (mWriteLock) {
+            trashedFileDocument = processFilesRecursively(trashStorageDir, root0Document);
+        }
+        Log.d(TAG, "Document trashed: " + documentId + " moved to " + trashedFile.getPath());
+        notifyParentChanged(document.parentId);
+        notifyTrashChanged(document.rootInfo.name);
+        return trashedFileDocument.documentId;
+    }
+
+    private StubDocument processFilesRecursively(File file, StubDocument parentStubDocument) {
+        String fileDocumentId = getDocumentIdForFile(file);
+        mStorage.remove(fileDocumentId);
+
+        String mimeType = "text/plain";
+        if (file.isDirectory()) {
+            mimeType = Document.MIME_TYPE_DIR;
+        }
+
+        StubDocument stubDocument = StubDocument.createRegularDocument(file,
+                mimeType, parentStubDocument);
+        mStorage.put(stubDocument.documentId, stubDocument);
+
+        if (file.isDirectory()) {
+            File[] filesInDirectory = file.listFiles();
+            if (filesInDirectory != null) {
+                for (File subFile : filesInDirectory) {
+                    processFilesRecursively(subFile, stubDocument);
+                }
+            }
+        }
+
+        return stubDocument;
+    }
+
+    @Nullable
+    @Override
+    public String restoreDocumentFromTrash(@NonNull String documentId,
+            @Nullable String targetParentDocumentId) throws FileNotFoundException {
+        if (documentId == null) {
+            throw new FileNotFoundException();
+        }
+        final StubDocument document = mStorage.get(documentId);
+        if (document == null) {
+            throw new FileNotFoundException("Document not found: " + documentId);
+        }
+
+        final File originalFile = document.file;
+        if (!originalFile.exists()) {
+            throw new FileNotFoundException("File does not exist: " + originalFile.getPath());
+        }
+
+        StubDocument rootDocument = document.rootInfo.document;
+
+        final File rootFile = rootDocument.file;
+
+        if (!originalFile.getPath().startsWith(rootFile.getPath())) {
+            throw new FileNotFoundException(
+                    "File does not exist in the expected root: " + rootDocument.documentId);
+        }
+
+        String targetParentPath = null;
+        if (targetParentDocumentId != null) {
+            final StubDocument targetParentDocument = mStorage.get(targetParentDocumentId);
+            if (targetParentDocument == null) {
+                throw new FileNotFoundException("Document not found: " + targetParentDocumentId);
+            }
+            targetParentPath = targetParentDocument.file.getPath();
+        }
+
+        String restoredPath = RestoreDocumentHelper.INSTANCE.restoreFileFromTrash(rootFile,
+                originalFile.getPath(), targetParentPath);
+
+        mStorage.remove(documentId);
+
+        File[] filesInDirectory = rootFile.listFiles();
+        if (filesInDirectory != null) {
+            for (File subFile : filesInDirectory) {
+                processFilesRecursively(subFile, rootDocument);
+            }
+        }
+
+        notifyTrashChanged(document.rootInfo.name);
+        // Notify the parent if the item is getting restored from inside the trashed folder
+        notifyParentChanged(document.parentId);
+        return restoredPath;
     }
 
     @Override
@@ -250,6 +424,9 @@ public class StubProvider extends DocumentsProvider {
     @Override
     public Cursor queryChildDocuments(String parentDocumentId, String[] projection, String sortOrder)
             throws FileNotFoundException {
+        if (parentDocumentId == null) {
+            throw new FileNotFoundException();
+        }
         if (mLoadingDuration > 0) {
             final Uri notifyUri = DocumentsContract.buildDocumentUri(mAuthority, parentDocumentId);
             final ContentResolver resolver = getContext().getContentResolver();
@@ -292,9 +469,38 @@ public class StubProvider extends DocumentsProvider {
         return result;
     }
 
+    @Nullable
+    @Override
+    public Cursor queryTrashDocuments(
+            @NonNull String rootId,
+            @Nullable String[] projection,
+            @Nullable Bundle queryArgs,
+            @Nullable CancellationSignal signal)
+            throws FileNotFoundException {
+        final MatrixCursor result =
+                new MatrixCursor(projection != null ? projection : DEFAULT_DOCUMENT_PROJECTION);
+        if (rootId == null || !mRoots.containsKey(rootId)) {
+            return null;
+        }
+
+        final RootInfo info = mRoots.get(rootId);
+        final File rootDocumentFile = info.document.file;
+        final File trashDir = new File(rootDocumentFile, TRASH_LOCATION);
+        if (trashDir.exists()) {
+            StubDocument trashDirDocument = mStorage.get(getDocumentIdForFile(trashDir));
+            includeTrashDocuments(result, trashDirDocument);
+        }
+        Uri trashUri = DocumentsContract.buildTrashDocumentsUri(mAuthority, rootId);
+        result.setNotificationUri(getContext().getContentResolver(), trashUri);
+        return result;
+    }
+
     @Override
     public Cursor querySearchDocuments(String rootId, String query, String[] projection)
             throws FileNotFoundException {
+        if (rootId == null) {
+            throw new FileNotFoundException();
+        }
 
         StubDocument parentDocument = mRoots.get(rootId).document;
         if (parentDocument == null || parentDocument.file.isFile()) {
@@ -318,14 +524,38 @@ public class StubProvider extends DocumentsProvider {
     @Override
     public String renameDocument(String documentId, String displayName)
             throws FileNotFoundException {
-
+        if (documentId == null) {
+            throw new FileNotFoundException();
+        }
         StubDocument oldDoc = mStorage.get(documentId);
-
         File before = oldDoc.file;
         File after = new File(before.getParentFile(), displayName);
 
-        if (after.exists()) {
-            throw new IllegalStateException("Already exists " + after);
+        // If the file already exists after truncating the trailing spaces, then we append "(n)" to
+        // the filename where "n" is the next available number at which the filename doesn't exist.
+        int n = 1;
+        while (after.exists() && !after.equals(before)) {
+            String name;
+            String extension;
+            if (before.isDirectory()) {
+                name = displayName;
+                extension = "";
+            } else {
+                int dotIndex = displayName.lastIndexOf('.');
+                if (dotIndex >= 0) {
+                    name = displayName.substring(0, dotIndex);
+                    extension = displayName.substring(dotIndex);
+                } else {
+                    name = displayName;
+                    extension = "";
+                }
+            }
+            after = new File(before.getParentFile(), name + " (" + n + ")" + extension);
+            n++;
+        }
+
+        if (after.equals(before)) {
+            return null;
         }
 
         boolean result = before.renameTo(after);
@@ -357,6 +587,9 @@ public class StubProvider extends DocumentsProvider {
     @Override
     public ParcelFileDescriptor openDocument(String docId, String mode, CancellationSignal signal)
             throws FileNotFoundException {
+        if (docId == null) {
+            throw new FileNotFoundException();
+        }
 
         final StubDocument document = mStorage.get(docId);
         if (document == null || !document.file.isFile()) {
@@ -404,6 +637,9 @@ public class StubProvider extends DocumentsProvider {
     public AssetFileDescriptor openTypedDocument(
             String docId, String mimeTypeFilter, Bundle opts, CancellationSignal signal)
             throws FileNotFoundException {
+        if (docId == null) {
+            throw new FileNotFoundException();
+        }
         final StubDocument document = mStorage.get(docId);
         if (document == null || !document.file.isFile() || document.streamTypes == null) {
             throw new FileNotFoundException();
@@ -604,6 +840,9 @@ public class StubProvider extends DocumentsProvider {
 
     public String createDocument(String parentId, String mimeType, String displayName, int flags,
             List<String> streamTypes) throws FileNotFoundException {
+        if (parentId == null) {
+            throw new FileNotFoundException();
+        }
 
         StubDocument parent = mStorage.get(parentId);
         File file = createFile(parent, mimeType, displayName);
@@ -633,28 +872,26 @@ public class StubProvider extends DocumentsProvider {
         }
 
         final File file = new File(parent.file, displayName);
-        if (file.exists()) {
+        final Path path = file.toPath();
+        if (Files.exists(path)) {
             throw new FileNotFoundException(
                     "Duplicate file names not supported for " + file);
         }
 
         if (mimeType.equals(Document.MIME_TYPE_DIR)) {
-            if (!file.mkdirs()) {
-                throw new FileNotFoundException("Failed to create directory(s): " + file);
-            }
-            Log.i(TAG, "Created new directory: " + file);
-        } else {
-            boolean created = false;
             try {
-                created = file.createNewFile();
+                Files.createDirectories(path);
+                Log.i(TAG, "Created new directory: " + file);
             } catch (IOException e) {
-                // We'll throw an FNF exception later :)
-                Log.e(TAG, "createNewFile operation failed for file: " + file, e);
+                throw new IllegalStateException("Failed to create directory(s): " + file, e);
             }
-            if (!created) {
-                throw new FileNotFoundException("createNewFile operation failed for: " + file);
+        } else {
+            try {
+                Files.createFile(path);
+                Log.i(TAG, "Created new file: " + file);
+            } catch (IOException e) {
+                throw new IllegalStateException("createNewFile operation failed for: " + file, e);
             }
-            Log.i(TAG, "Created new file: " + file);
         }
         return file;
     }
@@ -677,13 +914,44 @@ public class StubProvider extends DocumentsProvider {
         }
     }
 
+    /** Notifies a change in the trash. */
+    private void notifyTrashChanged(String rootId) {
+        if (!isTrashApiEnabled()) {
+            return;
+        }
+        getContext()
+                .getContentResolver()
+                .notifyChange(
+                        DocumentsContract.buildTrashDocumentsUri(mAuthority, rootId), null, false);
+    }
+
     private void includeDocument(MatrixCursor result, StubDocument document) {
         final RowBuilder row = result.newRow();
+        int flags = document.flags;
+        String displayName = document.file.getName();
+
+        // Skip the trash flow if the platform SDK is not newer than Android Baklava (SDK 36).
+        // The Trash feature under test relies on DocumentsContract APIs introduced in the
+        // Android release after Baklava (SDK 36).
+        // As DocumentsUI is a Mainline module, it's subject to MTS testing, which runs on
+        // older Android base builds to verify backward compatibility. However, this specific
+        // Trash feature lacks backward compatibility with platforms at or below Baklava.
+        // This assumption prevents failures when the test runs on an older base OS
+        // without the necessary APIs.
+        if (isTrashApiEnabled()) {
+            if (TrashDocumentHelper.INSTANCE.isTrashFile(document.file)) {
+                flags |= Document.FLAG_SUPPORTS_RESTORE;
+                displayName = RestoreDocumentHelper.INSTANCE.cleanSegment(displayName);
+            } else {
+                flags |= Document.FLAG_SUPPORTS_TRASH;
+            }
+        }
+
         row.add(Document.COLUMN_DOCUMENT_ID, document.documentId);
-        row.add(Document.COLUMN_DISPLAY_NAME, document.file.getName());
+        row.add(Document.COLUMN_DISPLAY_NAME, displayName);
         row.add(Document.COLUMN_SIZE, document.file.length());
         row.add(Document.COLUMN_MIME_TYPE, document.mimeType);
-        row.add(Document.COLUMN_FLAGS, document.flags);
+        row.add(Document.COLUMN_FLAGS, flags);
         row.add(Document.COLUMN_LAST_MODIFIED, document.file.lastModified());
     }
 
@@ -692,11 +960,42 @@ public class StubProvider extends DocumentsProvider {
             if (childFile.isDirectory()) {
                 removeChildrenRecursively(childFile);
             }
-            childFile.delete();
+            try {
+                Files.delete(childFile.toPath());
+            } catch (IOException e) {
+                Log.e(TAG, "Failed to delete " + childFile.getAbsolutePath(), e);
+            }
+        }
+    }
+
+    /**
+     * Recursively includes all trash documents from the given parent directory and its
+     * subdirectories into the provided {@link MatrixCursor}.
+     *
+     * @param result The {@link MatrixCursor} to add the trashed documents to.
+     * @param parentDocument The {@link StubDocument} representing the directory to search for
+     *     trashed items.
+     */
+    private void includeTrashDocuments(MatrixCursor result, StubDocument parentDocument) {
+        if (parentDocument == null) {
+            return;
+        }
+        for (File file : parentDocument.file.listFiles()) {
+            StubDocument document = mStorage.get(getDocumentIdForFile(file));
+            if (TrashDocumentHelper.INSTANCE.isTrashFile(file)) {
+                includeDocument(result, document);
+                continue;
+            }
+            if (file.isDirectory()) {
+                includeTrashDocuments(result, document);
+            }
         }
     }
 
     public void setSize(String rootId, long rootSize) {
+        if (rootId == null) {
+            return;
+        }
         RootInfo root = mRoots.get(rootId);
         if (root != null) {
             final String key = STORAGE_SIZE_KEY + "." + rootId;
@@ -720,7 +1019,8 @@ public class StubProvider extends DocumentsProvider {
     public Uri createRegularFile(String rootId, String path, String mimeType, byte[] content)
             throws FileNotFoundException, IOException {
         final File file = createFile(rootId, path, mimeType, content);
-        final StubDocument parent = mStorage.get(getDocumentIdForFile(file.getParentFile()));
+        String parentId = getDocumentIdForFile(file.getParentFile());
+        final StubDocument parent = parentId != null ? mStorage.get(parentId) : null;
         if (parent == null) {
             throw new FileNotFoundException("Parent not found.");
         }
@@ -735,7 +1035,8 @@ public class StubProvider extends DocumentsProvider {
             throws FileNotFoundException, IOException {
 
         final File file = createFile(rootId, path, mimeType, content);
-        final StubDocument parent = mStorage.get(getDocumentIdForFile(file.getParentFile()));
+        String parentId = getDocumentIdForFile(file.getParentFile());
+        final StubDocument parent = parentId != null ? mStorage.get(parentId) : null;
         if (parent == null) {
             throw new FileNotFoundException("Parent not found.");
         }
@@ -747,6 +1048,9 @@ public class StubProvider extends DocumentsProvider {
 
     @VisibleForTesting
     public File getFile(String rootId, String path) throws FileNotFoundException {
+        if (rootId == null) {
+            throw new FileNotFoundException();
+        }
         StubDocument root = mRoots.get(rootId).document;
         if (root == null) {
             throw new FileNotFoundException("No roots with the ID " + rootId + " were found");
@@ -754,7 +1058,8 @@ public class StubProvider extends DocumentsProvider {
         // Convert the path string into a path that's relative to the root.
         File needle = new File(root.file, path.substring(1));
 
-        StubDocument found = mStorage.get(getDocumentIdForFile(needle));
+        String needleId = getDocumentIdForFile(needle);
+        StubDocument found = needleId != null ? mStorage.get(needleId) : null;
         if (found == null) {
             return null;
         }
@@ -782,6 +1087,15 @@ public class StubProvider extends DocumentsProvider {
             }
         }
         return file;
+    }
+
+    /**
+     * Checks if the platform supports the trash API and the feature is enabled.
+     *
+     * @return {@code true} if the trash API is available and enabled, {@code false} otherwise.
+     */
+    private boolean isTrashApiEnabled() {
+        return SdkLevel.isAtLeastC();
     }
 
     final static class RootInfo {
@@ -856,6 +1170,7 @@ public class StubProvider extends DocumentsProvider {
             } else {
                 flags |= Document.FLAG_SUPPORTS_WRITE;
             }
+
             return new StubDocument(file, mimeType, new ArrayList<String>(), flags, parent);
         }
 

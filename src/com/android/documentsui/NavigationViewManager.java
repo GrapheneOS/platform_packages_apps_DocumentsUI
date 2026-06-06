@@ -16,8 +16,14 @@
 
 package com.android.documentsui;
 
+import static android.view.View.GONE;
+import static android.view.View.VISIBLE;
+
 import static com.android.documentsui.base.SharedMinimal.VERBOSE;
+import static com.android.documentsui.util.FlagUtils.isHomeScreenFilesFlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isSearchV2Enabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.content.res.Resources;
@@ -38,9 +44,11 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 
+import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.base.State;
 import com.android.documentsui.base.UserId;
+import com.android.documentsui.breadcrumbs.BreadcrumbController;
 import com.android.documentsui.dirlist.AnimationView;
 import com.android.documentsui.util.VersionUtils;
 import com.android.modules.utils.build.SdkLevel;
@@ -48,6 +56,7 @@ import com.android.modules.utils.build.SdkLevel;
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.CollapsingToolbarLayout;
 
+import java.util.Objects;
 import java.util.function.IntConsumer;
 
 /** A facade over the portions of the app and drawer toolbars. */
@@ -61,7 +70,7 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
     private final View mHeader;
     private final State mState;
     private final NavigationViewManager.Environment mEnv;
-    private final Breadcrumb mBreadcrumb;
+    private final BreadcrumbController mBreadcrumbController;
     private final ProfileTabs mProfileTabs;
     private final View mSearchBarView;
     private final CollapsingToolbarLayout mCollapsingBarLayout;
@@ -82,7 +91,7 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
             DrawerController drawer,
             State state,
             NavigationViewManager.Environment env,
-            Breadcrumb breadcrumb,
+            BreadcrumbController breadcrumbController,
             View tabLayoutContainer,
             UserIdManager userIdManager,
             ConfigStore configStore) {
@@ -91,7 +100,7 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
                 drawer,
                 state,
                 env,
-                breadcrumb,
+                breadcrumbController,
                 tabLayoutContainer,
                 userIdManager,
                 null,
@@ -103,7 +112,7 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
             DrawerController drawer,
             State state,
             NavigationViewManager.Environment env,
-            Breadcrumb breadcrumb,
+            BreadcrumbController breadcrumbController,
             View tabLayoutContainer,
             UserManagerState userManagerState,
             ConfigStore configStore) {
@@ -112,7 +121,7 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
                 drawer,
                 state,
                 env,
-                breadcrumb,
+                breadcrumbController,
                 tabLayoutContainer,
                 null,
                 userManagerState,
@@ -124,7 +133,7 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
             DrawerController drawer,
             State state,
             NavigationViewManager.Environment env,
-            Breadcrumb breadcrumb,
+            BreadcrumbController breadcrumbController,
             View tabLayoutContainer,
             UserIdManager userIdManager,
             UserManagerState userManagerState,
@@ -136,14 +145,8 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
         mDrawer = drawer;
         mState = state;
         mEnv = env;
-        mBreadcrumb = breadcrumb;
-        mBreadcrumb.setup(
-                env,
-                state,
-                this::onNavigationItemSelected,
-                isUseMaterial3FlagEnabled()
-                        ? activity.findViewById(getRes(R.id.breadcrumb_top_divider))
-                        : null);
+        mBreadcrumbController = breadcrumbController;
+        mBreadcrumbController.setupNavBreadcrumb(env, state, this::onNavigationItemSelected);
         mConfigStore = configStore;
         mProfileTabs =
                 getProfileTabs(tabLayoutContainer, userIdManager, userManagerState, activity);
@@ -301,11 +304,27 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
         }
     }
 
+    /**
+     * Forces directory change to the current stack. This is method used by search breadcrumb to
+     * force change to a directory on the breadcrumb of the currently selected search result. New
+     * for search V2 only.
+     */
+    public void forceDirectoryToCurrentStack() {
+        if (isSearchV2Enabled()) {
+            mEnv.refreshCurrentRootAndDirectory(AnimationView.ANIM_LEAVE);
+        }
+    }
+
     void onNavigationItemSelected(int position) {
         boolean changed = false;
         while (mState.stack.size() > position + 1) {
             changed = true;
-            mState.stack.pop();
+            DocumentInfo popped = mState.stack.pop();
+            if (isHomeScreenFilesFlagEnabled() && mState.shortcut != null &&
+                    Objects.equals(popped.documentId, mState.shortcut.getDocumentId())) {
+                // Only reset the shortcut to null if it gets popped off the stack.
+                mState.shortcut = null;
+            }
         }
         if (changed) {
             mEnv.refreshCurrentRootAndDirectory(AnimationView.ANIM_LEAVE);
@@ -328,11 +347,10 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
 
         // When the search view is expanded, most of the toolbar is hidden. Except when docked
         // search is enabled, in which case the toolbar is shown as normal.
-        boolean showDockedSearch =
-                mActivity.getResources().getBoolean(getRes(R.bool.show_docked_search));
+        boolean showDockedSearch = mActivity.isSearchDocked();
         if (mEnv.isSearchExpanded() && !(isUseMaterial3FlagEnabled() && showDockedSearch)) {
             mToolbar.setTitle(null);
-            mBreadcrumb.show(false);
+            mBreadcrumbController.setNavBreadcrumbVisible(false);
             return;
         }
 
@@ -352,19 +370,38 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
         }
 
         if (shouldShowSearchBar()) {
-            mBreadcrumb.show(false);
+            mBreadcrumbController.setNavBreadcrumbVisible(false);
             mToolbar.setTitle(null);
-            mSearchBarView.setVisibility(View.VISIBLE);
+            mSearchBarView.setVisibility(VISIBLE);
             return;
         }
 
-        mSearchBarView.setVisibility(View.GONE);
-        String title =
-                mState.stack.size() <= 1 ? mEnv.getCurrentRoot().title : mState.stack.getTitle();
+        boolean showBreadcrumbV2 = mActivity.isSearching() || mActivity.isInRecents();
+        if (isSearchV2Enabled() && showBreadcrumbV2) {
+            // Special case: if search V2 is enabled and we are either searching or in recents, we
+            // need to hide the v1 breadcrumb.
+            mBreadcrumbController.setNavBreadcrumbVisible(false);
+            if (mActivity.isSearching()) {
+                mToolbar.setTitle(R.string.search_results);
+            } else {
+                // Hide the search bar so we can see the "Recent" title.
+                mSearchBarView.setVisibility(GONE);
+                mToolbar.setTitle(R.string.root_recent);
+            }
+            return;
+        }
+
+        mSearchBarView.setVisibility(GONE);
+        String title;
+        if (isHomeScreenFilesFlagEnabled()) {
+            title = mState.getTitleAtPosition(mState.stack.size() - 1);
+        } else {
+            title = mState.stack.size() <= 1
+                    ? mEnv.getCurrentRoot().title : mState.stack.getTitle();
+        }
         if (VERBOSE) Log.v(TAG, "New toolbar title is: " + title);
         mToolbar.setTitle(title);
-        mBreadcrumb.show(true);
-        mBreadcrumb.postUpdate();
+        mBreadcrumbController.setNavBreadcrumbVisible(true);
     }
 
     private void updateScrollFlag() {
@@ -380,6 +417,15 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
     }
 
     private void updateToolbar() {
+        // Hide or show the "Read-only" label.
+        if (isZipNgFlagEnabled()) {
+            final View label = mToolbar.findViewById(getRes(R.id.read_only_label));
+            if (label != null) {
+                final DocumentInfo dir = mActivity.getCurrentDirectory();
+                label.setVisibility(dir != null && dir.isInArchive() ? VISIBLE : GONE);
+            }
+        }
+
         if (mCollapsingBarLayout == null) {
             // Tablet mode does not use CollapsingBarLayout
             // (res/layout-sw720dp/directory_app_bar.xml or res/layout/fixed_layout.xml)
@@ -453,15 +499,20 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
         mDrawer.setOpen(open);
     }
 
-    interface Breadcrumb {
-        void setup(Environment env, State state, IntConsumer listener, @Nullable View topDivider);
+    public interface Breadcrumb {
+        /** Set up the layout and the click listener. */
+        void setup(Environment env, State state, IntConsumer listener);
 
+        /** Show or hide the breadcrumb. */
         void show(boolean visibility);
 
         void postUpdate();
+
+        /** Returns true if the breadcrumb is visible. */
+        boolean isVisible();
     }
 
-    interface Environment {
+    public interface Environment {
         @Deprecated
             // Use CommonAddones#getCurrentRoot
         RootInfo getCurrentRoot();

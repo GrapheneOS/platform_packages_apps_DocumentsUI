@@ -29,6 +29,13 @@
 
     <declare-styleable name="HighlightedItemView">
         <attr name="state_highlighted" format="boolean"/>
+        <attr name="state_error" format="boolean"/>
+    </declare-styleable>
+
+    <attr name="colorSearchBarBackground" format="color" />
+
+    <declare-styleable name="DocumentItemView">
+        <attr name="state_focus_ring" format="boolean"/>
     </declare-styleable>
 
 </resources>

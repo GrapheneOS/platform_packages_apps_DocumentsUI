@@ -1,0 +1,254 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.documentsui.provider
+
+import android.content.Context
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.Message
+import android.os.Messenger
+import android.platform.test.annotations.RequiresFlagsEnabled
+import android.platform.test.flag.junit.DeviceFlagsValueProvider
+import androidx.test.filters.LargeTest
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.AndroidJUnit4
+import com.android.documentsui.DocumentsProviderHelper
+import com.android.documentsui.StubProvider
+import com.android.documentsui.base.DocumentInfo
+import com.android.documentsui.base.Providers.ROOT_ID_DEVICE
+import com.android.documentsui.base.UserId
+import com.android.documentsui.flags.Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER
+import com.android.documentsui.rules.TestFilesRule
+import com.google.common.truth.Truth.assertThat
+import java.util.ArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@LargeTest
+@RunWith(AndroidJUnit4::class)
+@RequiresFlagsEnabled(FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER)
+class HomeScreenFileOperationProviderTest {
+
+    @get:Rule val testFilesRule = TestFilesRule()
+    @get:Rule val checkFlags = DeviceFlagsValueProvider.createCheckFlagsRule()
+
+    private lateinit var context: Context
+    private lateinit var provider: HomeScreenFileOperationProvider
+    private lateinit var storageHelper: DocumentsProviderHelper
+    private var homeScreenFolderUri: Uri? = null
+
+    @Before
+    fun setUp() {
+        context = InstrumentationRegistry.getInstrumentation().targetContext
+        provider = HomeScreenFileOperationProvider()
+        provider.attachInfo(context, null)
+
+        storageHelper = DocumentsProviderHelper.setupStorageAuthorityDocsHelper(context)
+        val storageRoot = storageHelper.getRoot(ROOT_ID_DEVICE)
+
+        val homeScreenDir = storageHelper.findDocument(storageRoot.documentId, "Home screen")
+        homeScreenFolderUri =
+            homeScreenDir?.derivedUri ?: storageHelper.createFolder(storageRoot, "Home screen")
+    }
+
+    @After
+    fun tearDown() {
+        homeScreenFolderUri?.let { uri ->
+            val homeScreenDirInfo =
+                DocumentInfo.fromUri(context.contentResolver, uri, UserId.DEFAULT_USER)
+
+            for (i in 0 until 5) {
+                storageHelper.findDocument(homeScreenDirInfo.documentId, "test_file_$i.txt")?.let {
+                    doc ->
+                    storageHelper.deleteDocument(doc.derivedUri)
+                }
+            }
+
+            storageHelper.findDocument(homeScreenDirInfo.documentId, "subfolder")?.let { doc ->
+                storageHelper.deleteDocument(doc.derivedUri)
+            }
+        }
+    }
+
+    @Test
+    fun testCopyFilesToHomeScreen() {
+        val stubProviderHelper = testFilesRule.docsHelper
+        val rootDir0 = stubProviderHelper.getRoot(StubProvider.ROOT_0_ID)
+
+        val testUri = stubProviderHelper.createFolder(rootDir0, "test")
+        val uris = ArrayList<Uri>()
+        val numFiles = 5
+        for (i in 0 until numFiles) {
+            val name = "test_file_$i.txt"
+            uris.add(stubProviderHelper.createDocument(testUri, "text/plain", name))
+        }
+
+        val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
+
+        val finishLatch = CountDownLatch(1)
+        val callback =
+            Messenger(
+                object : Handler(Looper.getMainLooper()) {
+                    override fun handleMessage(msg: Message) {
+                        if (msg.what == CB_MSG_FINISH) {
+                            finishLatch.countDown()
+                        }
+                    }
+                }
+            )
+        extras.putParcelable(ARG_CALLBACK, callback)
+
+        provider.call(METHOD_COPY, null, extras)
+
+        val finished = finishLatch.await(30, TimeUnit.SECONDS)
+        assertThat(finished).isTrue()
+
+        val homeScreenDirInfo =
+            DocumentInfo.fromUri(context.contentResolver, homeScreenFolderUri, UserId.DEFAULT_USER)
+        for (i in 0 until numFiles) {
+            storageHelper.assertHasFile(homeScreenDirInfo.documentId, "test_file_$i.txt")
+        }
+    }
+
+    @Test
+    fun testMoveFilesToHomeScreen() {
+        val stubProviderHelper = testFilesRule.docsHelper
+        val rootDir0 = stubProviderHelper.getRoot(StubProvider.ROOT_0_ID)
+
+        val testUri = stubProviderHelper.createFolder(rootDir0, "test_move")
+        val uris = ArrayList<Uri>()
+        val numFiles = 3
+        for (i in 0 until numFiles) {
+            val name = "test_move_file_$i.txt"
+            uris.add(stubProviderHelper.createDocument(testUri, "text/plain", name))
+        }
+
+        val homeScreenDirInfo =
+            DocumentInfo.fromUri(context.contentResolver, homeScreenFolderUri, UserId.DEFAULT_USER)
+        if (storageHelper.findDocument(homeScreenDirInfo.documentId, "subfolder") == null) {
+            storageHelper.createFolder(homeScreenFolderUri, "subfolder")
+        }
+
+        val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
+
+        val finishLatch = CountDownLatch(1)
+        val callback =
+            Messenger(
+                object : Handler(Looper.getMainLooper()) {
+                    override fun handleMessage(msg: Message) {
+                        if (msg.what == CB_MSG_FINISH) {
+                            finishLatch.countDown()
+                        }
+                    }
+                }
+            )
+        extras.putParcelable(ARG_CALLBACK, callback)
+
+        provider.call(METHOD_MOVE, "subfolder", extras)
+
+        val finished = finishLatch.await(30, TimeUnit.SECONDS)
+        assertThat(finished).isTrue()
+
+        storageHelper.assertHasDirectory(homeScreenDirInfo.documentId, "subfolder")
+        val subfolderInfo = storageHelper.findDocument(homeScreenDirInfo.documentId, "subfolder")
+        storageHelper.assertChildCount(subfolderInfo!!.documentId, numFiles)
+        for (i in 0 until numFiles) {
+            storageHelper.assertHasFile(subfolderInfo.documentId, "test_move_file_$i.txt")
+        }
+
+        val testDirInfo =
+            DocumentInfo.fromUri(context.contentResolver, testUri, UserId.DEFAULT_USER)
+        stubProviderHelper.assertChildCount(testDirInfo.documentId, 0)
+    }
+
+    @Test
+    fun testCallbackDeadObjectException_stopsCollection() {
+        val stubProviderHelper = testFilesRule.docsHelper
+        val rootDir0 = stubProviderHelper.getRoot(StubProvider.ROOT_0_ID)
+
+        val testUri = stubProviderHelper.createFolder(rootDir0, "test_dead_callback")
+        val uris = ArrayList<Uri>()
+        val numFiles = 5
+        for (i in 0 until numFiles) {
+            val name = "test_file_$i.txt"
+            uris.add(stubProviderHelper.createDocument(testUri, "text/plain", name))
+        }
+
+        val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
+
+        var transactCount = 0
+        // Create a Binder that simulates a dead receiver
+        val deadBinder =
+            object : android.os.Binder() {
+                override fun onTransact(
+                    code: Int,
+                    data: android.os.Parcel,
+                    reply: android.os.Parcel?,
+                    flags: Int,
+                ): Boolean {
+                    transactCount++
+                    throw android.os.DeadObjectException()
+                }
+            }
+
+        val callback = Messenger(deadBinder)
+        extras.putParcelable(ARG_CALLBACK, callback)
+
+        // Trigger the copy
+        provider.call(METHOD_COPY, null, extras)
+
+        val homeScreenDirInfo =
+            DocumentInfo.fromUri(context.contentResolver, homeScreenFolderUri, UserId.DEFAULT_USER)
+
+        // Since the callback is dead, we won't receive the CB_MSG_FINISH message.
+        // We must poll the destination to wait for the background copy to finish.
+        var allCopied = false
+        for (i in 0 until 30) {
+            // Check if the last file was copied
+            if (
+                storageHelper.findDocument(homeScreenDirInfo.documentId, "test_file_4.txt") != null
+            ) {
+                allCopied = true
+                break
+            }
+            Thread.sleep(500)
+        }
+
+        assertThat(allCopied).isTrue()
+        assertThat(transactCount).isEqualTo(1)
+    }
+
+    companion object {
+        private const val METHOD_MOVE = "moveToHomeScreen"
+        private const val METHOD_COPY = "copyToHomeScreen"
+        private const val ARG_URIS = "uris"
+        private const val ARG_CALLBACK = "callback"
+        private const val RET_SUCCESS = "success"
+        private const val CB_ARG_PROGRESS = "progress"
+        private const val CB_ARG_CREATED_URIS = "createdUris"
+        private const val CB_ARG_FAILED_URIS = "failedUris"
+        private const val CB_MSG_PROGRESS = 1
+        private const val CB_MSG_FINISH = 2
+    }
+}

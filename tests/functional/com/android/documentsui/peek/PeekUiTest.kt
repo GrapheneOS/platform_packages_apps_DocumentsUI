@@ -40,7 +40,6 @@ import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiObject2
 import com.android.documentsui.ActivityTestJunit4
 import com.android.documentsui.R
@@ -53,7 +52,6 @@ import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.rules.TestFilesRule
 import java.io.IOException
 import junit.framework.Assert.assertNotNull
-import junit.framework.Assert.assertNull
 import kotlin.math.roundToInt
 import org.hamcrest.CoreMatchers.allOf
 import org.junit.Assume.assumeTrue
@@ -89,10 +87,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         if (this.initialRoot != null) {
             intent.setAction(Intent.ACTION_VIEW)
-            intent.setDataAndType(
-                this.initialRoot!!.uri,
-                DocumentsContract.Root.MIME_TYPE_ITEM
-            )
+            intent.setDataAndType(this.initialRoot!!.uri, DocumentsContract.Root.MIME_TYPE_ITEM)
         }
         val displayMetrics = Resources.getSystem().displayMetrics
         val options = ActivityOptions.makeBasic()
@@ -121,7 +116,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         val displayMetrics = Resources.getSystem().displayMetrics
         assumeTrue(
             "Skipping test: test device display size is too small to support provided " +
-                    "dimensions: ${pxWidth}x$pxHeight px.",
+                "dimensions: ${pxWidth}x$pxHeight px.",
             pxToDp(displayMetrics.widthPixels.toFloat(), displayMetrics) >= pxWidth &&
                 pxToDp(displayMetrics.heightPixels.toFloat(), displayMetrics) >= pxHeight,
         )
@@ -129,7 +124,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
 
     @Before
     fun setUpTest() {
-        peekBot = PeekBot(device!!, context!!, TIMEOUT)
+        peekBot = PeekBot(device!!, context!!, TIMEOUT, activityLayoutId!!)
         initFiles()
     }
 
@@ -184,8 +179,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         val selectionHotspot: UiObject2 = bots.directory.findSelectionHotspot("file0.log")
         assertNotNull(selectionHotspot)
         selectionHotspot.click()
-        device!!.waitForIdle()
-        assertNull(device!!.findObject(By.text("1 selected")))
+        bots.directory.assertNoSelection()
     }
 
     @Test
@@ -244,7 +238,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         val playerContentFrameMatcher =
             allOf(
                 withId(ExoPlayerR.id.exo_content_frame),
-                isDescendantOfA(withId(R.id.peek_container))
+                isDescendantOfA(withId(R.id.peek_container)),
             )
 
         // Check that the preview screen shows for "sample.webm".

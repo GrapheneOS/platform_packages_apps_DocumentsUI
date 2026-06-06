@@ -17,6 +17,7 @@
 package com.android.documentsui.bots
 
 import android.content.Context
+import androidx.annotation.LayoutRes
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.matcher.RootMatchers
@@ -24,18 +25,23 @@ import androidx.test.espresso.matcher.ViewMatchers.withText
 import com.android.documentsui.actions.actionOnRootItem
 import com.android.documentsui.actions.rightClick
 import com.android.documentsui.actions.showRootsList
+import com.android.documentsui.actions.waitForRootsListDrawerToClose
 
-fun openRoot(context: Context, label: String) {
-    showRootsList(context)
+/** Open the root with the given label. */
+fun openRoot(context: Context, label: String, @LayoutRes layoutId: Int?) {
+    showRootsList(context, layoutId)
     actionOnRootItem(label, click())
+    waitForRootsListDrawerToClose(context, layoutId)
 }
 
+/** Open the root with the given label, right click on it, and click the given menu option. */
 fun rightClickRootAndClickMenuOption(
     context: Context,
     label: String,
-    menuOption: String?
+    menuOption: String?,
+    @LayoutRes layoutId: Int?,
 ) {
-    showRootsList(context)
+    showRootsList(context, layoutId)
     actionOnRootItem(label, rightClick())
     onView(withText(menuOption)).inRoot(RootMatchers.isPlatformPopup()).perform(click())
 }

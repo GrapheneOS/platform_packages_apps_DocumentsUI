@@ -19,37 +19,58 @@ package com.android.documentsui.dirlist;
 import static junit.framework.Assert.assertFalse;
 import static junit.framework.Assert.assertTrue;
 
+import android.net.Uri;
+import android.os.Build;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.provider.DocumentsContract;
 import android.view.MotionEvent;
 import android.view.View;
 
 import androidx.recyclerview.selection.MutableSelection;
 import androidx.recyclerview.selection.Selection;
+import androidx.test.filters.SdkSuppress;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.documentsui.DocsSelectionHelper;
+import com.android.documentsui.DocumentsAccess;
 import com.android.documentsui.MenuManager.SelectionDetails;
 import com.android.documentsui.SelectionHelpers;
 import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.Events;
 import com.android.documentsui.base.Providers;
+import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.base.State;
 import com.android.documentsui.dirlist.DragStartListener.RuntimeDragStartListener;
+import com.android.documentsui.flags.Flags;
+import com.android.documentsui.rules.OverrideFlagsRule;
+import com.android.documentsui.testing.TestDocumentsAccess;
 import com.android.documentsui.testing.TestDragAndDropManager;
 import com.android.documentsui.testing.TestEvents;
+import com.android.documentsui.testing.TestProvidersAccess;
 import com.android.documentsui.testing.TestSelectionDetails;
 import com.android.documentsui.testing.Views;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.ArrayList;
+import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class DragStartListenerTest {
+    @Rule public final OverrideFlagsRule mOverrideFlagsRule = new OverrideFlagsRule();
+
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
+    private static int sIsUnavailableFlag = 1;
 
     private RuntimeDragStartListener mListener;
     private TestEvents.Builder mEvent;
@@ -58,6 +79,10 @@ public class DragStartListenerTest {
     private SelectionDetails mSelectionDetails;
     private String mViewModelId;
     private TestDragAndDropManager mManager;
+    private List<DocumentInfo> mSrcs;
+    private DocumentInfo mDoc;
+    private DocumentsAccess mDocsAccess;
+    private State mState;
 
     @Before
     public void setUp() throws Exception {
@@ -65,33 +90,43 @@ public class DragStartListenerTest {
         mManager = new TestDragAndDropManager();
         mSelectionDetails = new TestSelectionDetails();
         mDocLookup = new TestItemDetailsLookup();
+        mSrcs = new ArrayList<>();
+        mDoc = new DocumentInfo();
+        mDoc.authority = Providers.AUTHORITY_STORAGE;
+        mDoc.documentId = "id123";
+        mDoc.derivedUri = DocumentsContract.buildDocumentUri(mDoc.authority, mDoc.documentId);
+        mDocsAccess = new TestDocumentsAccess();
 
-        DocumentInfo doc = new DocumentInfo();
-        doc.authority = Providers.AUTHORITY_STORAGE;
-        doc.documentId = "id";
-        doc.derivedUri = DocumentsContract.buildDocumentUri(doc.authority, doc.documentId);
+        mState = new State();
+        mState.stack.push(mDoc);
 
-        State state = new State();
-        state.stack.push(doc);
-
-        mListener = new DragStartListener.RuntimeDragStartListener(
-                null, // icon helper
-                state,
-                mSelectionMgr,
-                mSelectionDetails,
-                // view finder
-                (float x, float y) -> {
-                    return Views.createTestView(x, y);
-                },
-                // model id finder
-                (View view) -> {
-                    return mViewModelId;
-                },
-                // docInfo Converter
-                (Selection<String> selection) -> {
-                    return new ArrayList<>();
-                },
-                mManager);
+        mListener =
+                new DragStartListener.RuntimeDragStartListener(
+                        null, // icon helper
+                        mState,
+                        mSelectionMgr,
+                        mSelectionDetails,
+                        // view finder
+                        (float x, float y) -> {
+                            return Views.createTestView(x, y);
+                        },
+                        // model id finder
+                        (View view) -> {
+                            return mViewModelId;
+                        },
+                        // docInfo Converter
+                        (Selection<String> selection) -> {
+                            return mSrcs;
+                        },
+                        // isContentAvailable
+                        (DocumentInfo docInfo) -> {
+                            boolean fakeIsContentAvailable =
+                                    docInfo.syncStateFlags == null
+                                            || docInfo.syncStateFlags != sIsUnavailableFlag;
+                            return fakeIsContentAvailable;
+                        },
+                        mManager,
+                        mDocsAccess);
 
         mViewModelId = "1234";
 
@@ -125,8 +160,13 @@ public class DragStartListenerTest {
 
     @Test
     public void testDragStarted_OnMouseMove() {
+        mSrcs.add(mDoc);
+
         assertTrue(mListener.onDragEvent(mEvent.build()));
+
         mManager.startDragHandler.assertCalled();
+        mManager.startDragHandler.assertLastArgument(mSrcs);
+        assertTrue(mManager.mLastCanDragAndDrop);
     }
 
     @Test
@@ -134,6 +174,42 @@ public class DragStartListenerTest {
         mViewModelId = null;
         assertFalse(mListener.onDragEvent(mEvent.build()));
         mManager.startDragHandler.assertNotCalled();
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @EnableFlags({Flags.FLAG_CLOUD_FEATURES, Flags.FLAG_USE_MATERIAL3})
+    public void testDragStarted_ContentNotAvailable() {
+        // Set one of the source files to be unavailable.
+        DocumentInfo unavailableDoc = new DocumentInfo();
+        unavailableDoc.syncStateFlags = sIsUnavailableFlag;
+        mSrcs.add(unavailableDoc);
+        mSrcs.add(mDoc);
+
+        assertTrue(mListener.onDragEvent(mEvent.build()));
+
+        // Ensure that the files cannot be dragged and dropped.
+        mManager.startDragHandler.assertCalled();
+        mManager.startDragHandler.assertLastArgument(mSrcs);
+        assertFalse(mManager.mLastCanDragAndDrop);
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @DisableFlags(Flags.FLAG_CLOUD_FEATURES)
+    public void testDragStarted_ContentNotAvailable_FeatureFlagDisabled() {
+        // Set one of the source files to be unavailable.
+        DocumentInfo unavailableDoc = new DocumentInfo();
+        unavailableDoc.syncStateFlags = sIsUnavailableFlag;
+        mSrcs.add(unavailableDoc);
+        mSrcs.add(mDoc);
+
+        assertTrue(mListener.onDragEvent(mEvent.build()));
+
+        // Ensure that the files can still be dragged and dropped.
+        mManager.startDragHandler.assertCalled();
+        mManager.startDragHandler.assertLastArgument(mSrcs);
+        assertTrue(mManager.mLastCanDragAndDrop);
     }
 
     @Test
@@ -159,6 +235,7 @@ public class DragStartListenerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_USE_MATERIAL3)
     public void testDragStart_newNonSelectedItem() {
         MutableSelection<String> selection = new MutableSelection<>();
         selection.add("5678");
@@ -173,6 +250,23 @@ public class DragStartListenerTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    public void testDragStart_newNonSelectedItem_updateSelection() {
+        MutableSelection<String> selection = new MutableSelection<>();
+        selection.add("5678");
+        mSelectionMgr.replaceSelection(selection);
+
+        selection =
+                mListener.getSelectionToBeCopied(
+                        "1234", mEvent.action(MotionEvent.ACTION_MOVE).build());
+        assertTrue(selection.size() == 1);
+        assertTrue(selection.contains("1234"));
+        // Selection should be updated to the SelectionManager.
+        assertTrue(mSelectionMgr.hasSelection());
+        assertTrue(mSelectionMgr.isSelected("1234"));
+    }
+
+    @Test
     public void testCtrlDragStart_newNonSelectedItem() {
         MutableSelection<String> selection = new MutableSelection<>();
         selection.add("5678");
@@ -183,5 +277,76 @@ public class DragStartListenerTest {
         assertTrue(selection.size() == 2);
         assertTrue(selection.contains("1234"));
         assertTrue(selection.contains("5678"));
+    }
+
+    public void testOnDragEvent_IsParentInInvalidDest(boolean expected) {
+        // Make another DocumentInfo to be the top of the traversal history.
+        DocumentInfo top = new DocumentInfo();
+        top.authority = mDoc.authority;
+        top.documentId = "id900";
+        top.derivedUri = DocumentsContract.buildDocumentUri(top.authority, top.documentId);
+        mState.stack.push(top);
+
+        mSrcs.add(mDoc);
+
+        assertTrue(mListener.onDragEvent(mEvent.build()));
+        mManager.startDragHandler.assertCalled();
+
+        List<Uri> invalidDest = mManager.mInvalidDest;
+        if (expected) {
+            assertTrue(
+                    "Top-of-the-stack should be in invalid destinations",
+                    invalidDest.contains(top.derivedUri));
+        } else {
+            assertFalse(
+                    "Top-of-the-stack should not be in invalid destinations",
+                    invalidDest.contains(top.derivedUri));
+        }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_USE_MATERIAL3)
+    public void testOnDragEvent_IsParentInInvalidDest_UseMaterial3Off() {
+        testOnDragEvent_IsParentInInvalidDest(true);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    public void testOnDragEvent_IsParentInInvalidDest_UseMaterial3On() {
+        testOnDragEvent_IsParentInInvalidDest(false);
+    }
+
+    @Test
+    public void testOnDragEvent_FromRecents_DoesNotAddNullParentToInvalidDest() {
+        DocumentInfo recentsDoc = new DocumentInfo();
+        recentsDoc.documentId = null;
+        recentsDoc.derivedUri = Uri.parse("content://document/null");
+
+        RootInfo recentRoot = TestProvidersAccess.RECENTS;
+        State state = new State();
+        state.stack.changeRoot(recentRoot);
+
+        mListener =
+                new DragStartListener.RuntimeDragStartListener(
+                        null,
+                        state,
+                        mSelectionMgr,
+                        mSelectionDetails,
+                        (float x, float y) -> Views.createTestView(x, y),
+                        (View view) -> mViewModelId,
+                        (Selection<String> selection) -> mSrcs,
+                        (DocumentInfo docInfo) -> true,
+                        mManager,
+                        mDocsAccess);
+        mSrcs.add(mDoc);
+
+        assertTrue(mListener.onDragEvent(mEvent.build()));
+        mManager.startDragHandler.assertCalled();
+
+        // Verify that the generic null URI is NOT in the invalid destinations.
+        List<Uri> invalidDest = mManager.mInvalidDest;
+        assertFalse(
+                "Generic null URI should not be in invalid destinations",
+                invalidDest.contains(recentsDoc.derivedUri));
     }
 }

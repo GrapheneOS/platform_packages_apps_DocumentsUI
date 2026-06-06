@@ -19,7 +19,9 @@ package com.android.documentsui.services;
 import static android.content.ContentResolver.wrap;
 
 import static com.android.documentsui.base.SharedMinimal.DEBUG;
+import static com.android.documentsui.base.SharedMinimal.redact;
 import static com.android.documentsui.services.FileOperationService.OPERATION_MOVE;
+import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.app.Notification;
@@ -31,7 +33,6 @@ import android.os.Messenger;
 import android.os.RemoteException;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
-import android.text.BidiFormatter;
 import android.util.Log;
 
 import com.android.documentsui.MetricConsts;
@@ -44,8 +45,6 @@ import com.android.documentsui.base.UserId;
 import com.android.documentsui.clipping.UrisSupplier;
 
 import java.io.FileNotFoundException;
-import java.util.HashMap;
-import java.util.Map;
 
 import javax.annotation.Nullable;
 
@@ -87,38 +86,32 @@ final class MoveJob extends CopyJob {
     }
 
     @Override
-    public Notification getProgressNotification() {
-        return getProgressNotification(getRes(R.string.copy_remaining));
-    }
-
-    @Override
     public Notification getFailureNotification() {
         return getFailureNotification(
-                getFailureContentTitle(getRes(R.string.move_error_notification_title)),
+                getFailureContentTitle(
+                        getRes(
+                                isUseMaterial3FlagEnabled()
+                                        ? R.string.move_error_2
+                                        : R.string.move_error_notification_title)),
                 getRes(R.drawable.ic_menu_copy));
     }
 
     @Override
-    protected String getProgressMessage() {
-        Map<String, Object> formatArgs = new HashMap<>();
-        formatArgs.put("directory", BidiFormatter.getInstance().unicodeWrap(stack.getTitle()));
-        return getProgressMessage(R.string.move_in_progress, formatArgs);
-    }
-
-    @Override
     public boolean setUp() {
+        if (!super.setUp()) return false;
+
         if (mSrcParentUri != null) {
             try {
                 mSrcParent = DocumentInfo.fromUri(appContext.getContentResolver(), mSrcParentUri,
                         UserId.DEFAULT_USER);
-            } catch (FileNotFoundException e) {
-                Log.e(TAG, "Failed to create srcParent.", e);
-                failureCount = mResourceUris.getItemCount();
+            } catch (Exception e) {
+                Log.e(TAG, "Cannot resolve parent URI " + redact(mSrcParentUri), e);
+                onFileFailed(mResolvedDocs);
                 return false;
             }
         }
 
-        return super.setUp();
+        return true;
     }
 
     /**
@@ -137,8 +130,8 @@ final class MoveJob extends CopyJob {
                 if (src.isDirectory()) {
                     try {
                         size += calculateFileSizesRecursively(getClient(src), src.derivedUri);
-                    } catch (RemoteException|ResourceException e) {
-                        Log.w(TAG, "Failed to obtain client for %s" + src.derivedUri + ".", e);
+                    } catch (Exception e) {
+                        Log.w(TAG, "Cannot get size of " + redact(src), e);
 
                         // Failed to calculate size, but move may still succeed.
                         return true;
@@ -159,9 +152,16 @@ final class MoveJob extends CopyJob {
         if (src.authority.equals(dest.authority) && (srcParent != null || mSrcParent != null)) {
             if ((src.flags & Document.FLAG_SUPPORTS_MOVE) != 0) {
                 try {
-                    if (DocumentsContract.moveDocument(wrap(getClient(src)), src.derivedUri,
-                            srcParent != null ? srcParent.derivedUri : mSrcParent.derivedUri,
-                            dest.derivedUri) != null) {
+                    Uri newUri =
+                            DocumentsContract.moveDocument(
+                                    wrap(getClient(src)),
+                                    src.derivedUri,
+                                    srcParent != null
+                                            ? srcParent.derivedUri
+                                            : mSrcParent.derivedUri,
+                                    dest.derivedUri);
+                    if (newUri != null) {
+                        createdUris.add(newUri);
                         Metrics.logFileOperated(operationType, MetricConsts.OPMODE_PROVIDER);
                         makeOptimizedCopyProgress(src);
                         return;
@@ -194,7 +194,7 @@ final class MoveJob extends CopyJob {
         byteCopyDocument(src, dest);
 
         // Remove the source document.
-        if(!isCanceled()) {
+        if (!isCanceled()) {
             deleteDocument(src, srcParent);
         }
     }

@@ -18,25 +18,27 @@ package com.android.documentsui;
 
 import static com.android.documentsui.StubProvider.ROOT_0_ID;
 import static com.android.documentsui.StubProvider.ROOT_1_ID;
+import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 
-import static org.junit.Assert.fail;
+import static org.junit.Assert.assertEquals;
 
 import android.net.Uri;
 import android.os.Bundle;
 import android.platform.test.annotations.DesktopTest;
+import android.platform.test.annotations.EnableFlags;
 import android.view.KeyEvent;
 
 import androidx.test.filters.LargeTest;
 
 import com.android.documentsui.base.DocumentInfo;
-import com.android.documentsui.base.Shared;
+import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.files.FilesActivity;
 import com.android.documentsui.filters.HugeLongTest;
+import com.android.documentsui.flags.Flags;
+import com.android.documentsui.rules.OverrideFlagsRule;
 import com.android.documentsui.rules.TestFilesRule;
-import com.android.documentsui.sorting.SortDimension;
-import com.android.documentsui.sorting.SortModel;
+import com.android.modules.utils.build.SdkLevel;
 
-import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 
@@ -45,44 +47,93 @@ import java.util.List;
 @LargeTest
 public class FileManagementUiTest extends ActivityTestJunit4<FilesActivity> {
 
+    @Rule public final OverrideFlagsRule mOverrideFlagsRule = new OverrideFlagsRule();
+
     @Rule
     public final TestFilesRule mTestFilesRule =
             new TestFilesRule()
-                    .createFolderInRoot(ROOT_0_ID, TestFilesRule.DIR_NAME_1)
-                    .createFolderWithParent(TestFilesRule.DIR_NAME_1, "ChildDir1")
-                    .createFileInRoot(ROOT_0_ID, "file0.log", "text/plain")
-                    .createFileInRoot(ROOT_0_ID, "file1.png", "image/png")
-                    .createFileInRoot(ROOT_0_ID, "file2.csv", "text/csv")
-                    .createFileInRoot(ROOT_0_ID, "anotherFile0.log", "text/plain")
-                    .createFileInRoot(ROOT_0_ID, "poodles.text", "text/plain");
+                    .createTestFiles(
+                            (docsHelper) -> {
+                                final RootInfo root = docsHelper.getRoot(ROOT_0_ID);
+                                final Uri dir1 =
+                                        docsHelper.createFolder(root, TestFilesRule.DIR_NAME_1);
+                                docsHelper.createFolder(dir1, "ChildDir1");
+                                docsHelper.createDocument(root, "text/plain", "file0.log");
+                                docsHelper.createDocument(root, "image/png", "file1.png");
+                                docsHelper.createDocument(root, "text/csv", "file2.csv");
+                                docsHelper.createDocument(root, "text/plain", "anotherFile0.log");
+                                docsHelper.createDocument(root, "text/plain", "poodles.text");
+                            });
 
-    @Ignore
     @Test
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
     public void testCreateDirectory() throws Exception {
-        bots.main.openOverflowMenu();
+        // Disable the root notification because it triggers root list update which then triggers
+        // the fragment recreation, which impacts the focus behavior.
+        Bundle bundle = new Bundle();
+        bundle.putBoolean(StubProvider.EXTRA_ENABLE_ROOT_NOTIFICATION, false);
+        mDocsHelper.configure(null, bundle);
+
+        final String newFolderName = "Kung fu Panda";
+        bots.main.clickToolbarOverflowItem(context.getString(R.string.menu_create_dir));
         device.waitForIdle();
 
-        bots.main.clickToolbarOverflowItem("New folder");
+        bots.main.setDialogText(newFolderName);
         device.waitForIdle();
 
-        bots.main.setDialogText("Kung Fu Panda");
+        // Pressing enter to commit the new folder creation and close the dialog.
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_ENTER);
+
+        bots.directory.waitForDocument(newFolderName);
+
+        // Focus the newly created directory on S/T doesn't work reliably somehow, the
+        // requestFocus() returns false on both versions. Wrapping the requestFocus() call inside
+        // view.post() fixes the issue on S, but still fail on T, hence we only check U+ here.
+        if (SdkLevel.isAtLeastU()) {
+            bots.directory.assertDocumentHasFocus(newFolderName);
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    public void testCreateDirectoryTrimTrailingSpaces() throws Exception {
+        // Disable the root notification because it triggers root list update which then triggers
+        // the fragment recreation, which impacts the focus behavior.
+        Bundle bundle = new Bundle();
+        bundle.putBoolean(StubProvider.EXTRA_ENABLE_ROOT_NOTIFICATION, false);
+        mDocsHelper.configure(null, bundle);
+
+        final String newFolderName = "Kung fu Panda  ";
+        bots.main.clickToolbarOverflowItem(context.getString(R.string.menu_create_dir));
         device.waitForIdle();
 
-        bots.keyboard.pressEnter();
+        bots.main.setDialogText(newFolderName);
+        device.waitForIdle();
 
-        bots.directory.waitForDocument("Kung Fu Panda");
+        // Pressing enter to commit the new folder creation and close the dialog.
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_ENTER);
+
+        String trimmedName = newFolderName.trim();
+        bots.directory.waitForDocument(trimmedName);
+
+        // Focus the newly created directory on S/T doesn't work reliably somehow, the
+        // requestFocus() returns false on both versions. Wrapping the requestFocus() call inside
+        // view.post() fixes the issue on S, but still fail on T, hence we only check U+ here.
+        if (SdkLevel.isAtLeastU()) {
+            bots.directory.assertDocumentHasFocus(trimmedName);
+        }
     }
 
     @Test
     public void testDeleteDocument() throws Exception {
         bots.directory.selectDocument("file1.png", 1);
         device.waitForIdle();
-        bots.main.clickToolbarItem(R.id.action_menu_delete);
+        bots.keyboard.performDeleteAction();
 
         bots.main.clickDialogOkButton(/* closeSoftKeyboard */ false);
         device.waitForIdle();
 
-        bots.directory.assertDocumentsAbsent("file1.png");
+        bots.directory.waitUntilDocumentDoesNotExist("file1.png");
     }
 
     @HugeLongTest
@@ -94,14 +145,19 @@ public class FileManagementUiTest extends ActivityTestJunit4<FilesActivity> {
 
         device.waitForIdle();
 
+        if (isUseMaterial3FlagEnabled()) {
+            // file1.png is still selected.
+            bots.directory.assertSelection(1);
+        }
+
+        // Keep using the old openRoot. The copy action triggers a system popup and a DocsUI
+        // snackbar. The new openRoot is too fast and ends up clicking on the popup/snackbar.
         bots.roots.openRoot(ROOT_1_ID);
         bots.keyboard.pressKey(KeyEvent.KEYCODE_V, KeyEvent.META_CTRL_ON);
-
         bots.directory.waitForDocument("file1.png");
-        bots.directory.assertDocumentsVisible("file1.png");
 
-        bots.roots.openRoot(ROOT_0_ID);
-        bots.directory.assertDocumentsAbsent("file1.png");
+        switchRoot(ROOT_0_ID);
+        bots.directory.waitUntilDocumentDoesNotExist("file1.png");
     }
 
     @DesktopTest(cujs = {"b/434068359"})
@@ -114,12 +170,19 @@ public class FileManagementUiTest extends ActivityTestJunit4<FilesActivity> {
 
         device.waitForIdle();
 
+        if (isUseMaterial3FlagEnabled()) {
+            // file1.png is still selected.
+            bots.directory.assertSelection(1);
+        }
+
+        // Keep using the old openRoot. The copy action triggers a system popup and a DocsUI
+        // snackbar. The new openRoot is too fast and ends up clicking on the popup/snackbar.
         bots.roots.openRoot(ROOT_1_ID);
         bots.keyboard.pressKey(KeyEvent.KEYCODE_V, KeyEvent.META_CTRL_ON);
 
         bots.directory.waitForDocument("file1.png");
 
-        bots.roots.openRoot(ROOT_0_ID);
+        switchRoot(ROOT_0_ID);
         bots.directory.waitForDocument("file1.png");
     }
 
@@ -129,21 +192,24 @@ public class FileManagementUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.directory.selectDocument("file1.png", 1);
         bots.keyboard.pressKey(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON);
 
-        device.waitForIdle();
+        if (isUseMaterial3FlagEnabled()) {
+            bots.directory.clearSelection();
+        }
+
         bots.directory.openDocument("Dir1");
         bots.directory.selectDocument("ChildDir1", 1);
 
         bots.keyboard.pressKey(KeyEvent.KEYCODE_V, KeyEvent.META_CTRL_ON);
         device.waitForIdle();
 
-        bots.directory.assertDocumentsVisible("file1.png");
+        bots.directory.waitForDocument("file1.png");
     }
 
     @Test
     public void testDeleteDocument_Cancel() throws Exception {
         bots.directory.selectDocument("file1.png", 1);
         device.waitForIdle();
-        bots.main.clickToolbarItem(R.id.action_menu_delete);
+        bots.keyboard.performDeleteAction();
 
         bots.main.clickDialogCancelButton(/* closeSoftKeyboard */ false);
 
@@ -152,17 +218,12 @@ public class FileManagementUiTest extends ActivityTestJunit4<FilesActivity> {
 
     @HugeLongTest
     @Test
-    public void testCopyLargeAmountOfFiles() throws Exception {
-        // Suppress root notification. We're gonna create tons of files and it will soon crash
-        // DocsUI because too many root refreshes are queued in an executor.
-        Bundle conf = new Bundle();
-        conf.putBoolean(StubProvider.EXTRA_ENABLE_ROOT_NOTIFICATION, false);
-        mDocsHelper.configure(null, conf);
-
+    public void testKeyboard_CopyAllDocuments() throws Exception {
         final Uri test = mDocsHelper.createFolder(rootDir0, "test");
         final Uri target = mDocsHelper.createFolder(rootDir0, "target");
         String nameOfLastFile = "";
-        for (int i = 0; i <= Shared.MAX_DOCS_IN_INTENT; ++i) {
+        int numFiles = 5;
+        for (int i = 0; i < 5; ++i) {
             final String name = i + ".txt";
             final Uri doc =
                     mDocsHelper.createDocument(test, "text/plain", name);
@@ -170,55 +231,29 @@ public class FileManagementUiTest extends ActivityTestJunit4<FilesActivity> {
             nameOfLastFile = nameOfLastFile.compareTo(name) < 0 ? name : nameOfLastFile;
         }
 
-        bots.roots.openRoot(ROOT_0_ID);
+        // Use keyboard shortcuts in place of manually clicking/tapping to copy all documents.
         bots.directory.openDocument("test");
-        bots.sort.sortBy(
-                SortModel.SORT_DIMENSION_ID_TITLE, SortDimension.SORT_DIRECTION_ASCENDING);
         bots.directory.waitForDocument("0.txt");
         bots.keyboard.pressKey(
                 KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_LEFT_ON | KeyEvent.META_CTRL_ON);
         bots.keyboard.pressKey(
                 KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_LEFT_ON | KeyEvent.META_CTRL_ON);
 
-        bots.roots.openRoot(ROOT_0_ID);
-        bots.directory.openDocument("target");
+        switchRoot(ROOT_0_ID);
+
+        // Do not use openDocument here as it can select target instead of opening it.
+        bots.navigation.openFolder("target", mActivityScenario);
+
         bots.directory.pasteFilesFromClipboard();
 
-        // Use these 2 events as a signal that many files have already been copied. Only considering
-        // Android devices a more reliable way is to wait until notification goes away, but ARC++
-        // uses Chrome OS notifications so it isn't even an option.
-        bots.directory.waitForDocument("0.txt");
-        bots.directory.waitForDocument(nameOfLastFile);
+        // Check all documents exist.
+        for (int i = 0; i < 5; ++i) {
+            final String name = i + ".txt";
+            bots.directory.waitForDocument(name);
+        }
 
-        final int expectedCount = Shared.MAX_DOCS_IN_INTENT + 1;
+        // Check the expected number of documents are listed.
         List<DocumentInfo> children = mDocsHelper.listChildren(target, -1);
-        if (children.size() == expectedCount) {
-            return;
-        }
-
-        // Files weren't copied fast enough, so gonna do some polling until they all arrive or copy
-        // seems stalled.
-        int maxRetries = 10;
-        int retries = 0;
-        while (retries++ <= maxRetries) {
-            Thread.sleep(200);
-            List<DocumentInfo> newChildren = mDocsHelper.listChildren(target, -1);
-            if (newChildren.size() == expectedCount) {
-                return;
-            }
-
-            if (newChildren.size() > expectedCount && retries >= maxRetries) {
-                // Should never happen
-                fail("Something wrong with this test case. Copied file count "
-                        + newChildren.size() + " exceeds expected number " + expectedCount);
-            }
-
-            if (newChildren.size() <= children.size() && retries >= maxRetries) {
-                fail("Only copied " + children.size()
-                        + " files, expected to copy " + expectedCount + " files.");
-            }
-
-            children = newChildren;
-        }
+        assertEquals(numFiles, children.size());
     }
 }

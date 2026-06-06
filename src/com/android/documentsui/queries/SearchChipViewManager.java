@@ -16,7 +16,9 @@
 
 package com.android.documentsui.queries;
 
+import static com.android.documentsui.util.FlagUtils.isHideNonSearchChipsEnabled;
 import static com.android.documentsui.util.FlagUtils.isSearchV2Enabled;
+import static com.android.documentsui.util.FlagUtils.isUseAllfilesRootForRecentsEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
@@ -28,9 +30,11 @@ import android.provider.DocumentsContract;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.HorizontalScrollView;
 
+import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
@@ -42,6 +46,7 @@ import com.android.documentsui.base.MimeTypes;
 import com.android.documentsui.base.Shared;
 import com.android.documentsui.util.VersionUtils;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.common.primitives.Ints;
@@ -84,7 +89,7 @@ public class SearchChipViewManager {
     private static final String[] EMPTY_MIMETYPES = new String[]{""};
 
     private static final Map<Integer, SearchChipData> sMimeTypesChipItems = new HashMap<>();
-    private static final Map<Integer, SearchChipData> sDefaultChipItems = new HashMap<>();
+    private final Map<Integer, SearchChipData> mDefaultChipItems = new HashMap<>();
 
     private final ViewGroup mChipGroup;
     private final List<Integer> mDefaultChipTypes = new ArrayList<>();
@@ -92,6 +97,10 @@ public class SearchChipViewManager {
     private String[] mCurrentUpdateMimeTypes;
     private boolean mIsFirstUpdateChipsReady;
     private final List<SearchChipData> mMimeDataStack = new ArrayList<>(4);
+
+    private final @Nullable HorizontalScrollView mScrollView;
+    private final @Nullable MaterialButton mLeftArrow;
+    private final @Nullable MaterialButton mRightArrow;
 
     @VisibleForTesting
     Set<SearchChipData> mCheckedChipItems = new HashSet<>();
@@ -112,18 +121,56 @@ public class SearchChipViewManager {
         sMimeTypesChipItems.put(
                 TYPE_VIDEOS,
                 new SearchChipData(TYPE_VIDEOS, R.string.chip_title_videos, VIDEOS_MIMETYPES));
-        sDefaultChipItems.put(
-                TYPE_LARGE_FILES,
-                new SearchChipData(
-                        TYPE_LARGE_FILES, R.string.chip_title_large_files, EMPTY_MIMETYPES));
-        sDefaultChipItems.put(
-                TYPE_FROM_THIS_WEEK,
-                new SearchChipData(
-                        TYPE_FROM_THIS_WEEK, R.string.chip_title_from_this_week, EMPTY_MIMETYPES));
     }
 
     public SearchChipViewManager(@NonNull ViewGroup chipGroup) {
         mChipGroup = chipGroup;
+        mScrollView = findParentScrollView(mChipGroup, R.id.search_chip_scroll_view);
+        if (mScrollView == null) {
+            mLeftArrow = null;
+            mRightArrow = null;
+        } else {
+            View parent = (View) mScrollView.getParent();
+            mLeftArrow = parent.findViewById(R.id.chip_bar_scroll_left_arrow);
+            mRightArrow = parent.findViewById(R.id.chip_bar_scroll_right_arrow);
+
+            if (mLeftArrow != null && mRightArrow != null) {
+                mLeftArrow.setOnClickListener(
+                        v -> mScrollView.smoothScrollBy(-mScrollView.getWidth() / 2, 0));
+                mRightArrow.setOnClickListener(
+                        v -> mScrollView.smoothScrollBy(mScrollView.getWidth() / 2, 0));
+                mScrollView.setOnScrollChangeListener(
+                        (v, scrollX, scrollY, oldX, oldY) -> updateArrowVisibility());
+                mScrollView
+                        .getViewTreeObserver()
+                        .addOnGlobalLayoutListener(this::updateArrowVisibility);
+            }
+        }
+
+        // When use_allfiles_root_for_recents flag is ON, "This week" chip's functionality can be
+        // fulfilled in "Recents" root, so we hide these 2 chips.
+        if (!isUseAllfilesRootForRecentsEnabled()) {
+            mDefaultChipItems.put(
+                    TYPE_LARGE_FILES,
+                    new SearchChipData(
+                            TYPE_LARGE_FILES, R.string.chip_title_large_files, EMPTY_MIMETYPES));
+            mDefaultChipItems.put(
+                    TYPE_FROM_THIS_WEEK,
+                    new SearchChipData(
+                            TYPE_FROM_THIS_WEEK,
+                            R.string.chip_title_from_this_week,
+                            EMPTY_MIMETYPES));
+        }
+    }
+
+    /** To support test, exposes the left arrow used by the chip bar. */
+    public MaterialButton getChipBarLeftArrow() {
+        return mLeftArrow;
+    }
+
+    /** To support test, exposes the right arrow used by the chip bar. */
+    public MaterialButton getChipBarRightArrow() {
+        return mRightArrow;
     }
 
     /**
@@ -140,7 +187,7 @@ public class SearchChipViewManager {
                 if (sMimeTypesChipItems.containsKey(chipType)) {
                     chipData = sMimeTypesChipItems.get(chipType);
                 } else {
-                    chipData = sDefaultChipItems.get(chipType);
+                    chipData = mDefaultChipItems.get(chipType);
                 }
 
                 mCheckedChipItems.add(chipData);
@@ -150,14 +197,16 @@ public class SearchChipViewManager {
     }
 
     /**
-     * Set the visibility of the chips row. If the count of chips is less than 2,
-     * we will hide the chips row.
+     * Set the visibility of the chips row. If the count of chips is less than 2, or if
+     * isHideNonSearchChipsEnabled(), we will hide the chips row.
      *
      * @param show the value to show/hide the chips row.
      */
     public void setChipsRowVisible(boolean show) {
+        show = show && !isHideNonSearchChipsEnabled();
         // if there is only one matched chip, hide the chip group.
         mChipGroup.setVisibility(show && mChipGroup.getChildCount() > 1 ? View.VISIBLE : View.GONE);
+        updateArrowVisibility();
     }
 
     /**
@@ -277,13 +326,14 @@ public class SearchChipViewManager {
             }
         }
 
-        for (SearchChipData chipData : sDefaultChipItems.values()) {
+        for (SearchChipData chipData : mDefaultChipItems.values()) {
             addChipToGroup(mChipGroup, chipData, inflater);
         }
 
         reorderCheckedChips(null /* clickedChip */, false /* hasAnim */);
         mIsFirstUpdateChipsReady = true;
         mCurrentUpdateMimeTypes = acceptMimeTypes;
+        updateArrowVisibility();
     }
 
     private void addChipToGroup(ViewGroup group, SearchChipData data, LayoutInflater inflater) {
@@ -312,6 +362,7 @@ public class SearchChipViewManager {
             SearchChipData item = (SearchChipData) child.getTag();
             addChipToGroup(chipGroup, item, inflater);
         }
+        updateArrowVisibility();
     }
 
     /**
@@ -365,6 +416,47 @@ public class SearchChipViewManager {
         }
     }
 
+    private void updateArrowVisibility() {
+        if (mScrollView == null
+                || mLeftArrow == null
+                || mRightArrow == null
+                || mChipGroup.getVisibility() != View.VISIBLE) {
+            if (mLeftArrow != null) mLeftArrow.setVisibility(View.GONE);
+            if (mRightArrow != null) mRightArrow.setVisibility(View.GONE);
+            return;
+        }
+
+        int scrollX = mScrollView.getScrollX();
+        int maxScrollX = Math.max(0, mChipGroup.getWidth() - mScrollView.getWidth());
+
+        if (maxScrollX == 0) {
+            mLeftArrow.setVisibility(View.GONE);
+            mRightArrow.setVisibility(View.GONE);
+            return;
+        }
+
+        mLeftArrow.setVisibility(scrollX > 0 ? View.VISIBLE : View.GONE);
+        mRightArrow.setVisibility(scrollX < maxScrollX ? View.VISIBLE : View.GONE);
+    }
+
+    private @Nullable HorizontalScrollView findParentScrollView(View view, @IdRes int viewId) {
+        ViewParent parent = view.getParent();
+        while (parent != null) {
+            if (parent instanceof HorizontalScrollView) {
+                HorizontalScrollView scrollView = (HorizontalScrollView) parent;
+                if (scrollView.getId() == viewId) {
+                    return scrollView;
+                }
+            }
+            if (parent instanceof View) {
+                parent = ((View) parent).getParent();
+            } else {
+                parent = null;
+            }
+        }
+        return null;
+    }
+
     /**
      * Checks if the given integer corresponds to constants representing one of the four
      * generic file types: audio, docs, images or videos. MetricConst collects all sort of
@@ -407,6 +499,7 @@ public class SearchChipViewManager {
         if (mListener != null) {
             mListener.onChipCheckStateChanged(v);
         }
+        updateArrowVisibility();
     }
 
     /**
@@ -551,28 +644,35 @@ public class SearchChipViewManager {
         }
 
         if (hasAnim && mChipGroup.isAttachedToWindow()) {
-            // start animation
-            for (Chip chip : chipList) {
-                if (isRtl) {
-                    lastX -= chip.getMeasuredWidth();
-                }
+            final boolean areAnimatorsEnabled = ObjectAnimator.areAnimatorsEnabled();
+            if (areAnimatorsEnabled) {
+                // start animation
+                for (Chip chip : chipList) {
+                    if (isRtl) {
+                        lastX -= chip.getMeasuredWidth();
+                    }
 
-                ObjectAnimator animator = ObjectAnimator.ofFloat(chip, "x", chip.getX(), lastX);
+                    ObjectAnimator animator = ObjectAnimator.ofFloat(chip, "x", chip.getX(), lastX);
 
-                if (isRtl) {
-                    lastX -= chipSpacing;
-                } else {
-                    lastX += chip.getMeasuredWidth() + chipSpacing;
+                    if (isRtl) {
+                        lastX -= chipSpacing;
+                    } else {
+                        lastX += chip.getMeasuredWidth() + chipSpacing;
+                    }
+                    animator.setDuration(CHIP_MOVE_ANIMATION_DURATION);
+                    animator.start();
                 }
-                animator.setDuration(CHIP_MOVE_ANIMATION_DURATION);
-                animator.start();
             }
 
             // Let the first checked chip can be shown.
             View parent = (View) mChipGroup.getParent().getParent();
             if (parent instanceof HorizontalScrollView) {
                 final int scrollToX = isRtl ? parent.getWidth() : 0;
-                ((HorizontalScrollView) parent).smoothScrollTo(scrollToX, 0);
+                if (areAnimatorsEnabled) {
+                    ((HorizontalScrollView) parent).smoothScrollTo(scrollToX, 0);
+                } else {
+                    ((HorizontalScrollView) parent).scrollTo(scrollToX, 0);
+                }
                 if (mChipGroup.getChildCount() > 0) {
                     mChipGroup.getChildAt(0)
                             .sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);

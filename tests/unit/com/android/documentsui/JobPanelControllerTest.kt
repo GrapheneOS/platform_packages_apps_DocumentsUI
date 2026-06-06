@@ -15,6 +15,7 @@
  */
 package com.android.documentsui
 
+import android.content.Context
 import android.content.Intent
 import android.platform.test.annotations.EnableFlags
 import android.view.MenuItem
@@ -47,14 +48,15 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 
 @SmallTest
 @EnableFlags(FLAG_USE_MATERIAL3, FLAG_VISUAL_SIGNALS_RO)
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class JobPanelControllerTest {
-    @get:Rule
-    val setFlags = OverrideFlagsRule()
+    @get:Rule val setFlags = OverrideFlagsRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -62,15 +64,20 @@ class JobPanelControllerTest {
     private lateinit var badge: ImageView
     private lateinit var menuItem: MenuItem
 
+    private lateinit var progressBar2: ProgressBar
+    private lateinit var badge2: ImageView
+    private lateinit var menuItem2: MenuItem
+
     private lateinit var controller: JobPanelController
     private var lastId = 0L
 
     private fun sendProgress(progress: ArrayList<JobProgress>, id: Long = lastId++) {
-        var intent = Intent(ACTION_PROGRESS).apply {
-            `package` = context.packageName
-            putExtra("id", id)
-            putParcelableArrayListExtra(EXTRA_PROGRESS, progress)
-        }
+        var intent =
+            Intent(ACTION_PROGRESS).apply {
+                `package` = context.packageName
+                putExtra("id", id)
+                putParcelableArrayListExtra(EXTRA_PROGRESS, progress)
+            }
         controller.onReceive(context, intent)
     }
 
@@ -78,26 +85,40 @@ class JobPanelControllerTest {
     fun setUp() {
         // The default progress bar only has an indeterminate state, so we need to style it to allow
         // determinate progress.
-        progressBar = ProgressBar(
-            context,
-            null,
-            android.R.attr.progressBarStyleHorizontal
-        ).apply {
-            id = getRes(R.id.job_progress_toolbar_indicator)
-        }
-        badge = ImageView(context).apply {
-            id = getRes(R.id.job_progress_toolbar_badge)
-        }
-        menuItem = ActionMenuView(context).menu.add("job_panel").apply {
-            actionView = FrameLayout(context).apply {
-                addView(progressBar)
-                addView(badge)
+        progressBar =
+            ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+                id = getRes(R.id.job_progress_toolbar_indicator)
             }
-        }
+        badge = ImageView(context).apply { id = getRes(R.id.job_progress_toolbar_badge) }
+        menuItem =
+            ActionMenuView(context).menu.add("job_panel").apply {
+                actionView =
+                    FrameLayout(context).apply {
+                        id = getRes(R.id.job_progress_toolbar_container)
+                        addView(progressBar)
+                        addView(badge)
+                    }
+            }
+
+        progressBar2 =
+            ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+                id = getRes(R.id.job_progress_toolbar_indicator)
+            }
+        badge2 = ImageView(context).apply { id = getRes(R.id.job_progress_toolbar_badge) }
+        menuItem2 =
+            ActionMenuView(context).menu.add("job_panel").apply {
+                actionView =
+                    FrameLayout(context).apply {
+                        id = getRes(R.id.job_progress_toolbar_container)
+                        addView(progressBar2)
+                        addView(badge2)
+                    }
+            }
 
         controller = JobPanelController(context, TestActionHandler(), JobPanelViewModel())
         TestScope().launch(UnconfinedTestDispatcher()) { controller.observeViewModel() }
-        controller.setMenuItem(menuItem)
+        controller.setOptionsMenuItem(menuItem)
+        controller.setActionMenuItem(menuItem2)
     }
 
     @Test
@@ -105,16 +126,17 @@ class JobPanelControllerTest {
         assertFalse(menuItem.isVisible())
         assertFalse(menuItem.isEnabled())
 
-        val progress = MutableJobProgress(
-            id = "jobId1",
-            operationType = FileOperationService.OPERATION_COPY,
-            state = Job.STATE_STARTED,
-            msg = "Job started",
-            hasFailures = false,
-            currentBytes = 0,
-            requiredBytes = 10,
-            msRemaining = -1
-        )
+        val progress =
+            MutableJobProgress(
+                id = "jobId1",
+                operationType = FileOperationService.OPERATION_COPY,
+                state = Job.STATE_STARTED,
+                numFiles = 1,
+                hasFailures = false,
+                currentBytes = 0,
+                requiredBytes = 10,
+                msRemaining = -1,
+            )
         sendProgress(arrayListOf(progress.toJobProgress()))
 
         assertTrue(menuItem.isVisible())
@@ -123,7 +145,6 @@ class JobPanelControllerTest {
 
         progress.apply {
             state = Job.STATE_SET_UP
-            msg = "Job in progress"
             currentBytes = 4
         }
         sendProgress(arrayListOf(progress.toJobProgress()))
@@ -134,7 +155,6 @@ class JobPanelControllerTest {
 
         progress.apply {
             state = Job.STATE_COMPLETED
-            msg = "Job completed"
             currentBytes = 10
         }
         sendProgress(arrayListOf(progress.toJobProgress()))
@@ -149,26 +169,28 @@ class JobPanelControllerTest {
         assertFalse(menuItem.isVisible())
         assertFalse(menuItem.isEnabled())
 
-        val progress1 = MutableJobProgress(
-            id = "jobId1",
-            operationType = FileOperationService.OPERATION_MOVE,
-            state = Job.STATE_STARTED,
-            msg = "Job started",
-            hasFailures = false,
-            currentBytes = 0,
-            requiredBytes = 10,
-            msRemaining = -1
-        )
-        val progress2 = MutableJobProgress(
-            id = "jobId2",
-            operationType = FileOperationService.OPERATION_DELETE,
-            state = Job.STATE_STARTED,
-            msg = "Job started",
-            hasFailures = false,
-            currentBytes = 0,
-            requiredBytes = 50,
-            msRemaining = -1
-        )
+        val progress1 =
+            MutableJobProgress(
+                id = "jobId1",
+                operationType = FileOperationService.OPERATION_MOVE,
+                state = Job.STATE_STARTED,
+                numFiles = 1,
+                hasFailures = false,
+                currentBytes = 0,
+                requiredBytes = 10,
+                msRemaining = -1,
+            )
+        val progress2 =
+            MutableJobProgress(
+                id = "jobId2",
+                operationType = FileOperationService.OPERATION_DELETE,
+                state = Job.STATE_STARTED,
+                numFiles = 1,
+                hasFailures = false,
+                currentBytes = 0,
+                requiredBytes = 50,
+                msRemaining = -1,
+            )
         sendProgress(arrayListOf(progress1.toJobProgress(), progress2.toJobProgress()))
 
         assertTrue(menuItem.isVisible())
@@ -177,7 +199,6 @@ class JobPanelControllerTest {
 
         progress1.apply {
             state = Job.STATE_SET_UP
-            msg = "Job in progress"
             currentBytes = 4
         }
         sendProgress(arrayListOf(progress1.toJobProgress(), progress2.toJobProgress()))
@@ -188,7 +209,6 @@ class JobPanelControllerTest {
 
         progress1.apply {
             state = Job.STATE_COMPLETED
-            msg = "Job completed"
             currentBytes = 10
         }
         sendProgress(arrayListOf(progress1.toJobProgress(), progress2.toJobProgress()))
@@ -199,7 +219,6 @@ class JobPanelControllerTest {
 
         progress2.apply {
             state = Job.STATE_SET_UP
-            msg = "Job in progress"
             currentBytes = 30
         }
         sendProgress(arrayListOf(progress1.toJobProgress(), progress2.toJobProgress()))
@@ -210,7 +229,6 @@ class JobPanelControllerTest {
 
         progress2.apply {
             state = Job.STATE_COMPLETED
-            msg = "Job completed"
             currentBytes = 40
         }
         sendProgress(arrayListOf(progress1.toJobProgress(), progress2.toJobProgress()))
@@ -222,26 +240,28 @@ class JobPanelControllerTest {
 
     @Test
     fun testIndeterminateJobs() {
-        val indeterminate = MutableJobProgress(
-            id = "indeterminate",
-            operationType = FileOperationService.OPERATION_MOVE,
-            state = Job.STATE_SET_UP,
-            msg = "Job started",
-            hasFailures = false,
-            currentBytes = -1,
-            requiredBytes = -1,
-            msRemaining = -1
-        )
-        val determinate = MutableJobProgress(
-            id = "determinate",
-            operationType = FileOperationService.OPERATION_COPY,
-            state = Job.STATE_SET_UP,
-            msg = "Job started",
-            hasFailures = false,
-            currentBytes = 40,
-            requiredBytes = 100,
-            msRemaining = -1
-        )
+        val indeterminate =
+            MutableJobProgress(
+                id = "indeterminate",
+                operationType = FileOperationService.OPERATION_MOVE,
+                state = Job.STATE_SET_UP,
+                numFiles = 1,
+                hasFailures = false,
+                currentBytes = -1,
+                requiredBytes = -1,
+                msRemaining = -1,
+            )
+        val determinate =
+            MutableJobProgress(
+                id = "determinate",
+                operationType = FileOperationService.OPERATION_COPY,
+                state = Job.STATE_SET_UP,
+                numFiles = 1,
+                hasFailures = false,
+                currentBytes = 40,
+                requiredBytes = 100,
+                msRemaining = -1,
+            )
         sendProgress(arrayListOf(indeterminate.toJobProgress()))
 
         assertTrue(menuItem.isVisible())
@@ -252,5 +272,53 @@ class JobPanelControllerTest {
         assertTrue(menuItem.isVisible())
         assertFalse(progressBar.isIndeterminate)
         assertEquals(20, progressBar.progress)
+    }
+
+    @Test
+    fun onDestroy_unregistersReceiver() {
+        // Create a mock context to verify interactions.
+        val mockContext = mock<Context>()
+        // The controller registers itself as a receiver in the init block.
+        val controller = JobPanelController(mockContext, TestActionHandler(), JobPanelViewModel())
+        // Call onDestroy, which should unregister the receiver.
+        controller.onDestroy(mock())
+        // Verify that unregisterReceiver was called on the context.
+        verify(mockContext).unregisterReceiver(controller)
+    }
+
+    @Test
+    fun testActionMenuItem() {
+        val progress =
+            MutableJobProgress(
+                id = "jobId1",
+                operationType = FileOperationService.OPERATION_COPY,
+                state = Job.STATE_SET_UP,
+                numFiles = 1,
+                hasFailures = false,
+                currentBytes = 4,
+                requiredBytes = 10,
+                msRemaining = -1,
+            )
+        sendProgress(arrayListOf(progress.toJobProgress()))
+
+        assertTrue(menuItem.isVisible())
+        assertTrue(menuItem.isEnabled())
+        assertEquals(40, progressBar.progress)
+        assertTrue(menuItem2.isVisible())
+        assertTrue(menuItem2.isEnabled())
+        assertEquals(40, progressBar2.progress)
+
+        progress.apply {
+            state = Job.STATE_COMPLETED
+            currentBytes = 10
+        }
+        sendProgress(arrayListOf(progress.toJobProgress()))
+
+        assertTrue(menuItem.isVisible())
+        assertTrue(menuItem.isEnabled())
+        assertEquals(100, progressBar.progress)
+        assertTrue(menuItem2.isVisible())
+        assertTrue(menuItem2.isEnabled())
+        assertEquals(100, progressBar2.progress)
     }
 }
