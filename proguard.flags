@@ -384,7 +384,6 @@
 -keep class com.android.documentsui.base.ShortcutInfo { *; }
 -keep class com.android.documentsui.base.SidebarEntryItemInfo { *; }
 -keep class android.provider.Flags {
-  public static boolean enableDocumentsTrashApi();
   public static boolean enableDocumentsproviderSearchByDocumentApi();
 }
 -keep class com.android.documentsui.sidebar.BaseSidebarEntryItem { *; }

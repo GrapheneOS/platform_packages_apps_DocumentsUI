@@ -17,7 +17,6 @@
 package com.android.documentsui.util
 
 import android.content.flags.Flags.enableContentProviderClientAnrOnCancel
-import android.provider.Flags.enableDocumentsTrashApi
 import android.provider.Flags.enableDocumentsproviderSearchByDocumentApi
 import android.util.Log
 import com.android.documentsui.flags.Flags
@@ -165,12 +164,9 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
 
         @JvmStatic
         fun isTrashFlowEnabled(): Boolean {
+            // The static trash constants are in the finalized SDK 37, so they should be
+            // guarded with an SDK check.
             if (!SdkLevel.isAtLeastC()) {
-                return false
-            }
-
-            // If API flag is not enabled, then trash flow will be disabled
-            if (!enableDocumentsTrashApi()) {
                 return false
             }
 
@@ -187,7 +183,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
         @JvmStatic
         fun isSyncStateEnabled(): Boolean {
             // The static sync state constants are in the finalized SDK 37, so they should be
-            // guarded with an SDK check (go/android-api-flagging-faq#api-finalization).
+            // guarded with an SDK check.
             if (!SdkLevel.isAtLeastC()) {
                 Log.w(TAG, "SDK version is too low for the sync state feature")
                 return false

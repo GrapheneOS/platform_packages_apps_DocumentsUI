@@ -16,8 +16,6 @@
 
 package com.android.documentsui.sidebar;
 
-import static android.provider.Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API;
-
 import static junit.framework.Assert.assertTrue;
 
 import static org.junit.Assert.assertEquals;
@@ -32,7 +30,6 @@ import android.content.res.Resources;
 import android.os.Build;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 
@@ -483,10 +480,9 @@ public class RootsFragmentTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
     @DisableFlags({Flags.FLAG_HOME_SCREEN_FILES_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testSortLoadResult_WithCorrectOrder_trashAtBottom() {
         List<RootInfo> roots = createFakeRootInfoList();
         roots.add(TestProvidersAccess.TRASH_ROOT);
@@ -521,13 +517,12 @@ public class RootsFragmentTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({
         Flags.FLAG_USE_MATERIAL3,
         Flags.FLAG_ENABLE_TRASH_FLOW_RO,
         Flags.FLAG_HOME_SCREEN_FILES_RO
     })
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testSortLoadResult_WithCorrectOrder_trashAtBottom_shortcutsEnabled() {
         List<RootInfo> roots = createFakeRootInfoList();
         roots.add(TestProvidersAccess.TRASH_ROOT);

@@ -21,8 +21,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.platform.test.annotations.EnableFlags
-import android.platform.test.annotations.RequiresFlagsEnabled
-import android.provider.Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API
 import android.view.KeyEvent
 import android.view.View
 import android.widget.ProgressBar
@@ -598,7 +596,6 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTS_TRASH_API)
     @EnableFlags(Flags.FLAG_ENABLE_TRASH_FLOW_RO)
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     fun testOpenTrash() {
