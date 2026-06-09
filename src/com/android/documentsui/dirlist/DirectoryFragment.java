@@ -2229,7 +2229,7 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
                 Log.d(TAG, "Received model update. Loading=" + mModel.isLoading());
             }
 
-            mProgressBar.setVisibility(mModel.isLoading() ? View.VISIBLE : View.GONE);
+            mProgressBar.setVisibility(mModel.isLoading() ? View.VISIBLE : View.INVISIBLE);
 
             updateLayout(mState.derivedMode);
 
