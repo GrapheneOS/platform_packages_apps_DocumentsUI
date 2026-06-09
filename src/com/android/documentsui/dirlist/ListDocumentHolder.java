@@ -53,6 +53,7 @@ import com.android.documentsui.base.Shared;
 import com.android.documentsui.base.State;
 import com.android.documentsui.base.UserId;
 import com.android.documentsui.ui.Views;
+import com.android.documentsui.util.ViewUtils;
 import com.android.modules.utils.build.SdkLevel;
 
 import java.util.ArrayList;
@@ -140,23 +141,7 @@ final class ListDocumentHolder extends DocumentHolder {
                 // (itemRoot) to the inner view (mTitleContainer) so that the parts of the
                 // directory list (the "Name column") that are draggable (in the inDragRegion
                 // sense) have no vertical gaps.
-
-                int ltr = (itemView.getLayoutDirection() == View.LAYOUT_DIRECTION_LTR) ? 1 : 0;
-                int rtl = 1 - ltr;
-
-                int irL = itemRoot.getPaddingLeft();
-                int irT = itemRoot.getPaddingTop();
-                int irR = itemRoot.getPaddingRight();
-                int irB = itemRoot.getPaddingBottom();
-                itemRoot.setPadding(irL * rtl, 0, irR * ltr, 0);
-                itemRoot.setMinimumHeight(0);
-
-                int tcL = mTitleContainer.getPaddingLeft();
-                int tcT = mTitleContainer.getPaddingTop();
-                int tcR = mTitleContainer.getPaddingRight();
-                int tcB = mTitleContainer.getPaddingBottom();
-                mTitleContainer.setPadding(
-                        tcL + (irL * ltr), tcT + irT, tcR + (irR * rtl), tcB + irB);
+                ViewUtils.shiftPaddingToChild(itemRoot, mTitleContainer, true, true);
             }
         }
 
