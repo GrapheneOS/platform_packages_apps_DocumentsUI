@@ -391,6 +391,17 @@ public final class Metrics {
     }
 
     /**
+     * Logs folder load time in milliseconds.
+     *
+     * @param loadMs load time in milliseconds.
+     * @param uri uri of the folder used to record the root.
+     */
+    public static void logFolderLoadEvent(int loadMs, Uri uri) {
+        DocumentsStatsLog.write(
+                DocumentsStatsLog.DOCS_UI_FOLDER_EVENT_REPORTED, loadMs, sanitizeRoot(uri));
+    }
+
+    /**
      * Generates an integer identifying the given root. For privacy, this function only recognizes a
      * small set of hard-coded roots (ones provided by the system). Other roots are all grouped into
      * a single ROOT_OTHER bucket.
