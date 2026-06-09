@@ -247,12 +247,7 @@ public class AbstractActionHandlerTest {
 
         Intent expected = LauncherActivity.createLaunchIntent(mActivity);
         expected.putExtra(Shared.EXTRA_STACK, (Parcelable) path);
-        expected.addFlags(
-                Intent.FLAG_ACTIVITY_NEW_DOCUMENT
-                        | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
-                        | Intent.FLAG_ACTIVITY_NEW_TASK);
         Intent actual = mActivity.startActivity.getLastValue();
-        expected.setData(actual.getData());
         assertEquals(expected.toString(), actual.toString());
     }
 
@@ -266,12 +261,7 @@ public class AbstractActionHandlerTest {
         Intent expected = LauncherActivity.createLaunchIntent(mActivity);
         expected.putExtra(Shared.EXTRA_STACK, (Parcelable) path);
         expected.putExtra(Shared.EXTRA_SELECTED_SHORTCUT, (Parcelable) shortcut);
-        expected.addFlags(
-                Intent.FLAG_ACTIVITY_NEW_DOCUMENT
-                        | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
-                        | Intent.FLAG_ACTIVITY_NEW_TASK);
         Intent actual = mActivity.startActivity.getLastValue();
-        expected.setData(actual.getData());
         assertEquals(expected.toString(), actual.toString());
         assertEquals(shortcut, actual.getParcelableExtra(Shared.EXTRA_SELECTED_SHORTCUT));
         assertEquals(path, actual.getParcelableExtra(Shared.EXTRA_STACK));
@@ -291,12 +281,7 @@ public class AbstractActionHandlerTest {
         Intent expected = LauncherActivity.createLaunchIntent(mActivity);
         expected.putExtra(Shared.EXTRA_STACK, (Parcelable) path);
         expected.putExtra(Shared.EXTRA_SELECTED_SHORTCUT, (Parcelable) shortcut);
-        expected.addFlags(
-                Intent.FLAG_ACTIVITY_NEW_DOCUMENT
-                        | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
-                        | Intent.FLAG_ACTIVITY_NEW_TASK);
         Intent actual = mActivity.startActivity.getLastValue();
-        expected.setData(actual.getData());
         assertEquals(expected.toString(), actual.toString());
         assertEquals(shortcut, actual.getParcelableExtra(Shared.EXTRA_SELECTED_SHORTCUT));
         assertEquals(path, actual.getParcelableExtra(Shared.EXTRA_STACK));
