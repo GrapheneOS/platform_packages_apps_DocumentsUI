@@ -390,13 +390,6 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
             intent.putExtra(Shared.EXTRA_SELECTED_SHORTCUT, (Parcelable) shortcut);
         }
 
-        // Force launching in a new task/window, required as FilesActivity has
-        // documentLaunchMode="none".
-        intent.addFlags(
-                Intent.FLAG_ACTIVITY_NEW_DOCUMENT
-                        | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
-                        | Intent.FLAG_ACTIVITY_NEW_TASK);
-
         // Multi-window necessitates we pick how we are launched.
         // By default we'd be launched in-place above the existing app.
         // By setting launch-to-side ActivityManager will open us to side.
