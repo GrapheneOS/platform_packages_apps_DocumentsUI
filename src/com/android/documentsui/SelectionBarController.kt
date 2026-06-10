@@ -22,7 +22,9 @@ import androidx.core.view.isNotEmpty
 import androidx.recyclerview.selection.MutableSelection
 import androidx.recyclerview.selection.SelectionTracker
 import com.android.documentsui.base.EventHandler
+import com.android.documentsui.dirlist.DirectoryFragment
 import com.android.documentsui.dirlist.FocusHandler
+import com.android.documentsui.util.FlagUtils.Companion.isUseMaterial3FlagEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isVisualSignalsFlagEnabled
 import com.android.documentsui.util.Material3Config.Companion.getRes
 import com.google.android.material.appbar.MaterialToolbar
@@ -48,6 +50,10 @@ class SelectionBarController(
     private var selectedItems = MutableSelection<String>()
 
     override fun onSelectionChanged() {
+        if (isUseMaterial3FlagEnabled() && (DirectoryFragment.sIgnoreOnSelectionChanged > 0)) {
+            return
+        }
+
         selectionManager.copySelection(selectedItems)
         updateSelectionBar()
     }
