@@ -16,6 +16,7 @@
 
 package com.android.documentsui.sidebar;
 
+import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.content.pm.ResolveInfo;
@@ -45,7 +46,12 @@ public class NavRailAppItem extends AppItem {
         titleView.setText(getTitle());
         titleView.setContentDescription(
                 userId.getUserBadgedLabel(convertView.getContext(), getTitle()));
-
+        if (isUseMaterial3FlagEnabled()) {
+            titleView.setTextAppearance(
+                    isSelected()
+                            ? getRes(R.style.DrawerMenuPrimary_Emphasized)
+                            : getRes(R.style.DrawerMenuPrimary));
+        }
         bindIcon(icon);
     }
 
