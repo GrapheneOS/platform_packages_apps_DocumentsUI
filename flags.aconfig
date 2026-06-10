@@ -248,3 +248,27 @@ flag {
     bug: "515297366"
     is_fixed_read_only: true
 }
+
+flag {
+    name: "notify_on_safely_ejected"
+    namespace: "documentsui"
+    description: "Notify user that the root has been safely ejected."
+    bug: "522075975"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "enable_flag_unmountable"
+    namespace: "documentsui"
+    description: "Enable displaying unmountable roots in the sidebar."
+    bug: "522075975"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "enable_eject_confirmation"
+    namespace: "documentsui"
+    description: "Enable displaying an ejection confirmation dialog to the user."
+    bug: "522075975"
+    is_fixed_read_only: true
+}
