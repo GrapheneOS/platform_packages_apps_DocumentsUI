@@ -810,9 +810,12 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
         }
 
         mRecView.setAccessibilityDelegateCompat(
-                new AccessibilityEventRouter(mRecView,
-                        (View child) -> onAccessibilityClick(child),
-                        (View child) -> onAccessibilityLongClick(child), mState.action));
+                new AccessibilityEventRouter(
+                        mRecView,
+                        this::onAccessibilityClick,
+                        mState.action,
+                        this::onAccessibilityLongClick,
+                        isUseMaterial3FlagEnabled() ? this::showContextMenuForView : null));
         mSelectionMetadata =
                 new SelectionMetadata(
                         mModel::getItem,
@@ -1970,6 +1973,45 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
             default:
                 throw new UnsupportedOperationException("Unknown request code: " + requestCode);
         }
+    }
+
+    /**
+     * Show context menu for a certain view, used outside the class to trigger context menu.
+     *
+     * @param view the view to show context menu on, if null the currently selected item view will
+     *     be used (i.e. show context menu on the selected item).
+     */
+    public boolean showContextMenuForView(@Nullable View view) {
+        View itemView = view;
+        // Find the selected item's view.
+        if (view == null) {
+            if (!mRecView.hasFocus()) {
+                return false;
+            }
+            Selection<String> selectedItems = mSelectionMgr.getSelection();
+            if (selectedItems.isEmpty()) {
+                return false;
+            }
+            String modelId = selectedItems.iterator().next();
+            int pos = mAdapter.getAdapterPosition(modelId);
+            if (pos == RecyclerView.NO_POSITION) {
+                return false;
+            }
+            RecyclerView.ViewHolder vh = mRecView.findViewHolderForAdapterPosition(pos);
+            if (vh == null) {
+                return false;
+            }
+            itemView = vh.itemView;
+        }
+
+        if (isUseCustomMenuEnabled()) {
+            final PopupMenu emptyMenu = new PopupMenu(getContext(), itemView);
+            inflateContextMenu(emptyMenu.getMenu(), itemView);
+        }
+        // Make the anchor point in the middle of the item view.
+        mInjector.menuManager.showContextMenu(
+                this, itemView, (float) itemView.getWidth() / 2, (float) itemView.getHeight() / 2);
+        return true;
     }
 
     /**

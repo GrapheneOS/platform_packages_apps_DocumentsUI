@@ -16,6 +16,8 @@
 
 package com.android.documentsui.dirlist;
 
+import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -23,6 +25,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.view.View;
 import android.widget.Space;
@@ -65,15 +68,25 @@ public class AccessibilityTest {
     private AccessibilityEventRouter mAccessibilityDelegate;
     private boolean mClickCallbackCalled = false;
     private boolean mLongClickCallbackCalled = false;
+    private boolean mContextClickCallbackCalled = false;
 
     private void initAccessibilityDelegate(@State.ActionType int actionType) {
-        mAccessibilityDelegate = new AccessibilityEventRouter(mView, (View v) -> {
-            mClickCallbackCalled = true;
-            return true;
-        }, (View v) -> {
-            mLongClickCallbackCalled = true;
-            return true;
-        }, actionType);
+        mAccessibilityDelegate =
+                new AccessibilityEventRouter(
+                        mView,
+                        (View v) -> {
+                            mClickCallbackCalled = true;
+                            return true;
+                        },
+                        actionType,
+                        (View v) -> {
+                            mLongClickCallbackCalled = true;
+                            return true;
+                        },
+                        (View v) -> {
+                            mContextClickCallbackCalled = true;
+                            return true;
+                        });
         mView.setAccessibilityDelegateCompat(mAccessibilityDelegate);
     }
 
@@ -163,6 +176,18 @@ public class AccessibilityTest {
     }
 
     @Test
+    public void test_routesAccessibilityContextClicks() throws Exception {
+        View item = Views.createTestView(/* activated= */ true);
+        AccessibilityNodeInfoCompat info = AccessibilityNodeInfoCompat.obtain();
+        mAccessibilityDelegate.getItemDelegate().onInitializeAccessibilityNodeInfo(item, info);
+        mAccessibilityDelegate
+                .getItemDelegate()
+                .performAccessibilityAction(item, R.id.a11y_action_context_menu, null);
+        assertTrue(mContextClickCallbackCalled);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_USE_MATERIAL3)
     public void test_accessibilityActions_DocumentHolder() throws Exception {
         View item = Views.createTestView(/* activated= */ false);
 
@@ -172,6 +197,19 @@ public class AccessibilityTest {
 
         List<AccessibilityActionCompat> actions = getAccessibilityActions(info);
         assertEquals(2, actions.size());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    public void test_accessibilityActions_DocumentHolder_withContextAction() throws Exception {
+        View item = Views.createTestView(/* activated= */ false);
+
+        AccessibilityNodeInfoCompat info = AccessibilityNodeInfoCompat.obtain();
+        addMockDocumentHolder();
+        mAccessibilityDelegate.getItemDelegate().onInitializeAccessibilityNodeInfo(item, info);
+
+        List<AccessibilityActionCompat> actions = getAccessibilityActions(info);
+        assertEquals(3, actions.size());
     }
 
     @Test
@@ -244,7 +282,6 @@ public class AccessibilityTest {
             AccessibilityNodeInfoCompat info) {
         List<AccessibilityActionCompat> actions = new ArrayList<>();
 
-
         final List<AccessibilityActionCompat> actionList = info.getActionList();
         final AccessibilityActionCompat clickAction = actionList.stream().filter(
                 action -> action.getId()
@@ -257,6 +294,18 @@ public class AccessibilityTest {
 
         actions.add(clickAction);
         actions.add(longClickAction);
+
+        // In AccessibilityEventRouter the context click action is only added inside
+        // addActionForDocumentHolder(), which is only invoked when use_material3 flag is ON.
+        if (isUseMaterial3FlagEnabled()) {
+            final AccessibilityActionCompat contextClickAction =
+                    actionList.stream()
+                            .filter(action -> action.getId() == R.id.a11y_action_context_menu)
+                            .findAny()
+                            .orElse(null);
+            assertNotNull(contextClickAction);
+            actions.add(contextClickAction);
+        }
         return actions;
     }
 

@@ -842,6 +842,10 @@
          list/grid for normal document in picking mode.
          For example: Double tap and hold to select multiple. -->
     <string name="document_long_click_action_picker">select multiple</string>
+    <!-- The voice announcement used as the description of the context menu action in the file
+         list/grid for selected document. This is shown as a custom a11y action in Talkback's
+         action list. -->
+    <string name="document_context_menu_action">Open context menu</string>
 
     <!-- Label text showing user how many items are being dragged. Can be one or more elements. -->
     <plurals name="elements_dragged">

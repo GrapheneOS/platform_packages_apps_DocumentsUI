@@ -27,6 +27,7 @@ import android.graphics.Rect;
 import android.net.Uri;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.view.KeyEvent;
 
 import androidx.annotation.StringRes;
 import androidx.test.filters.LargeTest;
@@ -271,5 +272,14 @@ public class ContextMenuUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.directory.rightClick(new Point(dirListBounds.right - 1, dirBounds.centerY()));
         bots.menu.assertListMenuItemsVisibleAndEnabled(shouldBeVisibleItems());
         bots.menu.assertListMenuItemsGone(shouldBeGoneItems());
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testContextMenu_keyboardShortcut() throws Exception {
+        bots.directory.selectDocument("file1.png", 1);
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_F10, KeyEvent.META_SHIFT_ON);
+        // Check if the menu popup shows: use the common "Copy" menu item.
+        bots.menu.findListMenuItem(context.getString(R.string.menu_copy_to_clipboard));
     }
 }

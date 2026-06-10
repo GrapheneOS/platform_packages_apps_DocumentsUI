@@ -54,52 +54,62 @@ public class AccessibilityEventRouter extends RecyclerViewAccessibilityDelegate 
     private final ItemDelegate mItemDelegate;
     private final Function<View, Boolean> mClickCallback;
     private final Function<View, Boolean> mLongClickCallback;
+    private final Function<View, Boolean> mContextClickCallback;
 
     public AccessibilityEventRouter(
-            RecyclerView recyclerView, @NonNull Function<View, Boolean> clickCallback,
+            RecyclerView recyclerView,
+            @NonNull Function<View, Boolean> clickCallback,
+            @State.ActionType int actionType,
             @Nullable Function<View, Boolean> longClickCallback,
-            @State.ActionType int actionType) {
+            @Nullable Function<View, Boolean> contextClickCallback) {
         super(recyclerView);
         mClickCallback = clickCallback;
         mLongClickCallback = longClickCallback;
-        mItemDelegate = new ItemDelegate(this) {
-            @Override
-            public void onInitializeAccessibilityNodeInfo(View host,
-                    AccessibilityNodeInfoCompat info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                final RecyclerView.ViewHolder holder = recyclerView.getChildViewHolder(host);
-                // if the viewHolder is a DocumentsHolder instance and the ItemDetails
-                // is null, it can't be clicked
-                if (holder instanceof DocumentHolder) {
-                    if (((DocumentHolder) holder).getItemDetails() != null) {
-                        if (isUseMaterial3FlagEnabled()) {
-                            addActionForDocumentHolder(info, host, actionType);
+        mContextClickCallback = contextClickCallback;
+        mItemDelegate =
+                new ItemDelegate(this) {
+                    @Override
+                    public void onInitializeAccessibilityNodeInfo(
+                            View host, AccessibilityNodeInfoCompat info) {
+                        super.onInitializeAccessibilityNodeInfo(host, info);
+                        final RecyclerView.ViewHolder holder =
+                                recyclerView.getChildViewHolder(host);
+                        // if the viewHolder is a DocumentsHolder instance and the ItemDetails
+                        // is null, it can't be clicked
+                        if (holder instanceof DocumentHolder) {
+                            if (((DocumentHolder) holder).getItemDetails() != null) {
+                                if (isUseMaterial3FlagEnabled()) {
+                                    addActionForDocumentHolder(info, host, actionType);
+                                } else {
+                                    addAction(info);
+                                }
+                            }
+                        } else if (holder instanceof BreadcrumbHolder) {
+                            if (!((BreadcrumbHolder) holder).isLast()) {
+                                addAction(info);
+                            }
                         } else {
                             addAction(info);
                         }
+                        info.setSelected(host.isActivated());
                     }
-                } else if (holder instanceof BreadcrumbHolder) {
-                    if (!((BreadcrumbHolder) holder).isLast()) {
-                        addAction(info);
-                    }
-                } else {
-                    addAction(info);
-                }
-                info.setSelected(host.isActivated());
-            }
 
-            @Override
-            public boolean performAccessibilityAction(View host, int action, Bundle args) {
-                // We are only handling click events; route all other to default implementation
-                if (action == AccessibilityNodeInfoCompat.ACTION_CLICK) {
-                    return mClickCallback.apply(host);
-                } else if (action == AccessibilityNodeInfoCompat.ACTION_LONG_CLICK
-                        && mLongClickCallback != null) {
-                    return mLongClickCallback.apply(host);
-                }
-                return super.performAccessibilityAction(host, action, args);
-            }
-        };
+                    @Override
+                    public boolean performAccessibilityAction(View host, int action, Bundle args) {
+                        // We are only handling click events, long click event and context click
+                        // event; route all other to default implementation.
+                        if (action == AccessibilityNodeInfoCompat.ACTION_CLICK) {
+                            return mClickCallback.apply(host);
+                        } else if (action == AccessibilityNodeInfoCompat.ACTION_LONG_CLICK
+                                && mLongClickCallback != null) {
+                            return mLongClickCallback.apply(host);
+                        } else if (action == R.id.a11y_action_context_menu
+                                && mContextClickCallback != null) {
+                            return mContextClickCallback.apply(host);
+                        }
+                        return super.performAccessibilityAction(host, action, args);
+                    }
+                };
     }
 
     @Override
@@ -160,16 +170,26 @@ public class AccessibilityEventRouter extends RecyclerViewAccessibilityDelegate 
                         clickActionDescription);
         info.addAction(clickAction);
         // Add long click action if supported.
-        if (!isLongClickSupported) {
-            return;
+        if (isLongClickSupported) {
+            if (longClickActionDescription.isEmpty()) {
+                info.addAction(AccessibilityNodeInfoCompat.ACTION_LONG_CLICK);
+            } else {
+                AccessibilityActionCompat longClickAction =
+                        new AccessibilityActionCompat(
+                                AccessibilityNodeInfoCompat.ACTION_LONG_CLICK,
+                                longClickActionDescription);
+                info.addAction(longClickAction);
+            }
         }
-        if (longClickActionDescription.isEmpty()) {
-            info.addAction(AccessibilityNodeInfoCompat.ACTION_LONG_CLICK);
-        } else {
-            AccessibilityActionCompat longClickAction =
-                    new AccessibilityActionCompat(AccessibilityNodeInfoCompat.ACTION_LONG_CLICK,
-                            longClickActionDescription);
-            info.addAction(longClickAction);
+        // Add context click action if supported.
+        if (mContextClickCallback != null) {
+            info.setContextClickable(true);
+            String contextMenuActionDescription =
+                    host.getResources().getString(R.string.document_context_menu_action);
+            AccessibilityActionCompat rightClickContext =
+                    new AccessibilityActionCompat(
+                            R.id.a11y_action_context_menu, contextMenuActionDescription);
+            info.addAction(rightClickContext);
         }
     }
 }
