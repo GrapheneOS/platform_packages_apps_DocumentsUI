@@ -226,6 +226,14 @@ flag {
 }
 
 flag {
+    name: "use_file_operation_speedometer"
+    namespace: "documentsui"
+    description: "Enables the new Speedometer estimation algorithm for file operations."
+    bug: "493047305"
+    is_fixed_read_only: true
+}
+
+flag {
     name: "use_custom_menu"
     namespace: "documentsui"
     description: "Enables custom menu implementation for precise styling control."
