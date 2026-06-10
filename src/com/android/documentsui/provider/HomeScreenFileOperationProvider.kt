@@ -111,7 +111,7 @@ class HomeScreenFileOperationProvider : ContentProvider() {
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
         Log.d(TAG, "Operation request received: method=$method, arg=$arg")
 
-        if (method !in listOf(METHOD_COPY, METHOD_MOVE)) {
+        if (method !in listOf(METHOD_COPY, METHOD_MOVE, METHOD_MOVE_OR_COPY)) {
             Log.w(TAG, "Unsupported method: $method")
             return Bundle().apply { putBoolean(RET_SUCCESS, false) }
         }
@@ -130,6 +130,28 @@ class HomeScreenFileOperationProvider : ContentProvider() {
 
         val opType =
             when (method) {
+                METHOD_MOVE_OR_COPY -> {
+                    val localCount = uris.count {
+                        it.authority == MediaStore.AUTHORITY ||
+                            (it.authority == AUTHORITY_STORAGE &&
+                                it.path?.startsWith(ROOT_ID_DEVICE) == true)
+                    }
+                    val nonLocalCount = uris.size - localCount
+
+                    if (localCount > 0 && nonLocalCount > 0) {
+                        Log.w(
+                            TAG,
+                            "Mixed batches (local and non-local URIs) are not supported for " +
+                                "moveOrCopyToHomeScreen",
+                        )
+                        return Bundle().apply { putBoolean(RET_SUCCESS, false) }
+                    }
+                    if (localCount > 0) {
+                        FileOperationService.OPERATION_MOVE
+                    } else {
+                        FileOperationService.OPERATION_COPY
+                    }
+                }
                 METHOD_MOVE -> FileOperationService.OPERATION_MOVE
                 else -> FileOperationService.OPERATION_COPY
             }
@@ -317,6 +339,7 @@ class HomeScreenFileOperationProvider : ContentProvider() {
         // The informal "API surface" of this ContentProvider
         private const val METHOD_MOVE = "moveToHomeScreen"
         private const val METHOD_COPY = "copyToHomeScreen"
+        private const val METHOD_MOVE_OR_COPY = "moveOrCopyToHomeScreen"
         private const val ARG_URIS = "uris"
         private const val ARG_CALLBACK = "callback"
         private const val RET_SUCCESS = "success"
