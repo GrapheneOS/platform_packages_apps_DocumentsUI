@@ -77,10 +77,6 @@ class ContinuousSearchLoader(
     }
 
     private val handler = Handler(Looper.getMainLooper())
-    // List of cursors that were abandoned in the open state due to content change notifications. We
-    // wait until this loader is reset before closing them, to avoid closing them before UI is done
-    // traversing them.
-    private val openCursors = Collections.synchronizedList(mutableListOf<Cursor>())
 
     /**
      * Enumerates possible states of the search task. PENDING for a task that either has not yet
@@ -108,6 +104,7 @@ class ContinuousSearchLoader(
     ) : Supplier<Cursor?> {
         private val cursor = AtomicReference<Cursor?>()
         private var observedCursor: Cursor? = null
+        private val taskOpenCursors = Collections.synchronizedList(mutableListOf<Cursor>())
         internal val taskId: String
             get() = searchUris.joinToString()
 
@@ -145,7 +142,7 @@ class ContinuousSearchLoader(
                     Trace.beginSection("documentsui.searchv2.ContinuousSearchLoader.SearchTask#run")
                     val previousCursor = cursor.getAndSet(null)
                     if (previousCursor != null) {
-                        openCursors.add(previousCursor)
+                        taskOpenCursors.add(previousCursor)
                     }
 
                     for (searchUri in searchUris) {
@@ -193,12 +190,28 @@ class ContinuousSearchLoader(
 
         fun getCursor() = cursor.get()
 
-        /** Resets the task state and returns the current cursor, removing it from the task. */
-        fun reset(): Cursor? {
+        /** Resets the task state and returns the current cursors, removing them from the task. */
+        fun reset(): List<Cursor> {
             taskFuture.getAndSet(null)?.cancel(true)
             state.set(SearchTaskState.PENDING)
             stopObserving()
-            return cursor.getAndSet(null)
+            val toClose = mutableListOf<Cursor>()
+            cursor.getAndSet(null)?.let { toClose.add(it) }
+            synchronized(taskOpenCursors) {
+                toClose.addAll(taskOpenCursors)
+                taskOpenCursors.clear()
+            }
+            return toClose
+        }
+
+        /** Closes cursors that were opened but not used by the current pass. */
+        fun closeOpenedCursors() {
+            synchronized(taskOpenCursors) {
+                for (cursor in taskOpenCursors) {
+                    cursor.close()
+                }
+                taskOpenCursors.clear()
+            }
         }
 
         private fun startObserving(cursor: Cursor?) {
@@ -502,7 +515,10 @@ class ContinuousSearchLoader(
         super.deliverResult(result)
         debugLog("unpausing content change notifications")
         for (i in 0 until searchTaskList.length()) {
-            searchTaskList[i]?.setObserverPaused(false)
+            searchTaskList[i]?.apply {
+                setObserverPaused(false)
+                closeOpenedCursors()
+            }
         }
     }
 
@@ -528,25 +544,21 @@ class ContinuousSearchLoader(
     /** Overrides the method called to clean up internal state, dispose tasks, and close cursors. */
     override fun resetInternal() {
         debugLog("resetting internal data structures")
-        val toClose = mutableListOf<Cursor?>()
+        val toClose = mutableListOf<Cursor>()
         for (i in 0 until searchTaskList.length()) {
-            toClose.add(searchTaskList.get(i)?.reset())
-        }
-        synchronized(openCursors) {
-            toClose.addAll(openCursors)
-            openCursors.clear()
+            searchTaskList.get(i)?.let { task -> toClose.addAll(task.reset()) }
         }
         if (isExecutorShutDown()) {
             // Executing slow cursor closing on the main thread.
             debugLog("Slow cursor shutdown")
             for (cursor in toClose) {
-                cursor?.close()
+                cursor.close()
             }
         } else {
             // Delegating cursor closing to background tasks.
             executorService.execute {
                 for (cursor in toClose) {
-                    cursor?.close()
+                    cursor.close()
                 }
             }
         }
