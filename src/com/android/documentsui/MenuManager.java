@@ -182,7 +182,11 @@ public abstract class MenuManager {
      */
     public void updateApprovedDocHandlers(Menu menu, SelectionDetails selection) {
         if (mApprovedDocMenuController != null) {
-            mApprovedDocMenuController.updateApprovedDocHandlerMenus(menu, selection);
+            if (mState.stack.isTrashRoot()) {
+                mApprovedDocMenuController.clearApprovedDocHandlerMenus(menu);
+            } else {
+                mApprovedDocMenuController.updateApprovedDocHandlerMenus(menu, selection);
+            }
         }
     }
 

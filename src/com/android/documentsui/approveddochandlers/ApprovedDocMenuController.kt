@@ -103,6 +103,15 @@ class ApprovedDocMenuController(
         selectionFlow.tryEmit(selectionDetails)
     }
 
+    /**
+     * Clears all approved document handler menu items from the provided menu.
+     *
+     * @param menu The menu to be cleared.
+     */
+    fun clearApprovedDocHandlerMenus(menu: Menu) {
+        updateMenu(menu, emptyList())
+    }
+
     private fun updateMenu(menu: Menu, approvedDocHandlersList: List<ApprovedDocHandler>) {
         // The handlers set to be buttons with an icon will attempt to be populated as action
         // buttons first, if more button handlers exist than available button slots or if the button
