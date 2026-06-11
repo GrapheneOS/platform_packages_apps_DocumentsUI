@@ -19,6 +19,7 @@ package com.android.documentsui;
 import static com.android.documentsui.flags.Flags.FLAG_CONTINUOUS_SEARCH;
 import static com.android.documentsui.flags.Flags.FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER;
 import static com.android.documentsui.flags.Flags.FLAG_HOME_SCREEN_FILES_RO;
+import static com.android.documentsui.flags.Flags.FLAG_USE_CONTINUOUS_SEARCH_ONLY;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 import static com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY;
 import static com.android.documentsui.testing.IntentAsserts.assertHasData;
@@ -1266,5 +1267,50 @@ public class AbstractActionHandlerTest {
 
         Loader<?> loader = mActivity.supportLoaderManager.getLoader(LoaderIds.MAIN);
         assertThat(loader).isInstanceOf(ContinuousSearchLoader.class);
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_CONTINUOUS_SEARCH})
+    @DisableFlags({FLAG_USE_CONTINUOUS_SEARCH_ONLY})
+    public void testListRecentsWithContinuousSearchExclusiveUseDisabled() {
+        mEnv.state.stack.changeRoot(TestProvidersAccess.RECENTS);
+        mEnv.state.acceptMimes = new String[] {"*/*"};
+        mEnv.searchViewManager.setCurrentSearch("");
+        mEnv.searchViewManager.isSearching = false;
+
+        mHandler.loadDocumentsForCurrentStack();
+
+        Loader<?> loader = mActivity.supportLoaderManager.getLoader(LoaderIds.MAIN);
+        assertThat(loader).isNotInstanceOf(ContinuousSearchLoader.class);
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_CONTINUOUS_SEARCH})
+    @DisableFlags({FLAG_USE_CONTINUOUS_SEARCH_ONLY})
+    public void testViewRecentsWithContinuousSearchExclusiveUseDisabled() {
+        // Plain recents view, even if multiple roots are used, is handled by loaders other than
+        // continuous loader, unless continuous search only use flag is enabled.
+        setupMultiRootRecentsSearchEnvironment();
+        mEnv.searchViewManager.setCurrentSearch("");
+
+        mHandler.loadDocumentsForCurrentStack();
+
+        Loader<?> loader = mActivity.supportLoaderManager.getLoader(LoaderIds.MAIN);
+        assertThat(loader).isNotInstanceOf(ContinuousSearchLoader.class);
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_CONTINUOUS_SEARCH})
+    @DisableFlags({FLAG_USE_CONTINUOUS_SEARCH_ONLY})
+    public void testSearchSingleRootWithContinuousSearchExclusiveUseDisabled() {
+        mEnv.state.stack.changeRoot(TestProvidersAccess.DOWNLOADS);
+        mEnv.state.acceptMimes = new String[] {"*/*"};
+        mEnv.searchViewManager.setCurrentSearch("wombat");
+        mEnv.searchViewManager.isSearching = true;
+
+        mHandler.loadDocumentsForCurrentStack();
+
+        Loader<?> loader = mActivity.supportLoaderManager.getLoader(LoaderIds.MAIN);
+        assertThat(loader).isNotInstanceOf(ContinuousSearchLoader.class);
     }
 }

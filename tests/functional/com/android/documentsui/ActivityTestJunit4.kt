@@ -45,6 +45,7 @@ import com.android.documentsui.dirlist.DirectoryFragment.TICK_VISIBLE_DURATION_M
 import com.android.documentsui.files.FilesActivity
 import com.android.documentsui.prefs.LocalPreferences
 import com.android.documentsui.util.FlagUtils.Companion.isContinuousSearchEnabled
+import com.android.documentsui.util.FlagUtils.Companion.isContinuousSearchOnlyEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isDesktopFileHandlingFlagEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isDesktopUxPhase2FlagEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isDocumentsProviderAsyncSequenceNumberEnabled
@@ -333,6 +334,7 @@ abstract class ActivityTestJunit4<T : Activity?> {
         )
         Log.d(TAG, "Flag isSearchV2Enabled() = ${isSearchV2Enabled()}")
         Log.d(TAG, "Flag isContinuousSearchEnabled() = ${isContinuousSearchEnabled()}")
+        Log.d(TAG, "Flag isContinuousSearchOnlyEnabled() = ${isContinuousSearchOnlyEnabled()}")
         Log.d(TAG, "Flag isUsePeekPreviewFlagEnabled() = ${isUsePeekPreviewFlagEnabled()}")
         Log.d(TAG, "Flag isVisualSignalsFlagEnabled() = ${isVisualSignalsFlagEnabled()}")
         Log.d(TAG, "Flag isZipNgFlagEnabled() = ${isZipNgFlagEnabled()}")
