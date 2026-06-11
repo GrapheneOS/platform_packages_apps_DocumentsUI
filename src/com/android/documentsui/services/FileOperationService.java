@@ -18,6 +18,7 @@ package com.android.documentsui.services;
 
 import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.util.FlagUtils.isContentProviderClientAnrOnCancelEnabled;
+import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isVisualSignalsFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
@@ -642,7 +643,11 @@ public class FileOperationService extends Service implements Job.Listener {
             synchronized (mJobs) {
                 for (JobRecord rec : mJobs.values()) {
                     var job = rec.job;
-                    progress.add(job.getJobProgress());
+                    if (isUseMaterial3FlagEnabled()) {
+                        progress.add(job.getJobProgressWithCounts());
+                    } else {
+                        progress.add(job.getJobProgress());
+                    }
 
                     // Only job in set up state has progress bar
                     if (job.getState() == Job.STATE_SET_UP) {

@@ -30,6 +30,7 @@ import static com.android.documentsui.services.FileOperationService.EXTRA_JOB_ID
 import static com.android.documentsui.services.FileOperationService.EXTRA_OPERATION_TYPE;
 import static com.android.documentsui.services.FileOperationService.OPERATION_UNKNOWN;
 import static com.android.documentsui.util.FlagUtils.isContentProviderClientAnrOnCancelEnabled;
+import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.app.Notification;
@@ -101,6 +102,12 @@ abstract public class Job implements Runnable {
     static final String INTENT_TAG_PROGRESS = "progress";
     static final String INTENT_TAG_CANCEL = "cancel";
 
+    /**
+     * Maximum number of entries in the lists in that are propagated in a `JobProgress`. It's
+     * truncated to avoid the Binder 1MB limit.
+     */
+    private static final int MAX_LOGGED_ITEMS = 100;
+
     final Context service;
     final Context appContext;
     final Listener listener;
@@ -118,10 +125,41 @@ abstract public class Job implements Runnable {
     final UrisSupplier mResourceUris;
 
     /**
-     * Number of errors. It is modified by the main thread running setUp(), start() and finish(),
-     * and it is read by the progress reporting thread running getJobProgress().
+     * Total number of errors. It is modified by the main thread running setUp(), start() and
+     * finish(), and it is read by the progress reporting thread running getJobProgress().
      */
     volatile int failureCount = 0;
+
+    /**
+     * Total size of the `failedDocs` list, the list is truncated to 100, when this counter is
+     * larger than 100 it means the list was truncated.
+     */
+    int mFailedDocsCount = 0;
+
+    /**
+     * Total size of the `failedUris` list, the list is truncated to 100, when this counter is
+     * larger than 100 it means the list was truncated.
+     */
+    int mFailedUrisCount = 0;
+
+    /**
+     * Total size of the `failedPaths` list, the list is truncated to 100, when this counter is
+     * larger than 100 it means the list was truncated.
+     */
+    int mFailedPathsCount = 0;
+
+    /**
+     * Total size of the `mCreatedSourceUris` list, the list is truncated to 100, when this counter
+     * is larger than 100 it means the list was truncated.
+     */
+    int mCreatedSourceUrisCount = 0;
+
+    /**
+     * Total size of the `mCreatedUris` list, the list is truncated to 100, when this counter is
+     * larger than 100 it means the list was truncated.
+     */
+    int mCreatedUrisCount = 0;
+
     final ArrayList<DocumentInfo> failedDocs = new ArrayList<>();
     final ArrayList<Uri> failedUris = new ArrayList<>();
     final ArrayList<String> failedPaths = new ArrayList<>();
@@ -154,8 +192,19 @@ abstract public class Job implements Runnable {
      * @param dst The destination URI of the file.
      */
     void onFileSucceeded(Uri src, Uri dst) {
-        mCreatedSourceUris.add(src);
-        mCreatedUris.add(dst);
+        if (!isUseMaterial3FlagEnabled() || mCreatedSourceUrisCount < MAX_LOGGED_ITEMS) {
+            mCreatedSourceUris.add(src);
+        } else if (mCreatedSourceUrisCount == MAX_LOGGED_ITEMS) {
+            Log.w(TAG, "createdSourceUris array truncated to " + MAX_LOGGED_ITEMS + " elements");
+        }
+        mCreatedSourceUrisCount++;
+
+        if (!isUseMaterial3FlagEnabled() || mCreatedUrisCount < MAX_LOGGED_ITEMS) {
+            mCreatedUris.add(dst);
+        } else if (mCreatedUrisCount == MAX_LOGGED_ITEMS) {
+            Log.w(TAG, "createdUris array truncated to " + MAX_LOGGED_ITEMS + " elements");
+        }
+        mCreatedUrisCount++;
     }
 
     final Notification.Builder mProgressBuilder;
@@ -269,6 +318,16 @@ abstract public class Job implements Runnable {
     }
 
     abstract JobProgress getJobProgress();
+
+    final JobProgress getJobProgressWithCounts() {
+        JobProgress progress = getJobProgress();
+        progress.failedDocsCount = mFailedDocsCount;
+        progress.failedUrisCount = mFailedUrisCount;
+        progress.failedPathsCount = mFailedPathsCount;
+        progress.createdSourceUrisCount = mCreatedSourceUrisCount;
+        progress.createdUrisCount = mCreatedUrisCount;
+        return progress;
+    }
 
     Uri getDataUriForIntent(String tag) {
         return Uri.parse(String.format("data,%s-%s", tag, id));
@@ -403,7 +462,12 @@ abstract public class Job implements Runnable {
         // Non-atomic operation is Ok since failureCount is only modified in one thread.
         // noinspection NonAtomicOperationOnVolatileField
         failureCount++;
-        failedDocs.add(file);
+        if (!isUseMaterial3FlagEnabled() || mFailedDocsCount < MAX_LOGGED_ITEMS) {
+            failedDocs.add(file);
+        } else if (mFailedDocsCount == MAX_LOGGED_ITEMS) {
+            Log.w(TAG, "failedDocs array truncated to " + MAX_LOGGED_ITEMS + " elements");
+        }
+        mFailedDocsCount++;
     }
 
     @SuppressWarnings("NonAtomicVolatileUpdate")
@@ -411,7 +475,14 @@ abstract public class Job implements Runnable {
         // Non-atomic operation is Ok since failureCount is only modified in one thread.
         // noinspection NonAtomicOperationOnVolatileField
         failureCount += files.size();
-        failedDocs.addAll(files);
+        for (DocumentInfo file : files) {
+            if (!isUseMaterial3FlagEnabled() || mFailedDocsCount < MAX_LOGGED_ITEMS) {
+                failedDocs.add(file);
+            } else if (mFailedDocsCount == MAX_LOGGED_ITEMS) {
+                Log.w(TAG, "failedDocs array truncated to " + MAX_LOGGED_ITEMS + " elements");
+            }
+            mFailedDocsCount++;
+        }
     }
 
     @SuppressWarnings("NonAtomicVolatileUpdate")
@@ -419,7 +490,12 @@ abstract public class Job implements Runnable {
         // Non-atomic operation is Ok since failureCount is only modified in one thread.
         // noinspection NonAtomicOperationOnVolatileField
         failureCount++;
-        failedUris.add(uri);
+        if (!isUseMaterial3FlagEnabled() || mFailedUrisCount < MAX_LOGGED_ITEMS) {
+            failedUris.add(uri);
+        } else if (mFailedUrisCount == MAX_LOGGED_ITEMS) {
+            Log.w(TAG, "failedUris array truncated to " + MAX_LOGGED_ITEMS + " elements");
+        }
+        mFailedUrisCount++;
     }
 
     @SuppressWarnings("NonAtomicVolatileUpdate")
@@ -427,7 +503,12 @@ abstract public class Job implements Runnable {
         // Non-atomic operation is Ok since failureCount is only modified in one thread.
         // noinspection NonAtomicOperationOnVolatileField
         failureCount++;
-        failedPaths.add(path);
+        if (!isUseMaterial3FlagEnabled() || mFailedPathsCount < MAX_LOGGED_ITEMS) {
+            failedPaths.add(path);
+        } else if (mFailedPathsCount == MAX_LOGGED_ITEMS) {
+            Log.w(TAG, "failedPaths array truncated to " + MAX_LOGGED_ITEMS + " elements");
+        }
+        mFailedPathsCount++;
     }
 
     final boolean hasFailures() {
