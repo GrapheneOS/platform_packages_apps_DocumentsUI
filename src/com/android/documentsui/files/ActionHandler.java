@@ -757,7 +757,13 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
         String action = intent.getAction();
         if (Intent.ACTION_VIEW.equals(action)) {
             Uri uri = intent.getData();
-            if (DocumentsContract.isRootUri(mActivity, uri)) {
+            final boolean hideMediaRoots =
+                    isUseMaterial3FlagEnabled()
+                            && !mActivity.getResources().getBoolean(R.bool.show_media_roots);
+            if (hideMediaRoots && (Providers.isMediaDocumentsProviderUri(uri))) {
+                loadDeviceRoot();
+                return true;
+            } else if (DocumentsContract.isRootUri(mActivity, uri)) {
                 if (DEBUG) {
                     Log.d(TAG, "Launching with root URI.");
                 }

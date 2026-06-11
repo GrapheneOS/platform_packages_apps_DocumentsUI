@@ -126,7 +126,7 @@ abstract class ActivityTestJunit4<T : Activity?> {
     private var networkMonitor: NetworkMonitorImpl? = null
     @Mock private lateinit var network: android.net.Network
 
-    protected val testingProviderAuthority: String
+    protected open val testingProviderAuthority: String
         /**
          * Returns the authority of the testing provider begin used. By default it's StubProvider's
          * authority.
