@@ -450,8 +450,15 @@ class SearchLoader(
 
     override fun deliverResult(result: DirectoryResult?) {
         super.deliverResult(result)
-        debugLog("unpausing content change notifications")
+        debugLog("deliverResult: unpausing content change notifications")
         observer.setPaused(false)
+    }
+
+    override fun onStartLoading() {
+        debugLog("onStartLoading: unpausing content change notifications")
+        observer.setPaused(false)
+        firstPassDone.set(false)
+        super.onStartLoading()
     }
 
     override fun onStopLoading() {
@@ -469,7 +476,6 @@ class SearchLoader(
     /** Overrides the method called when forced load takes place to force full cursor reload. */
     override fun resetInternal() {
         debugLog("resetting internal data structures")
-        observer.setPaused(true)
         val previousQueryResults = queryResults.copyOf()
         queryResults.fill(null)
         executorService.execute {

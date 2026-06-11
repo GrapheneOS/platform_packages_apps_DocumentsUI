@@ -31,6 +31,7 @@ import androidx.core.os.BundleCompat
 import androidx.test.filters.SdkSuppress
 import androidx.test.filters.SmallTest
 import com.android.documentsui.ContentLock
+import com.android.documentsui.DirectoryResult
 import com.android.documentsui.LockingContentObserver
 import com.android.documentsui.Model
 import com.android.documentsui.base.DocumentInfo
@@ -502,7 +503,9 @@ class SearchLoaderTest {
         @get:Rule val expect: Expect = Expect.create()
 
         val contentLock = ContentLock()
-        val contentObserver = LockingContentObserver(contentLock) {}
+        var contentObserverCallback: Runnable = Runnable {}
+        val contentObserver =
+            LockingContentObserver(null, contentLock) { contentObserverCallback.run() }
         val executorService: ExecutorService = Executors.newSingleThreadExecutor()
 
         @After
@@ -544,25 +547,28 @@ class SearchLoaderTest {
                 setCloseLatch(closeLatch)
             }
             val searchableLocations = listOf(SearchableLocation(TestProvidersAccess.DOWNLOADS))
-            return SearchLoader(
-                activity,
-                searchableLocations,
-                null,
-                TestFileTypeLookup(),
-                contentObserver,
-                "file",
-                QueryOptions(
-                    10,
-                    ALL_RESULTS,
+            val loader =
+                SearchLoader(
+                    activity,
+                    searchableLocations,
                     null,
-                    Duration.ofMillis(firstPassWaitMs),
-                    false,
-                    null,
-                    Bundle(),
-                ),
-                sortModel,
-                Executors.newFixedThreadPool(3),
-            )
+                    TestFileTypeLookup(),
+                    contentObserver,
+                    "file",
+                    QueryOptions(
+                        10,
+                        ALL_RESULTS,
+                        null,
+                        Duration.ofMillis(firstPassWaitMs),
+                        false,
+                        null,
+                        Bundle(),
+                    ),
+                    sortModel,
+                    Executors.newFixedThreadPool(3),
+                )
+            contentObserverCallback = Runnable { loader.onContentChanged() }
+            return loader
         }
 
         /**
@@ -1314,6 +1320,136 @@ class SearchLoaderTest {
             // TestCursor.getString method).
             val displayNames = secondModel.modelIds.map { secondModel.getDocument(it)?.displayName }
             expect.that(displayNames).containsExactly(doc1.displayName, doc2.displayName)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+        fun testDeliverResultUnpausesObserver() {
+            val searchableLocations = listOf(SearchableLocation(TestProvidersAccess.DOWNLOADS))
+            val loader =
+                SearchLoader(
+                    activity,
+                    searchableLocations,
+                    null,
+                    TestFileTypeLookup(),
+                    contentObserver,
+                    "query",
+                    QueryOptions(10, ALL_RESULTS, null, null, true, null, Bundle()),
+                    environment.state.sortModel,
+                    executorService,
+                )
+            contentObserverCallback = Runnable { loader.onContentChanged() }
+
+            val listener = TestLoadCompletedListener(1)
+            loader.registerListener(1, listener)
+
+            // The observer is paused during loadInBackground to prevent content change
+            // notifications from firing while the results are actively being built.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Delivering the result marks the end of the background load. The observer
+            // must be unpaused here so that subsequent content changes can trigger a reload.
+            loader.deliverResult(DirectoryResult())
+
+            // Trigger a change to verify the observer is unpaused and processes the notification.
+            environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]
+                ?.dispatchContentChanged()
+
+            listener.await()
+            assertThat(listener.loadCount).isAtLeast(2)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+        fun testOnStartLoadingUnpausesObserver() {
+            val searchableLocations = listOf(SearchableLocation(TestProvidersAccess.DOWNLOADS))
+            val loader =
+                SearchLoader(
+                    activity,
+                    searchableLocations,
+                    null,
+                    TestFileTypeLookup(),
+                    contentObserver,
+                    "query",
+                    QueryOptions(10, ALL_RESULTS, null, null, true, null, Bundle()),
+                    environment.state.sortModel,
+                    executorService,
+                )
+            contentObserverCallback = Runnable { loader.onContentChanged() }
+
+            val listener = TestLoadCompletedListener(1)
+            loader.registerListener(1, listener)
+
+            // The observer is unpaused when loading starts to ensure we receive notifications.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Stopping the loader pauses the observer. This prevents redundant processing
+            // of content change events while the loader is inactive. Instead, the observer
+            // coalesces any changes and delivers a single notification when it is unpaused.
+            loader.stopLoading()
+
+            // Starting the loader again unpauses the observer, allowing it to process
+            // the coalesced events or listen for new ones.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Trigger a change to verify the observer is indeed unpaused and responsive.
+            environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]
+                ?.dispatchContentChanged()
+
+            listener.await()
+            assertThat(listener.loadCount).isAtLeast(3)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+        fun testChangeWhileStoppedIsProcessedOnStart() {
+            val searchableLocations = listOf(SearchableLocation(TestProvidersAccess.DOWNLOADS))
+            val loader =
+                SearchLoader(
+                    activity,
+                    searchableLocations,
+                    null,
+                    TestFileTypeLookup(),
+                    contentObserver,
+                    "query",
+                    QueryOptions(10, ALL_RESULTS, null, null, true, null, Bundle()),
+                    environment.state.sortModel,
+                    executorService,
+                )
+            contentObserverCallback = Runnable { loader.onContentChanged() }
+
+            val listener = TestLoadCompletedListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Stop the loader. The observer is now paused.
+            loader.stopLoading()
+
+            // Dispatch a content change. Since the observer is paused, it will not call
+            // onContentChanged immediately, but will remember that a change occurred.
+            environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]
+                ?.dispatchContentChanged()
+
+            // No load should have been triggered since the loader is stopped.
+            assertThat(listener.loadCount).isEqualTo(1)
+
+            // Restarting the loader unpauses the observer. The observer will immediately
+            // trigger the pending onContentChanged, causing a new load to start.
+            loader.startLoading()
+
+            // Wait for the triggered load to complete.
+            listener.await()
+            assertThat(listener.loadCount).isAtLeast(2)
         }
     }
 }
