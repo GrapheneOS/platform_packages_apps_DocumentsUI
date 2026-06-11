@@ -24,8 +24,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
-import java.util.concurrent.atomic.AtomicBoolean;
-
 /**
  * A custom {@link ContentObserver} which constructed by a {@link ContentLock}
  * and a {@link Runnable} callback. It will callback when it's onChange and ContentLock is unlock.
@@ -34,11 +32,17 @@ public final class LockingContentObserver extends ContentObserver {
     private final ContentLock mLock;
     private final Runnable mContentChangedCallback;
 
-    /** Remembers if we blocked some notification so that we can post them, once unblocked. */
-    private final AtomicBoolean mHasPending = new AtomicBoolean(false);
+    /** Synchronizes internal state independently of the observer instance. */
+    private final Object mStateLock = new Object();
 
-    /** Remembers if the change notifications are paused. */
-    private final AtomicBoolean mPaused = new AtomicBoolean(false);
+    /** Internal states used to track pending notifications while paused. */
+    private enum State {
+        UNPAUSED,
+        PAUSED,
+        PAUSED_WITH_PENDING
+    }
+
+    private State mState = State.UNPAUSED;
 
     public LockingContentObserver(ContentLock lock, Runnable contentChangedCallback) {
         this(new Handler(Looper.getMainLooper()), lock, contentChangedCallback);
@@ -60,13 +64,22 @@ public final class LockingContentObserver extends ContentObserver {
      * @param paused Whether or not the observer is paused.
      */
     public void setPaused(boolean paused) {
-        if (mPaused.compareAndSet(!paused, paused)) {
-            if (mHasPending.compareAndSet(true, false)) {
-                if (DEBUG) {
-                    Log.d(TAG, "Triggering a pending request.");
-                }
-                onChange(true);
+        boolean shouldTrigger = false;
+
+        synchronized (mStateLock) {
+            if (paused && mState == State.UNPAUSED) {
+                mState = State.PAUSED;
+            } else if (!paused) {
+                shouldTrigger = (mState == State.PAUSED_WITH_PENDING);
+                mState = State.UNPAUSED;
             }
+        }
+
+        if (shouldTrigger) {
+            if (DEBUG) {
+                Log.d(TAG, "Triggering a pending request.");
+            }
+            onChange(true);
         }
     }
 
@@ -77,16 +90,24 @@ public final class LockingContentObserver extends ContentObserver {
 
     @Override
     public void onChange(boolean selfChange) {
-        if (mPaused.get()) {
-            if (DEBUG) {
-                Log.d(TAG, "Change dropped due to pause.");
+        boolean shouldRun = false;
+
+        synchronized (mStateLock) {
+            if (mState == State.UNPAUSED) {
+                shouldRun = true;
+            } else {
+                mState = State.PAUSED_WITH_PENDING;
+                if (DEBUG) {
+                    Log.d(TAG, "Change dropped due to pause.");
+                }
             }
-            mHasPending.set(true);
-            return;
         }
-        if (DEBUG) {
-            Log.d(TAG, "Content updated.");
+
+        if (shouldRun) {
+            if (DEBUG) {
+                Log.d(TAG, "Content updated.");
+            }
+            mLock.runWhenUnlocked(mContentChangedCallback);
         }
-        mLock.runWhenUnlocked(mContentChangedCallback);
     }
 }
