@@ -76,7 +76,7 @@ class SearchOptionsController(private val container: View?) {
 
         val DEFAULT_LAST_MODIFIED = LastModifiedOption.ANY_TIME
         val DEFAULT_FILE_TYPE = FileTypeOption.ANY_TYPE
-        val DEFAULT_LOCATION = SearchLocationOption.ROOT_FOLDER
+        @JvmField val DEFAULT_LOCATION = SearchLocationOption.ROOT_FOLDER
     }
 
     // A single listener to query option change events.
