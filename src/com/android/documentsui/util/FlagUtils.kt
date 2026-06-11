@@ -221,6 +221,16 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
         }
 
         @JvmStatic
+        fun isHomeScreenFileOperationsContentProviderEnabled(): Boolean {
+            return getInstance()
+                .overrides
+                .getOrDefault(
+                    Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER,
+                    Flags.homescreenFileOperationsContentprovider(),
+                )
+        }
+
+        @JvmStatic
         fun isUseFileSummaryEnabled(): Boolean {
             return isUseMaterial3FlagEnabled() &&
                 getInstance()

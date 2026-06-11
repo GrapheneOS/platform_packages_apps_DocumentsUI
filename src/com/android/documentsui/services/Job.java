@@ -70,6 +70,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -125,8 +126,37 @@ abstract public class Job implements Runnable {
     final ArrayList<Uri> failedUris = new ArrayList<>();
     final ArrayList<String> failedPaths = new ArrayList<>();
 
-    /** List of newly created Uris as part of this job */
-    final ArrayList<Uri> createdUris = new ArrayList<>();
+    /**
+     * List of newly created source Uris as part of this job. MUST be updated in lockstep with
+     * {@link #mCreatedUris}.
+     */
+    final ArrayList<Uri> mCreatedSourceUris = new ArrayList<>();
+
+    /**
+     * List of newly created destination Uris as part of this job. MUST be updated in lockstep with
+     * {@link #mCreatedSourceUris}.
+     */
+    final ArrayList<Uri> mCreatedUris = new ArrayList<>();
+
+    List<Uri> getCreatedSourceUris() {
+        return mCreatedSourceUris;
+    }
+
+    List<Uri> getCreatedUris() {
+        return mCreatedUris;
+    }
+
+    /**
+     * Records a successfully processed file. This updates both the source and destination URI lists
+     * in lockstep.
+     *
+     * @param src The source URI of the file.
+     * @param dst The destination URI of the file.
+     */
+    void onFileSucceeded(Uri src, Uri dst) {
+        mCreatedSourceUris.add(src);
+        mCreatedUris.add(dst);
+    }
 
     final Notification.Builder mProgressBuilder;
 

@@ -92,6 +92,7 @@ import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.clipping.UrisSupplier;
 import com.android.documentsui.roots.ProvidersCache;
 import com.android.documentsui.services.FileOperationService.OpType;
+import com.android.documentsui.util.FlagUtils;
 import com.android.documentsui.util.FormatUtils;
 
 import java.io.FileDescriptor;
@@ -216,6 +217,7 @@ class CopyJob extends ResolvedResourcesJob {
     @Override
     JobProgress getJobProgress() {
         if (mProgressTracker == null) {
+
             return new JobProgress(
                     id,
                     operationType,
@@ -226,7 +228,8 @@ class CopyJob extends ResolvedResourcesJob {
                     failedDocs,
                     failedUris,
                     failedPaths,
-                    createdUris,
+                    mCreatedSourceUris,
+                    mCreatedUris,
                     stack);
         }
         mProgressTracker.updateEstimateRemainingTime();
@@ -240,7 +243,8 @@ class CopyJob extends ResolvedResourcesJob {
                 failedDocs,
                 failedUris,
                 failedPaths,
-                createdUris,
+                mCreatedSourceUris,
+                mCreatedUris,
                 stack,
                 mProgressTracker.getCurrentBytes(),
                 mProgressTracker.getRequiredBytes(),
@@ -438,7 +442,9 @@ class CopyJob extends ResolvedResourcesJob {
                             DocumentsContract.copyDocument(
                                     wrap(getClient(src)), src.derivedUri, dstDirInfo.derivedUri);
                     if (newUri != null) {
-                        createdUris.add(newUri);
+                        if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled()) {
+                            onFileSucceeded(src.derivedUri, newUri);
+                        }
                         Metrics.logFileOperated(operationType, MetricConsts.OPMODE_PROVIDER);
                         makeOptimizedCopyProgress(src);
                         return;
@@ -534,8 +540,6 @@ class CopyJob extends ResolvedResourcesJob {
                     dest.derivedUri);
         }
 
-        createdUris.add(dstUri);
-
         DocumentInfo dstInfo = null;
         try {
             dstInfo = DocumentInfo.fromUri(dest.userId.getContentResolver(service), dstUri,
@@ -551,6 +555,10 @@ class CopyJob extends ResolvedResourcesJob {
             copyDirectoryHelper(src, dstInfo);
         } else {
             copyFileHelper(src, dstInfo, dest, dstMimeType);
+        }
+
+        if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled()) {
+            onFileSucceeded(src.derivedUri, dstUri);
         }
     }
 

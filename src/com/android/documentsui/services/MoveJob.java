@@ -43,6 +43,7 @@ import com.android.documentsui.base.DocumentStack;
 import com.android.documentsui.base.Features;
 import com.android.documentsui.base.UserId;
 import com.android.documentsui.clipping.UrisSupplier;
+import com.android.documentsui.util.FlagUtils;
 
 import java.io.FileNotFoundException;
 
@@ -161,7 +162,9 @@ final class MoveJob extends CopyJob {
                                             : mSrcParent.derivedUri,
                                     dest.derivedUri);
                     if (newUri != null) {
-                        createdUris.add(newUri);
+                        if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled()) {
+                            onFileSucceeded(src.derivedUri, newUri);
+                        }
                         Metrics.logFileOperated(operationType, MetricConsts.OPMODE_PROVIDER);
                         makeOptimizedCopyProgress(src);
                         return;
