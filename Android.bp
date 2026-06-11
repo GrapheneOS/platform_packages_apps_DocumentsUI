@@ -113,31 +113,22 @@ platform_compat_config {
     src: ":docsui-change-ids",
 }
 
-java_library {
+java_stats_log_library {
     name: "docsui-statsd",
-    srcs: [
-        ":statslog-docsui-java-gen",
-    ],
-    libs: [
-        "androidx.annotation_annotation",
-    ],
-    lint: {
-        strict_updatability_linting: true,
-    },
-}
-
-genrule {
-    name: "statslog-docsui-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module docsui" +
-        " --javaPackage com.android.documentsui --javaClass DocumentsStatsLog --minApiLevel 30",
-    out: ["com/android/documentsui/DocumentsStatsLog.java"],
+    module_name: "docsui",
+    package_name: "com.android.documentsui",
+    class_name: "DocumentsStatsLog",
+    sdk_version: "system_current",
+    min_sdk_version: "30",
 }
 
 android_library {
     name: "DocumentsUI-lib",
     defaults: ["documentsui_defaults"],
-    static_libs: ["docsui-flags-aconfig-java-lib"],
+    static_libs: [
+        "docsui-flags-aconfig-java-lib",
+        "docsui-statsd",
+    ],
     flags_packages: ["docsui-flags-aconfig"],
 
     manifest: "AndroidManifestLib.xml",
@@ -156,7 +147,6 @@ android_library {
     srcs: [
         "src/**/*.java",
         "src/**/*.kt",
-        ":statslog-docsui-java-gen",
     ],
 
     sdk_version: "system_current",
