@@ -40,6 +40,9 @@ import com.android.documentsui.base.DocumentStack
 import com.android.documentsui.base.Providers.AUTHORITY_STORAGE
 import com.android.documentsui.base.Providers.HOME_SCREEN_SHORTCUT_TITLE
 import com.android.documentsui.base.Providers.ROOT_ID_DEVICE
+import com.android.documentsui.base.Providers.isMediaDocumentsProviderUri
+import com.android.documentsui.base.Providers.isMediaStoreUri
+import com.android.documentsui.base.Providers.isPrimaryStorageUri
 import com.android.documentsui.base.RootInfo
 import com.android.documentsui.base.UserId
 import com.android.documentsui.clipping.UrisSupplier
@@ -132,21 +135,16 @@ class HomeScreenFileOperationProvider : ContentProvider() {
             when (method) {
                 METHOD_MOVE_OR_COPY -> {
                     val localCount = uris.count {
-                        it.authority == MediaStore.AUTHORITY ||
-                            (it.authority == AUTHORITY_STORAGE &&
-                                it.path?.startsWith(ROOT_ID_DEVICE) == true)
+                        isMediaStoreUri(it) ||
+                            isPrimaryStorageUri(it) ||
+                            isMediaDocumentsProviderUri(it)
                     }
                     val nonLocalCount = uris.size - localCount
 
                     if (localCount > 0 && nonLocalCount > 0) {
-                        Log.w(
-                            TAG,
-                            "Mixed batches (local and non-local URIs) are not supported for " +
-                                "moveOrCopyToHomeScreen",
-                        )
-                        return Bundle().apply { putBoolean(RET_SUCCESS, false) }
-                    }
-                    if (localCount > 0) {
+                        Log.d(TAG, "Mixed batch (local and non-local URIs) falling back to copy.")
+                        FileOperationService.OPERATION_COPY
+                    } else if (localCount > 0) {
                         FileOperationService.OPERATION_MOVE
                     } else {
                         FileOperationService.OPERATION_COPY
