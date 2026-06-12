@@ -137,17 +137,8 @@ class InMemorySortingCursorWrapper(
 
                 // Explicitly trap RootCursorWrapper virtual columns to avoid Binder crashes,
                 // as RootCursorWrapper may not implement all get* methods for these columns.
-                when (name) {
-                    RootCursorWrapper.COLUMN_USER_ID,
-                    RootCursorWrapper.COLUMN_LIMITED_FUNCTIONALITY_WHEN_OFFLINE -> {
-                        if (col is LongColumn) col.set(row, cursor.getInt(i).toLong())
-                        continue
-                    }
-                    RootCursorWrapper.COLUMN_AUTHORITY,
-                    RootCursorWrapper.COLUMN_ROOT_ID -> {
-                        if (col is StringColumn) col.set(row, cursor.getString(i))
-                        continue
-                    }
+                if (handleVirtualColumn(col, name, i, row)) {
+                    continue
                 }
 
                 // Standard cursor type handling with safe fallback casting to prevent crashes
@@ -183,6 +174,32 @@ class InMemorySortingCursorWrapper(
             row++
         }
         // Do NOT close mCursor here, we need it open for content observer notifications!
+    }
+
+    /**
+     * Checks if the given column name is a RootCursorWrapper virtual column, and if so, safely
+     * extracts and stores its value in the columnar storage.
+     *
+     * @return true if the column was handled as a virtual column, false otherwise.
+     */
+    private fun handleVirtualColumn(col: ColumnStorage, name: String, i: Int, row: Int): Boolean {
+        return when (name) {
+            RootCursorWrapper.COLUMN_USER_ID,
+            RootCursorWrapper.COLUMN_LIMITED_FUNCTIONALITY_WHEN_OFFLINE -> {
+                if (col is LongColumn) {
+                    col.set(row, cursor.getInt(i).toLong())
+                }
+                true
+            }
+            RootCursorWrapper.COLUMN_AUTHORITY,
+            RootCursorWrapper.COLUMN_ROOT_ID -> {
+                if (col is StringColumn) {
+                    col.set(row, cursor.getString(i))
+                }
+                true
+            }
+            else -> false
+        }
     }
 
     /**
