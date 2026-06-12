@@ -100,12 +100,7 @@ public class AppItem extends SortableItem {
         titleView.setText(getTitle());
         titleView.setContentDescription(
                 userId.getUserBadgedLabel(convertView.getContext(), getTitle()));
-        if (isUseMaterial3FlagEnabled()) {
-            titleView.setTextAppearance(
-                    isSelected()
-                            ? getRes(R.style.DrawerMenuPrimary_Emphasized)
-                            : getRes(R.style.DrawerMenuPrimary));
-        }
+
         bindIcon(icon);
 
         // When use_material3 flag is ON, we don't show action icon for the app items, do nothing
