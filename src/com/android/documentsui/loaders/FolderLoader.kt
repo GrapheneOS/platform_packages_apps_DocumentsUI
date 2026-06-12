@@ -22,6 +22,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import android.os.CancellationSignal
+import android.os.DeadObjectException
 import android.os.OperationCanceledException
 import android.os.RemoteException
 import android.provider.DocumentsContract
@@ -128,7 +129,23 @@ class FolderLoader(
         if (rejectBeforeTimestamp > 0L || rejectAfterTimestamp > 0L) {
             filteredCursor.filterLastModified(rejectBeforeTimestamp, rejectAfterTimestamp)
         }
-        val honoredArgs = cursor.extras.getStringArray(ContentResolver.EXTRA_HONORED_ARGS)
+        var honoredArgs: Array<String>? = null
+        try {
+            // Getting extras results in a Binder IPC call, so if the provider has ANR'd this will
+            // throw a DeadObjectException which we must gracefully handle.
+            honoredArgs = cursor.extras.getStringArray(ContentResolver.EXTRA_HONORED_ARGS)
+        } catch (e: Exception) {
+            if (e is DeadObjectException || e.cause is DeadObjectException) {
+                Log.w(
+                    TAG,
+                    "DeadObjectException encountered while getting cursor extras: " + e.message,
+                )
+            } else {
+                Log.w(TAG, "Failed to get cursor extras: " + e.message)
+            }
+            result.exception = e
+            return result
+        }
         val isSorted =
             honoredArgs?.let {
                 it.contains(ContentResolver.QUERY_ARG_SORT_COLUMNS) &&
