@@ -17,6 +17,7 @@
 package com.android.documentsui.ui.menu
 
 import android.content.Context
+import android.view.KeyEvent
 import android.view.View
 import android.widget.TextView
 import androidx.core.view.isVisible
@@ -117,12 +118,14 @@ class CustomPopupMenuAdapterTest {
 
     @Test
     fun testViewHolder() {
-        val itemView = mock(View::class.java)
+        val itemView = spy(View(context))
         val menuContent = spy(View(context))
         val menuTitle = TextView(context)
+        val menuShortcut = TextView(context)
         val menuDivider = View(context)
         `when`(itemView.findViewById<View>(R.id.menu_item_content)).thenReturn(menuContent)
         `when`(itemView.findViewById<View>(R.id.menu_item_title)).thenReturn(menuTitle)
+        `when`(itemView.findViewById<View>(R.id.menu_item_shortcut)).thenReturn(menuShortcut)
         `when`(itemView.findViewById<View>(R.id.menu_item_divider)).thenReturn(menuDivider)
 
         val menuItemViewHolder = CustomPopupMenuAdapter.MenuItemViewHolder(itemView)
@@ -130,11 +133,14 @@ class CustomPopupMenuAdapterTest {
         val menuItem1 = TestMenuItem.create(1)
         menuItem1.title = "Item 1"
         menuItem1.isEnabled = true
+        menuItem1.setAlphabeticShortcut('a', KeyEvent.META_CTRL_ON)
         val itemData1 = CustomPopupMenuAdapter.MenuItemData(menuItem1, /* showDivider= */ false)
         menuItemViewHolder.bind(itemData1, listener)
 
         assertEquals(menuTitle.text, "Item 1")
+        assertEquals(menuShortcut.text, "Ctrl+A")
         assertTrue(menuTitle.isEnabled)
+        assertTrue(menuShortcut.isEnabled)
         assertTrue(menuContent.isEnabled)
         assertFalse(menuDivider.isVisible)
         val contentOnClickCaptor = ArgumentCaptor.forClass(View.OnClickListener::class.java)
@@ -149,11 +155,17 @@ class CustomPopupMenuAdapterTest {
         val menuItem2 = TestMenuItem.create(1)
         menuItem2.title = "Item 2"
         menuItem2.isEnabled = false
+        menuItem2.setAlphabeticShortcut('\b', KeyEvent.META_ALT_ON or KeyEvent.META_SHIFT_ON)
         val itemData2 = CustomPopupMenuAdapter.MenuItemData(menuItem2, /* showDivider= */ true)
         menuItemViewHolder.bind(itemData2, listener)
 
         assertEquals(menuTitle.text, "Item 2")
+        assertEquals(
+            menuShortcut.text,
+            "Alt+Shift+${context.getString(R.string.keyboard_key_backspace)}",
+        )
         assertFalse(menuTitle.isEnabled)
+        assertFalse(menuShortcut.isEnabled)
         assertFalse(menuContent.isEnabled)
         assertTrue(menuDivider.isVisible)
         verify(menuContent, never()).setOnClickListener(any())

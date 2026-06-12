@@ -43,6 +43,7 @@ import static com.android.documentsui.util.FlagUtils.isHomeScreenFilesFlagEnable
 import static com.android.documentsui.util.FlagUtils.isSearchV2Enabled;
 import static com.android.documentsui.util.FlagUtils.isSyncStateEnabled;
 import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
+import static com.android.documentsui.util.FlagUtils.isUseCustomMenuEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseFileSummaryEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseNewOpenWithEnabled;
@@ -75,6 +76,7 @@ import android.util.SparseArray;
 import android.view.ContextMenu;
 import android.view.InputDevice;
 import android.view.LayoutInflater;
+import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.MotionEvent;
@@ -83,6 +85,7 @@ import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.ImageView;
+import android.widget.PopupMenu;
 
 import androidx.annotation.DimenRes;
 import androidx.annotation.FractionRes;
@@ -1042,10 +1045,13 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
     }
 
     @Override
-    public void onCreateContextMenu(ContextMenu menu,
-            View v,
-            ContextMenu.ContextMenuInfo menuInfo) {
+    public void onCreateContextMenu(
+            ContextMenu menu, View v, ContextMenu.ContextMenuInfo menuInfo) {
         super.onCreateContextMenu(menu, v, menuInfo);
+        inflateContextMenu(menu, v);
+    }
+
+    private void inflateContextMenu(Menu menu, View v) {
         final MenuInflater inflater = getBaseActivity().getMenuInflater();
 
         final String modelId = getModelId(v);
@@ -1219,10 +1225,26 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
             View view = holder.itemView;
             float x = e.getX() - view.getLeft();
             float y = e.getY() - view.getTop();
+            // The system built-in context menu will be inflated in onCreateContextMenu() which is
+            // called only after v.showContextMenu() (inside mInjector.menuManager.showContextMenu).
+            // When use_custom_menu is ON, we don't call v.showContextMenu() because we want to
+            // inject our custom popup menus, so we need to explicitly inflate the context menu.
+            if (isUseCustomMenuEnabled()) {
+                // Passing empty menu is okay because the actual menu items will be inflated inside
+                // the MenuManager.
+                final PopupMenu emptyMenu = new PopupMenu(getContext(), view);
+                inflateContextMenu(emptyMenu.getMenu(), view);
+            }
             mInjector.menuManager.showContextMenu(this, view, x, y);
             return true;
         }
 
+        if (isUseCustomMenuEnabled()) {
+            // Passing empty menu is okay because the actual menu items will be inflated inside
+            // the MenuManager.
+            final PopupMenu emptyMenu = new PopupMenu(getContext(), mRecView);
+            inflateContextMenu(emptyMenu.getMenu(), mRecView);
+        }
         mInjector.menuManager.showContextMenu(this, mRecView, e.getX(), e.getY());
         return true;
     }

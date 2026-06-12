@@ -21,12 +21,15 @@ import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.RootMatchers.isPlatformPopup;
+import static androidx.test.espresso.matcher.ViewMatchers.hasDescendant;
+import static androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA;
 import static androidx.test.espresso.matcher.ViewMatchers.isEnabled;
 import static androidx.test.espresso.matcher.ViewMatchers.withClassName;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
 import static com.android.documentsui.actions.TouchscreenTapActionKt.touchscreenTap;
+import static com.android.documentsui.util.FlagUtils.isUseCustomMenuEnabled;
 
 import static org.hamcrest.CoreMatchers.allOf;
 import static org.hamcrest.CoreMatchers.endsWith;
@@ -35,6 +38,7 @@ import static org.hamcrest.CoreMatchers.not;
 import android.annotation.LayoutRes;
 import android.content.Context;
 import android.view.MenuItem;
+import android.view.View;
 
 import androidx.annotation.IdRes;
 import androidx.annotation.StringRes;
@@ -42,9 +46,12 @@ import androidx.test.espresso.ViewInteraction;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.UiDevice;
 
+import com.android.documentsui.R;
+import com.android.documentsui.actions.WaitUntilExistsInRecyclerView;
 import com.android.documentsui.actions.WaitUntilVisible;
 
 import org.hamcrest.Description;
+import org.hamcrest.Matcher;
 import org.hamcrest.TypeSafeMatcher;
 
 /**
@@ -80,7 +87,28 @@ public class MenuBot extends Bots.BaseBot {
 
     /** Finds the list menu item with the given label, scrolling to it if necessary. */
     public ViewInteraction findListMenuItem(String menuLabel) {
-        // onData scrolls to the item.
+        if (isUseCustomMenuEnabled()) {
+            // Custom menu dropdown is a RecyclerView.
+            onView(allOf(withId(R.id.menu_recycler_view)))
+                    .inRoot(isPlatformPopup())
+                    .perform(
+                            new WaitUntilExistsInRecyclerView(
+                                    customMenuItemRootMatcher(menuLabel), mTimeout));
+            // The custom menu item's state (enable, click) is on the content level, but the above
+            // one is the menu item root, we need to find the content and return it. That's why we
+            // use 2 onView() here, the above one is to check existence with
+            // `WaitUntilExistsInRecyclerView` which requires the direct child of the RecyclerView.
+            return onView(customMenuItemMatcher(menuLabel)).inRoot(isPlatformPopup());
+        }
+        return findSystemListMenuItem(menuLabel);
+    }
+
+    /**
+     * This is used for the options menu, context menu when the use_custom_menu is OFF, and also the
+     * search option dropdown menu.
+     */
+    public ViewInteraction findSystemListMenuItem(String menuLabel) {
+        // System built-in menu dropdown is a ListView. onData scrolls to the item.
         return onData(new MenuItemMatcher(menuLabel))
                 .inAdapterView(withClassName(endsWith("MenuDropDownListView")))
                 .inRoot(isPlatformPopup())
@@ -151,5 +179,20 @@ public class MenuBot extends Bots.BaseBot {
         public void describeTo(Description description) {
             description.appendText("with menu item title: " + mLabel);
         }
+    }
+
+    /** Matcher for the custom menu item root when use_custom_menu flag is ON. */
+    private static Matcher<View> customMenuItemRootMatcher(String label) {
+        return allOf(
+                withId(R.id.menu_item_root),
+                hasDescendant(allOf(withId(R.id.menu_item_title), withText(label))));
+    }
+
+    /** Matcher for the custom menu item content when use_custom_menu flag is ON. */
+    private static Matcher<View> customMenuItemMatcher(String label) {
+        return allOf(
+                withId(R.id.menu_item_content),
+                isDescendantOfA(withId(R.id.menu_recycler_view)),
+                hasDescendant(allOf(withId(R.id.menu_item_title), withText(label))));
     }
 }

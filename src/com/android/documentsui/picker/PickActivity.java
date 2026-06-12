@@ -25,6 +25,7 @@ import static com.android.documentsui.base.State.ACTION_OPEN_TREE;
 import static com.android.documentsui.base.State.ACTION_PICK_COPY_DESTINATION;
 import static com.android.documentsui.util.FlagUtils.isDesktopUxPhase2FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isMovingContentIntoPrivateSpaceEnabled;
+import static com.android.documentsui.util.FlagUtils.isUseCustomMenuEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
@@ -230,7 +231,9 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
                         mState,
                         new DirectoryDetails(this),
                         mInjector.getModel()::getItemCount,
-                        getApplicationContext(),
+                        // When use_custom_menu is ON, we need the activity context to make sure
+                        // M3 theme attributes used in the custom menu can be correctly resolved.
+                        isUseCustomMenuEnabled() ? this : getApplicationContext(),
                         features,
                         mInjector,
                         null);

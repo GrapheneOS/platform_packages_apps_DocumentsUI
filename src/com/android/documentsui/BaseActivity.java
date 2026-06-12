@@ -26,6 +26,7 @@ import static com.android.documentsui.util.FlagUtils.isDesktopUxPhase2FlagEnable
 import static com.android.documentsui.util.FlagUtils.isGetInfoDialogEnabled;
 import static com.android.documentsui.util.FlagUtils.isHomeScreenFilesFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isSearchV2Enabled;
+import static com.android.documentsui.util.FlagUtils.isUseCustomMenuEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseFileSummaryEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isUsePeekPreviewFlagEnabled;
@@ -712,6 +713,29 @@ public abstract class BaseActivity
             getMenuInflater().inflate(getRes(R.menu.sub_menu), subMenuView.getMenu());
         }
 
+        // Use custom menu window for the option menu. onPrepareOptionsMenu() is called every time
+        // before the 3-dot menu is shown, setupCustomOverflowMenu() could be called multiple times,
+        // we are doing this to make sure the custom menu is injected for edge scenarios like
+        // window size change.
+        if (isUseCustomMenuEnabled() && (mInjector.menuManager.getPopupMenuController() != null)) {
+            final Toolbar toolbar = findViewById(getRes(R.id.toolbar));
+            // `toolbar.post()` is not sufficient here. For example, when the search is open in the
+            // compact layout, there's no 3-dot menu shown, when we change the screen size to the
+            // medium layout, we couldn't find it and bind our own click listener, the bind needs to
+            // happen after the search is closed, hence onGlobalLayout is needed.
+            toolbar.getViewTreeObserver()
+                    .addOnGlobalLayoutListener(
+                            () -> {
+                                mInjector
+                                        .menuManager
+                                        .getPopupMenuController()
+                                        .injectOverflowMenuToToolbar(
+                                                toolbar,
+                                                this::onOptionsItemSelected,
+                                                () -> onPrepareOptionsMenu(menu));
+                            });
+        }
+
         return showMenu;
     }
 
@@ -746,6 +770,10 @@ public abstract class BaseActivity
             if (mState != null && mState.sortModel != null && mSortModelUpdateListener != null) {
                 mState.sortModel.removeListener(mSortModelUpdateListener);
             }
+        }
+        // To prevent potential popup window leaking.
+        if (isUseCustomMenuEnabled() && mInjector.menuManager.getPopupMenuController() != null) {
+            mInjector.menuManager.getPopupMenuController().dismissActivePopupMenu();
         }
         DocumentsApplication.invalidateUserManagerState(this);
         super.onDestroy();

@@ -15,8 +15,10 @@
 -->
 
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="@dimen/menu_item_width"
+    android:id="@+id/menu_item_root"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:minWidth="@dimen/menu_item_min_width"
     android:orientation="vertical">
 
     <View
@@ -48,8 +50,17 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:layout_marginEnd="@dimen/menu_item_text_margin_end"
             android:textAppearance="@style/MenuItemTextAppearanceM3"
             android:ellipsize="end"
+            android:singleLine="true" />
+
+        <TextView
+            android:id="@+id/menu_item_shortcut"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|center_vertical"
+            android:textAppearance="@style/MenuItemShortcutAppearanceM3"
             android:singleLine="true" />
 
     </LinearLayout>

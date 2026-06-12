@@ -116,6 +116,7 @@
         <item name="android:minWidth">@dimen/button_touch_size_m3</item>
     </style>
 
+    <!-- Remove this after use_custom_menu flag is fully launched. -->
     <style name="OverflowMenuStyleM3" parent="@style/Widget.Material3.PopupMenu.Overflow">
         <item name="android:overlapAnchor">false</item>
     </style>

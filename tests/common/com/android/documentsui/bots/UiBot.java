@@ -32,6 +32,7 @@ import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
 import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
+import static com.android.documentsui.util.FlagUtils.isUseCustomMenuEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
@@ -331,15 +332,21 @@ public class UiBot extends Bots.BaseBot {
             onView(toolbarOrSelectionBarMatcher).perform(clickAndRetryOnLongPress());
             try {
                 // Wait for the menu popup window to appear.
-                onView(withClassName(endsWith("MenuDropDownListView")))
-                        .inRoot(isPlatformPopup())
-                        .check(matches(isDisplayed()));
+                if (isUseCustomMenuEnabled()) {
+                    onView(withId(R.id.menu_recycler_view))
+                            .inRoot(isPlatformPopup())
+                            .check(matches(isDisplayed()));
+                } else {
+                    onView(withClassName(endsWith("MenuDropDownListView")))
+                            .inRoot(isPlatformPopup())
+                            .check(matches(isDisplayed()));
+                }
                 // Exit loop if the above succeeds: the popup is displayed.
                 break;
             } catch (NoMatchingViewException | NoMatchingRootException | AssertionFailedError e) {
                 if (i == MAX_ATTEMPTS) {
                     throw new AssertionError(
-                            "Failed to find menup popup after " + i + " attempts", e);
+                            "Failed to find menu popup after " + i + " attempts", e);
                 }
             }
         }

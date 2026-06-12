@@ -24,6 +24,7 @@ import androidx.recyclerview.selection.SelectionTracker
 import com.android.documentsui.base.EventHandler
 import com.android.documentsui.dirlist.DirectoryFragment
 import com.android.documentsui.dirlist.FocusHandler
+import com.android.documentsui.util.FlagUtils.Companion.isUseCustomMenuEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isUseMaterial3FlagEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isVisualSignalsFlagEnabled
 import com.android.documentsui.util.Material3Config.Companion.getRes
@@ -100,6 +101,10 @@ class SelectionBarController(
         selectionBar.title = title
         selectionBar.setNavigationIcon(getRes(R.drawable.ic_cancel))
         selectionBar.setNavigationContentDescription(R.string.clear_selection)
+        // We still need this setOnMenuItemClickListener() even after adding the custom menu below
+        // (injectOverflowMenuToToolbar() in updateSelectionMenu()) because the new
+        // popupMenuController only handle the menu item click inside the dropdown, we still need
+        // something to handle the menu items on the bar.
         selectionBar.setOnMenuItemClickListener { menuItemClicker?.accept(it) == true }
         selectionBar.setNavigationOnClickListener { closeSelectionBar() }
         updateSelectionMenu()
@@ -118,6 +123,15 @@ class SelectionBarController(
             }
         }
         menuManager.updateActionMenu(selectionBar.menu, selectionDetails)
+        // For selection bar the onPrepareOptionsMenu callback is not required, just pass an empty
+        // callback.
+        if (isUseCustomMenuEnabled()) {
+            menuManager.popupMenuController?.injectOverflowMenuToToolbar(
+                selectionBar,
+                { menuItemClicker?.accept(it) == true },
+                /* onPrepareOptionsMenu= */ { true },
+            )
+        }
     }
 
     fun invalidate() {

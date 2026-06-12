@@ -21,6 +21,7 @@ import static android.view.KeyEvent.KEYCODE_REFRESH;
 import static com.android.documentsui.OperationDialogFragment.DIALOG_TYPE_UNKNOWN;
 import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.util.FlagUtils.isUseApprovedDocumentHandlerEnabled;
+import static com.android.documentsui.util.FlagUtils.isUseCustomMenuEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isVisualSignalsFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
@@ -217,7 +218,9 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
                                 return clipper.hasItemsToPaste();
                             }
                         },
-                        getApplicationContext(),
+                        // When use_custom_menu is ON, we need the activity context to make sure
+                        // M3 theme attributes used in the custom menu can be correctly resolved.
+                        isUseCustomMenuEnabled() ? this : getApplicationContext(),
                         mInjector.selectionMgr,
                         mProviders,
                         mInjector.getModel()::getItemUri,
@@ -563,7 +566,9 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
         // TODO: All key events should be statically bound using alphabeticShortcut.
         // But not working.
         //
-        // For example, see b/112946565
+        // For example, see b/112946565.
+        // Note: the shortcut key definition here need to be consistent with the menu resource XML
+        // files.
 
         if (event.hasModifiers(KeyEvent.META_CTRL_ON)) {
             switch (keyCode) {
