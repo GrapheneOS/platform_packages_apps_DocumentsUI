@@ -892,6 +892,22 @@ public class ActionHandlerTest {
     }
 
     @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
+    public void testInitLocation_LaunchToTrash() throws Exception {
+        Intent intent = mActivity.getIntent();
+        intent.setAction(Shared.ACTION_VIEW_TRASH);
+
+        mHandler.initLocation(intent);
+
+        mEnv.beforeAsserts();
+
+        assertEquals(TestProvidersAccess.TRASH_ROOT, mEnv.state.stack.getRoot());
+        mActivity.refreshCurrentRootAndDirectory.assertCalled();
+    }
+
+    @Test
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_HOME_SCREEN_FILES_RO})
     public void testInitLocation_LaunchToScreenshots() throws Exception {
         Intent intent = mActivity.getIntent();

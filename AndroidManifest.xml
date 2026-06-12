@@ -245,6 +245,17 @@
             </intent-filter>
         </activity-alias>
 
+        <activity-alias android:name=".ViewTrashActivity"
+                android:targetActivity=".files.FilesActivity"
+                  android:exported="true"
+                  android:enabled="false">
+            <intent-filter>
+                <action android:name="android.settings.VIEW_TRASH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
+
         <activity
             android:name=".ScopedAccessActivity"
             android:exported="true"
@@ -311,6 +322,13 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.PRE_BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver android:name=".PackageReplacedReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
 
