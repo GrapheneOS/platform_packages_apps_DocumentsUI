@@ -285,6 +285,10 @@
   public float getHalfExpandedRatio();
 }
 
+-keep class com.android.documentsui.JobPanelController {
+  public void setDisableAnimation(boolean);
+}
+
 -keep class com.android.documentsui.JobPanelViewModel$Companion {
   public void setDisableAutoDismiss(boolean);
 }

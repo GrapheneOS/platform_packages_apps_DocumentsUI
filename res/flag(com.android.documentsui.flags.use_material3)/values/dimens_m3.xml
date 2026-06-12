@@ -284,6 +284,7 @@
     <dimen name="job_progress_toolbar_badge_outline_width">1dp</dimen>
     <!-- Includes outline. -->
     <dimen name="job_progress_toolbar_badge_diameter">8dp</dimen>
+    <dimen name="job_progress_toolbar_transition_translate_x">48dp</dimen>
     <!-- The main margin is controlled above on paddingStart, zeroing toolbar_content_insets to
          avoid pushing the title or button further. -->
     <dimen name="toolbar_content_inset_start">0dp</dimen>

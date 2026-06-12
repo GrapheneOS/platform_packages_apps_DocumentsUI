@@ -15,6 +15,10 @@
  */
 package com.android.documentsui
 
+import android.animation.Animator
+import android.animation.AnimatorInflater
+import android.animation.AnimatorListenerAdapter
+import android.animation.AnimatorSet
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -366,32 +370,78 @@ class JobPanelController(
     /** Adapter used to display JobProgresses in the recycler list. */
     private var progressListAdapter: ProgressListAdapter? = null
 
+    /** Whether the menu icon was showing. Used to know when the icon is entering/exiting. */
+    private var menuIconWasShowing = false
+
+    /** Disable animation for tests. */
+    @VisibleForTesting var disableAnimation = false
+
     init {
         val filter = IntentFilter(FileOperationService.ACTION_PROGRESS)
         activityContext.registerReceiver(this, filter, Context.RECEIVER_NOT_EXPORTED)
     }
 
+    private fun createEnterAnim(view: View) {
+        (AnimatorInflater.loadAnimator(view.context, R.animator.job_progress_toolbar_icon_enter)
+                as AnimatorSet)
+            .apply {
+                setTarget(view)
+                start()
+            }
+    }
+
+    private fun createExitAnim(view: View, callback: () -> Unit) {
+        (AnimatorInflater.loadAnimator(view.context, R.animator.job_progress_toolbar_icon_exit)
+                as AnimatorSet)
+            .apply {
+                setTarget(view)
+                addListener(
+                    object : AnimatorListenerAdapter() {
+                        override fun onAnimationEnd(animation: Animator) {
+                            callback()
+                        }
+                    }
+                )
+                start()
+            }
+    }
+
     private fun updateMenuItem(menuIconState: MenuIconState, animate: Boolean) {
+        val shouldAnimate = animate && !disableAnimation
         if (menuIconState is MenuIconState.INVISIBLE) {
             popup?.dismiss()
         }
 
+        val showing = menuIconState !is MenuIconState.INVISIBLE
         listOfNotNull(optionsMenuItem, actionMenuItem).forEach {
-            Menus.setEnabledAndVisible(it, menuIconState !is MenuIconState.INVISIBLE)
-            val icon =
-                it.actionView!!.findViewById<ProgressBar>(R.id.job_progress_toolbar_indicator)
-            when (menuIconState) {
-                is MenuIconState.INDETERMINATE -> icon.isIndeterminate = true
-                is MenuIconState.VISIBLE ->
-                    icon.apply {
-                        isIndeterminate = false
-                        setProgress(menuIconState.totalProgress, animate)
-                    }
-                is MenuIconState.INVISIBLE -> {}
+            val applyMenuItemChange = {
+                Menus.setEnabledAndVisible(it, showing)
+                val icon =
+                    it.actionView!!.findViewById<ProgressBar>(R.id.job_progress_toolbar_indicator)
+                when (menuIconState) {
+                    is MenuIconState.INDETERMINATE -> icon.isIndeterminate = true
+                    is MenuIconState.VISIBLE ->
+                        icon.apply {
+                            isIndeterminate = false
+                            setProgress(menuIconState.totalProgress, shouldAnimate)
+                        }
+                    is MenuIconState.INVISIBLE -> {}
+                }
+                val badge = it.actionView!!.findViewById<ImageView>(R.id.job_progress_toolbar_badge)
+                badge.isVisible = menuIconState.hasFailures
             }
-            val badge = it.actionView!!.findViewById<ImageView>(R.id.job_progress_toolbar_badge)
-            badge.isVisible = menuIconState.hasFailures
+            if (shouldAnimate) {
+                if (!menuIconWasShowing && showing) {
+                    createEnterAnim(it.actionView!!)
+                } else if (menuIconWasShowing && !showing) {
+                    it.setEnabled(false)
+                    createExitAnim(it.actionView!!, applyMenuItemChange)
+                    return@forEach
+                }
+            }
+            applyMenuItemChange()
         }
+        menuIconWasShowing = showing
     }
 
     fun setOptionsMenuItem(newMenuItem: MenuItem?) {
