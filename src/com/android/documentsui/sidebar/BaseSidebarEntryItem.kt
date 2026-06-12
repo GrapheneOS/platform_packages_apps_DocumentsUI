@@ -140,15 +140,6 @@ abstract class BaseSidebarEntryItem(
     private fun bindTitle(view: View) {
         val titleView = view.findViewById<View?>(android.R.id.title) as TextView?
         titleView!!.text = title
-        if (isUseMaterial3FlagEnabled()) {
-            titleView.setTextAppearance(
-                if (isSelected) {
-                    getRes(R.style.DrawerMenuPrimary_Emphasized)
-                } else {
-                    getRes(R.style.DrawerMenuPrimary)
-                }
-            )
-        }
     }
 
     protected fun bindSummary(view: View, summary: String?) {

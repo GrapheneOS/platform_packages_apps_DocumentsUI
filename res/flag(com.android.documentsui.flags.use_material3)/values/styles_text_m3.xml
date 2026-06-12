@@ -122,10 +122,6 @@
         <item name="android:textColor">@color/item_root_primary_text_m3</item>
     </style>
 
-    <style name="DrawerMenuPrimaryM3.Emphasized" parent="@style/TextAppearance.DocumentsUI.LabelLarge.Emphasized">
-        <item name="android:textColor">@color/item_root_primary_text_m3</item>
-    </style>
-
     <style name="DrawerMenuSecondaryM3" parent="@style/TextAppearance.DocumentsUI.BodySmall">
         <item name="android:textColor">@color/item_root_secondary_text_m3</item>
     </style>
