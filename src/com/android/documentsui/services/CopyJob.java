@@ -36,6 +36,7 @@ import static com.android.documentsui.services.FileOperationService.EXTRA_OPERAT
 import static com.android.documentsui.services.FileOperationService.MESSAGE_FINISH;
 import static com.android.documentsui.services.FileOperationService.MESSAGE_PROGRESS;
 import static com.android.documentsui.services.FileOperationService.OPERATION_COPY;
+import static com.android.documentsui.util.FlagUtils.isSpeedometerEnabled;
 import static com.android.documentsui.util.FlagUtils.isStopCopyOnException;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isVisualSignalsFlagEnabled;
@@ -76,6 +77,7 @@ import android.util.ArrayMap;
 import android.util.Log;
 import android.webkit.MimeTypeMap;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.annotation.VisibleForTesting;
 
@@ -90,6 +92,7 @@ import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.clipping.UrisSupplier;
 import com.android.documentsui.roots.ProvidersCache;
 import com.android.documentsui.services.FileOperationService.OpType;
+import com.android.documentsui.util.FlagUtils;
 import com.android.documentsui.util.FormatUtils;
 
 import java.io.FileDescriptor;
@@ -109,6 +112,7 @@ class CopyJob extends ResolvedResourcesJob {
     private static final String TAG = "CopyJob";
 
     private static final long LOADING_TIMEOUT = 60000; // 1 min
+    private static final long INTERMEDIARY_SYNC_BYTES = 32 * 1024 * 1024; // 32 MB
 
     final ArrayList<DocumentInfo> convertedFiles = new ArrayList<>();
     DocumentInfo mDstInfo;
@@ -213,6 +217,7 @@ class CopyJob extends ResolvedResourcesJob {
     @Override
     JobProgress getJobProgress() {
         if (mProgressTracker == null) {
+
             return new JobProgress(
                     id,
                     operationType,
@@ -223,7 +228,8 @@ class CopyJob extends ResolvedResourcesJob {
                     failedDocs,
                     failedUris,
                     failedPaths,
-                    createdUris,
+                    mCreatedSourceUris,
+                    mCreatedUris,
                     stack);
         }
         mProgressTracker.updateEstimateRemainingTime();
@@ -237,7 +243,8 @@ class CopyJob extends ResolvedResourcesJob {
                 failedDocs,
                 failedUris,
                 failedPaths,
-                createdUris,
+                mCreatedSourceUris,
+                mCreatedUris,
                 stack,
                 mProgressTracker.getCurrentBytes(),
                 mProgressTracker.getRequiredBytes(),
@@ -255,6 +262,8 @@ class CopyJob extends ResolvedResourcesJob {
             return false;
         }
         mProgressTracker = createProgressTracker();
+        mProgressTracker.setEstimationType(
+                isSpeedometerEnabled() ? EstimationType.SPEEDOMETER : EstimationType.EMA);
 
         // Check if user has canceled this task. We should check it again here as user cancels
         // tasks in main thread, but this is running in a worker thread. calculateSize() may
@@ -433,7 +442,9 @@ class CopyJob extends ResolvedResourcesJob {
                             DocumentsContract.copyDocument(
                                     wrap(getClient(src)), src.derivedUri, dstDirInfo.derivedUri);
                     if (newUri != null) {
-                        createdUris.add(newUri);
+                        if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled()) {
+                            onFileSucceeded(src.derivedUri, newUri);
+                        }
                         Metrics.logFileOperated(operationType, MetricConsts.OPMODE_PROVIDER);
                         makeOptimizedCopyProgress(src);
                         return;
@@ -529,8 +540,6 @@ class CopyJob extends ResolvedResourcesJob {
                     dest.derivedUri);
         }
 
-        createdUris.add(dstUri);
-
         DocumentInfo dstInfo = null;
         try {
             dstInfo = DocumentInfo.fromUri(dest.userId.getContentResolver(service), dstUri,
@@ -546,6 +555,10 @@ class CopyJob extends ResolvedResourcesJob {
             copyDirectoryHelper(src, dstInfo);
         } else {
             copyFileHelper(src, dstInfo, dest, dstMimeType);
+        }
+
+        if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled()) {
+            onFileSucceeded(src.derivedUri, dstUri);
         }
     }
 
@@ -702,11 +715,31 @@ class CopyJob extends ResolvedResourcesJob {
 
                 try {
                     final Int64Ref last = new Int64Ref(0);
-                    FileUtils.copy(in, out, mSignal, Runnable::run, (long progress) -> {
-                        final long delta = progress - last.value;
-                        last.value = progress;
-                        makeCopyProgress(delta);
-                    });
+                    final Int64Ref lastSync = new Int64Ref(0);
+
+                    FileUtils.copy(
+                            in,
+                            out,
+                            mSignal,
+                            Runnable::run,
+                            (long progress) -> {
+                                final long delta = progress - last.value;
+                                last.value = progress;
+                                makeCopyProgress(delta);
+
+                                if (useSpeedometer()) {
+                                    if (progress - lastSync.value >= INTERMEDIARY_SYNC_BYTES) {
+                                        try {
+                                            Os.fdatasync(dstFd);
+                                            lastSync.value = progress;
+                                        } catch (ErrnoException e) {
+                                            // Ignore intermediary sync errors, let final sync or
+                                            // stream closure handle them
+                                            Log.w(TAG, "Failed intermediary sync", e);
+                                        }
+                                    }
+                                }
+                            });
                 } catch (OperationCanceledException e) {
                     if (DEBUG) {
                         Log.d(TAG, "Canceled copy mid-copy of: " + src.derivedUri);
@@ -774,6 +807,10 @@ class CopyJob extends ResolvedResourcesJob {
             FileUtils.closeQuietly(in);
             FileUtils.closeQuietly(out);
         }
+    }
+
+    private boolean useSpeedometer() {
+        return mProgressTracker != null && mProgressTracker.useSpeedometer();
     }
 
     /**
@@ -1044,17 +1081,41 @@ class CopyJob extends ResolvedResourcesJob {
     }
 
     @VisibleForTesting
+    public enum EstimationType {
+        EMA,
+        SPEEDOMETER
+    }
+
+    @VisibleForTesting
     static abstract class CopyJobProgressTracker implements ProgressTracker {
-        private LongSupplier mElapsedRealTimeSupplier;
-        // Speed estimation.
+        protected final LongSupplier mElapsedRealTimeSupplier;
+
+        // Speed estimation (Old EMA logic)
         private long mStartTime = -1;
         private long mDataProcessedSample;
         private long mSampleTime;
         private long mSpeed;
-        private long mRemainingTime = -1;
+        protected long mRemainingTime = -1;
+
+        // Speed estimation (Speedometer logic)
+        @Nullable protected Speedometer mSpeedometer;
+
+        private EstimationType mEstimationType = EstimationType.EMA;
 
         public CopyJobProgressTracker(LongSupplier timeSupplier) {
             mElapsedRealTimeSupplier = timeSupplier;
+        }
+
+        @VisibleForTesting
+        public void setEstimationType(EstimationType type) {
+            mEstimationType = type;
+        }
+
+        protected boolean useSpeedometer() {
+            if (mEstimationType != null) {
+                return mEstimationType == EstimationType.SPEEDOMETER;
+            }
+            return isSpeedometerEnabled();
         }
 
         protected void onBytesCopied(long numBytes) {
@@ -1105,6 +1166,15 @@ class CopyJob extends ResolvedResourcesJob {
          * @param dataRequired the number of data required.
          */
         protected void estimateRemainingTime(final long dataProcessed, final long dataRequired) {
+            if (useSpeedometer()) {
+                if (mSpeedometer == null) {
+                    mSpeedometer = new Speedometer(dataRequired, mElapsedRealTimeSupplier);
+                } else {
+                    mSpeedometer.setTotalBytes(dataRequired);
+                }
+                mSpeedometer.update(dataProcessed);
+                return;
+            }
             final long currentTime = mElapsedRealTimeSupplier.getAsLong();
             final long elapsedTime = currentTime - mStartTime;
             final long sampleDuration = Math.max(elapsedTime - mSampleTime, 1L); // avoid dividing 0
@@ -1126,7 +1196,11 @@ class CopyJob extends ResolvedResourcesJob {
 
         @Override
         public long getRemainingTimeEstimate() {
-            return mRemainingTime;
+            if (useSpeedometer()) {
+                return mSpeedometer == null ? -1L : mSpeedometer.getRemainingTimeEstimate();
+            } else {
+                return mRemainingTime;
+            }
         }
     }
 

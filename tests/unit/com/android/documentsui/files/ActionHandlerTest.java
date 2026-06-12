@@ -200,11 +200,6 @@ public class ActionHandlerTest {
         expected.putExtra(Shared.EXTRA_STACK, (Parcelable) path);
 
         Intent actual = mActivity.startActivity.getLastValue();
-        expected.addFlags(
-                Intent.FLAG_ACTIVITY_NEW_DOCUMENT
-                        | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
-                        | Intent.FLAG_ACTIVITY_NEW_TASK);
-        expected.setData(actual.getData());
         assertEquals(expected.toString(), actual.toString());
     }
 

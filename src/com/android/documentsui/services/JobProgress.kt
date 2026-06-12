@@ -46,7 +46,8 @@ constructor(
     @JvmField val failedDocs: ArrayList<DocumentInfo> = ArrayList(),
     @JvmField val failedUris: ArrayList<Uri> = ArrayList(),
     @JvmField val failedPaths: ArrayList<String> = ArrayList(),
-    @JvmField val createdUris: ArrayList<Uri> = ArrayList(),
+    @JvmField val createdSourceUris: List<Uri> = ArrayList(),
+    @JvmField val createdUris: List<Uri> = ArrayList(),
     @JvmField val destination: DocumentStack? = null,
     @JvmField val currentBytes: Long = -1,
     @JvmField val requiredBytes: Long = -1,
@@ -135,6 +136,7 @@ constructor(
             writeTypedList(failedDocs)
             writeTypedList(failedUris)
             writeStringList(failedPaths)
+            writeTypedList(createdSourceUris)
             writeTypedList(createdUris)
             writeParcelable(destination, flags)
             writeLong(currentBytes)
@@ -155,6 +157,7 @@ constructor(
                 parcel.createTypedArrayList(DocumentInfo.CREATOR)!!,
                 parcel.createTypedArrayList(Uri.CREATOR)!!,
                 parcel.createStringArrayList()!!,
+                parcel.createTypedArrayList(Uri.CREATOR)!!,
                 parcel.createTypedArrayList(Uri.CREATOR)!!,
                 ParcelCompat.readParcelable(
                     parcel,

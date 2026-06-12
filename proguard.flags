@@ -425,3 +425,6 @@
 -keep class com.android.documentsui.ui.menu.CustomPopupMenu { *; }
 -keep class com.android.documentsui.ui.menu.CustomPopupMenuAdapter { *; }
 -keep class com.android.documentsui.ui.menu.PopupMenuController { *; }
+
+# Keep Speedometer for unit tests.
+-keep class com.android.documentsui.services.Speedometer { *; }

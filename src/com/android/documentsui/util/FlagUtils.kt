@@ -54,6 +54,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 Flags.FLAG_GET_INFO_DIALOG,
                 Flags.FLAG_INCLUDE_REMOTE_ROOTS_IN_RECENTS,
                 Flags.FLAG_STOP_COPY_ON_EXCEPTION,
+                Flags.FLAG_USE_CONTINUOUS_SEARCH_ONLY,
                 Flags.FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API,
                 Flags.FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER,
                 Flags.FLAG_UPDATE_LOADING_STATE_ON_NULL_EXTRAS,
@@ -62,6 +63,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 Flags.FLAG_HIDE_NON_SEARCH_CHIPS,
                 Flags.FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS,
                 Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER,
+                Flags.FLAG_USE_FILE_OPERATION_SPEEDOMETER,
             )
 
         @JvmStatic
@@ -101,6 +103,18 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                     .overrides
                     .getOrDefault(Flags.FLAG_CONTINUOUS_SEARCH, Flags.continuousSearch())
             return flag && isSearchV2Enabled()
+        }
+
+        @JvmStatic
+        fun isContinuousSearchOnlyEnabled(): Boolean {
+            val flag =
+                getInstance()
+                    .overrides
+                    .getOrDefault(
+                        Flags.FLAG_USE_CONTINUOUS_SEARCH_ONLY,
+                        Flags.useContinuousSearchOnly(),
+                    )
+            return flag && isContinuousSearchEnabled()
         }
 
         @JvmStatic
@@ -207,6 +221,16 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
         }
 
         @JvmStatic
+        fun isHomeScreenFileOperationsContentProviderEnabled(): Boolean {
+            return getInstance()
+                .overrides
+                .getOrDefault(
+                    Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER,
+                    Flags.homescreenFileOperationsContentprovider(),
+                )
+        }
+
+        @JvmStatic
         fun isUseFileSummaryEnabled(): Boolean {
             return isUseMaterial3FlagEnabled() &&
                 getInstance()
@@ -299,6 +323,16 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
             return getInstance()
                 .overrides
                 .getOrDefault(Flags.FLAG_STOP_COPY_ON_EXCEPTION, Flags.stopCopyOnException())
+        }
+
+        @JvmStatic
+        fun isSpeedometerEnabled(): Boolean {
+            return getInstance()
+                .overrides
+                .getOrDefault(
+                    Flags.FLAG_USE_FILE_OPERATION_SPEEDOMETER,
+                    Flags.useFileOperationSpeedometer(),
+                )
         }
 
         @JvmStatic

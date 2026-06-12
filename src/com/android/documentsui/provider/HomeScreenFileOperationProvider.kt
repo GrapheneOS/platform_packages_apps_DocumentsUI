@@ -25,6 +25,7 @@ import android.content.IntentFilter
 import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
+import android.os.DeadObjectException
 import android.os.Message
 import android.os.Messenger
 import android.os.Process
@@ -32,6 +33,7 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.util.Log
 import androidx.annotation.Keep
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.IntentCompat
 import androidx.core.os.BundleCompat
 import com.android.documentsui.DocumentsApplication
@@ -111,7 +113,7 @@ class HomeScreenFileOperationProvider : ContentProvider() {
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
         Log.d(TAG, "Operation request received: method=$method, arg=$arg")
 
-        if (method !in listOf(METHOD_COPY, METHOD_MOVE)) {
+        if (method !in listOf(METHOD_COPY, METHOD_MOVE, METHOD_MOVE_OR_COPY)) {
             Log.w(TAG, "Unsupported method: $method")
             return Bundle().apply { putBoolean(RET_SUCCESS, false) }
         }
@@ -130,6 +132,28 @@ class HomeScreenFileOperationProvider : ContentProvider() {
 
         val opType =
             when (method) {
+                METHOD_MOVE_OR_COPY -> {
+                    val localCount = uris.count {
+                        it.authority == MediaStore.AUTHORITY ||
+                            (it.authority == AUTHORITY_STORAGE &&
+                                it.path?.startsWith(ROOT_ID_DEVICE) == true)
+                    }
+                    val nonLocalCount = uris.size - localCount
+
+                    if (localCount > 0 && nonLocalCount > 0) {
+                        Log.w(
+                            TAG,
+                            "Mixed batches (local and non-local URIs) are not supported for " +
+                                "moveOrCopyToHomeScreen",
+                        )
+                        return Bundle().apply { putBoolean(RET_SUCCESS, false) }
+                    }
+                    if (localCount > 0) {
+                        FileOperationService.OPERATION_MOVE
+                    } else {
+                        FileOperationService.OPERATION_COPY
+                    }
+                }
                 METHOD_MOVE -> FileOperationService.OPERATION_MOVE
                 else -> FileOperationService.OPERATION_COPY
             }
@@ -231,6 +255,39 @@ class HomeScreenFileOperationProvider : ContentProvider() {
     ): Int = throw UnsupportedOperationException("Unsupported operation")
 
     /**
+     * Add created and failed URIs to the result bundle.
+     *
+     * Since Launcher cannot access ExternalStorageProvider URIs, we convert the URIs to MediaStore
+     * URIs before returning them.
+     *
+     * @param jobProgress the JobProgress.
+     * @param out the bundle to populate.
+     */
+    @VisibleForTesting
+    fun addUrisToBundle(jobProgress: JobProgress, out: Bundle) {
+        val sourceUris = jobProgress.createdSourceUris
+        val destinationUris = jobProgress.createdUris
+
+        check(sourceUris.size == destinationUris.size) {
+            "Source and destination URI lists must have the same size. " +
+                "Source size: ${sourceUris.size}, destination size: ${destinationUris.size}"
+        }
+
+        // We use mapTo to ensure that even if MediaStore resolution fails, we still add a null to
+        // maintain a 1:1 mapping between source and destination URIs.
+        val convertedDestinationUris =
+            destinationUris.mapTo(ArrayList<Uri?>()) { dstUri ->
+                runCatching { MediaStore.getMediaUri(requireContext(), dstUri) }
+                    .onFailure { Log.e(TAG, "Failed to get media store URI", it) }
+                    .getOrNull()
+            }
+
+        out.putParcelableArrayList(CB_ARG_CREATED_SOURCE_URIS, sourceUris.toCollection(ArrayList()))
+        out.putParcelableArrayList(CB_ARG_CREATED_URIS, convertedDestinationUris)
+        out.putParcelableArrayList(CB_ARG_FAILED_URIS, jobProgress.failedUris)
+    }
+
+    /**
      * A wrapper around FileOperation that handles status messages and forwards them back to the
      * callback.
      */
@@ -287,27 +344,7 @@ class HomeScreenFileOperationProvider : ContentProvider() {
          * @param out the bundle to populate.
          */
         private fun addUrisToBundle(jobProgress: JobProgress, out: Bundle) {
-            out.putParcelableArrayList(
-                CB_ARG_CREATED_URIS,
-                convertToMediaStoreUris(jobProgress.createdUris),
-            )
-            out.putParcelableArrayList(CB_ARG_FAILED_URIS, jobProgress.failedUris)
-        }
-
-        /**
-         * Convert a list of URIs to MediaStore URIs.
-         *
-         * @param uris the list of URIs to convert.
-         * @return the list of converted MediaStore URIs.
-         */
-        private fun convertToMediaStoreUris(uris: ArrayList<Uri>?): ArrayList<Uri>? {
-            return uris?.mapNotNullTo(ArrayList()) {
-                runCatching { MediaStore.getMediaUri(requireContext(), it) }
-                    .getOrElse {
-                        Log.e(TAG, "Failed to get media store URI", it)
-                        null
-                    }
-            }
+            this@HomeScreenFileOperationProvider.addUrisToBundle(jobProgress, out)
         }
     }
 
@@ -317,10 +354,12 @@ class HomeScreenFileOperationProvider : ContentProvider() {
         // The informal "API surface" of this ContentProvider
         private const val METHOD_MOVE = "moveToHomeScreen"
         private const val METHOD_COPY = "copyToHomeScreen"
+        private const val METHOD_MOVE_OR_COPY = "moveOrCopyToHomeScreen"
         private const val ARG_URIS = "uris"
         private const val ARG_CALLBACK = "callback"
         private const val RET_SUCCESS = "success"
         private const val CB_ARG_PROGRESS = "progress"
+        private const val CB_ARG_CREATED_SOURCE_URIS = "createdSourceUris"
         private const val CB_ARG_CREATED_URIS = "createdUris"
         private const val CB_ARG_FAILED_URIS = "failedUris"
         private const val CB_MSG_PROGRESS = 1
@@ -343,7 +382,7 @@ class HomeScreenFileOperationProvider : ContentProvider() {
             return try {
                 callback.send(msg)
                 true
-            } catch (e: android.os.DeadObjectException) {
+            } catch (e: DeadObjectException) {
                 Log.w(TAG, "Failed to send message, callback is dead", e)
                 false
             } catch (e: Exception) {

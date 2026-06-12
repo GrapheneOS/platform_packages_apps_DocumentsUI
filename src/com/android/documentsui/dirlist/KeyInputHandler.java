@@ -100,10 +100,19 @@ public final class KeyInputHandler extends KeyboardEventListener<ItemDetails<Str
                     // the focus still moves though (handled inside the above
                     // `mCallbacks.onFocusItem`).
                     if (!event.isCtrlPressed()) {
-                        mSelectionHelper.clearSelection();
                         String focusModelId = mFocusHandler.getFocusModelId();
                         if (focusModelId != null) {
+                            // androidx.recyclerview.selection.SelectionTracker's
+                            // clearSelectionQuietly method is private, so we fake it on the
+                            // onSelectionChanged notifiee side (com.android.documentsui code)
+                            // instead of the notifier side (androidx.recyclerview.selection code).
+                            DirectoryFragment.sIgnoreOnSelectionChanged++;
+                            mSelectionHelper.clearSelection();
+                            DirectoryFragment.sIgnoreOnSelectionChanged--;
+
                             mSelectionHelper.select(focusModelId);
+                        } else {
+                            mSelectionHelper.clearSelection();
                         }
                     }
                 } else {

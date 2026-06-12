@@ -119,16 +119,17 @@ final class MouseInputHandler<K> extends MotionInputHandler<K> {
                 return;
 
             case ItemDetails.SELECTION_HOTSPOT_INSIDE_TOGGLE_SOLO:
-                boolean wasTheOnlyThingSelected = isTheOnlyThingSelected(key);
-                clearSelectionQuietly();
-                if (!wasTheOnlyThingSelected) {
+                if (isTheOnlyThingSelected(key)) {
+                    clearSelection(false);
+                } else {
+                    clearSelection(true);
                     selectItem(item);
                 }
                 return;
 
             case ItemDetails.SELECTION_HOTSPOT_INSIDE_CLEAR_AND_THEN_SET:
                 if (!isTheOnlyThingSelected(key)) {
-                    clearSelectionQuietly();
+                    clearSelection(true);
                     selectItem(item);
                 }
                 return;
@@ -149,7 +150,7 @@ final class MouseInputHandler<K> extends MotionInputHandler<K> {
 
         ItemDetails<K> item = mDetailsLookup.overItemWithSelectionKeyAsItem(e);
         if (item == null) {
-            clearSelectionQuietly();
+            clearSelection(false);
             mFocusDelegate.clearFocus();
             return false;
         }
@@ -171,22 +172,34 @@ final class MouseInputHandler<K> extends MotionInputHandler<K> {
     }
 
     private void focusItemQuietly(@NonNull ItemDetails<K> item) {
-        clearSelectionQuietly();
+        clearSelection(true);
         mFocusDelegate.focusItem(item);
     }
 
-    private void clearSelectionQuietly() {
-        // We use setItemsSelected(..., false) instead of clearSelection() because clearSelection()
-        // triggers ResetManager, which cancels the GestureDetector's double-tap timer. Using a
-        // "quiet" clear allows double-clicks to work even when they cause a selection change
-        // (e.g. one item is selected and we double-click another unselected item).
+    private void clearSelection(boolean quietly) {
+        // We call SelectionTracker.setItemsSelected(..., false) instead of
+        // SelectionTracker.clearSelection() because clearSelection triggers ResetManager, which
+        // cancels the GestureDetector's double-tap timer. Using a "quiet" clear allows
+        // double-clicks to work even when they cause a selection change (e.g. one item is selected
+        // and we double-click another unselected item).
 
-        // We must copy the selection before passing it to setItemsSelected, as setItemsSelected
-        // will modify the underlying selection set, potentially causing a
+        // We must copy the selection before passing it (as an Iterable) to setItemsSelected, as
+        // setItemsSelected will modify the underlying selection set, potentially causing a
         // ConcurrentModificationException if we pass the live set.
         MutableSelection<K> copy = new MutableSelection<>();
         copy.copyFrom(mSelectionTracker.getSelection());
-        mSelectionTracker.setItemsSelected(copy, false);
+
+        // There's a setItemsSelectedQuietly method on the DefaultSelectionTracker concrete
+        // implementation, but it is not yet part of the SelectionTracker abstract superclass. We
+        // could fix that, in the long term, with some thought about how that impacts code outside
+        // of androidx.recyclerview.selection, and there may be a larger API question about how to
+        // suppress intermediate onSelectionChanged notifications (to avoid UI flicker). See also
+        // the clearAndThenSetSelected suggestion. But in the short term, we just use instanceof.
+        if (quietly && (mSelectionTracker instanceof DefaultSelectionTracker)) {
+            ((DefaultSelectionTracker) mSelectionTracker).setItemsSelectedQuietly(copy, false);
+        } else {
+            mSelectionTracker.setItemsSelected(copy, false);
+        }
     }
 
     /**
@@ -295,7 +308,7 @@ final class MouseInputHandler<K> extends MotionInputHandler<K> {
     private boolean onRightClick(@NonNull MotionEvent e) {
         ItemDetails<K> item = mDetailsLookup.overItemWithSelectionKeyAsItem(e);
         if ((item != null) && !mSelectionTracker.isSelected(item.getSelectionKey())) {
-            clearSelectionQuietly();
+            clearSelection(true);
             selectItem(item);
         }
 

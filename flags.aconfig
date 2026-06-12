@@ -218,10 +218,26 @@ flag {
 }
 
 flag {
+    name: "use_continuous_search_only"
+    namespace: "documentsui"
+    description: "Enables continuous search to be the sole provider for search queries."
+    bug: "514456365"
+    is_fixed_read_only: true
+}
+
+flag {
     name: "in_memory_sorting"
     namespace: "documentsui"
     description: "Enables in-memory sorting of cursor results to prevent IPC thrashing."
     bug: "495129247"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "use_file_operation_speedometer"
+    namespace: "documentsui"
+    description: "Enables the new Speedometer estimation algorithm for file operations."
+    bug: "493047305"
     is_fixed_read_only: true
 }
 
@@ -238,5 +254,37 @@ flag {
     namespace: "documentsui"
     description: "Removes the Images / Audio / Videos / Documents file category filters."
     bug: "515297366"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "notify_on_safely_ejected"
+    namespace: "documentsui"
+    description: "Notify user that the root has been safely ejected."
+    bug: "522075975"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "enable_flag_unmountable"
+    namespace: "documentsui"
+    description: "Enable displaying unmountable roots in the sidebar."
+    bug: "522075975"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "enable_eject_confirmation"
+    namespace: "documentsui"
+    description: "Enable displaying an ejection confirmation dialog to the user."
+    bug: "522075975"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "user_defined_shortcuts_ro"
+    namespace: "documentsui"
+    description: "Enables user defined shortcuts to show up on the DocumentsUI sidebar."
+    bug: "522094755"
     is_fixed_read_only: true
 }
