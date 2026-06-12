@@ -15,24 +15,30 @@
  */
 package com.android.documentsui.loaders
 
+import android.content.ContentResolver
 import android.content.Context
 import android.os.Bundle
 import android.platform.test.annotations.EnableFlags
+import android.provider.DocumentsContract.Document
 import androidx.test.filters.SmallTest
 import com.android.documentsui.ContentLock
 import com.android.documentsui.LockingContentObserver
 import com.android.documentsui.base.Lookup
 import com.android.documentsui.base.RootInfo
 import com.android.documentsui.flags.Flags.FLAG_CONTINUOUS_SEARCH
+import com.android.documentsui.flags.Flags.FLAG_IN_MEMORY_SORTING
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY
 import com.android.documentsui.queries.SearchableLocation
 import com.android.documentsui.sorting.SortModel
+import com.android.documentsui.testing.TestCursor
+import com.android.documentsui.testing.TestProvidersAccess
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import org.junit.Test
 import org.junit.experimental.runners.Enclosed
 import org.junit.runner.RunWith
+import org.mockito.Mockito
 
 private fun createContinuousLoader(
     context: Context,
@@ -205,6 +211,55 @@ class ContinuousSearchLoaderTest {
                 )
             // Should not throw any exception.
             loader.reset()
+        }
+
+        @Test
+        @EnableFlags(
+            FLAG_CONTINUOUS_SEARCH,
+            FLAG_USE_SEARCH_V2_READ_ONLY,
+            FLAG_USE_MATERIAL3,
+            FLAG_IN_MEMORY_SORTING,
+        )
+        fun testLoadInBackground_usesInMemorySort_whenOneSourceSorted_andFlagEnabled() {
+            val root = TestProvidersAccess.DOWNLOADS
+            val location = SearchableLocation(root)
+            val spySortModel = Mockito.spy(environment.state.sortModel)
+
+            val loader =
+                createLoader(
+                    activity,
+                    ContentLock(),
+                    LockingContentObserver(ContentLock()) {},
+                    Executors.newSingleThreadExecutor(),
+                    listOf(location),
+                    QueryOptions(10, ALL_RESULTS, null, null, false, null, Bundle()),
+                    "query",
+                    { null },
+                    spySortModel,
+                    null,
+                )
+
+            // Setup a cursor that reports it is already sorted.
+            val sortedCursor =
+                TestCursor(arrayOf(Document.COLUMN_DOCUMENT_ID)).apply {
+                    extras =
+                        Bundle().apply {
+                            putStringArray(
+                                ContentResolver.EXTRA_HONORED_ARGS,
+                                arrayOf(
+                                    ContentResolver.QUERY_ARG_SORT_COLUMNS,
+                                    ContentResolver.QUERY_ARG_SORT_DIRECTION,
+                                ),
+                            )
+                        }
+                }
+            environment.mockProviders[root.authority]?.setNextCursor(sortedCursor)
+
+            loader.loadInBackground()
+
+            // Verify that sortCursor WAS called with 3 arguments.
+            Mockito.verify(spySortModel, Mockito.atLeastOnce())
+                .sortCursor(Mockito.any(), Mockito.any(), Mockito.eq(true))
         }
     }
 }

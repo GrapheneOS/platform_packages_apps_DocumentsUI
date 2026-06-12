@@ -360,6 +360,50 @@ class SingleProviderSearchLoaderTest : BaseLoaderTest() {
     }
 
     /**
+     * Verifies that the loader uses in-memory sorting even when the provider reports sorted
+     * results, provided the in-memory sorting flag is enabled.
+     */
+    @Test
+    @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_IN_MEMORY_SORTING)
+    fun testLoadInBackground_usesInMemorySort_whenProviderReportsSorted_andFlagEnabled() {
+        val queryOptions = QueryOptions(10, ALL_RESULTS, null, null, false, null, Bundle())
+        val spySortModel = Mockito.spy(sortModel)
+        val loader =
+            SingleProviderSearchLoader(
+                activity,
+                location,
+                null,
+                "query",
+                queryOptions,
+                spySortModel,
+                mimeTypeLookup,
+                contentLock,
+            )
+
+        // Set up a cursor that reports it is already sorted using honored args.
+        val sortedCursor =
+            MatrixCursor(columns).apply {
+                extras =
+                    Bundle().apply {
+                        putStringArray(
+                            ContentResolver.EXTRA_HONORED_ARGS,
+                            arrayOf(
+                                ContentResolver.QUERY_ARG_SORT_COLUMNS,
+                                ContentResolver.QUERY_ARG_SORT_DIRECTION,
+                            ),
+                        )
+                    }
+            }
+        environment.mockProviders[root.authority]?.setNextCursor(sortedCursor)
+
+        loader.loadInBackground()
+
+        // Verify that sortCursor WAS called with 3 arguments.
+        Mockito.verify(spySortModel, Mockito.atLeastOnce())
+            .sortCursor(Mockito.any(), Mockito.any(), Mockito.eq(true))
+    }
+
+    /**
      * Verifies that the loader does not skip local sorting when the provider reports only partial
      * sorting.
      */
