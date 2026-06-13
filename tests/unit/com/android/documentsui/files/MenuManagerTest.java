@@ -16,8 +16,6 @@
 
 package com.android.documentsui.files;
 
-import static android.provider.Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API;
-
 import static com.android.documentsui.flags.Flags.FLAG_USE_FILE_SUMMARY;
 import static com.android.documentsui.util.FlagUtils.isDesktopFileHandlingFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isDesktopUxPhase2FlagEnabled;
@@ -52,7 +50,6 @@ import android.os.Build;
 import android.os.Process;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.provider.DocumentsContract.Document;
@@ -613,7 +610,6 @@ public final class MenuManagerTest {
 
     @Test
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({
         Flags.FLAG_CLOUD_FEATURES,
         Flags.FLAG_USE_MATERIAL3,
@@ -1175,9 +1171,8 @@ public final class MenuManagerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testOptionMenu_ModePicker_HiddenInEmptyTrash() {
         state.stack.changeRoot(TestProvidersAccess.TRASH_ROOT);
         mFilesCount = 0;
@@ -1188,9 +1183,8 @@ public final class MenuManagerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testOptionMenu_ModePicker_VisibleInNonEmptyTrash() {
         state.stack.changeRoot(TestProvidersAccess.TRASH_ROOT);
         mFilesCount = 1;
@@ -1381,7 +1375,6 @@ public final class MenuManagerTest {
 
     @Test
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({
         Flags.FLAG_CLOUD_FEATURES,
         Flags.FLAG_USE_MATERIAL3,
@@ -1919,9 +1912,8 @@ public final class MenuManagerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testActionMenu_canTrash_enabled() {
         selectionDetails.canTrash = false;
         mgr.updateActionMenu(testMenu, selectionDetails);
@@ -1933,9 +1925,8 @@ public final class MenuManagerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @DisableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testActionMenu_canTrash_disabled() {
         selectionDetails.canTrash = false;
         mgr.updateActionMenu(testMenu, selectionDetails);
@@ -1948,9 +1939,8 @@ public final class MenuManagerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testActionMenu_canRestoreFromTrash_enabled() {
         selectionDetails.canRestore = false;
         selectionDetails.canDelete = true;
@@ -1978,9 +1968,8 @@ public final class MenuManagerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @DisableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testActionMenu_canRestoreFromTrash_disabled() {
         selectionDetails.canRestore = false;
         selectionDetails.canDelete = true;
@@ -2006,11 +1995,9 @@ public final class MenuManagerTest {
         }
     }
 
-
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testContextMenu_canTrash_enabled() {
         selectionDetails.canTrash = false;
         mgr.updateContextMenu(testMenu, selectionDetails);
@@ -2022,9 +2009,8 @@ public final class MenuManagerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @DisableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testContextMenu_canTrash_disabled() {
         selectionDetails.canTrash = false;
         mgr.updateContextMenu(testMenu, selectionDetails);
@@ -2037,9 +2023,8 @@ public final class MenuManagerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testContextMenu_canRestoreFromTrash_enabled() {
         selectionDetails.canRestore = false;
         mgr.updateContextMenu(testMenu, selectionDetails);
@@ -2051,9 +2036,8 @@ public final class MenuManagerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @DisableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testContextMenu_canRestoreFromTrash_disabled() {
         selectionDetails.canRestore = false;
         mgr.updateContextMenu(testMenu, selectionDetails);

@@ -22,10 +22,8 @@ import android.app.Notification.EXTRA_TITLE
 import android.net.Uri
 import android.os.Build
 import android.platform.test.annotations.EnableFlags
-import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.CheckFlagsRule
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
-import android.provider.Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API
 import androidx.test.filters.MediumTest
 import androidx.test.filters.SdkSuppress
 import com.android.documentsui.TrashDocumentHelper
@@ -54,7 +52,6 @@ import org.junit.Test
  * directories (<parent_1>, <parent_2>) inside ".trash-storage" are then removed.
  */
 @MediumTest
-@RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTS_TRASH_API)
 @EnableFlags(Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO)
 @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
 internal class RestoreJobTest : AbstractJobTest<TrashJob>() {

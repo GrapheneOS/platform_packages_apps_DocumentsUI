@@ -17,7 +17,6 @@
 package com.android.documentsui;
 
 import static android.provider.DocumentsContract.EXTERNAL_STORAGE_PROVIDER_AUTHORITY;
-import static android.provider.Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API;
 
 import static com.android.documentsui.flags.Flags.FLAG_CLOUD_FEATURES;
 import static com.android.documentsui.flags.Flags.FLAG_HOME_SCREEN_FILES_RO;
@@ -47,7 +46,6 @@ import android.os.Build;
 import android.os.PersistableBundle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.provider.DocumentsContract;
@@ -1632,9 +1630,8 @@ public class DragAndDropManagerTests {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testDrop_Trashes_DropOnTrashRoot() throws Exception {
         mActions.nextRootDocument = null;
         mManager.startDrag(
@@ -1669,9 +1666,8 @@ public class DragAndDropManagerTests {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testDrop_Rejects_DropOnDocumentInTrash() {
         mManager.startDrag(
                 mStartDragView,
@@ -1696,9 +1692,8 @@ public class DragAndDropManagerTests {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testUpdateState_UpdatesToTrash_WhenDropOnTrashRoot() {
         mManager.startDrag(
                 mStartDragView,
@@ -1719,9 +1714,8 @@ public class DragAndDropManagerTests {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testUpdateState_UpdatesToNotAllowed_WhenDropOnTrashRoot_NoTrashSupport() {
         mManager.startDrag(
                 mStartDragView,
@@ -1742,9 +1736,8 @@ public class DragAndDropManagerTests {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testUpdateState_UpdatesToNotAllowed_WhenDropOnTrashRoot_NoTrashSupport_MultiFile() {
         mManager.startDrag(
                 mStartDragView,
@@ -1768,9 +1761,8 @@ public class DragAndDropManagerTests {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testUpdateState_UpdatesToNotAllowed_WhenDropOnDocumentInTrash() {
         mManager.startDrag(
                 mStartDragView,
@@ -1792,9 +1784,8 @@ public class DragAndDropManagerTests {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testUpdateState_UpdatesToNotAllowed_WhenFileDoesNotSupportTrash() {
         mManager.startDrag(
                 mStartDragView,
@@ -1816,9 +1807,8 @@ public class DragAndDropManagerTests {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testCanSpringOpen_ReturnsFalse_ForTrashRoot() {
         mManager.startDrag(
                 mStartDragView,
@@ -1835,9 +1825,8 @@ public class DragAndDropManagerTests {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testDrop_Restores_DropOnValidRoot() throws Exception {
         mActions.nextRootDocument = TestEnv.FOLDER_1;
 
@@ -2164,9 +2153,8 @@ public class DragAndDropManagerTests {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testUpdateState_UpdatesToRestore_WhenDropOnValidRoot() {
         // Start dragging a trashed file.
         mManager.startDrag(
@@ -2190,9 +2178,8 @@ public class DragAndDropManagerTests {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testDrop_Rejects_RestoreToDifferentAuthority() {
         // Start dragging a trashed file from HOME provider.
         mManager.startDrag(
@@ -2360,9 +2347,8 @@ public class DragAndDropManagerTests {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testUpdateState_UpdatesToNotAllowed_WhenRestoringToDifferentAuthority() {
         // Start dragging a trashed file from HOME provider.
         mManager.startDrag(

@@ -16,8 +16,6 @@
 
 package com.android.documentsui.dirlist;
 
-import static android.provider.Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API;
-
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 
 import static org.junit.Assert.assertEquals;
@@ -28,7 +26,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.provider.DocumentsContract;
@@ -239,9 +236,8 @@ public class DirectoryAddonsAdapterTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_ENABLE_TRASH_FLOW_RO, Flags.FLAG_USE_MATERIAL3})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testAddsEmptyTrashBanner_OnTrashPage() {
         mTestEnvironment.setIsOnTrashPage(true);
         String[] names = {"123.txt", "234.jpg", "abc.pdf"};

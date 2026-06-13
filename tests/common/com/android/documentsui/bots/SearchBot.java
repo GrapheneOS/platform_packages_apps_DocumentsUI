@@ -310,14 +310,14 @@ public class SearchBot extends Bots.BaseBot {
     }
 
     /**
-     * Clicks the menu item with text with the given ID. This method uses #findListMenuItem to make
-     * sure that the menu item is visible and displayed.
+     * Clicks the menu item with text with the given ID. This method uses #findSystemListMenuItem to
+     * make sure that the menu item is visible and displayed.
      *
      * @param menuId The ID of the text shown in the menu item.
      */
     public void clickMenuItem(@StringRes int menuId) {
         String menuLabel = mContext.getString(menuId);
-        mBots.menu.findListMenuItem(menuLabel).perform(new RelaxedClickAction());
+        mBots.menu.findSystemListMenuItem(menuLabel).perform(new RelaxedClickAction());
     }
 
     /**

@@ -46,6 +46,8 @@ public abstract class TestMenuItem implements MenuItem {
     int groupId;
     int itemId;
     int showAsAction;
+    char mAlphabeticShortcut;
+    int mAlphabeticModifiers;
 
     public static TestMenuItem create(int id) {
         return create(Menu.NONE, id);
@@ -162,5 +164,22 @@ public abstract class TestMenuItem implements MenuItem {
 
     public int getShowAsAction() {
         return this.showAsAction;
+    }
+
+    @Override
+    public MenuItem setAlphabeticShortcut(char alphaChar, int alphaModifiers) {
+        this.mAlphabeticShortcut = alphaChar;
+        this.mAlphabeticModifiers = alphaModifiers;
+        return this;
+    }
+
+    @Override
+    public char getAlphabeticShortcut() {
+        return this.mAlphabeticShortcut;
+    }
+
+    @Override
+    public int getAlphabeticModifiers() {
+        return this.mAlphabeticModifiers;
     }
 }

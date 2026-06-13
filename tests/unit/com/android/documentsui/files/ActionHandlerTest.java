@@ -16,8 +16,6 @@
 
 package com.android.documentsui.files;
 
-import static android.provider.Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API;
-
 import static com.android.documentsui.testing.IntentAsserts.assertHasAction;
 import static com.android.documentsui.testing.IntentAsserts.assertHasExtraIntent;
 import static com.android.documentsui.testing.IntentAsserts.assertHasExtraList;
@@ -46,7 +44,6 @@ import android.os.Build;
 import android.os.Parcelable;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.provider.DocumentsContract;
@@ -422,9 +419,8 @@ public class ActionHandlerTest {
 
     /** Verifies that trashable documents are trashed when the trash feature is enabled. */
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testRunDeleteOrTrashHandler_trashesTrashableDocuments_whenTrashIsEnabled() {
         mEnv.populateStack();
         mEnv.selectionMgr.clearSelection();
@@ -447,9 +443,8 @@ public class ActionHandlerTest {
 
     /** Verifies that non-trashable documents are deleted when the trash feature is enabled. */
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testRunDeleteOrTrashHandler_deletesNonTrashableDocuments_whenTrashIsEnabled() {
         mEnv.populateStack();
         mEnv.selectionMgr.clearSelection();
@@ -472,9 +467,8 @@ public class ActionHandlerTest {
      * their individual trash support.
      */
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @DisableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testRunDeleteOrTrashHandler_deletesAllDocuments_whenTrashIsDisabled() {
         mEnv.populateStack();
         mEnv.selectionMgr.clearSelection();
@@ -892,6 +886,21 @@ public class ActionHandlerTest {
     }
 
     @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_TRASH_FLOW_RO})
+    public void testInitLocation_LaunchToTrash() throws Exception {
+        Intent intent = mActivity.getIntent();
+        intent.setAction(Shared.ACTION_VIEW_TRASH);
+
+        mHandler.initLocation(intent);
+
+        mEnv.beforeAsserts();
+
+        assertEquals(TestProvidersAccess.TRASH_ROOT, mEnv.state.stack.getRoot());
+        mActivity.refreshCurrentRootAndDirectory.assertCalled();
+    }
+
+    @Test
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_HOME_SCREEN_FILES_RO})
     public void testInitLocation_LaunchToScreenshots() throws Exception {
         Intent intent = mActivity.getIntent();
@@ -1098,9 +1107,8 @@ public class ActionHandlerTest {
      * should remain unchanged.
      */
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_ENABLE_TRASH_FLOW_RO, Flags.FLAG_USE_MATERIAL3})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testShowEmptyTrashConfirmationDialog_NoDialog() {
         // Clear the environment to ensure trash is empty
         mEnv.clear();
@@ -1119,10 +1127,9 @@ public class ActionHandlerTest {
      * operations contentprovider flag is disabled.
      */
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_ENABLE_TRASH_FLOW_RO, Flags.FLAG_USE_MATERIAL3})
     @DisableFlags(Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER)
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testPermanentlyDeleteTrashDocuments() {
         // Add a file and move it to the trash
         mEnv.populateStack();
@@ -1153,13 +1160,12 @@ public class ActionHandlerTest {
      * operations contentprovider flag is enabled.
      */
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({
         Flags.FLAG_ENABLE_TRASH_FLOW_RO,
         Flags.FLAG_USE_MATERIAL3,
         Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER
     })
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testPermanentlyDeleteTrashDocuments_flagEnabled() {
         // Add a file and move it to the trash
         mEnv.populateStack();
@@ -1278,9 +1284,8 @@ public class ActionHandlerTest {
 
     /** Verifies that the permanent delete action does nothing if the trash is already empty. */
     @Test
-    @RequiresFlagsEnabled({FLAG_ENABLE_DOCUMENTS_TRASH_API})
     @EnableFlags({Flags.FLAG_ENABLE_TRASH_FLOW_RO, Flags.FLAG_USE_MATERIAL3})
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA, codeName = "B")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     public void testPermanentlyDeleteTrashDocuments_NoItems() {
         // Ensure the environment and trash are empty
         mEnv.clear();

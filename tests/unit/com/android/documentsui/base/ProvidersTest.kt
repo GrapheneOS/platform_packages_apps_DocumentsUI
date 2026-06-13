@@ -16,10 +16,13 @@
 
 package com.android.documentsui.base
 
+import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.documentsui.base.Providers.isMediaDocumentsProviderUri
 import com.android.documentsui.base.Providers.isMediaStoreUri
+import com.android.documentsui.base.Providers.isPrimaryStorageUri
 import com.android.documentsui.base.Providers.isSameProvider
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -36,6 +39,48 @@ class ProvidersTest {
         assertFalse(isMediaStoreUri("content://other/file/1".toUri()))
         assertFalse(isMediaStoreUri("other://media/file/1".toUri()))
         assertFalse(isMediaStoreUri(null))
+    }
+
+    @Test
+    fun testIsMediaDocumentsProviderUri() {
+        assertTrue(
+            isMediaDocumentsProviderUri(
+                DocumentsContract.buildDocumentUri(Providers.AUTHORITY_MEDIA, "audio:1")
+            )
+        )
+        assertFalse(
+            isMediaDocumentsProviderUri(
+                DocumentsContract.buildDocumentUri(Providers.AUTHORITY_STORAGE, "primary:")
+            )
+        )
+        assertFalse(isMediaDocumentsProviderUri("content://other/file/1".toUri()))
+        assertFalse(isMediaDocumentsProviderUri(null))
+    }
+
+    @Test
+    fun testIsPrimaryStorageUri() {
+        assertTrue(
+            isPrimaryStorageUri(
+                DocumentsContract.buildDocumentUri(Providers.AUTHORITY_STORAGE, "primary:file1")
+            )
+        )
+        assertTrue(
+            isPrimaryStorageUri(
+                DocumentsContract.buildDocumentUri(Providers.AUTHORITY_STORAGE, "primary:")
+            )
+        )
+        assertFalse(
+            isPrimaryStorageUri(
+                DocumentsContract.buildDocumentUri(Providers.AUTHORITY_STORAGE, "home:file1")
+            )
+        )
+        assertFalse(
+            isPrimaryStorageUri(
+                DocumentsContract.buildDocumentUri("other_authority", "primary:file1")
+            )
+        )
+        assertFalse(isPrimaryStorageUri("content://${Providers.AUTHORITY_STORAGE}/invalid".toUri()))
+        assertFalse(isPrimaryStorageUri(null))
     }
 
     @Test

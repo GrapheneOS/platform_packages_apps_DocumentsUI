@@ -17,6 +17,7 @@ package com.android.documentsui.base;
 
 import android.content.ContentResolver;
 import android.net.Uri;
+import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 
 import androidx.annotation.Nullable;
@@ -91,5 +92,27 @@ public final class Providers {
 
     public static boolean isRecentsRootUri(@Nullable Uri uri) {
         return uri != null && RECENTS_ROOT_URI.equals(uri.toString());
+    }
+
+    public static boolean isMediaDocumentsProviderUri(@Nullable Uri uri) {
+        return uri != null && AUTHORITY_MEDIA.equals(uri.getAuthority());
+    }
+
+    public static boolean isPrimaryStorageUri(@Nullable Uri uri) {
+        if (uri == null) {
+            return false;
+        }
+
+        if (!AUTHORITY_STORAGE.equals(uri.getAuthority())) {
+            return false;
+        }
+
+        try {
+            String docId = DocumentsContract.getDocumentId(uri);
+            return docId != null && docId.startsWith(ROOT_ID_DEVICE + ":");
+        } catch (IllegalArgumentException e) {
+            // Not a document URI
+            return false;
+        }
     }
 }

@@ -59,6 +59,7 @@
         <item name="snackbarButtonStyle">@style/SnackbarButtonStyleM3</item>
         <item name="snackbarTextViewStyle">@style/SnackbarTextViewStyle</item>
 
+        <!-- Remove this after use_custom_menu flag is fully launched. -->
         <!-- Menus -->
         <item name="actionOverflowMenuStyle">@style/OverflowMenuStyleM3</item>
         <item name="android:itemBackground">@drawable/menu_item_background</item>

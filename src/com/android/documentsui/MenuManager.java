@@ -21,6 +21,7 @@ import static com.android.documentsui.util.FlagUtils.isDesktopUxPhase2FlagEnable
 import static com.android.documentsui.util.FlagUtils.isSyncStateEnabled;
 import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseApprovedDocumentHandlerEnabled;
+import static com.android.documentsui.util.FlagUtils.isUseCustomMenuEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isVisualSignalsFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
@@ -49,6 +50,7 @@ import com.android.documentsui.base.State;
 import com.android.documentsui.dirlist.DirectoryFragment;
 import com.android.documentsui.queries.SearchViewManager;
 import com.android.documentsui.sidebar.RootsFragment;
+import com.android.documentsui.ui.menu.PopupMenuController;
 
 import java.util.List;
 import java.util.Set;
@@ -74,8 +76,17 @@ public abstract class MenuManager {
     /** The current context menu. */
     protected Menu mContextMenu;
 
+    /** The context menu for the sidebar. */
+    protected Menu mSidebarContextMenu;
+
     /** The selection details for the current context menu. */
     protected SelectionDetails mContextMenuDetails;
+
+    /**
+     * The controller for the custom popup menu, which is to replace the system built-in option and
+     * context menu when use_material3 is ON.
+     */
+    @Nullable private final PopupMenuController mPopupMenuController;
 
     public MenuManager(
             SearchViewManager searchManager,
@@ -94,6 +105,16 @@ public abstract class MenuManager {
         mFeatures = features;
         mInjector = injector;
         mApprovedDocMenuController = approvedDocMenuController;
+        if (isUseCustomMenuEnabled()) {
+            mPopupMenuController = new PopupMenuController(context);
+        } else {
+            mPopupMenuController = null;
+        }
+    }
+
+    @Nullable
+    public PopupMenuController getPopupMenuController() {
+        return mPopupMenuController;
     }
 
     /** @see ActionModeController */
@@ -234,10 +255,23 @@ public abstract class MenuManager {
      * correct locations to suppress context menus.
      */
     public void showContextMenu(Fragment f, View v, float x, float y) {
-        // Register context menu here so long-press doesn't trigger this context floating menu.
-        f.registerForContextMenu(v);
-        v.showContextMenu(x, y);
-        f.unregisterForContextMenu(v);
+        if (isUseCustomMenuEnabled() && mPopupMenuController != null) {
+            Menu menu = null;
+            if (f instanceof RootsFragment) {
+                menu = mSidebarContextMenu;
+            } else if (f instanceof DirectoryFragment) {
+                menu = mContextMenu;
+            }
+            if (menu != null) {
+                mPopupMenuController.showContextMenu(
+                        menu, v, (int) x, (int) y, f::onContextItemSelected);
+            }
+        } else {
+            // Register context menu here so long-press doesn't trigger this context floating menu.
+            f.registerForContextMenu(v);
+            v.showContextMenu(x, y);
+            f.unregisterForContextMenu(v);
+        }
     }
 
     /**
@@ -434,6 +468,8 @@ public abstract class MenuManager {
      */
     public void updateSidebarItemContextMenu(Menu menu, SidebarEntryItemInfo itemInfo,
             DocumentInfo docInfo) {
+        mSidebarContextMenu = menu;
+
         MenuItem eject = menu.findItem(getRes(R.id.root_menu_eject_root));
         MenuItem pasteInto = menu.findItem(getRes(R.id.root_menu_paste_into_folder));
         MenuItem openInNewWindow = menu.findItem(getRes(R.id.root_menu_open_in_new_window));

@@ -21,6 +21,7 @@ import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.base.SharedMinimal.VERBOSE;
 import static com.android.documentsui.util.FlagUtils.isHomeScreenFilesFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
+import static com.android.documentsui.util.FlagUtils.isUseCustomMenuEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
@@ -49,6 +50,7 @@ import android.view.View.OnDragListener;
 import android.view.View.OnGenericMotionListener;
 import android.view.ViewGroup;
 import android.widget.ListView;
+import android.widget.PopupMenu;
 
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
@@ -239,21 +241,29 @@ public class RootsFragment extends Fragment {
         // register for context menu when we receive a right click event, and quickly unregister
         // it afterwards to prevent context menus popping up upon long presses.
         // All other motion events will then get passed to OnItemClickListener.
-        mListHandler.setOnGenericMotionListener(new OnGenericMotionListener() {
-            @Override
-            public boolean onGenericMotion(View v, MotionEvent event) {
-                if (Events.isMousyEvent(event)
-                        && event.getButtonState() == MotionEvent.BUTTON_SECONDARY) {
-                    int x = (int) event.getX();
-                    int y = (int) event.getY();
-                    return onRightClick(v, x, y, () -> {
-                        mInjector.menuManager.showContextMenu(
-                                RootsFragment.this, v, x, y);
-                    });
-                }
-                return false;
-            }
-        });
+        mListHandler.setOnGenericMotionListener(
+                new OnGenericMotionListener() {
+                    @Override
+                    public boolean onGenericMotion(View v, MotionEvent event) {
+                        if (Events.isMousyEvent(event)
+                                && event.getButtonState() == MotionEvent.BUTTON_SECONDARY) {
+                            int x = (int) event.getX();
+                            int y = (int) event.getY();
+                            return onRightClick(
+                                    v,
+                                    x,
+                                    y,
+                                    () -> {
+                                        if (isUseCustomMenuEnabled()) {
+                                            inflateCustomContextMenu(v, x, y);
+                                        }
+                                        mInjector.menuManager.showContextMenu(
+                                                RootsFragment.this, v, x, y);
+                                    });
+                        }
+                        return false;
+                    }
+                });
         return view;
     }
 
@@ -1014,6 +1024,23 @@ public class RootsFragment extends Fragment {
 
         BaseActivity activity = getBaseActivity();
         item.createContextMenu(menu, activity.getMenuInflater(), mInjector.menuManager);
+    }
+
+    private void inflateCustomContextMenu(View anchor, int eventX, int eventY) {
+        // The system built-in context menu will be inflated in onCreateContextMenu() which is
+        // called only after v.showContextMenu() (inside mInjector.menuManager.showContextMenu).
+        // When use_custom_menu is ON, we don't call v.showContextMenu() because we want to inject
+        // our custom popup menus, so we need to explicitly inflate the context menu.
+        final Item item = mListHandler.getItemFromViewUnder(eventX, eventY);
+        if (item != null) {
+            // Passing empty menu is okay because the actual menu items will be inflated inside the
+            // MenuManager.
+            final PopupMenu emptyMenu = new PopupMenu(getContext(), anchor);
+            item.createContextMenu(
+                    emptyMenu.getMenu(),
+                    getBaseActivity().getMenuInflater(),
+                    mInjector.menuManager);
+        }
     }
 
     @Override

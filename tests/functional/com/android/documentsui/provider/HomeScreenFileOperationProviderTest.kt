@@ -404,10 +404,38 @@ class HomeScreenFileOperationProviderTest {
 
         val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
 
-        val result = provider.call(METHOD_MOVE_OR_COPY, null, extras)
+        val finishLatch = CountDownLatch(1)
+        val callback =
+            Messenger(
+                object : Handler(Looper.getMainLooper()) {
+                    override fun handleMessage(msg: Message) {
+                        if (msg.what == CB_MSG_FINISH) {
+                            finishLatch.countDown()
+                        }
+                    }
+                }
+            )
+        extras.putParcelable(ARG_CALLBACK, callback)
 
-        assertThat(result).isNotNull()
-        assertThat(result?.getBoolean(RET_SUCCESS)).isFalse()
+        provider.call(METHOD_MOVE_OR_COPY, null, extras)
+
+        val finished = finishLatch.await(30, TimeUnit.SECONDS)
+        assertThat(finished).isTrue()
+
+        val homeScreenDirInfo =
+            DocumentInfo.fromUri(context.contentResolver, homeScreenFolderUri, UserId.DEFAULT_USER)
+
+        storageHelper.assertHasFile(homeScreenDirInfo.documentId, "stub.txt")
+        storageHelper.assertHasFile(homeScreenDirInfo.documentId, "storage.txt")
+
+        // Verify that it was a copy, not a move
+        val testStubDirInfo =
+            DocumentInfo.fromUri(context.contentResolver, testStubUri, UserId.DEFAULT_USER)
+        stubProviderHelper.assertChildCount(testStubDirInfo.documentId, 1)
+
+        val testStorageDirInfo =
+            DocumentInfo.fromUri(context.contentResolver, testStorageUri, UserId.DEFAULT_USER)
+        storageHelper.assertChildCount(testStorageDirInfo.documentId, 1)
     }
 
     @Test
