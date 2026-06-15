@@ -366,16 +366,11 @@
     <string name="search_last_modified_any_time" msgid="6027501367865939696">"যিকোনো সময়ৰ"</string>
     <string name="search_last_modified_1_day" msgid="7775353928859139915">"আজি"</string>
     <string name="search_last_modified_2_days" msgid="7885735119033678756">"কালি"</string>
-    <!-- no translation found for search_last_modified_7_days (2196848438553364656) -->
-    <skip />
-    <!-- no translation found for search_last_modified_last_week (4091781619567116170) -->
-    <skip />
-    <!-- no translation found for search_last_modified_30_days (1908328924623630931) -->
-    <skip />
-    <!-- no translation found for search_last_modified_last_month (2599783690911771529) -->
-    <skip />
-    <!-- no translation found for search_last_modified_this_year (7255990517864657031) -->
-    <skip />
+    <string name="search_last_modified_7_days" msgid="2196848438553364656">"যোৱা ৭ দিন"</string>
+    <string name="search_last_modified_last_week" msgid="4091781619567116170">"যোৱা সপ্তাহত"</string>
+    <string name="search_last_modified_30_days" msgid="1908328924623630931">"যোৱা ৩০ দিন"</string>
+    <string name="search_last_modified_last_month" msgid="2599783690911771529">"যোৱা মাহ"</string>
+    <string name="search_last_modified_this_year" msgid="7255990517864657031">"এই বছৰ"</string>
     <string name="search_last_modified_365_days" msgid="7147134152974373466">"যোৱা বছৰ"</string>
     <string name="search_file_type_all" msgid="6613664493134355781">"আটাইবোৰ প্ৰকাৰ"</string>
     <string name="delete_search_history" msgid="2202015025607694515">"সন্ধান ইতিহাস মচক <xliff:g id="TEXT">%1$s</xliff:g>"</string>
@@ -409,4 +404,6 @@
     <string name="file_open_in_trash_dialog_message" msgid="907046525752260366">"{count,plural, =1{এই বস্তুটো এক্সেছ কৰিবলৈ, এইটো পুনঃস্থাপন কৰক বা ট্ৰেশ্বৰ পৰা বাহিৰলৈ টানি আনি এৰক}one{এই বস্তুবোৰ এক্সেছ কৰিবলৈ, সেইবোৰ পুনঃস্থাপন কৰক বা ট্ৰেশ্বৰ পৰা বাহিৰলৈ টানি আনি এৰক}other{এই বস্তুবোৰ এক্সেছ কৰিবলৈ, সেইবোৰ পুনঃস্থাপন কৰক বা ট্ৰেশ্বৰ পৰা বাহিৰলৈ টানি আনি এৰক}}"</string>
     <string name="file_open_in_trash_dialog_restore_action_button" msgid="3361861500466913305">"পুনঃস্থাপন কৰক"</string>
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"আপুনি বৰ্তমান অফলাইন হৈ আছে। কিছুমান ফাইল আৰু কাৰ্যকাৰিতা উপলব্ধ নহয়। সম্পূৰ্ণ এক্সেছৰ বাবে ইণ্টাৰনেটৰ সৈতে সংযোগ কৰক।"</string>
+    <string name="keyboard_key_enter" msgid="7023277394515935244">"এণ্টাৰ"</string>
+    <string name="keyboard_key_backspace" msgid="7465158587538266635">"বেকস্পেচ"</string>
 </resources>

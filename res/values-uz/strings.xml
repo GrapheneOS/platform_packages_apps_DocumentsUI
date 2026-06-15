@@ -404,4 +404,6 @@
     <string name="file_open_in_trash_dialog_message" msgid="907046525752260366">"{count,plural, =1{Bu obyektdan foydalanish olish uchun uni tiklang yoki chiqitdondan chiqaring}other{Bu obyektlarlardan foydalanish uchun ularni tiklang yoki chiqitdondan chiqaring}}"</string>
     <string name="file_open_in_trash_dialog_restore_action_button" msgid="3361861500466913305">"Tiklash"</string>
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"Hozirda oflaynsiz. Ayrim fayllar va funksiyalar ishlamaydi. Toʻliq ruxsat uchun internetga ulaning."</string>
+    <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
+    <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace"</string>
 </resources>

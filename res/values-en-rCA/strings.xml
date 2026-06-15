@@ -404,4 +404,6 @@
     <string name="file_open_in_trash_dialog_message" msgid="907046525752260366">"{count,plural, =1{To access this item, restore it or drag it out of the trash}other{To access these items, restore them or drag them out of the trash}}"</string>
     <string name="file_open_in_trash_dialog_restore_action_button" msgid="3361861500466913305">"Restore"</string>
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"You are currently offline. Some files and functionality are not available. Connect to the internet for full access."</string>
+    <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
+    <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace"</string>
 </resources>
