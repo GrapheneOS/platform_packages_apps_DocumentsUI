@@ -41,9 +41,9 @@ public class DirectoryResult implements AutoCloseable {
     ContentProviderClient client;
 
     private Cursor mCursor;
-    private Set<String> mFileNames;
-    private String[] mModelIds;
-    private Set<String> mSyncInProgressModelIds;
+    private @Nullable Set<String> mFileNames;
+    private @Nullable String[] mModelIds;
+    private @Nullable Set<String> mSyncInProgressModelIds;
 
     private boolean mHasLimitedFunctionalityWhenOffline = false;
 
@@ -94,19 +94,31 @@ public class DirectoryResult implements AutoCloseable {
         this.client = client;
     }
 
-    public Cursor getCursor() {
+    /**
+     * @return The cursor associated with this directory result.
+     */
+    public @Nullable Cursor getCursor() {
         return mCursor;
     }
 
-    public String[] getModelIds() {
+    /**
+     * @return The model IDs associated with this directory result.
+     */
+    public @Nullable String[] getModelIds() {
         return mModelIds;
     }
 
-    public Set<String> getFileNames() {
+    /**
+     * @return The file names associated with this directory result.
+     */
+    public @Nullable Set<String> getFileNames() {
         return mFileNames;
     }
 
-    public Set<String> getSyncInProgressModelIds() {
+    /**
+     * @return The model IDs for documents that have a sync in progress.
+     */
+    public @Nullable Set<String> getSyncInProgressModelIds() {
         return mSyncInProgressModelIds;
     }
 

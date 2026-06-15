@@ -110,6 +110,11 @@ public class Model {
         }
     }
 
+    private void handleUpdateException(Exception e) {
+        reset(); // Resets this model to avoid access to old cursors.
+        notifyUpdateListeners(e);
+    }
+
     /** Adds a summary update listener. */
     public void addSummaryUpdateListener(SummaryUpdateListener listener) {
         mSummariesUpdate.addSummaryUpdateListener(listener);
@@ -142,6 +147,7 @@ public class Model {
         mIsLoading = false;
         mHasLimitedFunctionalityWhenOffline = false;
         mFileNames.clear();
+        mSyncInProgressModelIds.clear();
         mSummariesUpdate.reset();
         mUpdated = false;
         notifyUpdateListeners();
@@ -173,6 +179,11 @@ public class Model {
         return false;
     }
 
+    /**
+     * Updates the model with the given directory result.
+     *
+     * @param result The directory result to update the model with.
+     */
     public void update(DirectoryResult result) {
         assert(result != null);
         if (DEBUG) {
@@ -181,32 +192,43 @@ public class Model {
 
         if (result.exception != null) {
             Log.e(TAG, "Error while loading directory contents", result.exception);
-            reset(); // Resets this model to avoid access to old cursors.
-            notifyUpdateListeners(result.exception);
+            handleUpdateException(result.exception);
             return;
         }
 
         mCursor = result.getCursor();
+        if (mCursor == null) {
+            handleUpdateException(new IllegalStateException("Cursor is null."));
+            return;
+        }
         mCursorCount = mCursor.getCount();
         doc = result.doc;
 
-        if (result.getModelIds() != null && result.getFileNames() != null) {
-            mIds = result.getModelIds();
-            mFileNames.clear();
-            mFileNames.addAll(result.getFileNames());
-
-            // Populate the positions.
-            mPositions.clear();
-            for (int i = 0; i < mCursorCount; ++i) {
-                mPositions.put(mIds[i], i);
-            }
+        final String[] modelIds = result.getModelIds();
+        final Set<String> fileNames = result.getFileNames();
+        if (modelIds == null || fileNames == null) {
+            handleUpdateException(new IllegalStateException("Model IDs or file names are null."));
+            return;
         }
+
+        mIds = modelIds;
+        mFileNames.clear();
+        mFileNames.addAll(fileNames);
+
+        // Populate the positions.
+        mPositions.clear();
+        for (int i = 0; i < mCursorCount; ++i) {
+            mPositions.put(mIds[i], i);
+        }
+
         // Remember that the model has been updated with result without error.
         mUpdated = true;
 
         if (isSyncStateEnabled()) {
             mSyncInProgressModelIds.clear();
-            mSyncInProgressModelIds.addAll(result.getSyncInProgressModelIds());
+            if (result.getSyncInProgressModelIds() != null) {
+                mSyncInProgressModelIds.addAll(result.getSyncInProgressModelIds());
+            }
             mHasLimitedFunctionalityWhenOffline = result.getHasLimitedFunctionalityWhenOffline();
         }
 

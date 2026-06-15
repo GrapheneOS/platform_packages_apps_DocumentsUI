@@ -663,10 +663,10 @@ class SearchLoaderTest {
                     query = "document",
                 ) { result ->
                     expect.that(result!!.cursor).isNotNull()
-                    val extras = result.cursor.extras
+                    val extras = result.cursor?.extras
                     expect.that(extras).isNotNull()
-                    expect.that(extras.containsKey(DocumentsContract.EXTRA_LOADING)).isTrue()
-                    expect.that(extras.getBoolean(DocumentsContract.EXTRA_LOADING)).isFalse()
+                    expect.that(extras?.containsKey(DocumentsContract.EXTRA_LOADING)).isTrue()
+                    expect.that(extras?.getBoolean(DocumentsContract.EXTRA_LOADING)).isFalse()
                 }
             startLoadingAndAwaitResult(callbacks)
         }
@@ -694,7 +694,7 @@ class SearchLoaderTest {
                     QueryOptions(10, ALL_RESULTS, null, null, false, null, Bundle()),
                     query = commonSearchString,
                 ) { result ->
-                    assertEquals(0, result!!.cursor.getCount())
+                    assertEquals(0, result?.cursor?.count)
                 }
             startLoadingAndAwaitResult(hiddenResultCallbacks)
 
@@ -708,7 +708,7 @@ class SearchLoaderTest {
                     QueryOptions(10, ALL_RESULTS, null, null, true, null, Bundle()),
                     query = commonSearchString,
                 ) { result ->
-                    assertEquals(2, result!!.cursor.getCount())
+                    assertEquals(2, result?.cursor?.count)
                 }
             startLoadingAndAwaitResult(visibleResultCallbacks)
         }
@@ -833,7 +833,7 @@ class SearchLoaderTest {
             loader.startLoading()
             listener.await()
             val firstResult = listener.result!!
-            expect.that(firstResult.fileNames.toTypedArray()).isEqualTo(arrayOf("file-01.txt"))
+            expect.that(firstResult.fileNames?.toTypedArray()).isEqualTo(arrayOf("file-01.txt"))
 
             // Simulate app suspension.
             loader.stopLoading()
@@ -859,7 +859,7 @@ class SearchLoaderTest {
 
             listener.await()
             expect
-                .that(listener.result!!.fileNames.toTypedArray())
+                .that(listener.result?.fileNames?.toTypedArray())
                 .isEqualTo(arrayOf("file-02.txt"))
         }
 
@@ -891,7 +891,7 @@ class SearchLoaderTest {
             loader.startLoading()
             listener.await()
             val firstResult = listener.result!!
-            expect.that(firstResult.fileNames.toTypedArray()).isEqualTo(arrayOf("file-01.txt"))
+            expect.that(firstResult.fileNames?.toTypedArray()).isEqualTo(arrayOf("file-01.txt"))
 
             // Simulate app suspension.
             loader.stopLoading()
@@ -917,7 +917,7 @@ class SearchLoaderTest {
 
             listener.await()
             expect
-                .that(listener.result!!.fileNames.toTypedArray())
+                .that(listener.result?.fileNames?.toTypedArray())
                 .isEqualTo(arrayOf("file-02.txt"))
         }
 
@@ -940,7 +940,7 @@ class SearchLoaderTest {
             expect.that(listener.loadCount).isEqualTo(1)
             expect.that(listener.result).isNotNull()
             expect
-                .that(listener.result!!.fileNames.toTypedArray())
+                .that(listener.result?.fileNames?.toTypedArray())
                 .isEqualTo(arrayOf("file-01.txt"))
 
             // Reset the loader.
@@ -956,7 +956,7 @@ class SearchLoaderTest {
             expect.that(listener.loadCount).isEqualTo(2)
             expect.that(listener.result).isNotNull()
             expect
-                .that(listener.result!!.fileNames.toTypedArray())
+                .that(listener.result?.fileNames?.toTypedArray())
                 .isEqualTo(arrayOf("file-01.txt"))
         }
 
@@ -1020,7 +1020,7 @@ class SearchLoaderTest {
                     query = "document",
                 ) { result ->
                     expect.that(result!!.cursor).isNotNull()
-                    expect.that(result.cursor.count).isEqualTo(0)
+                    expect.that(result.cursor?.count).isEqualTo(0)
                     // The cloud root has limited functionality when offline.
                     expect.that(result.hasLimitedFunctionalityWhenOffline).isTrue()
                 }
@@ -1057,7 +1057,7 @@ class SearchLoaderTest {
                     query = "document",
                 ) { result ->
                     expect.that(result!!.cursor).isNotNull()
-                    expect.that(result.cursor.count).isEqualTo(2)
+                    expect.that(result.cursor?.count).isEqualTo(2)
                     // The cloud root has limited functionality when offline.
                     expect.that(result.hasLimitedFunctionalityWhenOffline).isTrue()
                 }
@@ -1098,7 +1098,7 @@ class SearchLoaderTest {
                     query = "document",
                 ) { result ->
                     expect.that(result!!.cursor).isNotNull()
-                    expect.that(result.cursor.count).isEqualTo(2)
+                    expect.that(result.cursor?.count).isEqualTo(2)
                     // No cloud files present.
                     expect.that(result.hasLimitedFunctionalityWhenOffline).isFalse()
                 }
@@ -1142,7 +1142,7 @@ class SearchLoaderTest {
                     query = "document",
                 ) { result ->
                     expect.that(result!!.cursor).isNotNull()
-                    expect.that(result.cursor.count).isEqualTo(3)
+                    expect.that(result.cursor?.count).isEqualTo(3)
                     // No cloud files present.
                     expect.that(result.hasLimitedFunctionalityWhenOffline).isTrue()
                 }
@@ -1227,7 +1227,7 @@ class SearchLoaderTest {
             expect.that(listener.loadCount).isEqualTo(1)
             expect.that(listener.result).isNotNull()
             expect
-                .that(listener.result!!.fileNames.toTypedArray())
+                .that(listener.result?.fileNames?.toTypedArray())
                 .isEqualTo(arrayOf("file-01.txt"))
 
             // Reset the loader. This is called on the main test thread just like reset is called on

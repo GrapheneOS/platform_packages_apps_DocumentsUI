@@ -1806,7 +1806,12 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                 return;
             }
 
-            List<String> documentIds = Arrays.asList(result.getModelIds());
+            String[] modelIds = result.getModelIds();
+            if (modelIds == null) {
+                return;
+            }
+
+            List<String> documentIds = Arrays.asList(modelIds);
 
             final Uri summaryProviderAuthority = summaryProviderManager.getAuthorityUri();
             if (summaryProviderAuthority == null || Uri.EMPTY.equals(summaryProviderAuthority)) {

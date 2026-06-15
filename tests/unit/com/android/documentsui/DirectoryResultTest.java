@@ -16,6 +16,8 @@
 
 package com.android.documentsui;
 
+import static org.junit.Assert.assertNull;
+
 import android.content.ContentProviderClient;
 import android.database.MatrixCursor;
 
@@ -55,5 +57,15 @@ public class DirectoryResultTest {
 
         Mockito.verify(mClient).close();
         Mockito.verify(mCursor).close();
+    }
+
+    @Test
+    public void testGetters_NullCursor() {
+        DirectoryResult result = new DirectoryResult();
+        result.setCursor(null);
+
+        assertNull(result.getModelIds());
+        assertNull(result.getFileNames());
+        assertNull(result.getSyncInProgressModelIds());
     }
 }
