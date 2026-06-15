@@ -184,8 +184,6 @@ public abstract class BaseActivity
         return mLastSelectedUser;
     }
 
-    private @Nullable SortModel.UpdateListener mSortModelUpdateListener;
-
     public BaseActivity(@LayoutRes int layoutId, String tag) {
         mLayoutId = layoutId;
         mTag = tag;
@@ -565,23 +563,6 @@ public abstract class BaseActivity
                 });
 
         mSortController = SortController.create(this, mState.derivedMode, mState.sortModel);
-
-        if (isUseMaterial3FlagEnabled()) {
-            mSortModelUpdateListener =
-                    (sortModel, updateType) -> {
-                        if ((updateType & SortModel.UPDATE_TYPE_SORTING) != 0
-                                && sortModel.isUserSpecified()
-                                && !isInRecents()) {
-                            LocalPreferences.setUserSort(
-                                    this,
-                                    sortModel.getSortedDimensionId(),
-                                    sortModel.getCurrentSortDirection());
-                        }
-                    };
-
-            mState.sortModel.addListener(mSortModelUpdateListener);
-        }
-
         if (isUseMaterial3FlagEnabled()) {
             View previewIconPlaceholder = findViewById(getRes(R.id.preview_icon_placeholder));
             if (previewIconPlaceholder != null) {
@@ -766,11 +747,6 @@ public abstract class BaseActivity
         }
         mSortController.destroy();
         mNetworkMonitor.teardown();
-        if (isUseMaterial3FlagEnabled()) {
-            if (mState != null && mState.sortModel != null && mSortModelUpdateListener != null) {
-                mState.sortModel.removeListener(mSortModelUpdateListener);
-            }
-        }
         // To prevent potential popup window leaking.
         if (isUseCustomMenuEnabled() && mInjector.menuManager.getPopupMenuController() != null) {
             mInjector.menuManager.getPopupMenuController().dismissActivePopupMenu();
