@@ -298,6 +298,9 @@ public abstract class BaseActivity
 
         final Intent intent = getIntent();
 
+        if (isUseMaterial3FlagEnabled()) {
+            addFolderLoadMetricListener();
+        }
         addListenerForLaunchCompletion();
 
         setContentView(mLayoutId);
@@ -1613,7 +1616,8 @@ public abstract class BaseActivity
     public void notifyDirectoryLoaded(Uri uri) {
         updateColumnHeaders(mState.stack.getRoot());
         mSortController.onViewModeChanged(mState.derivedMode, shouldHideTableHeader());
-        for (EventListener listener : mEventListeners) {
+        // One of the listeners removes itself when called, so we need to iterate over a copy.
+        for (EventListener listener : new ArrayList<>(mEventListeners)) {
             listener.onDirectoryLoaded(uri);
         }
     }
@@ -1700,6 +1704,29 @@ public abstract class BaseActivity
                 });
             }
         });
+    }
+
+    private void addFolderLoadMetricListener() {
+        addEventListener(
+                new EventListener() {
+                    Uri mCurrentUri = null;
+                    Long mLoadStartTime;
+
+                    @Override
+                    public void onDirectoryNavigated(@Nullable Uri uri) {
+                        mCurrentUri = uri;
+                        mLoadStartTime = new Date().getTime();
+                    }
+
+                    @Override
+                    public void onDirectoryLoaded(@Nullable Uri uri) {
+                        if (uri != null && mCurrentUri == uri) {
+                            Metrics.logFolderLoadEvent(
+                                    (int) (new Date().getTime() - mLoadStartTime), uri);
+                            mCurrentUri = null;
+                        }
+                    }
+                });
     }
 
     @VisibleForTesting
