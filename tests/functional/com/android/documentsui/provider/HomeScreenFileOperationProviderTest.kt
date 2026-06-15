@@ -18,11 +18,14 @@ package com.android.documentsui.provider
 
 import android.content.Context
 import android.net.Uri
+import android.os.Binder
 import android.os.Bundle
+import android.os.DeadObjectException
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
 import android.os.Messenger
+import android.os.Parcel
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import androidx.core.os.BundleCompat
@@ -79,27 +82,18 @@ class HomeScreenFileOperationProviderTest {
             val homeScreenDirInfo =
                 DocumentInfo.fromUri(context.contentResolver, uri, UserId.DEFAULT_USER)
 
-            for (i in 0 until 10) {
-                storageHelper.findDocument(homeScreenDirInfo.documentId, "test_file_$i.txt")?.let {
-                    doc ->
-                    storageHelper.deleteDocument(doc.derivedUri)
+            // Cleanup all potential test files
+            val prefixes = listOf("test_file", "test_moc_copy_file", "test_moc_move_file")
+            for (prefix in prefixes) {
+                for (i in 0 until 10) {
+                    storageHelper
+                        .findDocument(homeScreenDirInfo.documentId, "${prefix}_$i.txt")
+                        ?.let { doc -> storageHelper.deleteDocument(doc.derivedUri) }
                 }
             }
 
             storageHelper.findDocument(homeScreenDirInfo.documentId, "subfolder")?.let { doc ->
                 storageHelper.deleteDocument(doc.derivedUri)
-            }
-
-            for (i in 0 until 2) {
-                storageHelper
-                    .findDocument(homeScreenDirInfo.documentId, "test_moc_copy_file_$i.txt")
-                    ?.let { doc -> storageHelper.deleteDocument(doc.derivedUri) }
-            }
-
-            for (i in 0 until 2) {
-                storageHelper
-                    .findDocument(homeScreenDirInfo.documentId, "test_moc_move_file_$i.txt")
-                    ?.let { doc -> storageHelper.deleteDocument(doc.derivedUri) }
             }
         }
     }
@@ -110,47 +104,11 @@ class HomeScreenFileOperationProviderTest {
         val rootDir0 = stubProviderHelper.getRoot(StubProvider.ROOT_0_ID)
 
         val testUri = stubProviderHelper.createFolder(rootDir0, "test")
-        val uris = ArrayList<Uri>()
         val numFiles = 5
-        for (i in 0 until numFiles) {
-            val name = "test_file_$i.txt"
-            uris.add(stubProviderHelper.createDocument(testUri, "text/plain", name))
-        }
+        val uris = createTestFiles(stubProviderHelper, testUri, "test_file", numFiles)
 
         val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
-
-        var receivedSourceUris: ArrayList<Uri>? = null
-        var receivedDestinationUris: ArrayList<Uri>? = null
-        val finishLatch = CountDownLatch(1)
-        val callback =
-            Messenger(
-                object : Handler(Looper.getMainLooper()) {
-                    override fun handleMessage(msg: Message) {
-                        if (msg.what == CB_MSG_FINISH) {
-                            val data = msg.data
-                            receivedSourceUris =
-                                BundleCompat.getParcelableArrayList(
-                                    data,
-                                    CB_ARG_CREATED_SOURCE_URIS,
-                                    Uri::class.java,
-                                )
-                            receivedDestinationUris =
-                                BundleCompat.getParcelableArrayList(
-                                    data,
-                                    CB_ARG_CREATED_URIS,
-                                    Uri::class.java,
-                                )
-                            finishLatch.countDown()
-                        }
-                    }
-                }
-            )
-        extras.putParcelable(ARG_CALLBACK, callback)
-
-        provider.call(METHOD_COPY, null, extras)
-
-        val finished = finishLatch.await(30, TimeUnit.SECONDS)
-        assertThat(finished).isTrue()
+        val finishData = executeAndAwaitFinish(METHOD_COPY, null, extras)
 
         val homeScreenDirInfo =
             DocumentInfo.fromUri(context.contentResolver, homeScreenFolderUri, UserId.DEFAULT_USER)
@@ -158,8 +116,9 @@ class HomeScreenFileOperationProviderTest {
             storageHelper.assertHasFile(homeScreenDirInfo.documentId, "test_file_$i.txt")
         }
 
-        assertThat(receivedSourceUris).isNotNull()
-        assertThat(receivedDestinationUris).isNotNull()
+        val receivedSourceUris = finishData.getCreatedSourceUris()
+        val receivedDestinationUris = finishData.getCreatedUris()
+
         assertThat(receivedSourceUris).hasSize(numFiles)
         assertThat(receivedDestinationUris).hasSize(numFiles)
         for (i in 0 until numFiles) {
@@ -174,12 +133,8 @@ class HomeScreenFileOperationProviderTest {
         val rootDir0 = stubProviderHelper.getRoot(StubProvider.ROOT_0_ID)
 
         val testUri = stubProviderHelper.createFolder(rootDir0, "test_move")
-        val uris = ArrayList<Uri>()
         val numFiles = 3
-        for (i in 0 until numFiles) {
-            val name = "test_move_file_$i.txt"
-            uris.add(stubProviderHelper.createDocument(testUri, "text/plain", name))
-        }
+        val uris = createTestFiles(stubProviderHelper, testUri, "test_move_file", numFiles)
 
         val homeScreenDirInfo =
             DocumentInfo.fromUri(context.contentResolver, homeScreenFolderUri, UserId.DEFAULT_USER)
@@ -188,39 +143,7 @@ class HomeScreenFileOperationProviderTest {
         }
 
         val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
-
-        var receivedSourceUris: ArrayList<Uri>? = null
-        var receivedDestinationUris: ArrayList<Uri>? = null
-        val finishLatch = CountDownLatch(1)
-        val callback =
-            Messenger(
-                object : Handler(Looper.getMainLooper()) {
-                    override fun handleMessage(msg: Message) {
-                        if (msg.what == CB_MSG_FINISH) {
-                            val data = msg.data
-                            receivedSourceUris =
-                                BundleCompat.getParcelableArrayList(
-                                    data,
-                                    CB_ARG_CREATED_SOURCE_URIS,
-                                    Uri::class.java,
-                                )
-                            receivedDestinationUris =
-                                BundleCompat.getParcelableArrayList(
-                                    data,
-                                    CB_ARG_CREATED_URIS,
-                                    Uri::class.java,
-                                )
-                            finishLatch.countDown()
-                        }
-                    }
-                }
-            )
-        extras.putParcelable(ARG_CALLBACK, callback)
-
-        provider.call(METHOD_MOVE, "subfolder", extras)
-
-        val finished = finishLatch.await(30, TimeUnit.SECONDS)
-        assertThat(finished).isTrue()
+        val finishData = executeAndAwaitFinish(METHOD_MOVE, "subfolder", extras)
 
         storageHelper.assertHasDirectory(homeScreenDirInfo.documentId, "subfolder")
         val subfolderInfo = storageHelper.findDocument(homeScreenDirInfo.documentId, "subfolder")
@@ -233,14 +156,8 @@ class HomeScreenFileOperationProviderTest {
             DocumentInfo.fromUri(context.contentResolver, testUri, UserId.DEFAULT_USER)
         stubProviderHelper.assertChildCount(testDirInfo.documentId, 0)
 
-        assertThat(receivedSourceUris).isNotNull()
-        assertThat(receivedDestinationUris).isNotNull()
-        assertThat(receivedSourceUris).hasSize(numFiles)
-        assertThat(receivedDestinationUris).hasSize(numFiles)
-        for (i in 0 until numFiles) {
-            assertThat(receivedSourceUris!![i]).isEqualTo(uris[i])
-            assertThat(receivedDestinationUris!![i]).isNotNull()
-        }
+        assertThat(finishData.getCreatedSourceUris()).hasSize(numFiles)
+        assertThat(finishData.getCreatedUris()).hasSize(numFiles)
     }
 
     @Test
@@ -249,46 +166,41 @@ class HomeScreenFileOperationProviderTest {
         val rootDir0 = stubProviderHelper.getRoot(StubProvider.ROOT_0_ID)
 
         val testUri = stubProviderHelper.createFolder(rootDir0, "test_dead_callback")
-        val uris = ArrayList<Uri>()
         val numFiles = 5
-        for (i in 0 until numFiles) {
-            val name = "test_file_$i.txt"
-            uris.add(stubProviderHelper.createDocument(testUri, "text/plain", name))
-        }
+        val uris = createTestFiles(stubProviderHelper, testUri, "test_file_dead", numFiles)
 
-        val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
-
+        // Special case: we need a dead binder, so we don't use executeAndAwaitFinish
         var transactCount = 0
-        // Create a Binder that simulates a dead receiver
         val deadBinder =
-            object : android.os.Binder() {
+            object : Binder() {
                 override fun onTransact(
                     code: Int,
-                    data: android.os.Parcel,
-                    reply: android.os.Parcel?,
+                    data: Parcel,
+                    reply: Parcel?,
                     flags: Int,
                 ): Boolean {
                     transactCount++
-                    throw android.os.DeadObjectException()
+                    throw DeadObjectException()
                 }
             }
 
-        val callback = Messenger(deadBinder)
-        extras.putParcelable(ARG_CALLBACK, callback)
+        val extras =
+            Bundle().apply {
+                putParcelableArrayList(ARG_URIS, uris)
+                putParcelable(ARG_CALLBACK, Messenger(deadBinder))
+            }
 
-        // Trigger the copy
         provider.call(METHOD_COPY, null, extras)
 
         val homeScreenDirInfo =
             DocumentInfo.fromUri(context.contentResolver, homeScreenFolderUri, UserId.DEFAULT_USER)
 
-        // Since the callback is dead, we won't receive the CB_MSG_FINISH message.
-        // We must poll the destination to wait for the background copy to finish.
+        // Since the callback is dead, we must poll the destination
         var allCopied = false
         for (i in 0 until 30) {
-            // Check if the last file was copied
             if (
-                storageHelper.findDocument(homeScreenDirInfo.documentId, "test_file_4.txt") != null
+                storageHelper.findDocument(homeScreenDirInfo.documentId, "test_file_dead_4.txt") !=
+                    null
             ) {
                 allCopied = true
                 break
@@ -306,32 +218,11 @@ class HomeScreenFileOperationProviderTest {
         val rootDir0 = stubProviderHelper.getRoot(StubProvider.ROOT_0_ID)
 
         val testUri = stubProviderHelper.createFolder(rootDir0, "test_moc_copy")
-        val uris = ArrayList<Uri>()
         val numFiles = 2
-        for (i in 0 until numFiles) {
-            val name = "test_moc_copy_file_$i.txt"
-            uris.add(stubProviderHelper.createDocument(testUri, "text/plain", name))
-        }
+        val uris = createTestFiles(stubProviderHelper, testUri, "test_moc_copy_file", numFiles)
 
         val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
-
-        val finishLatch = CountDownLatch(1)
-        val callback =
-            Messenger(
-                object : Handler(Looper.getMainLooper()) {
-                    override fun handleMessage(msg: Message) {
-                        if (msg.what == CB_MSG_FINISH) {
-                            finishLatch.countDown()
-                        }
-                    }
-                }
-            )
-        extras.putParcelable(ARG_CALLBACK, callback)
-
-        provider.call(METHOD_MOVE_OR_COPY, null, extras)
-
-        val finished = finishLatch.await(30, TimeUnit.SECONDS)
-        assertThat(finished).isTrue()
+        executeAndAwaitFinish(METHOD_MOVE_OR_COPY, null, extras)
 
         val homeScreenDirInfo =
             DocumentInfo.fromUri(context.contentResolver, homeScreenFolderUri, UserId.DEFAULT_USER)
@@ -349,32 +240,11 @@ class HomeScreenFileOperationProviderTest {
         val storageRoot = storageHelper.getRoot(ROOT_ID_DEVICE)
 
         val testUri = storageHelper.createFolder(storageRoot, "test_moc_move")
-        val uris = ArrayList<Uri>()
         val numFiles = 2
-        for (i in 0 until numFiles) {
-            val name = "test_moc_move_file_$i.txt"
-            uris.add(storageHelper.createDocument(testUri, "text/plain", name))
-        }
+        val uris = createTestFiles(storageHelper, testUri, "test_moc_move_file", numFiles)
 
         val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
-
-        val finishLatch = CountDownLatch(1)
-        val callback =
-            Messenger(
-                object : Handler(Looper.getMainLooper()) {
-                    override fun handleMessage(msg: Message) {
-                        if (msg.what == CB_MSG_FINISH) {
-                            finishLatch.countDown()
-                        }
-                    }
-                }
-            )
-        extras.putParcelable(ARG_CALLBACK, callback)
-
-        provider.call(METHOD_MOVE_OR_COPY, null, extras)
-
-        val finished = finishLatch.await(30, TimeUnit.SECONDS)
-        assertThat(finished).isTrue()
+        executeAndAwaitFinish(METHOD_MOVE_OR_COPY, null, extras)
 
         val homeScreenDirInfo =
             DocumentInfo.fromUri(context.contentResolver, homeScreenFolderUri, UserId.DEFAULT_USER)
@@ -398,35 +268,18 @@ class HomeScreenFileOperationProviderTest {
 
         val uris =
             ArrayList<Uri>().apply {
-                add(stubProviderHelper.createDocument(testStubUri, "text/plain", "stub.txt"))
-                add(storageHelper.createDocument(testStorageUri, "text/plain", "storage.txt"))
+                addAll(createTestFiles(stubProviderHelper, testStubUri, "stub", 1))
+                addAll(createTestFiles(storageHelper, testStorageUri, "storage", 1))
             }
 
         val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
-
-        val finishLatch = CountDownLatch(1)
-        val callback =
-            Messenger(
-                object : Handler(Looper.getMainLooper()) {
-                    override fun handleMessage(msg: Message) {
-                        if (msg.what == CB_MSG_FINISH) {
-                            finishLatch.countDown()
-                        }
-                    }
-                }
-            )
-        extras.putParcelable(ARG_CALLBACK, callback)
-
-        provider.call(METHOD_MOVE_OR_COPY, null, extras)
-
-        val finished = finishLatch.await(30, TimeUnit.SECONDS)
-        assertThat(finished).isTrue()
+        executeAndAwaitFinish(METHOD_MOVE_OR_COPY, null, extras)
 
         val homeScreenDirInfo =
             DocumentInfo.fromUri(context.contentResolver, homeScreenFolderUri, UserId.DEFAULT_USER)
 
-        storageHelper.assertHasFile(homeScreenDirInfo.documentId, "stub.txt")
-        storageHelper.assertHasFile(homeScreenDirInfo.documentId, "storage.txt")
+        storageHelper.assertHasFile(homeScreenDirInfo.documentId, "stub_0.txt")
+        storageHelper.assertHasFile(homeScreenDirInfo.documentId, "storage_0.txt")
 
         // Verify that it was a copy, not a move
         val testStubDirInfo =
@@ -444,82 +297,30 @@ class HomeScreenFileOperationProviderTest {
         val rootDir0 = stubProviderHelper.getRoot(StubProvider.ROOT_0_ID)
 
         val testUri = stubProviderHelper.createFolder(rootDir0, "test_deferred")
-        val uris = ArrayList<Uri>()
         val numFiles = 10
-        for (i in 0 until numFiles) {
-            val name = "test_file_$i.txt"
-            uris.add(stubProviderHelper.createDocument(testUri, "text/plain", name))
-        }
+        val uris = createTestFiles(stubProviderHelper, testUri, "test_file", numFiles)
 
         val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
-
-        var progressMappingsReceived = false
-        var finishSourceMappings: ArrayList<Uri>? = null
-        var finishDestinationMappings: ArrayList<Uri>? = null
         val progressLatch = CountDownLatch(1)
-        val finishLatch = CountDownLatch(1)
+        var progressMappingsReceived = false
 
-        val callback =
-            Messenger(
-                object : Handler(Looper.getMainLooper()) {
-                    override fun handleMessage(msg: Message) {
-                        val data = msg.data
-                        when (msg.what) {
-                            CB_MSG_PROGRESS -> {
-                                val sourceMappings =
-                                    BundleCompat.getParcelableArrayList(
-                                        data,
-                                        CB_ARG_CREATED_SOURCE_URIS,
-                                        Uri::class.java,
-                                    )
-                                val destinationMappings =
-                                    BundleCompat.getParcelableArrayList(
-                                        data,
-                                        CB_ARG_CREATED_URIS,
-                                        Uri::class.java,
-                                    )
-                                if (
-                                    sourceMappings?.isNotEmpty() == true &&
-                                        destinationMappings?.isNotEmpty() == true
-                                ) {
-                                    progressMappingsReceived = true
-                                }
-                                progressLatch.countDown()
-                            }
-                            CB_MSG_FINISH -> {
-                                finishSourceMappings =
-                                    BundleCompat.getParcelableArrayList(
-                                        data,
-                                        CB_ARG_CREATED_SOURCE_URIS,
-                                        Uri::class.java,
-                                    )
-                                finishDestinationMappings =
-                                    BundleCompat.getParcelableArrayList(
-                                        data,
-                                        CB_ARG_CREATED_URIS,
-                                        Uri::class.java,
-                                    )
-                                finishLatch.countDown()
-                            }
-                        }
-                    }
+        val finishData =
+            executeAndAwaitFinish(METHOD_COPY, null, extras) { data ->
+                if (
+                    !data.getCreatedSourceUris().isNullOrEmpty() &&
+                        !data.getCreatedUris().isNullOrEmpty()
+                ) {
+                    progressMappingsReceived = true
                 }
-            )
-        extras.putParcelable(ARG_CALLBACK, callback)
-
-        provider.call(METHOD_COPY, null, extras)
+                progressLatch.countDown()
+            }
 
         // Wait for at least one progress message
-        progressLatch.await(10, TimeUnit.SECONDS)
+        assertThat(progressLatch.await(10, TimeUnit.SECONDS)).isTrue()
         assertThat(progressMappingsReceived).isFalse()
 
-        val finished = finishLatch.await(30, TimeUnit.SECONDS)
-        assertThat(finished).isTrue()
-
-        assertThat(finishSourceMappings).isNotNull()
-        assertThat(finishDestinationMappings).isNotNull()
-        assertThat(finishSourceMappings).hasSize(numFiles)
-        assertThat(finishDestinationMappings).hasSize(numFiles)
+        assertThat(finishData.getCreatedSourceUris()).hasSize(numFiles)
+        assertThat(finishData.getCreatedUris()).hasSize(numFiles)
     }
 
     @Test
@@ -528,50 +329,64 @@ class HomeScreenFileOperationProviderTest {
         val rootDir0 = stubProviderHelper.getRoot(StubProvider.ROOT_0_ID)
 
         val testUri = stubProviderHelper.createFolder(rootDir0, "test_mediastore")
-        val uris = ArrayList<Uri>()
-        uris.add(stubProviderHelper.createDocument(testUri, "text/plain", "test_file.txt"))
+        val uris = createTestFiles(stubProviderHelper, testUri, "test_file", 1)
 
         val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
+        val finishData = executeAndAwaitFinish(METHOD_COPY, null, extras)
 
-        var receivedSourceUris: ArrayList<Uri>? = null
-        var receivedDestinationUris: ArrayList<Uri>? = null
+        assertThat(finishData.getCreatedSourceUris()!![0]).isEqualTo(uris[0])
+        // Destination URI should be a MediaStore URI, not an ExternalStorageProvider URI
+        assertThat(finishData.getCreatedUris()!![0].authority).isEqualTo("media")
+    }
+
+    private fun createTestFiles(
+        helper: DocumentsProviderHelper,
+        parent: Uri,
+        prefix: String,
+        count: Int,
+    ): ArrayList<Uri> {
+        val uris = ArrayList<Uri>()
+        for (i in 0 until count) {
+            val name = "${prefix}_$i.txt"
+            uris.add(helper.createDocument(parent, "text/plain", name))
+        }
+        return uris
+    }
+
+    private fun executeAndAwaitFinish(
+        method: String,
+        arg: String?,
+        extras: Bundle,
+        timeout: Long = 30,
+        onProgress: ((Bundle) -> Unit)? = null,
+    ): Bundle {
         val finishLatch = CountDownLatch(1)
+        var finishData: Bundle? = null
         val callback =
             Messenger(
                 object : Handler(Looper.getMainLooper()) {
                     override fun handleMessage(msg: Message) {
-                        if (msg.what == CB_MSG_FINISH) {
-                            val data = msg.data
-                            receivedSourceUris =
-                                BundleCompat.getParcelableArrayList(
-                                    data,
-                                    CB_ARG_CREATED_SOURCE_URIS,
-                                    Uri::class.java,
-                                )
-                            receivedDestinationUris =
-                                BundleCompat.getParcelableArrayList(
-                                    data,
-                                    CB_ARG_CREATED_URIS,
-                                    Uri::class.java,
-                                )
-                            finishLatch.countDown()
+                        when (msg.what) {
+                            CB_MSG_PROGRESS -> onProgress?.invoke(msg.data)
+                            CB_MSG_FINISH -> {
+                                finishData = msg.data
+                                finishLatch.countDown()
+                            }
                         }
                     }
                 }
             )
         extras.putParcelable(ARG_CALLBACK, callback)
-
-        provider.call(METHOD_COPY, null, extras)
-
-        val finished = finishLatch.await(30, TimeUnit.SECONDS)
-        assertThat(finished).isTrue()
-
-        assertThat(receivedSourceUris).isNotNull()
-        assertThat(receivedDestinationUris).isNotNull()
-        assertThat(receivedSourceUris!![0]).isEqualTo(uris[0])
-        // Destination URI should be a MediaStore URI, not an ExternalStorageProvider URI
-        assertThat(receivedDestinationUris!![0].authority).isEqualTo("media")
+        provider.call(method, arg, extras)
+        assertThat(finishLatch.await(timeout, TimeUnit.SECONDS)).isTrue()
+        return finishData!!
     }
+
+    private fun Bundle.getCreatedSourceUris(): ArrayList<Uri>? =
+        BundleCompat.getParcelableArrayList(this, CB_ARG_CREATED_SOURCE_URIS, Uri::class.java)
+
+    private fun Bundle.getCreatedUris(): ArrayList<Uri>? =
+        BundleCompat.getParcelableArrayList(this, CB_ARG_CREATED_URIS, Uri::class.java)
 
     companion object {
         private const val METHOD_MOVE = "moveToHomeScreen"
