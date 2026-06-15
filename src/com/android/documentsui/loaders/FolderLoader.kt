@@ -136,16 +136,14 @@ class FolderLoader(
             } ?: false
 
         val sortedCursor =
-            if (isSorted) {
+            if (isInMemorySortingEnabled()) {
+                // Attempt to use in-memory sorting when available.
+                sortModel.sortCursor(filteredCursor, mimeTypeLookup, true)
+            } else if (isSorted) {
                 Log.d(TAG, "Skipping sort of pre-sorted folder cursor.")
                 filteredCursor
             } else {
-                if (isInMemorySortingEnabled()) {
-                    // Attempt to use in-memory sorting when available.
-                    sortModel.sortCursor(filteredCursor, mimeTypeLookup, true)
-                } else {
-                    sortModel.sortCursor(filteredCursor, mimeTypeLookup)
-                }
+                sortModel.sortCursor(filteredCursor, mimeTypeLookup)
             }
 
         result.doc = listedDir ?: DocumentInfo()
