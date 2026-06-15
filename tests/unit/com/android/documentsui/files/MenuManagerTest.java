@@ -2095,6 +2095,60 @@ public final class MenuManagerTest {
     }
 
     @Test
+    @EnableFlags({
+        Flags.FLAG_USE_MATERIAL3,
+        Flags.FLAG_USE_APPROVED_DOCUMENT_HANDLER,
+        Flags.FLAG_ENABLE_TRASH_FLOW_RO
+    })
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    public void testActionMenu_useApprovedDocumentHandlerDisabledInTrash() {
+        doReturn("Test App").when(activityInfo).loadLabel(any());
+        testResources.stringArrays.put(
+                R.array.approved_document_handlers, new String[] {"com.test.package"});
+        mPackageManager.queryIntentActivitiesResults.put("text/plain", Arrays.asList(resolveInfo));
+
+        state.stack.changeRoot(TestProvidersAccess.TRASH_ROOT);
+
+        mgr.updateActionMenu(testMenu, selectionDetails);
+        testScheduler.advanceUntilIdle();
+
+        TestMenuItem item = findItemByTitle(testMenu, "Test App");
+        assertNull("Approved document handler menu item should not be added in Trash.", item);
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_USE_MATERIAL3,
+        Flags.FLAG_USE_APPROVED_DOCUMENT_HANDLER,
+        Flags.FLAG_ENABLE_TRASH_FLOW_RO
+    })
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    public void testActionMenu_approvedDocumentHandlerCleared_whenTransitionToTrash() {
+        doReturn("Test App").when(activityInfo).loadLabel(any());
+        testResources.stringArrays.put(
+                R.array.approved_document_handlers, new String[] {"com.test.package"});
+        mPackageManager.queryIntentActivitiesResults.put("text/plain", Arrays.asList(resolveInfo));
+
+        // First in normal root
+        state.stack.changeRoot(TestProvidersAccess.DOWNLOADS);
+        mgr.updateActionMenu(testMenu, selectionDetails);
+        testScheduler.advanceUntilIdle();
+
+        // Verify it was added
+        TestMenuItem item = findItemByTitle(testMenu, "Test App");
+        assertNotNull("Approved document handler menu item should be added in normal root.", item);
+
+        // Now transition to Trash root
+        state.stack.changeRoot(TestProvidersAccess.TRASH_ROOT);
+        mgr.updateActionMenu(testMenu, selectionDetails);
+        testScheduler.advanceUntilIdle();
+
+        // Verify it was removed
+        item = findItemByTitle(testMenu, "Test App");
+        assertNull("Approved document handler menu item should be cleared when in Trash.", item);
+    }
+
+    @Test
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_USE_APPROVED_DOCUMENT_HANDLER})
     public void testActionMenu_removesApprovedDocumentHandler_whenNoFileSelected() {
         doReturn("Test App").when(activityInfo).loadLabel(any());
