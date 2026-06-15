@@ -366,16 +366,11 @@
     <string name="search_last_modified_any_time" msgid="6027501367865939696">"时间不限"</string>
     <string name="search_last_modified_1_day" msgid="7775353928859139915">"今天"</string>
     <string name="search_last_modified_2_days" msgid="7885735119033678756">"昨天"</string>
-    <!-- no translation found for search_last_modified_7_days (2196848438553364656) -->
-    <skip />
-    <!-- no translation found for search_last_modified_last_week (4091781619567116170) -->
-    <skip />
-    <!-- no translation found for search_last_modified_30_days (1908328924623630931) -->
-    <skip />
-    <!-- no translation found for search_last_modified_last_month (2599783690911771529) -->
-    <skip />
-    <!-- no translation found for search_last_modified_this_year (7255990517864657031) -->
-    <skip />
+    <string name="search_last_modified_7_days" msgid="2196848438553364656">"过去 7 天"</string>
+    <string name="search_last_modified_last_week" msgid="4091781619567116170">"上周"</string>
+    <string name="search_last_modified_30_days" msgid="1908328924623630931">"过去 30 天"</string>
+    <string name="search_last_modified_last_month" msgid="2599783690911771529">"上个月"</string>
+    <string name="search_last_modified_this_year" msgid="7255990517864657031">"今年"</string>
     <string name="search_last_modified_365_days" msgid="7147134152974373466">"去年"</string>
     <string name="search_file_type_all" msgid="6613664493134355781">"所有类型"</string>
     <string name="delete_search_history" msgid="2202015025607694515">"删除搜索记录“<xliff:g id="TEXT">%1$s</xliff:g>”"</string>
@@ -409,4 +404,6 @@
     <string name="file_open_in_trash_dialog_message" msgid="907046525752260366">"{count,plural, =1{若要访问此内容，请将其恢复或移出回收站}other{若要访问这些内容，请将其恢复或移出回收站}}"</string>
     <string name="file_open_in_trash_dialog_restore_action_button" msgid="3361861500466913305">"恢复"</string>
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"您目前处于离线状态，部分文件和功能无法使用。连接到网络即可获得完整访问权限。"</string>
+    <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
+    <string name="keyboard_key_backspace" msgid="7465158587538266635">"退格"</string>
 </resources>

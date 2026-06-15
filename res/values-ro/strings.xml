@@ -380,16 +380,11 @@
     <string name="search_last_modified_any_time" msgid="6027501367865939696">"Oricând"</string>
     <string name="search_last_modified_1_day" msgid="7775353928859139915">"Azi"</string>
     <string name="search_last_modified_2_days" msgid="7885735119033678756">"Ieri"</string>
-    <!-- no translation found for search_last_modified_7_days (2196848438553364656) -->
-    <skip />
-    <!-- no translation found for search_last_modified_last_week (4091781619567116170) -->
-    <skip />
-    <!-- no translation found for search_last_modified_30_days (1908328924623630931) -->
-    <skip />
-    <!-- no translation found for search_last_modified_last_month (2599783690911771529) -->
-    <skip />
-    <!-- no translation found for search_last_modified_this_year (7255990517864657031) -->
-    <skip />
+    <string name="search_last_modified_7_days" msgid="2196848438553364656">"Ultimele 7 zile"</string>
+    <string name="search_last_modified_last_week" msgid="4091781619567116170">"Săptămâna trecută"</string>
+    <string name="search_last_modified_30_days" msgid="1908328924623630931">"Ultimele 30 de zile"</string>
+    <string name="search_last_modified_last_month" msgid="2599783690911771529">"Luna trecută"</string>
+    <string name="search_last_modified_this_year" msgid="7255990517864657031">"Anul acesta"</string>
     <string name="search_last_modified_365_days" msgid="7147134152974373466">"Ultimul an"</string>
     <string name="search_file_type_all" msgid="6613664493134355781">"Toate tipurile"</string>
     <string name="delete_search_history" msgid="2202015025607694515">"Șterge istoricul căutărilor <xliff:g id="TEXT">%1$s</xliff:g>"</string>
@@ -423,4 +418,6 @@
     <string name="file_open_in_trash_dialog_message" msgid="907046525752260366">"{count,plural, =1{Pentru a accesa acest element, restabilește-l sau trage-l din coșul de gunoi}few{Pentru a accesa aceste elemente, restabilește-le sau trage-le din coșul de gunoi}other{Pentru a accesa aceste elemente, restabilește-le sau trage-le din coșul de gunoi}}"</string>
     <string name="file_open_in_trash_dialog_restore_action_button" msgid="3361861500466913305">"Restabilește"</string>
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"Momentan ești offline. Unele fișiere și funcții nu sunt disponibile. Conectează-te la internet pentru acces complet."</string>
+    <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
+    <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace"</string>
 </resources>

@@ -366,16 +366,11 @@
     <string name="search_last_modified_any_time" msgid="6027501367865939696">"எந்த நேரமும்"</string>
     <string name="search_last_modified_1_day" msgid="7775353928859139915">"இன்று"</string>
     <string name="search_last_modified_2_days" msgid="7885735119033678756">"நேற்று"</string>
-    <!-- no translation found for search_last_modified_7_days (2196848438553364656) -->
-    <skip />
-    <!-- no translation found for search_last_modified_last_week (4091781619567116170) -->
-    <skip />
-    <!-- no translation found for search_last_modified_30_days (1908328924623630931) -->
-    <skip />
-    <!-- no translation found for search_last_modified_last_month (2599783690911771529) -->
-    <skip />
-    <!-- no translation found for search_last_modified_this_year (7255990517864657031) -->
-    <skip />
+    <string name="search_last_modified_7_days" msgid="2196848438553364656">"கடந்த 7 நாட்கள்"</string>
+    <string name="search_last_modified_last_week" msgid="4091781619567116170">"கடந்த வாரம்"</string>
+    <string name="search_last_modified_30_days" msgid="1908328924623630931">"கடந்த 30 நாட்கள்"</string>
+    <string name="search_last_modified_last_month" msgid="2599783690911771529">"கடந்த மாதம்"</string>
+    <string name="search_last_modified_this_year" msgid="7255990517864657031">"இந்த வருடம்"</string>
     <string name="search_last_modified_365_days" msgid="7147134152974373466">"கடந்த வருடம்"</string>
     <string name="search_file_type_all" msgid="6613664493134355781">"எல்லா வகைகளும்"</string>
     <string name="delete_search_history" msgid="2202015025607694515">"தேடல் வரலாற்றை நீக்கும் பட்டன் <xliff:g id="TEXT">%1$s</xliff:g>"</string>
@@ -409,4 +404,6 @@
     <string name="file_open_in_trash_dialog_message" msgid="907046525752260366">"{count,plural, =1{இதை அணுக, இதை மீட்டெடுக்கவும் அல்லது \'நீக்கியவை\' பிரிவில் இருந்து வெளியே இழுத்து விடவும்}other{இவற்றை அணுக, அவற்றை மீட்டெடுக்கவும் அல்லது \'நீக்கியவை\' பிரிவில் இருந்து வெளியே இழுத்து விடவும்}}"</string>
     <string name="file_open_in_trash_dialog_restore_action_button" msgid="3361861500466913305">"மீட்டெடு"</string>
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"தற்போது ஆஃப்லைனில் உள்ளீர்கள். சில ஃபைல்களும் செயல்பாடுகளும் கிடைக்கவில்லை. முழு அணுகலுக்கு இணையத்துடன் இணைக்கவும்."</string>
+    <string name="keyboard_key_enter" msgid="7023277394515935244">"என்டர்"</string>
+    <string name="keyboard_key_backspace" msgid="7465158587538266635">"பேக்ஸ்பேஸ்"</string>
 </resources>

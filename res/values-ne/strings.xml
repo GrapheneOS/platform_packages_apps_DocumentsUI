@@ -404,4 +404,6 @@
     <string name="file_open_in_trash_dialog_message" msgid="907046525752260366">"{count,plural, =1{यो सामग्री एक्सेस गर्न यसलाई रिस्टोर गर्नुहोस् वा ट्र्यासबाट ड्र्याग गरेर बाहिर निकाल्नुहोस्}other{यी सामग्री एक्सेस गर्न यिनलाई रिस्टोर गर्नुहोस् वा ट्र्यासबाट ड्र्याग गरेर बाहिर निकाल्नुहोस्}}"</string>
     <string name="file_open_in_trash_dialog_restore_action_button" msgid="3361861500466913305">"रिस्टोर गर्नुहोस्"</string>
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"तपाईं अहिले अफलाइन हुनुहुन्छ। केही फाइल तथा सुविधाहरू उपलब्ध छैनन्। पूर्ण एक्सेस प्राप्त गर्न इन्टरनेटमा कनेक्ट गर्नुहोस्।"</string>
+    <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
+    <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace"</string>
 </resources>

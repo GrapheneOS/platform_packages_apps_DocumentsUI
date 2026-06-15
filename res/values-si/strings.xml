@@ -404,4 +404,6 @@
     <string name="file_open_in_trash_dialog_message" msgid="907046525752260366">"{count,plural, =1{මෙම අයිතමයට ප්‍රවේශ වීමට, එය ප්‍රතිසාධනය කරන්න හෝ කුණු කූඩයෙන් පිටතට අදින්න}one{මෙම අයිතම වෙත ප්‍රවේශ වීමට, ඒවා ප්‍රතිසාධනය කරන්න හෝ කුණු කූඩයෙන් පිටතට ඇද දමන්න}other{මෙම අයිතම වෙත ප්‍රවේශ වීමට, ඒවා ප්‍රතිසාධනය කරන්න හෝ කුණු කූඩයෙන් පිටතට ඇද දමන්න}}"</string>
     <string name="file_open_in_trash_dialog_restore_action_button" msgid="3361861500466913305">"ප්‍රතිසාධනය කරන්න"</string>
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"ඔබ දැනට නොබැඳි වේ. සමහර ගොනු සහ ක්‍රියාකාරීත්වය නොමැත. පූර්ණ ප්‍රවේශය සඳහා අන්තර්ජාලයට සම්බන්ධ වන්න."</string>
+    <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter යතුර"</string>
+    <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace යතුර"</string>
 </resources>
