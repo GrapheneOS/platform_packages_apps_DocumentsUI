@@ -1066,7 +1066,12 @@ public class SearchViewManager implements
      */
     public Collection<SearchableLocation> getSearchLocations(
             Collection<RootInfo> roots, DocumentStack stack) {
-        if (mLocationOption == null || stack.getRoot() == null) {
+        // Use the dropdown widget's selected location, if the widget is shown. Otherwise, use the
+        // default location.
+        SearchLocationOption locationOption =
+                hasDropdownOptions() ? mLocationOption : SearchOptionsController.DEFAULT_LOCATION;
+
+        if (locationOption == null || stack.getRoot() == null) {
             // If we don't know where to search, search nowhere.
             return Collections.emptyList();
         }
@@ -1075,7 +1080,7 @@ public class SearchViewManager implements
         Stream<RootInfo> core =
                 roots.stream()
                         .filter(r -> r.rootId != null && r.authority != null && r.supportsSearch());
-        if (mLocationOption == SearchLocationOption.EVERYWHERE) {
+        if (locationOption == SearchLocationOption.EVERYWHERE) {
             // If the current location is everywhere get all searchable roots.
             Collection<RootInfo> allSearchableRoots = getAllSearchableRoots(core);
             List<SearchableLocation> locations = new ArrayList<>(allSearchableRoots.size());
@@ -1094,13 +1099,12 @@ public class SearchViewManager implements
             return Collections.unmodifiableList(locations);
         }
 
-        if (mLocationOption == SearchLocationOption.THIS_FOLDER) {
+        if (locationOption == SearchLocationOption.THIS_FOLDER) {
             return Collections.singletonList(new SearchableLocation(stack.getRoot(), stack.peek()));
         }
 
-        if (mLocationOption != SearchLocationOption.ROOT_FOLDER) {
-            throw new IllegalStateException(
-                    "Unhandled location option " + mLocationOption.name());
+        if (locationOption != SearchLocationOption.ROOT_FOLDER) {
+            throw new IllegalStateException("Unhandled location option " + locationOption.name());
         }
         // Just search current root.
         return Collections.singletonList(new SearchableLocation(stack.getRoot()));
