@@ -27,6 +27,8 @@ import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.asLiveData
 import com.android.documentsui.ConsentCallbacks
+import com.android.documentsui.MetricConsts
+import com.android.documentsui.Metrics
 import com.android.documentsui.R
 import com.android.documentsui.SummaryConsentFragment
 import com.android.documentsui.base.DocumentInfo
@@ -53,24 +55,32 @@ import kotlinx.coroutines.withContext
  * being available and toggled by the user.
  */
 sealed interface SummaryProviderState {
+    @MetricConsts.SummaryProviderState abstract fun getMetricValue(): Int
+
     /**
      * The initial state before the provider's status has been determined. The UI should typically
      * wait or show a loading state.
      */
-    object Initializing : SummaryProviderState
+    object Initializing : SummaryProviderState {
+        override fun getMetricValue() = MetricConsts.SUMMARY_STATE_INITIALIZING
+    }
 
     /**
      * The state when the feature is disabled via a global feature flag (`isUseFileSummaryEnabled`).
      * In this state, all summary-related UI and logic should be hidden and inactive.
      */
-    object FlagDisabled : SummaryProviderState
+    object FlagDisabled : SummaryProviderState {
+        override fun getMetricValue() = MetricConsts.SUMMARY_STATE_FLAG_DISABLED
+    }
 
     /**
      * The state when the summary provider APK is not installed or its component is disabled on the
      * device. The feature is unavailable and cannot be enabled by the user. All summary-related UI
      * should be hidden.
      */
-    object ProviderUnavailable : SummaryProviderState
+    object ProviderUnavailable : SummaryProviderState {
+        override fun getMetricValue() = MetricConsts.SUMMARY_STATE_PROVIDER_UNAVAILABLE
+    }
 
     /**
      * The state when the provider is installed and the feature flag is enabled. This means the
@@ -81,7 +91,11 @@ sealed interface SummaryProviderState {
      *   preference stored in `LocalPreferences`. If `true`, the summary is active. If `false`, the
      *   summary is inactive, but the user can choose to enable it through the UI.
      */
-    data class Available(val isUserEnabled: Boolean) : SummaryProviderState
+    data class Available(val isUserEnabled: Boolean) : SummaryProviderState {
+        override fun getMetricValue() =
+            if (isUserEnabled) MetricConsts.SUMMARY_STATE_AVAILABLE_AND_ENABLED
+            else MetricConsts.SUMMARY_STATE_AVAILABLE_AND_DISABLED
+    }
 }
 
 /** Interface used to launch the dialog, used to override the dialog for tests. */
@@ -155,6 +169,12 @@ open class SummaryProviderManager(
 
     companion object {
         private const val TAG = "SummaryProviderManager"
+    }
+
+    init {
+        scope.launch {
+            state.collect { s -> Metrics.logSummaryProviderStateChange(s.getMetricValue()) }
+        }
     }
 
     /** Starts monitoring the summary provider's state. */

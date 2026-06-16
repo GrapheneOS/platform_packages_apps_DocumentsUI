@@ -402,6 +402,24 @@ public final class Metrics {
     }
 
     /**
+     * Logs changes in the consent status of AI features.
+     *
+     * @param consent new consent status
+     */
+    public static void logAiConsentStatusChange(@MetricConsts.AiConsentStatus int consent) {
+        DocumentsStatsLog.write(DocumentsStatsLog.DOCS_UI_AI_CONSENT_STATUS_REPORTED, consent);
+    }
+
+    /**
+     * Logs changes in the state of the summary provider.
+     *
+     * @param state new state of the summary provider
+     */
+    public static void logSummaryProviderStateChange(@MetricConsts.SummaryProviderState int state) {
+        DocumentsStatsLog.write(DocumentsStatsLog.DOCS_UI_SUMMARY_PROVIDER_STATE_REPORTED, state);
+    }
+
+    /**
      * Generates an integer identifying the given root. For privacy, this function only recognizes a
      * small set of hard-coded roots (ones provided by the system). Other roots are all grouped into
      * a single ROOT_OTHER bucket.

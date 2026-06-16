@@ -22,10 +22,13 @@ import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.preference.PreferenceManager;
+import android.util.Log;
 
 import androidx.annotation.IntDef;
 import androidx.annotation.VisibleForTesting;
 
+import com.android.documentsui.MetricConsts;
+import com.android.documentsui.Metrics;
 import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.base.State.ViewMode;
 
@@ -36,6 +39,8 @@ import java.lang.annotation.RetentionPolicy;
  * Methods for accessing the local preferences.
  */
 public class LocalPreferences {
+    private static final String TAG = "LocalPreferences";
+
     private static final String ROOT_VIEW_MODE_PREFIX = "rootViewMode-";
     private static final String VIEW_MODE_STATE = "viewModeState";
     private static final String SHOW_HIDDEN_FILES = "showHiddenFiles";
@@ -80,6 +85,7 @@ public class LocalPreferences {
     @VisibleForTesting
     public static void setSummaryConsent(
             Context context, @ConsentStatus int status, long timestamp) {
+        Metrics.logAiConsentStatusChange(toMetricsConsentStatus(status));
         boolean isEnabled = status == CONSENT_ACCEPTED;
         getPrefs(context)
                 .edit()
@@ -139,6 +145,20 @@ public class LocalPreferences {
 
     private static String createKey(String prefix, RootInfo root) {
         return prefix + root.authority + root.rootId;
+    }
+
+    private static @MetricConsts.AiConsentStatus int toMetricsConsentStatus(
+            @ConsentStatus int consent) {
+        return switch (consent) {
+            case CONSENT_UNKNOWN -> MetricConsts.AI_CONSENT_NOT_SEEN;
+            case CONSENT_ACCEPTED -> MetricConsts.AI_CONSENT_ACCEPTED;
+            case CONSENT_DEFERRED -> MetricConsts.AI_CONSENT_DEFERRED;
+            case CONSENT_REJECTED -> MetricConsts.AI_CONSENT_REJECTED;
+            default -> {
+                Log.w(TAG, "Unknown AI feature consent status value: " + consent);
+                yield MetricConsts.AI_CONSENT_UNKNOWN;
+            }
+        };
     }
 
     public static final int PERMISSION_ASK = 0;
