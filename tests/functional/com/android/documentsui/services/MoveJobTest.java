@@ -33,6 +33,7 @@ import android.app.Notification;
 import android.net.Uri;
 import android.os.Bundle;
 import android.platform.test.annotations.EnableFlags;
+import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
 
 import androidx.test.filters.LargeTest;
@@ -123,6 +124,12 @@ public class MoveJobTest extends AbstractCopyJobTest<MoveJob> {
 
     @Test
     public void testMoveFiles_NoSrcParent() throws Exception {
+        mResolver.call(
+                DocumentsContract.buildRootsUri(AUTHORITY),
+                "getAndResetMoveDocumentCount",
+                null,
+                null);
+
         Uri testFile1 = mDocs.createDocument(mSrcRoot, "text/plain", "test1.txt");
         mDocs.writeDocument(testFile1, HAM_BYTES);
 
@@ -137,6 +144,15 @@ public class MoveJobTest extends AbstractCopyJobTest<MoveJob> {
         mDocs.assertHasFile(mDestRoot, "test2.txt");
         mDocs.assertFileContents(mDestRoot.documentId, "test1.txt", HAM_BYTES);
         mDocs.assertFileContents(mDestRoot.documentId, "test2.txt", FRUITY_BYTES);
+
+        Bundle out =
+                mResolver.call(
+                        DocumentsContract.buildRootsUri(AUTHORITY),
+                        "getAndResetMoveDocumentCount",
+                        null,
+                        null);
+        int count = out != null ? out.getInt("count") : 0;
+        assertThat(count).isEqualTo(2);
     }
 
     @Test

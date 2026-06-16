@@ -33,6 +33,7 @@ import android.os.Messenger;
 import android.os.RemoteException;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
+import android.provider.DocumentsContract.Path;
 import android.util.Log;
 
 import com.android.documentsui.MetricConsts;
@@ -148,18 +149,42 @@ final class MoveJob extends CopyJob {
 
     void processDocument(DocumentInfo src, DocumentInfo srcParent, DocumentInfo dest)
             throws ResourceException {
+
+        // Find the parentUri, giving priority to srcParent which is used during recursive
+        // operations, then mSrcParent which is passed from FileOperation. If neither was given
+        // (e.g. dragging from recents), then resolve the parent. This allows us to use an optimized
+        // moved via moveDocument.
+        Uri parentUri = null;
+        if (srcParent != null) {
+            parentUri = srcParent.derivedUri;
+        } else if (mSrcParent != null) {
+            parentUri = mSrcParent.derivedUri;
+        } else {
+            try {
+                Path path =
+                        DocumentsContract.findDocumentPath(wrap(getClient(src)), src.derivedUri);
+                if (path != null && path.getPath().size() > 1) {
+                    String parentDocId = path.getPath().get(path.getPath().size() - 2);
+                    parentUri = DocumentsContract.buildDocumentUri(src.authority, parentDocId);
+                }
+            } catch (FileNotFoundException | RemoteException | RuntimeException e) {
+                if (e instanceof DeadObjectException) {
+                    releaseClient(src);
+                }
+            }
+        }
+        Log.d(TAG, "Resolved parentUri to " + parentUri);
+
         // When moving within the same provider, try to use optimized moving.
         // If not supported, then fallback to byte-by-byte copy/move.
-        if (src.authority.equals(dest.authority) && (srcParent != null || mSrcParent != null)) {
+        if (src.authority.equals(dest.authority) && parentUri != null) {
             if ((src.flags & Document.FLAG_SUPPORTS_MOVE) != 0) {
                 try {
                     Uri newUri =
                             DocumentsContract.moveDocument(
                                     wrap(getClient(src)),
                                     src.derivedUri,
-                                    srcParent != null
-                                            ? srcParent.derivedUri
-                                            : mSrcParent.derivedUri,
+                                    parentUri,
                                     dest.derivedUri);
                     if (newUri != null) {
                         if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled()) {
