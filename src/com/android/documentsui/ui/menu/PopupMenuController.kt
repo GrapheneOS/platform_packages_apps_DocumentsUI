@@ -185,4 +185,8 @@ class PopupMenuController(private val context: Context) {
         // expanded, it shows as a direct child of the toolbar.
         return actionView.parent === toolbar
     }
+
+    fun onMenuUpdated() {
+        activePopupMenu?.updateMenu()
+    }
 }

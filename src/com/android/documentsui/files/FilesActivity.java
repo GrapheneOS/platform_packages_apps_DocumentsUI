@@ -621,6 +621,14 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
                     mInjector.actions.showCreateDirectoryDialog();
                     return true;
             }
+        } else if (event.hasModifiers(KeyEvent.META_SHIFT_ON)) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_F10:
+                    if (!isUseMaterial3FlagEnabled()) break;
+                    final DirectoryFragment dir = getDirectoryFragment();
+                    if (dir == null) break;
+                    return dir.showContextMenuForView(null);
+            }
         }
 
         return super.onKeyShortcut(keyCode, event);

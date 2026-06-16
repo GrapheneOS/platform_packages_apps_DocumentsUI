@@ -47,18 +47,24 @@ constructor(
     private var menuItemClickListener: MenuItem.OnMenuItemClickListener? = null
     private val contentView: View =
         LayoutInflater.from(context).inflate(R.layout.popup_menu_container, /* root= */ null)
+    private val adapter: CustomPopupMenuAdapter
 
     init {
         val recyclerView = contentView.findViewById<RecyclerView>(R.id.menu_recycler_view)
         recyclerView.layoutManager = LinearLayoutManager(context)
 
-        val adapter =
+        adapter =
             CustomPopupMenuAdapter(
                 menu,
                 excludedIds,
                 object : CustomPopupMenuAdapter.OnItemClickListener {
                     override fun onItemClick(item: MenuItem) {
-                        menuItemClickListener?.onMenuItemClick(item)
+                        // Menu items added from the [ApprovedDocMenuController] has item level
+                        // handler bound, we will try to execute that first, if there's nothing
+                        // bound (returning false), then we run our own onMenuItemClick handler.
+                        if (!menu.performIdentifierAction(item.itemId, 0)) {
+                            menuItemClickListener?.onMenuItemClick(item)
+                        }
                         dismiss()
                     }
                 },
@@ -106,11 +112,14 @@ constructor(
 
     /** Show overflow menu popup window at the [anchor] view. */
     fun showOverflowMenu() {
-        measureContent()
-        // Given the 3-dot menu is so close to the window edge, we always enforce Gravity.END to
-        // make sure the popup window's right side aligns with the trigger button's right side,
-        // so that the popup window's right side won't be overlap with the app window.
-        popupWindow?.showAsDropDown(anchor, 0, 0, Gravity.END)
+        // ListAdapter submit list asynchronously, need to measure content after update commits.
+        adapter.populateMenuItems {
+            measureContent()
+            // Given the 3-dot menu is so close to the window edge, we always enforce Gravity.END to
+            // make sure the popup window's right side aligns with the trigger button's right side,
+            // so that the popup window's right side won't be overlap with the app window.
+            popupWindow?.showAsDropDown(anchor, 0, 0, Gravity.END)
+        }
     }
 
     /**
@@ -118,10 +127,13 @@ constructor(
      * is relative to the [anchor] view.
      */
     fun showContextMenu(x: Int, y: Int) {
-        measureContent()
-        // showAsDropDown automatically handles screen boundaries and flipping (e.g., popping up if
-        // at the bottom).
-        popupWindow?.showAsDropDown(anchor, x, y)
+        // ListAdapter submit list asynchronously, need to measure content after update commits.
+        adapter.populateMenuItems {
+            measureContent()
+            // showAsDropDown automatically handles screen boundaries and flipping (e.g., popping up
+            // if at the bottom).
+            popupWindow?.showAsDropDown(anchor, x, y)
+        }
     }
 
     private fun measureContent() {
@@ -131,6 +143,20 @@ constructor(
         )
         popupWindow?.width = contentView.measuredWidth
         popupWindow?.height = contentView.measuredHeight
+    }
+
+    fun updateMenu() {
+        popupWindow?.let { window ->
+            adapter.populateMenuItems {
+                if (window.isShowing) {
+                    // The newly added item will cause recycler view height change, we need to
+                    // re-calculate its size and update the window size and position (by passing
+                    // `anchor`) accordingly.
+                    measureContent()
+                    window.update(anchor, contentView.measuredWidth, contentView.measuredHeight)
+                }
+            }
+        }
     }
 
     fun dismiss() {
