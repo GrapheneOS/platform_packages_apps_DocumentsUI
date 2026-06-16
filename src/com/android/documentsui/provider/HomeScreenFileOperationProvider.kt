@@ -188,6 +188,7 @@ class HomeScreenFileOperationProvider : ContentProvider() {
                 documentId = docId
                 derivedUri = DocumentsContract.buildDocumentUri(AUTHORITY_STORAGE, docId)
                 userId = UserId.of(Process.myUserHandle())
+                mimeType = DocumentsContract.Document.MIME_TYPE_DIR
             }
 
         return DocumentStack(root, docInfo)
@@ -280,9 +281,12 @@ class HomeScreenFileOperationProvider : ContentProvider() {
                     .getOrNull()
             }
 
+        val allFailedUris = ArrayList<Uri>(jobProgress.failedUris)
+        jobProgress.failedDocs.mapTo(allFailedUris) { it.derivedUri }
+
         out.putParcelableArrayList(CB_ARG_CREATED_SOURCE_URIS, sourceUris.toCollection(ArrayList()))
         out.putParcelableArrayList(CB_ARG_CREATED_URIS, convertedDestinationUris)
-        out.putParcelableArrayList(CB_ARG_FAILED_URIS, jobProgress.failedUris)
+        out.putParcelableArrayList(CB_ARG_FAILED_URIS, allFailedUris)
     }
 
     /**
