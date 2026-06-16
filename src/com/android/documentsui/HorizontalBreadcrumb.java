@@ -267,6 +267,7 @@ public final class HorizontalBreadcrumb extends RecyclerView implements Breadcru
 
             holder.itemView.setOnKeyListener(mClickListener);
             holder.setLast(isLast);
+            holder.updateTooltip();
         }
 
         @Override
