@@ -158,15 +158,6 @@ public class SortModel implements Parcelable {
         }
     }
 
-    public boolean isUserSpecified() {
-        return mIsUserSpecified;
-    }
-
-    /** Clear the user-specified flag, allowing default dimensions to take effect. */
-    public void clearUserSpecified() {
-        mIsUserSpecified = false;
-    }
-
     void setMetricRecorder(Consumer<SortDimension> metricRecorder) {
         mMetricRecorder = metricRecorder;
     }
@@ -190,16 +181,6 @@ public class SortModel implements Parcelable {
         }
 
         mIsUserSpecified = true;
-    }
-
-    /** Sort by given dimension and direction without marking it as user-specified. */
-    public void sortByDimensionId(int dimensionId, @SortDirection int direction) {
-        SortDimension dimension = mDimensions.get(dimensionId);
-        if (dimension == null) {
-            throw new IllegalArgumentException("Unknown column id: " + dimensionId);
-        }
-
-        sortByDimension(dimension, direction);
     }
 
     private void sortByDimension(

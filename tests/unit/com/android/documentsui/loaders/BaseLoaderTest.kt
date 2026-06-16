@@ -85,7 +85,7 @@ fun getDocuments(result: DirectoryResult?): List<DocumentInfo> {
     val model = Model(TestFeatures())
     model.update(result)
     val documents = mutableListOf<DocumentInfo>()
-    for (modelId in result.modelIds) {
+    for (modelId in result.modelIds.orEmpty()) {
         val documentInfo = model.getDocument(modelId)
         if (documentInfo != null) {
             documents.add(documentInfo)

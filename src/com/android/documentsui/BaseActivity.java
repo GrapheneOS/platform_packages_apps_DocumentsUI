@@ -184,8 +184,6 @@ public abstract class BaseActivity
         return mLastSelectedUser;
     }
 
-    private @Nullable SortModel.UpdateListener mSortModelUpdateListener;
-
     public BaseActivity(@LayoutRes int layoutId, String tag) {
         mLayoutId = layoutId;
         mTag = tag;
@@ -300,6 +298,9 @@ public abstract class BaseActivity
 
         final Intent intent = getIntent();
 
+        if (isUseMaterial3FlagEnabled()) {
+            addFolderLoadMetricListener();
+        }
         addListenerForLaunchCompletion();
 
         setContentView(mLayoutId);
@@ -565,23 +566,6 @@ public abstract class BaseActivity
                 });
 
         mSortController = SortController.create(this, mState.derivedMode, mState.sortModel);
-
-        if (isUseMaterial3FlagEnabled()) {
-            mSortModelUpdateListener =
-                    (sortModel, updateType) -> {
-                        if ((updateType & SortModel.UPDATE_TYPE_SORTING) != 0
-                                && sortModel.isUserSpecified()
-                                && !isInRecents()) {
-                            LocalPreferences.setUserSort(
-                                    this,
-                                    sortModel.getSortedDimensionId(),
-                                    sortModel.getCurrentSortDirection());
-                        }
-                    };
-
-            mState.sortModel.addListener(mSortModelUpdateListener);
-        }
-
         if (isUseMaterial3FlagEnabled()) {
             View previewIconPlaceholder = findViewById(getRes(R.id.preview_icon_placeholder));
             if (previewIconPlaceholder != null) {
@@ -766,11 +750,6 @@ public abstract class BaseActivity
         }
         mSortController.destroy();
         mNetworkMonitor.teardown();
-        if (isUseMaterial3FlagEnabled()) {
-            if (mState != null && mState.sortModel != null && mSortModelUpdateListener != null) {
-                mState.sortModel.removeListener(mSortModelUpdateListener);
-            }
-        }
         // To prevent potential popup window leaking.
         if (isUseCustomMenuEnabled() && mInjector.menuManager.getPopupMenuController() != null) {
             mInjector.menuManager.getPopupMenuController().dismissActivePopupMenu();
@@ -1637,7 +1616,8 @@ public abstract class BaseActivity
     public void notifyDirectoryLoaded(Uri uri) {
         updateColumnHeaders(mState.stack.getRoot());
         mSortController.onViewModeChanged(mState.derivedMode, shouldHideTableHeader());
-        for (EventListener listener : mEventListeners) {
+        // One of the listeners removes itself when called, so we need to iterate over a copy.
+        for (EventListener listener : new ArrayList<>(mEventListeners)) {
             listener.onDirectoryLoaded(uri);
         }
     }
@@ -1724,6 +1704,29 @@ public abstract class BaseActivity
                 });
             }
         });
+    }
+
+    private void addFolderLoadMetricListener() {
+        addEventListener(
+                new EventListener() {
+                    Uri mCurrentUri = null;
+                    Long mLoadStartTime;
+
+                    @Override
+                    public void onDirectoryNavigated(@Nullable Uri uri) {
+                        mCurrentUri = uri;
+                        mLoadStartTime = new Date().getTime();
+                    }
+
+                    @Override
+                    public void onDirectoryLoaded(@Nullable Uri uri) {
+                        if (uri != null && mCurrentUri == uri) {
+                            Metrics.logFolderLoadEvent(
+                                    (int) (new Date().getTime() - mLoadStartTime), uri);
+                            mCurrentUri = null;
+                        }
+                    }
+                });
     }
 
     @VisibleForTesting

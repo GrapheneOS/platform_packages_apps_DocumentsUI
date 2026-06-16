@@ -17,8 +17,10 @@ package com.android.documentsui.loaders
 
 import android.content.ContentResolver
 import android.content.Context
+import android.database.Cursor
 import android.os.Build
 import android.os.Bundle
+import android.os.DeadObjectException
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
@@ -845,6 +847,55 @@ class FolderLoaderTest {
             // the closeResult to complete its job.
             Thread.sleep(100)
             assertThat(listener.result?.cursor).isNull()
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+        fun testDeadObjectExceptionOnExtras() {
+            val rootFolderInfo = DocumentInfo()
+            rootFolderInfo.authority = TestProvidersAccess.DOWNLOADS.authority
+            rootFolderInfo.userId = TestProvidersAccess.DOWNLOADS.userId
+
+            val mockCursor = Mockito.mock(Cursor::class.java)
+            Mockito.`when`(mockCursor.extras).thenThrow(RuntimeException(DeadObjectException()))
+            Mockito.`when`(mockCursor.count).thenReturn(1)
+            Mockito.`when`(mockCursor.columnNames).thenReturn(emptyArray())
+            Mockito.`when`(mockCursor.getColumnIndex(Mockito.anyString())).thenReturn(-1)
+
+            val provider =
+                object :
+                    TestDocumentsProvider(
+                        InstrumentationRegistry.getInstrumentation().targetContext,
+                        TestProvidersAccess.DOWNLOADS.authority,
+                    ) {
+                    override fun queryChildDocuments(
+                        parentDocumentId: String?,
+                        projection: Array<out String>?,
+                        queryArgs: Bundle?,
+                    ): Cursor {
+                        return mockCursor
+                    }
+                }
+            environment.contentResolver.addProvider(
+                TestProvidersAccess.DOWNLOADS.authority,
+                provider,
+            )
+
+            val loader =
+                FolderLoader(
+                    activity,
+                    TestFileTypeLookup(),
+                    contentLock,
+                    TestProvidersAccess.DOWNLOADS,
+                    rootFolderInfo,
+                    queryOptions,
+                    environment.state.sortModel,
+                )
+
+            val result = loader.loadInBackground()
+            assertNotNull(result?.exception)
+            assertTrue(result?.exception is RuntimeException)
+            assertTrue(result?.exception?.cause is DeadObjectException)
         }
     }
 }
