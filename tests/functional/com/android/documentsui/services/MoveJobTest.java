@@ -22,12 +22,15 @@ import static android.app.Notification.EXTRA_PROGRESS_INDETERMINATE;
 import static android.app.Notification.EXTRA_TEXT;
 import static android.app.Notification.EXTRA_TITLE;
 
+import static com.android.documentsui.flags.Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 import static com.android.documentsui.flags.Flags.FLAG_VISUAL_SIGNALS_RO;
 import static com.android.documentsui.services.FileOperationService.OPERATION_MOVE;
 
 import static com.google.common.collect.Lists.newArrayList;
 import static com.google.common.truth.Truth.assertThat;
+
+import static org.junit.Assert.assertEquals;
 
 import android.app.Notification;
 import android.net.Uri;
@@ -261,6 +264,24 @@ public class MoveJobTest extends AbstractCopyJobTest<MoveJob> {
     @EnableFlags({FLAG_USE_MATERIAL3, FLAG_VISUAL_SIGNALS_RO})
     public void testMoveFileWithFileNotFound() throws Exception {
         runCopyFileWithFileNotFoundTest();
+    }
+
+    @Test
+    @EnableFlags({FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER})
+    public void testMoveDirRecursively_onlyTopLevelUrisCreated() throws Exception {
+        Uri testDir1 = mDocs.createFolder(mSrcRoot, "dir1");
+        mDocs.createDocument(testDir1, "text/plain", "test1.txt");
+
+        Uri testDir2 = mDocs.createFolder(testDir1, "dir2");
+        mDocs.createDocument(testDir2, "text/plain", "test2.txt");
+
+        MoveJob job = createJob(newArrayList(testDir1));
+        job.run();
+        waitForJobFinished();
+
+        // Expect exactly 1 created URI for the single top-level directory moved
+        assertEquals(1, job.getCreatedUris().size());
+        assertEquals(1, job.getCreatedSourceUris().size());
     }
 
     // TODO: Add test cases for moving when multi-parented.

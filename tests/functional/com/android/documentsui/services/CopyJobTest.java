@@ -18,6 +18,7 @@ package com.android.documentsui.services;
 
 import static com.android.documentsui.base.Providers.ROOT_ID_DEVICE;
 import static com.android.documentsui.base.Providers.ROOT_ID_DOWNLOADS;
+import static com.android.documentsui.flags.Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER;
 import static com.android.documentsui.flags.Flags.FLAG_USE_FILE_OPERATION_SPEEDOMETER;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 import static com.android.documentsui.flags.Flags.FLAG_VISUAL_SIGNALS_RO;
@@ -357,5 +358,22 @@ public class CopyJobTest extends AbstractCopyJobTest<CopyJob> {
 
         storageHelper.cleanUp();
         downloadsHelper.cleanUp();
+    }
+
+    @Test
+    @EnableFlags({FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER})
+    public void testCopyDirRecursively_onlyTopLevelUrisCreated() throws Exception {
+        Uri testDir1 = mDocs.createFolder(mSrcRoot, "dir1");
+        mDocs.createDocument(testDir1, "text/plain", "test1.txt");
+
+        Uri testDir2 = mDocs.createFolder(testDir1, "dir2");
+        mDocs.createDocument(testDir2, "text/plain", "test2.txt");
+
+        CopyJob job = createJob(newArrayList(testDir1));
+        job.run();
+        waitForJobFinished();
+
+        assertEquals(1, job.getCreatedUris().size());
+        assertEquals(1, job.getCreatedSourceUris().size());
     }
 }

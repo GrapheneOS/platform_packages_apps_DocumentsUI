@@ -127,14 +127,18 @@ abstract public class Job implements Runnable {
     final ArrayList<String> failedPaths = new ArrayList<>();
 
     /**
-     * List of newly created source Uris as part of this job. MUST be updated in lockstep with
-     * {@link #mCreatedUris}.
+     * List of newly created source Uris as part of this job. Does not include URIs created as part
+     * of recursive copy/move operations.
+     *
+     * <p>MUST be updated in lockstep with {@link #mCreatedUris}.
      */
     final ArrayList<Uri> mCreatedSourceUris = new ArrayList<>();
 
     /**
-     * List of newly created destination Uris as part of this job. MUST be updated in lockstep with
-     * {@link #mCreatedSourceUris}.
+     * List of newly created destination Uris as part of this job. Does not include URIs created as
+     * part of recursive copy/move operations.
+     *
+     * <p>MUST be updated in lockstep with {@link #mCreatedSourceUris}.
      */
     final ArrayList<Uri> mCreatedUris = new ArrayList<>();
 
