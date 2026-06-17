@@ -545,7 +545,7 @@ public class StubProvider extends DocumentsProvider {
             }
         }
 
-        return new DocumentsContract.Path(child.rootInfo.document.documentId, path);
+        return new DocumentsContract.Path(child.rootInfo.name, path);
     }
 
     @Override
