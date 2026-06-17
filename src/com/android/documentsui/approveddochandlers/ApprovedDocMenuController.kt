@@ -26,7 +26,7 @@ import android.view.MenuItem
 import android.view.View
 import com.android.documentsui.Injector
 import com.android.documentsui.MenuManager
-import java.lang.ref.WeakReference
+import java.util.WeakHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -53,7 +53,19 @@ class ApprovedDocMenuController(
     private val context: Context,
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
 ) {
-    @Volatile private var menuRef: WeakReference<Menu>? = null
+    // Use a map here because we can have different menus: context menu or 3-dot menu.
+    private val menuRefs = WeakHashMap<Menu, Boolean>()
+
+    fun interface OnMenuUpdatedListener {
+        fun onMenuUpdated()
+    }
+
+    private var onMenuUpdatedListener: OnMenuUpdatedListener? = null
+
+    fun setOnMenuUpdatedListener(listener: OnMenuUpdatedListener?) {
+        onMenuUpdatedListener = listener
+    }
+
     private val selectionFlow =
         MutableSharedFlow<MenuManager.SelectionDetails>(
             replay = 1,
@@ -83,7 +95,7 @@ class ApprovedDocMenuController(
      */
     @ExperimentalCoroutinesApi
     fun updateApprovedDocHandlerMenus(menu: Menu, selectionDetails: MenuManager.SelectionDetails) {
-        menuRef = WeakReference(menu)
+        menuRefs[menu] = true
         if (isListening.compareAndSet(false, true)) {
             scope.launch(mainDispatcher) {
                 combine(
@@ -95,12 +107,22 @@ class ApprovedDocMenuController(
                         handlers
                     }
                     .collectLatest { handlers ->
-                        val currentMenu = menuRef?.get() ?: return@collectLatest
-                        updateMenu(currentMenu, handlers)
+                        for (currentMenu in menuRefs.keys.toList()) {
+                            updateMenu(currentMenu, handlers)
+                        }
                     }
             }
         }
         selectionFlow.tryEmit(selectionDetails)
+    }
+
+    /**
+     * Clears all approved document handler menu items from the provided menu.
+     *
+     * @param menu The menu to be cleared.
+     */
+    fun clearApprovedDocHandlerMenus(menu: Menu) {
+        updateMenu(menu, emptyList())
     }
 
     private fun updateMenu(menu: Menu, approvedDocHandlersList: List<ApprovedDocHandler>) {
@@ -204,6 +226,8 @@ class ApprovedDocMenuController(
                 }
             )
         }
+        // No need to pass the updated Menu object because the update above happens in-place.
+        onMenuUpdatedListener?.onMenuUpdated()
     }
 
     private fun openApproved(intent: Intent) {

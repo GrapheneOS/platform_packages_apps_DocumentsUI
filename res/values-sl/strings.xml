@@ -432,4 +432,6 @@
     <string name="file_open_in_trash_dialog_message" msgid="907046525752260366">"{count,plural, =1{Če želite dostopati do tega elementa, ga obnovite ali povlecite iz smetnjaka}one{Če želite dostopati do teh elementov, jih obnovite ali povlecite iz smetnjaka}two{Če želite dostopati do teh elementov, jih obnovite ali povlecite iz smetnjaka}few{Če želite dostopati do teh elementov, jih obnovite ali povlecite iz smetnjaka}other{Če želite dostopati do teh elementov, jih obnovite ali povlecite iz smetnjaka}}"</string>
     <string name="file_open_in_trash_dialog_restore_action_button" msgid="3361861500466913305">"Obnovi"</string>
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"Trenutno ste brez povezave. Nekatere datoteke in funkcije niso na voljo. Za poln dostop vzpostavite internetno povezavo."</string>
+    <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
+    <string name="keyboard_key_backspace" msgid="7465158587538266635">"Vračalka"</string>
 </resources>

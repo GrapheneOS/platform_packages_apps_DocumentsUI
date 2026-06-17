@@ -106,6 +106,7 @@ public class StubProvider extends DocumentsProvider {
     private Set<String> mSimulateReadErrorIds = ConcurrentHashMap.newKeySet();
     private long mLoadingDuration = 0;
     private boolean mRootNotification = true;
+    private int mMoveDocumentCount = 0;
 
     @Override
     public void attachInfo(Context context, ProviderInfo info) {
@@ -522,6 +523,43 @@ public class StubProvider extends DocumentsProvider {
     }
 
     @Override
+    public DocumentsContract.Path findDocumentPath(
+            @Nullable String parentDocumentId, String childDocumentId)
+            throws FileNotFoundException {
+        StubDocument child = mStorage.get(childDocumentId);
+        if (child == null) {
+            throw new FileNotFoundException("Child document not found");
+        }
+
+        List<String> path = new ArrayList<>();
+        StubDocument curr = child;
+        while (curr != null) {
+            path.add(0, curr.documentId);
+            if (curr.documentId.equals(parentDocumentId)) {
+                break;
+            }
+            if (curr.parentId != null) {
+                curr = mStorage.get(curr.parentId);
+            } else {
+                curr = null;
+            }
+        }
+
+        return new DocumentsContract.Path(child.rootInfo.document.documentId, path);
+    }
+
+    @Override
+    public String moveDocument(
+            String sourceDocumentId, String sourceParentDocumentId, String targetParentDocumentId)
+            throws FileNotFoundException {
+        mMoveDocumentCount++;
+
+        // We don't need to support move, just need to verify it's being called before falling
+        // back to byte copy.
+        throw new UnsupportedOperationException("Move not supported");
+    }
+
+    @Override
     public String renameDocument(String documentId, String displayName)
             throws FileNotFoundException {
         if (documentId == null) {
@@ -778,6 +816,11 @@ public class StubProvider extends DocumentsProvider {
             case "waitForWrite":
                 waitForWrite();
                 return null;
+            case "getAndResetMoveDocumentCount":
+                Bundle out = new Bundle();
+                out.putInt("count", mMoveDocumentCount);
+                mMoveDocumentCount = 0;
+                return out;
         }
 
         return null;
@@ -1164,7 +1207,10 @@ public class StubProvider extends DocumentsProvider {
 
         public static StubDocument createRegularDocument(
                 File file, String mimeType, StubDocument parent) {
-            int flags = Document.FLAG_SUPPORTS_DELETE | Document.FLAG_SUPPORTS_RENAME;
+            int flags =
+                    Document.FLAG_SUPPORTS_DELETE
+                            | Document.FLAG_SUPPORTS_RENAME
+                            | Document.FLAG_SUPPORTS_MOVE;
             if (file.isDirectory()) {
                 flags |= Document.FLAG_DIR_SUPPORTS_CREATE;
             } else {

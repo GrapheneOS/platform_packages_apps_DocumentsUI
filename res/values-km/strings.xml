@@ -366,16 +366,11 @@
     <string name="search_last_modified_any_time" msgid="6027501367865939696">"ពេលណាក៏បាន"</string>
     <string name="search_last_modified_1_day" msgid="7775353928859139915">"ថ្ងៃនេះ"</string>
     <string name="search_last_modified_2_days" msgid="7885735119033678756">"ម្សិលមិញ"</string>
-    <!-- no translation found for search_last_modified_7_days (2196848438553364656) -->
-    <skip />
-    <!-- no translation found for search_last_modified_last_week (4091781619567116170) -->
-    <skip />
-    <!-- no translation found for search_last_modified_30_days (1908328924623630931) -->
-    <skip />
-    <!-- no translation found for search_last_modified_last_month (2599783690911771529) -->
-    <skip />
-    <!-- no translation found for search_last_modified_this_year (7255990517864657031) -->
-    <skip />
+    <string name="search_last_modified_7_days" msgid="2196848438553364656">"7 ថ្ងៃចុងក្រោយ"</string>
+    <string name="search_last_modified_last_week" msgid="4091781619567116170">"សប្ដាហ៍មុន"</string>
+    <string name="search_last_modified_30_days" msgid="1908328924623630931">"30 ថ្ងៃ​ចុងក្រោយ"</string>
+    <string name="search_last_modified_last_month" msgid="2599783690911771529">"ខែមុន"</string>
+    <string name="search_last_modified_this_year" msgid="7255990517864657031">"ឆ្នាំនេះ"</string>
     <string name="search_last_modified_365_days" msgid="7147134152974373466">"ឆ្នាំមុន"</string>
     <string name="search_file_type_all" msgid="6613664493134355781">"ប្រភេទទាំងអស់"</string>
     <string name="delete_search_history" msgid="2202015025607694515">"លុប​ប្រវត្តិស្វែងរក <xliff:g id="TEXT">%1$s</xliff:g>"</string>
@@ -409,4 +404,6 @@
     <string name="file_open_in_trash_dialog_message" msgid="907046525752260366">"{count,plural, =1{ដើម្បីចូលប្រើធាតុនេះ សូមស្ដារវា ឬអូសវាចេញពីធុងសំរាម}other{ដើម្បីចូលប្រើធាតុទាំងនេះ សូមស្ដារធាតុទាំងនេះ ឬអូសធាតុទាំងនេះចេញពីធុងសំរាម}}"</string>
     <string name="file_open_in_trash_dialog_restore_action_button" msgid="3361861500466913305">"ស្ដារ"</string>
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"បច្ចុប្បន្ននេះ អ្នកគ្មាន​អ៊ីនធឺណិត​ទេ។ មិនអាចប្រើឯកសារ និងមុខងារមួយចំនួនបានទេ។ ភ្ជាប់ទៅអ៊ីនធឺណិត ដើម្បីទទួលបានសិទ្ធិចូលប្រើពេញលេញ។"</string>
+    <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
+    <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace"</string>
 </resources>

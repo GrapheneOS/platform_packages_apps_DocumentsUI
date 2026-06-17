@@ -404,4 +404,6 @@
     <string name="file_open_in_trash_dialog_message" msgid="907046525752260366">"{count,plural, =1{हा आयटम अ‍ॅक्सेस करण्यासाठी, तो रिस्टोअर करा किंवा ट्रॅशमधून बाहेर ड्रॅग करा}other{हे आयटम अ‍ॅक्सेस करण्यासाठी, ते रिस्टोअर करा किंवा ट्रॅशमधून बाहेर ड्रॅग करा}}"</string>
     <string name="file_open_in_trash_dialog_restore_action_button" msgid="3361861500466913305">"रिस्टोअर करा"</string>
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"तुम्ही सध्या ऑफलाइन आहात. काही फाइल आणि कार्यक्षमता उपलब्ध नाहीत. पूर्ण अ‍ॅक्सेससाठी इंटरनेटशी कनेक्ट करा."</string>
+    <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
+    <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace"</string>
 </resources>

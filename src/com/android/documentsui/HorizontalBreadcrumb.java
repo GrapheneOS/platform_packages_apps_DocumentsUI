@@ -73,8 +73,12 @@ public final class HorizontalBreadcrumb extends RecyclerView implements Breadcru
         // See AccessibilityClickEventRouter for more details on how we are routing these a11y
         // events.
         setAccessibilityDelegateCompat(
-                new AccessibilityEventRouter(this,
-                        (View child) -> onAccessibilityClick(child), null, state.action));
+                new AccessibilityEventRouter(
+                        this,
+                        (View child) -> onAccessibilityClick(child),
+                        state.action,
+                        /* longClickCallback= */ null,
+                        /* contextClickCallback= */ null));
 
         setLayoutManager(mLayoutManager);
         addOnItemTouchListener(new ClickListener(getContext(), this::onSingleTapUp));
@@ -263,6 +267,7 @@ public final class HorizontalBreadcrumb extends RecyclerView implements Breadcru
 
             holder.itemView.setOnKeyListener(mClickListener);
             holder.setLast(isLast);
+            holder.updateTooltip();
         }
 
         @Override
