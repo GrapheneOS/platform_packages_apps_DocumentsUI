@@ -499,6 +499,15 @@ class CopyJob extends ResolvedResourcesJob {
             }
             if (streamTypes != null && streamTypes.length > 0) {
                 dstMimeType = streamTypes[0];
+
+                // Instead of copying a converted version of the file, just skip it.
+                if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled()
+                        && !dstMimeType.equals(src.mimeType)) {
+                    onFileSkipped(src);
+                    Metrics.logFileOperated(operationType, MetricConsts.OPMODE_SKIPPED);
+                    return;
+                }
+
                 final String extension = MimeTypeMap.getSingleton().
                         getExtensionFromMimeType(dstMimeType);
                 dstDisplayName = isEmpty(extension) ? src.displayName

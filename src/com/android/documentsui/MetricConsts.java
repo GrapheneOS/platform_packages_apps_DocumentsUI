@@ -302,11 +302,17 @@ public class MetricConsts {
     public static final int OPMODE_PROVIDER = 1;
     public static final int OPMODE_CONVERTED = 2;
     public static final int OPMODE_CONVENTIONAL = 3;
+    public static final int OPMODE_SKIPPED = 4;
 
-    @IntDef({OPMODE_UNKNOWN, OPMODE_PROVIDER, OPMODE_CONVERTED, OPMODE_CONVENTIONAL})
+    @IntDef({
+        OPMODE_UNKNOWN,
+        OPMODE_PROVIDER,
+        OPMODE_CONVERTED,
+        OPMODE_CONVENTIONAL,
+        OPMODE_SKIPPED
+    })
     @Retention(RetentionPolicy.SOURCE)
-    public @interface FileOpMode {
-    }
+    public @interface FileOpMode {}
 
     // Codes representing different menu actions.
     static final int ACTION_UNKNOWN = 0;
