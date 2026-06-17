@@ -512,6 +512,12 @@ class SearchLoaderTest {
             }
         }
 
+        /**
+         * Returns the expected total number of results, to allow for continuous search loader,
+         * which changes this, to have a test passing without rewriting the whole test.
+         */
+        protected open fun getExpectedCount(maxPerRoot: Int, rootCount: Int) = maxPerRoot
+
         fun generateDocuments(
             count: Int,
             suffixOffset: Int,
@@ -569,7 +575,7 @@ class SearchLoaderTest {
         @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
         fun testValidateMergeFilterSort() {
             val fileCount = 200
-            val maxCount = fileCount / 2
+            val maxCount = fileCount / 4
             environment.mockProviders.apply {
                 // Pickles documents have IDs 0, 2, 4, .., 398. Half of the documents are images,
                 // the other half are documents (PDFs).
@@ -591,6 +597,7 @@ class SearchLoaderTest {
                     SearchableLocation(TestProvidersAccess.PICKLES),
                     SearchableLocation(TestProvidersAccess.HOME),
                 )
+            val expectedCount = getExpectedCount(maxCount, searchableLocations.size)
             val callbacks =
                 createLoaderCallbacks(
                     activity,
@@ -610,7 +617,7 @@ class SearchLoaderTest {
                     query = "document-",
                     sortModel = sortModel,
                 ) { result ->
-                    expect.that(result?.cursor?.getCount()).isEqualTo(maxCount)
+                    expect.that(result?.cursor?.getCount()).isEqualTo(expectedCount)
                     // We expect a perfect mix of documents from PICKLES and HOME. Pickles has
                     // odd indices Home has even indices. However, the filtering cursor should
                     // take out all non-images leaving us with 0, 4, 8, ..., from PICKLES and
@@ -621,7 +628,7 @@ class SearchLoaderTest {
                     expect
                         .that(names)
                         .isEqualTo(
-                            (0 until maxCount).map {
+                            (0 until expectedCount).map {
                                 val index =
                                     String.format(Locale.US, "%05d", 4 * (it / 2) + (it % 2))
                                 "document-$index.png"
@@ -759,7 +766,7 @@ class SearchLoaderTest {
             // Wait times for the above firstPassWaitMs and passDeltaMs are going to be:
             //  DOWNLOADS: 300ms
             //  PICKLES:   700ms
-            //  HOME:      900ms
+            //  HOME:     1400ms
             environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]?.apply {
                 setQueryDelay(firstPassWaitMs - passDeltaMs)
                 setNextChildDocumentsReturns(doc1)
@@ -769,7 +776,7 @@ class SearchLoaderTest {
                 setNextChildDocumentsReturns(doc2)
             }
             environment.mockProviders[TestProvidersAccess.HOME.authority]?.apply {
-                setQueryDelay(firstPassWaitMs + 2 * passDeltaMs)
+                setQueryDelay(2 * firstPassWaitMs + 2 * passDeltaMs)
                 setNextChildDocumentsReturns(doc3)
             }
 
