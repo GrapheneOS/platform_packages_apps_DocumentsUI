@@ -173,6 +173,7 @@ class HomeScreenFileOperationProvider : ContentProvider() {
                 authority = AUTHORITY_STORAGE
                 rootId = ROOT_ID_DEVICE
                 title = ROOT_ID_DEVICE
+                userId = UserId.of(Process.myUserHandle())
             }
 
         val docId = buildString {
