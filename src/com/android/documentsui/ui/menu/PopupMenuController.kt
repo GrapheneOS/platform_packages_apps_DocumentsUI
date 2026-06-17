@@ -66,10 +66,10 @@ class PopupMenuController(private val context: Context) {
         listener: MenuItem.OnMenuItemClickListener,
     ) {
         dismissActivePopupMenu()
-        val popup = CustomPopupMenu(context, menu, anchor)
+        val popup = CustomPopupMenu(context, menu, anchor, MenuType.Context(OffsetToAnchor(x, y)))
         popup.setOnMenuItemClickListener(listener)
         activePopupMenu = popup
-        popup.showContextMenu(x, y)
+        popup.show()
     }
 
     /**
@@ -88,11 +88,10 @@ class PopupMenuController(private val context: Context) {
         // already on the toolbar, and exclude them from the custom overflow dropdown.
         val excludedIds = findMenuItemsIdsOnToolbar(toolbar, anchor)
 
-        val popup = CustomPopupMenu(context, menu, anchor, excludedIds)
-        popup.setOverlapAnchor(false)
+        val popup = CustomPopupMenu(context, menu, anchor, MenuType.Overflow, excludedIds)
         popup.setOnMenuItemClickListener(listener)
         activePopupMenu = popup
-        popup.showOverflowMenu()
+        popup.show()
     }
 
     /**

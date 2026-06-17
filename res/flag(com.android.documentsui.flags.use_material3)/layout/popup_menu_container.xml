@@ -19,5 +19,6 @@
     android:id="@+id/menu_recycler_view"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
+    android:scrollbars="vertical"
     android:paddingVertical="@dimen/menu_container_padding_vertical"
     android:clipToPadding="false" />
