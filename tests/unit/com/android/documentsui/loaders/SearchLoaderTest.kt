@@ -281,7 +281,7 @@ class SearchLoaderTest {
                     ),
                     SemanticSearchProviderTestParams(
                         testName = "recents_should_use_semantic_search_provider",
-                        searchedRoot = TestProvidersAccess.RECENTS,
+                        searchedRoot = TestProvidersAccess.DOWNLOADS,
                         expectedSemanticSearch = true,
                     ),
                     SemanticSearchProviderTestParams(
