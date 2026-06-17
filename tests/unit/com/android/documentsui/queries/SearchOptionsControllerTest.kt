@@ -42,6 +42,8 @@ import com.android.documentsui.flags.Flags.FLAG_USE_UPDATED_LAST_MODIFIED_FILTER
 import com.android.documentsui.loaders.QUERY_ARG_LAST_MODIFIED_BEFORE
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.testing.TestMenu
+import com.android.documentsui.util.Material3Config.Companion.getRes
+import com.google.android.material.chip.Chip
 import com.google.common.truth.Truth.assertThat
 import java.time.LocalDate
 import java.time.ZoneId
@@ -362,6 +364,40 @@ class SearchOptionsControllerTest {
     )
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)
+    fun testSetSearchableLocation_sameLocation_doesNotChangeOptions() {
+        val root =
+            RootInfo().apply {
+                authority = "root-authority"
+                rootId = "root-123"
+            }
+        val folder =
+            DocumentInfo().apply {
+                authority = "root-authority"
+                documentId = "folder-123"
+                flags = DocumentInfo.FLAG_SUPPORTS_SUBTREE_SEARCH
+            }
+
+        controller.setSearchableLocation(root, folder)
+        controller.onLocationSelected(SearchLocationOption.EVERYWHERE.value)
+        controller.onLastModifiedSelected(LastModifiedOption.LAST_7_DAYS.value)
+
+        val location = controller.setSearchableLocation(root, folder)
+        controller.notifyOptionsChangeListener()
+
+        // Check the search options won't change based on the root/folder.
+        assertEquals(SearchLocationOption.EVERYWHERE, location)
+        assertEquals(SearchLocationOption.EVERYWHERE, optionsListener.optionsState!!.location)
+        assertEquals(LastModifiedOption.LAST_7_DAYS, optionsListener.optionsState!!.lastModified)
+    }
+
+    @Test
+    @EnableFlags(
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3,
+        FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API,
+    )
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @RequiresFlagsEnabled(FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)
     fun testUpdateMenu_hidesThisFolder_whenAtRoot() {
         val root =
             RootInfo().apply {
@@ -471,5 +507,65 @@ class SearchOptionsControllerTest {
         assertEquals(false, days30Item.isVisible)
         assertEquals(true, monthItem.isVisible)
         assertEquals(false, thisYearOption.isVisible)
+    }
+
+    @Test
+    fun testComputeChipTextForLocation() {
+        // Required by the Chip component below.
+        context.setTheme(getRes(R.style.DocumentsTheme))
+        context.theme.applyStyle(getRes(R.style.DocumentsDefaultTheme), false)
+
+        val locationChip = Chip(context)
+        locationChip.id = getRes(R.id.search_location_trigger)
+        container.addView(locationChip)
+
+        // 1. ROOT_FOLDER (fallback when currentRoot is null).
+        controller.onLocationSelected(SearchLocationOption.ROOT_FOLDER.value)
+        controller.show()
+        assertEquals(
+            context.getString(R.string.search_location_root_folder),
+            locationChip.text.toString(),
+        )
+
+        // 2. ROOT_FOLDER (with RootInfo title).
+        val root =
+            RootInfo().apply {
+                authority = "root-authority"
+                rootId = "root-123"
+                title = "Root Title"
+            }
+        controller.setSearchableLocation(root, null)
+        controller.onLocationSelected(SearchLocationOption.ROOT_FOLDER.value)
+        controller.show()
+        assertEquals("Root Title", locationChip.text.toString())
+
+        // 3. THIS_FOLDER (fallback when currentFolder is null).
+        controller.setSearchableLocation(root, null)
+        controller.onLocationSelected(SearchLocationOption.THIS_FOLDER.value)
+        controller.show()
+        assertEquals(
+            context.getString(R.string.search_location_this_folder),
+            locationChip.text.toString(),
+        )
+
+        // 4. THIS_FOLDER (with DocumentInfo displayName).
+        val folder =
+            DocumentInfo().apply {
+                authority = "root-authority"
+                documentId = "folder-123"
+                displayName = "Folder Display Name"
+            }
+        controller.setSearchableLocation(root, folder)
+        controller.onLocationSelected(SearchLocationOption.THIS_FOLDER.value)
+        controller.show()
+        assertEquals("Folder Display Name", locationChip.text.toString())
+
+        // 5. EVERYWHERE.
+        controller.onLocationSelected(SearchLocationOption.EVERYWHERE.value)
+        controller.show()
+        assertEquals(
+            context.getString(R.string.search_location_everywhere),
+            locationChip.text.toString(),
+        )
     }
 }

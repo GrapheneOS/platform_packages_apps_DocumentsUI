@@ -70,6 +70,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 Flags.FLAG_NOTIFY_ON_SAFELY_EJECTED,
                 Flags.FLAG_ENABLE_EJECT_CONFIRMATION,
                 Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE,
+                Flags.FLAG_LAUNCH_SEARCH_FROM_INTENT,
             )
 
         @JvmStatic
@@ -417,6 +418,18 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                     .overrides
                     .getOrDefault(Flags.FLAG_USE_CUSTOM_MENU, Flags.useCustomMenu())
             return flag && isUseMaterial3FlagEnabled()
+        }
+
+        @JvmStatic
+        fun isLaunchSearchFromIntentEnabled(): Boolean {
+            val flag =
+                getInstance()
+                    .overrides
+                    .getOrDefault(
+                        Flags.FLAG_LAUNCH_SEARCH_FROM_INTENT,
+                        Flags.launchSearchFromIntent(),
+                    )
+            return flag && isSearchV2Enabled()
         }
 
         @JvmStatic
