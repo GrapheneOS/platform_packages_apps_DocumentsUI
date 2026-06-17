@@ -198,6 +198,8 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
 
     static final String TAG = "DirectoryFragment";
 
+    private static final int MAX_SAVED_SELECTION_SIZE = 1000;
+
     private static final int CACHE_EVICT_LIMIT = 100;
     private static final int REFRESH_SPINNER_TIMEOUT = 500;
     private static final int PROVIDER_MAX_RETRIES = 10;
@@ -1020,7 +1022,11 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
         super.onSaveInstanceState(outState);
 
         mLocalState.save(outState);
-        mSelectionMgr.onSaveInstanceState(outState);
+
+        Selection<String> selection = mSelectionMgr.getSelection();
+        if (selection.size() <= MAX_SAVED_SELECTION_SIZE) {
+            mSelectionMgr.onSaveInstanceState(outState);
+        }
     }
 
     @Override
