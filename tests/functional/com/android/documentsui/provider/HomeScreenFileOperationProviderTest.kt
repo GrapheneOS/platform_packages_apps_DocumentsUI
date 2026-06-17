@@ -388,6 +388,55 @@ class HomeScreenFileOperationProviderTest {
     private fun Bundle.getCreatedUris(): ArrayList<Uri>? =
         BundleCompat.getParcelableArrayList(this, CB_ARG_CREATED_URIS, Uri::class.java)
 
+    @Test
+    fun testCopyFolderToItself_isPrevented() {
+        val uris = arrayListOf(homeScreenFolderUri!!)
+
+        val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
+
+        // Attempt to copy the Home Screen directory to the Home Screen directory
+        val finishData = executeAndAwaitFinish(METHOD_COPY, null, extras)
+
+        val homeScreenDirInfo =
+            DocumentInfo.fromUri(context.contentResolver, homeScreenFolderUri, UserId.DEFAULT_USER)
+
+        // Verify that a nested "Home screen" directory was not created inside the Home screen
+        val nestedHomeScreen =
+            storageHelper.findDocument(homeScreenDirInfo.documentId, "Home screen")
+        assertThat(nestedHomeScreen).isNull()
+
+        // Verify that the operation reported the URI as failed
+        val failedUris = finishData.getFailedUris()
+        assertThat(failedUris).contains(homeScreenFolderUri)
+    }
+
+    @Test
+    fun testCopyFolderToSubdirectory_isPrevented() {
+        val homeScreenDirInfo =
+            DocumentInfo.fromUri(context.contentResolver, homeScreenFolderUri, UserId.DEFAULT_USER)
+
+        // Create a subdirectory inside Home screen
+        val subfolderUri = storageHelper.createFolder(homeScreenFolderUri, "subfolder")
+
+        val uris = arrayListOf(homeScreenFolderUri!!)
+        val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
+
+        // Attempt to copy the Home Screen directory to its own subdirectory ("subfolder")
+        val finishData = executeAndAwaitFinish(METHOD_COPY, "subfolder", extras)
+
+        // Verify that a nested "Home screen" directory was not created inside the subdirectory
+        val subfolderInfo = storageHelper.findDocument(homeScreenDirInfo.documentId, "subfolder")
+        val nestedHomeScreen = storageHelper.findDocument(subfolderInfo!!.documentId, "Home screen")
+        assertThat(nestedHomeScreen).isNull()
+
+        // Verify that the operation reported the URI as failed
+        val failedUris = finishData.getFailedUris()
+        assertThat(failedUris).contains(homeScreenFolderUri)
+    }
+
+    private fun Bundle.getFailedUris(): ArrayList<Uri>? =
+        BundleCompat.getParcelableArrayList(this, CB_ARG_FAILED_URIS, Uri::class.java)
+
     companion object {
         private const val METHOD_MOVE = "moveToHomeScreen"
         private const val METHOD_COPY = "copyToHomeScreen"
