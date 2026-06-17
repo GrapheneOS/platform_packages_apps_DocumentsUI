@@ -59,8 +59,7 @@ import java.util.List;
 @SmallTest
 public class AccessibilityTest {
 
-    @Rule
-    public final OverrideFlagsRule mOverrideFlagsRule = new OverrideFlagsRule();
+    @Rule public final OverrideFlagsRule mOverrideFlagsRule = new OverrideFlagsRule();
 
     private static final List<String> ITEMS = TestData.create(10);
 
@@ -160,8 +159,9 @@ public class AccessibilityTest {
         View item = Views.createTestView(/* activated= */ true);
         AccessibilityNodeInfoCompat info = AccessibilityNodeInfoCompat.obtain();
         mAccessibilityDelegate.getItemDelegate().onInitializeAccessibilityNodeInfo(item, info);
-        mAccessibilityDelegate.getItemDelegate().performAccessibilityAction(
-                item, AccessibilityNodeInfoCompat.ACTION_CLICK, null);
+        mAccessibilityDelegate
+                .getItemDelegate()
+                .performAccessibilityAction(item, AccessibilityNodeInfoCompat.ACTION_CLICK, null);
         assertTrue(mClickCallbackCalled);
     }
 
@@ -170,8 +170,10 @@ public class AccessibilityTest {
         View item = Views.createTestView(/* activated= */ true);
         AccessibilityNodeInfoCompat info = AccessibilityNodeInfoCompat.obtain();
         mAccessibilityDelegate.getItemDelegate().onInitializeAccessibilityNodeInfo(item, info);
-        mAccessibilityDelegate.getItemDelegate().performAccessibilityAction(
-                item, AccessibilityNodeInfoCompat.ACTION_LONG_CLICK, null);
+        mAccessibilityDelegate
+                .getItemDelegate()
+                .performAccessibilityAction(
+                        item, AccessibilityNodeInfoCompat.ACTION_LONG_CLICK, null);
         assertTrue(mLongClickCallbackCalled);
     }
 
@@ -222,9 +224,11 @@ public class AccessibilityTest {
         mAccessibilityDelegate.getItemDelegate().onInitializeAccessibilityNodeInfo(item, info);
 
         List<AccessibilityActionCompat> actions = getAccessibilityActions(info);
-        assertEquals(mView.getContext().getString(R.string.document_click_action),
+        assertEquals(
+                mView.getContext().getString(R.string.document_click_action),
                 actions.get(0).getLabel().toString());
-        assertEquals(mView.getContext().getString(R.string.document_long_click_action),
+        assertEquals(
+                mView.getContext().getString(R.string.document_long_click_action),
                 actions.get(1).getLabel().toString());
     }
 
@@ -238,11 +242,17 @@ public class AccessibilityTest {
         mAccessibilityDelegate.getItemDelegate().onInitializeAccessibilityNodeInfo(item, info);
 
         List<AccessibilityActionCompat> actions = getAccessibilityActions(info);
-        assertEquals(mView.getContext().getString(R.string.selected_document_click_action),
+        assertEquals(2, actions.size());
+        assertEquals(
+                mView.getContext().getString(R.string.selected_document_click_action),
                 actions.get(0).getLabel().toString());
-        assertEquals(mView.getContext().getString(R.string.selected_document_long_click_action),
+        assertEquals(
+                mView.getContext().getString(R.string.document_context_menu_action),
                 actions.get(1).getLabel().toString());
 
+        for (AccessibilityActionCompat action : actions) {
+            assertFalse(action.getId() == AccessibilityNodeInfoCompat.ACTION_LONG_CLICK);
+        }
     }
 
     @Test
@@ -256,9 +266,11 @@ public class AccessibilityTest {
         mAccessibilityDelegate.getItemDelegate().onInitializeAccessibilityNodeInfo(item, info);
 
         List<AccessibilityActionCompat> actions = getAccessibilityActions(info);
-        assertEquals(mView.getContext().getString(R.string.document_long_click_action),
+        assertEquals(
+                mView.getContext().getString(R.string.document_long_click_action),
                 actions.get(0).getLabel().toString());
-        assertEquals(mView.getContext().getString(R.string.document_long_click_action_picker),
+        assertEquals(
+                mView.getContext().getString(R.string.document_long_click_action_picker),
                 actions.get(1).getLabel().toString());
     }
 
@@ -274,8 +286,17 @@ public class AccessibilityTest {
         mAccessibilityDelegate.getItemDelegate().onInitializeAccessibilityNodeInfo(item, info);
 
         List<AccessibilityActionCompat> actions = getAccessibilityActions(info);
-        assertEquals(mView.getContext().getString(R.string.selected_document_click_action),
+        assertEquals(2, actions.size());
+        assertEquals(
+                mView.getContext().getString(R.string.selected_document_click_action),
                 actions.get(0).getLabel().toString());
+        assertEquals(
+                mView.getContext().getString(R.string.document_context_menu_action),
+                actions.get(1).getLabel().toString());
+
+        for (AccessibilityActionCompat action : actions) {
+            assertFalse(action.getId() == AccessibilityNodeInfoCompat.ACTION_LONG_CLICK);
+        }
     }
 
     private List<AccessibilityActionCompat> getAccessibilityActions(
@@ -283,17 +304,27 @@ public class AccessibilityTest {
         List<AccessibilityActionCompat> actions = new ArrayList<>();
 
         final List<AccessibilityActionCompat> actionList = info.getActionList();
-        final AccessibilityActionCompat clickAction = actionList.stream().filter(
-                action -> action.getId()
-                        == AccessibilityNodeInfoCompat.ACTION_CLICK).findAny().orElse(null);
+        final AccessibilityActionCompat clickAction =
+                actionList.stream()
+                        .filter(
+                                action ->
+                                        action.getId() == AccessibilityNodeInfoCompat.ACTION_CLICK)
+                        .findAny()
+                        .orElse(null);
         assertNotNull(clickAction);
-        final AccessibilityActionCompat longClickAction = actionList.stream().filter(
-                action -> action.getId()
-                        == AccessibilityNodeInfoCompat.ACTION_LONG_CLICK).findAny().orElse(null);
-        assertNotNull(longClickAction);
-
         actions.add(clickAction);
-        actions.add(longClickAction);
+
+        final AccessibilityActionCompat longClickAction =
+                actionList.stream()
+                        .filter(
+                                action ->
+                                        action.getId()
+                                                == AccessibilityNodeInfoCompat.ACTION_LONG_CLICK)
+                        .findAny()
+                        .orElse(null);
+        if (longClickAction != null) {
+            actions.add(longClickAction);
+        }
 
         // In AccessibilityEventRouter the context click action is only added inside
         // addActionForDocumentHolder(), which is only invoked when use_material3 flag is ON.
@@ -303,8 +334,9 @@ public class AccessibilityTest {
                             .filter(action -> action.getId() == R.id.a11y_action_context_menu)
                             .findAny()
                             .orElse(null);
-            assertNotNull(contextClickAction);
-            actions.add(contextClickAction);
+            if (contextClickAction != null) {
+                actions.add(contextClickAction);
+            }
         }
         return actions;
     }
