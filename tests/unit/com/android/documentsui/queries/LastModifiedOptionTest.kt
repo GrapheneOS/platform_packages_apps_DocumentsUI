@@ -164,4 +164,86 @@ class LastModifiedOptionTest {
         val nonExistentValue = -1
         assertEquals(null, lastModifiedOptionFor(nonExistentValue))
     }
+
+    @Test
+    @DisableFlags(FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS)
+    fun getRangeStart_flagOff_returnsRollingWindow() {
+        // Arrange
+        val zone = ZoneId.systemDefault()
+        val now = LocalDate.now(zone)
+        val todayStart = now.atStartOfDay(zone).toInstant().toEpochMilli()
+        val expectedLast7Days = todayStart - 6.days.inWholeMilliseconds
+        val expectedLast365Days = todayStart - 364.days.inWholeMilliseconds
+
+        // Act
+        val anyTimeStart = LastModifiedOption.ANY_TIME.getRangeStart(zone)
+        val last7DaysStart = LastModifiedOption.LAST_7_DAYS.getRangeStart(zone)
+        val last365DaysStart = LastModifiedOption.LAST_365_DAYS.getRangeStart(zone)
+
+        // Assert
+        assertEquals(0L, anyTimeStart)
+        assertEquals(expectedLast7Days, last7DaysStart)
+        assertEquals(expectedLast365Days, last365DaysStart)
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS)
+    fun getRangeStart_flagOn_returnsBoundedRanges() {
+        // Arrange
+        val zone = ZoneId.systemDefault()
+        val now = LocalDate.now(zone)
+        val todayStart = now.atStartOfDay(zone).toInstant().toEpochMilli()
+        val expectedLastYear =
+            now.minusYears(1).withDayOfYear(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        val expectedLast7Days = todayStart - 6.days.inWholeMilliseconds
+
+        // Act
+        val anyTimeStart = LastModifiedOption.ANY_TIME.getRangeStart(zone)
+        val last365DaysStart = LastModifiedOption.LAST_365_DAYS.getRangeStart(zone)
+        val last7DaysStart = LastModifiedOption.LAST_7_DAYS.getRangeStart(zone)
+
+        // Assert
+        assertEquals(0L, anyTimeStart)
+        assertEquals(expectedLastYear, last365DaysStart)
+        assertEquals(expectedLast7Days, last7DaysStart)
+    }
+
+    @Test
+    @DisableFlags(FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS)
+    fun getRangeEnd_flagOff_returnsNull() {
+        // Arrange
+        val zone = ZoneId.systemDefault()
+
+        // Act
+        val last2DaysEnd = LastModifiedOption.LAST_2_DAYS.getRangeEnd(zone)
+        val last365DaysEnd = LastModifiedOption.LAST_365_DAYS.getRangeEnd(zone)
+        val anyTimeEnd = LastModifiedOption.ANY_TIME.getRangeEnd(zone)
+
+        // Assert
+        assertEquals(null, last2DaysEnd)
+        assertEquals(null, last365DaysEnd)
+        assertEquals(null, anyTimeEnd)
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS)
+    fun getRangeEnd_flagOn_returnsBoundedRanges() {
+        // Arrange
+        val zone = ZoneId.systemDefault()
+        val now = LocalDate.now(zone)
+        val expectedYesterdayEnd = now.atStartOfDay(zone).toInstant().toEpochMilli()
+        val expectedLastYearEnd = now.withDayOfYear(1).atStartOfDay(zone).toInstant().toEpochMilli()
+
+        // Act
+        val last2DaysEnd = LastModifiedOption.LAST_2_DAYS.getRangeEnd(zone)
+        val last365DaysEnd = LastModifiedOption.LAST_365_DAYS.getRangeEnd(zone)
+        val last7DaysEnd = LastModifiedOption.LAST_7_DAYS.getRangeEnd(zone)
+        val anyTimeEnd = LastModifiedOption.ANY_TIME.getRangeEnd(zone)
+
+        // Assert
+        assertEquals(expectedYesterdayEnd, last2DaysEnd)
+        assertEquals(expectedLastYearEnd, last365DaysEnd)
+        assertEquals(null, last7DaysEnd)
+        assertEquals(null, anyTimeEnd)
+    }
 }
