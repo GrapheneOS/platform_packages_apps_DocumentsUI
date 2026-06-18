@@ -299,6 +299,8 @@ public abstract class BaseActivity
         final Intent intent = getIntent();
 
         if (isUseMaterial3FlagEnabled()) {
+            Metrics.setTrackedProviderAuthority(
+                    getString(R.string.config_tracked_provider_authority));
             addFolderLoadMetricListener();
         }
         addListenerForLaunchCompletion();

@@ -103,6 +103,7 @@
             <item type="string" name="summary_consent_message" />
             <item type="string" name="option_show_summary_column" />
             <item type="string" name="option_hide_summary_column" />
+            <item type="string" name="config_tracked_provider_authority" />
             <!-- END STRING CONFIG -->
 
             <!-- START SHORTCUT ARRAY -->
