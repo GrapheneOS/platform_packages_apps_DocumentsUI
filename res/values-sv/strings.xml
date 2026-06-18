@@ -298,6 +298,7 @@
     <string name="document_long_click_action" msgid="3789836661597702666">"markera"</string>
     <string name="selected_document_long_click_action" msgid="666372407184527109">"dra"</string>
     <string name="document_long_click_action_picker" msgid="943888101827856784">"välj flera"</string>
+    <string name="document_context_menu_action" msgid="24442745128358262">"Öppna snabbmenyn"</string>
     <plurals name="elements_dragged" formatted="false" msgid="5932571296037626279">
       <item quantity="other"><xliff:g id="COUNT_1">%1$d</xliff:g> objekt</item>
       <item quantity="one"><xliff:g id="COUNT_0">%1$d</xliff:g> objekt</item>
