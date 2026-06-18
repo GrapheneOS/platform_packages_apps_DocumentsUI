@@ -216,8 +216,14 @@ final class MoveJob extends CopyJob {
         // conversion, and the source file should not be deleted in such case (as it's a different
         // file).
         if (src.isVirtual()) {
-            throw new ResourceException("Cannot move virtual file %s byte by byte.",
-                    src.derivedUri);
+            if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled()) {
+                onFileSkipped(src);
+                Metrics.logFileOperated(operationType, MetricConsts.OPMODE_SKIPPED);
+                return;
+            } else {
+                throw new ResourceException(
+                        "Cannot move virtual file %s byte by byte.", src.derivedUri);
+            }
         }
 
         // If we couldn't do an optimized copy...we fall back to vanilla byte copy.

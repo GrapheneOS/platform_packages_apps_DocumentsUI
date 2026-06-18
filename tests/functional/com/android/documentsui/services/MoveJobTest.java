@@ -35,6 +35,7 @@ import static org.junit.Assert.assertEquals;
 import android.app.Notification;
 import android.net.Uri;
 import android.os.Bundle;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
@@ -55,6 +56,31 @@ public class MoveJobTest extends AbstractCopyJobTest<MoveJob> {
 
     public MoveJobTest() {
         super(OPERATION_MOVE);
+    }
+
+    @Test
+    @EnableFlags({FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER})
+    public void testMoveVirtualTypedFile_skip() throws Exception {
+        mDocs.createFolder(mSrcRoot, "hello");
+        Uri testFile =
+                mDocs.createVirtualFile(
+                        mSrcRoot,
+                        "/hello/virtual.sth",
+                        "virtual/mime-type",
+                        FRUITY_BYTES,
+                        "application/pdf",
+                        "text/html");
+
+        MoveJob job = createJob(newArrayList(testFile));
+        job.run();
+        waitForJobFinished();
+
+        // Should be skipped, source not deleted and destination not created.
+        mDocs.assertChildCount(mDestRoot, 0);
+        mDocs.assertChildCount(mSrcRoot, 1);
+
+        assertEquals(1, job.mSkippedDocs.size());
+        mJobListener.assertSucceeded();
     }
 
     @Test
@@ -159,6 +185,7 @@ public class MoveJobTest extends AbstractCopyJobTest<MoveJob> {
     }
 
     @Test
+    @DisableFlags({FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER})
     public void testMoveVirtualTypedFile() throws Exception {
         mDocs.createFolder(mSrcRoot, "hello");
         Uri testFile = mDocs.createVirtualFile(
@@ -175,6 +202,7 @@ public class MoveJobTest extends AbstractCopyJobTest<MoveJob> {
     }
 
     @Test
+    @DisableFlags({FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER})
     public void testMoveVirtualNonTypedFile() throws Exception {
         runCopyVirtualNonTypedFileTest();
 
@@ -184,6 +212,7 @@ public class MoveJobTest extends AbstractCopyJobTest<MoveJob> {
 
     @Test
     @EnableFlags({FLAG_USE_MATERIAL3, FLAG_VISUAL_SIGNALS_RO})
+    @DisableFlags({FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER})
     public void testMoveVirtualNonTypedFileWithJobProgress() throws Exception {
         runCopyVirtualNonTypedFileTestWithJobProgress();
 
@@ -192,6 +221,7 @@ public class MoveJobTest extends AbstractCopyJobTest<MoveJob> {
     }
 
     @Test
+    @DisableFlags({FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER})
     public void testMove_BackendSideVirtualTypedFile_Fallback() throws Exception {
         Uri testFile = mDocs.createDocumentWithFlags(
                 mSrcRoot.documentId, "virtual/mime-type", "tokyo.sth",
