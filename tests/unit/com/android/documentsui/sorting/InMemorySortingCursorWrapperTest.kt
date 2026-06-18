@@ -569,6 +569,50 @@ class InMemorySortingCursorWrapperTest {
     }
 
     /**
+     * Verifies that Document.COLUMN_ICON and Document.COLUMN_CONTENT_SYNC_STATE_FLAGS are correctly
+     * identified as numeric columns and stored in LongColumn.
+     */
+    @Test
+    fun testNumericColumns_IconAndSyncFlags() {
+        val columns =
+            arrayOf(
+                Document.COLUMN_DOCUMENT_ID,
+                Document.COLUMN_DISPLAY_NAME,
+                Document.COLUMN_ICON,
+                Document.COLUMN_CONTENT_SYNC_STATE_FLAGS,
+            )
+        val cursor =
+            MatrixCursor(columns).apply {
+                newRow().apply {
+                    add("1") // ID
+                    add("apple") // Name
+                    add(123) // Icon
+                    add(456) // Sync Flags
+                }
+            }
+
+        val wrapper =
+            createWrapper(
+                cursor,
+                SortModel.SORT_DIMENSION_ID_TITLE,
+                SortDimension.SORT_DIRECTION_ASCENDING,
+            )
+
+        wrapper.moveToFirst()
+        assertThat(wrapper.getInt(wrapper.getColumnIndex(Document.COLUMN_ICON))).isEqualTo(123)
+        assertThat(wrapper.getInt(wrapper.getColumnIndex(Document.COLUMN_CONTENT_SYNC_STATE_FLAGS)))
+            .isEqualTo(456)
+
+        // Verify they are actually stored as LongColumn by checking getType
+        assertThat(wrapper.getType(wrapper.getColumnIndex(Document.COLUMN_ICON)))
+            .isEqualTo(Cursor.FIELD_TYPE_INTEGER)
+        assertThat(
+                wrapper.getType(wrapper.getColumnIndex(Document.COLUMN_CONTENT_SYNC_STATE_FLAGS))
+            )
+            .isEqualTo(Cursor.FIELD_TYPE_INTEGER)
+    }
+
+    /**
      * Verifies that standard non-virtual columns are not intercepted by the virtual column handler
      * and instead fall back to standard cursor type extraction.
      */

@@ -94,6 +94,8 @@ class InMemorySortingCursorWrapper(
                 Document.COLUMN_LAST_MODIFIED,
                 Document.COLUMN_SIZE,
                 Document.COLUMN_FLAGS,
+                Document.COLUMN_ICON,
+                Document.COLUMN_CONTENT_SYNC_STATE_FLAGS,
                 RootCursorWrapper.COLUMN_USER_ID,
                 RootCursorWrapper.COLUMN_LIMITED_FUNCTIONALITY_WHEN_OFFLINE -> LongColumn(rowCount)
 
