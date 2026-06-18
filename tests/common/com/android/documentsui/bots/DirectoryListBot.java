@@ -478,7 +478,12 @@ public class DirectoryListBot extends Bots.BaseBot {
     public void waitForFirstDocument() {
         // Wait for at least one document to exist in the directory list.
         onView(withId(R.id.dir_list))
-                .perform(new WaitUntilExistsInRecyclerView(withId(R.id.item_root), mTimeout));
+                .perform(
+                        new WaitUntilExistsInRecyclerView(
+                                allOf(
+                                        withId(R.id.item_root),
+                                        hasDescendant(withId(android.R.id.title))),
+                                mTimeout));
     }
 
     /**
