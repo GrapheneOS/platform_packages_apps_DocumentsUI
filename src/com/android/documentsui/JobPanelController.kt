@@ -57,6 +57,7 @@ import com.android.documentsui.services.FileOperationService
 import com.android.documentsui.services.FileOperations
 import com.android.documentsui.services.Job
 import com.android.documentsui.services.JobProgress
+import com.android.documentsui.util.FlagUtils
 import com.android.documentsui.util.FormatUtils
 import com.android.documentsui.util.Material3Config.Companion.getRes
 import com.google.android.material.button.MaterialButton
@@ -237,11 +238,16 @@ class JobPanelController(
                         Formatter.formatFileSize(context, jobProgress.currentBytes),
                         Formatter.formatFileSize(context, jobProgress.requiredBytes),
                     )
-                secondaryStatusView.text =
-                    context.getString(
-                        getRes(R.string.copy_remaining),
-                        FormatUtils.formatDuration(jobProgress.msRemaining),
-                    )
+                if (FlagUtils.isSpeedometerEnabled() && jobProgress.msRemaining < 0) {
+                    secondaryStatusView.isGone = true
+                } else {
+                    secondaryStatusView.isGone = false
+                    secondaryStatusView.text =
+                        context.getString(
+                            getRes(R.string.copy_remaining),
+                            FormatUtils.formatDuration(jobProgress.msRemaining),
+                        )
+                }
             } else {
                 primaryStatusView.isGone = true
                 secondaryStatusView.isGone = true
