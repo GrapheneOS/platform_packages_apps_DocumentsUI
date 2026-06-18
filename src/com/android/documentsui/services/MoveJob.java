@@ -147,7 +147,8 @@ final class MoveJob extends CopyJob {
         return verifySpaceAvailable(size);
     }
 
-    void processDocument(DocumentInfo src, DocumentInfo srcParent, DocumentInfo dest)
+    void processDocument(
+            DocumentInfo src, DocumentInfo srcParent, DocumentInfo dest, boolean isTopLevel)
             throws ResourceException {
 
         // Find the parentUri, giving priority to srcParent which is used during recursive
@@ -187,7 +188,8 @@ final class MoveJob extends CopyJob {
                                     parentUri,
                                     dest.derivedUri);
                     if (newUri != null) {
-                        if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled()) {
+                        if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled()
+                                && isTopLevel) {
                             onFileSucceeded(src.derivedUri, newUri);
                         }
                         Metrics.logFileOperated(operationType, MetricConsts.OPMODE_PROVIDER);
@@ -219,7 +221,7 @@ final class MoveJob extends CopyJob {
         }
 
         // If we couldn't do an optimized copy...we fall back to vanilla byte copy.
-        byteCopyDocument(src, dest);
+        byteCopyDocument(src, dest, isTopLevel);
 
         // Remove the source document.
         if (!isCanceled()) {

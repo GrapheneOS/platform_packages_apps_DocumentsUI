@@ -116,6 +116,7 @@ class JobPanelControllerTest {
             }
 
         controller = JobPanelController(context, TestActionHandler(), JobPanelViewModel())
+        controller.disableAnimation = true
         TestScope().launch(UnconfinedTestDispatcher()) { controller.observeViewModel() }
         controller.setOptionsMenuItem(menuItem)
         controller.setActionMenuItem(menuItem2)

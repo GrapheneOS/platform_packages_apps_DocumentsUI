@@ -26,6 +26,7 @@ import android.os.Trace
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.util.Log
+import com.android.documentsui.base.SharedMinimal
 import com.android.documentsui.ContentLock
 import com.android.documentsui.DirectoryResult
 import com.android.documentsui.LockingContentObserver
@@ -99,9 +100,8 @@ class ContinuousSearchLoader(
      */
     inner class SearchTask(
         internal val rootInfo: RootInfo,
-        private val searchUris: List<Uri>,
+        internal val searchUris: List<Uri>,
         private val queryArgs: Bundle,
-        internal val index: Int,
     ) : Supplier<Cursor?> {
         private val cursor = AtomicReference<Cursor?>()
         private var observedCursor: Cursor? = null
@@ -184,10 +184,10 @@ class ContinuousSearchLoader(
             return taskFuture.get() ?: newFuture
         }
 
-        fun isCompleted(): Boolean {
-            val future = taskFuture.get()
-            return future != null && future.isDone && !future.isCompletedExceptionally
-        }
+        /** Returns if the future is done, either successfully or exceptionally */
+        fun isCompleted() = taskFuture.get()?.isDone == true
+
+        fun hasFailed() = taskFuture.get()?.isCompletedExceptionally == true
 
         fun getCursor() = cursor.get()
 
@@ -248,7 +248,7 @@ class ContinuousSearchLoader(
             rootInfo.rootId,
             rootInfo.hasLimitedFunctionalityWhenOffline(),
             cursor,
-            options.maxResults,
+            options.maxResults * searchTaskList.length(),
         )
 
     private val searchTaskList = AtomicReferenceArray<SearchTask>(searchableLocations.size)
@@ -261,7 +261,7 @@ class ContinuousSearchLoader(
             val queryArgs = createQueryArgs(location, rejectBeforeTimestamp)
             sortModel.addQuerySortArgs(queryArgs)
             debugLog("querying ${searchUris.map { it.authority }}")
-            searchTaskList[index] = SearchTask(location.rootInfo, searchUris, queryArgs, index)
+            searchTaskList[index] = SearchTask(location.rootInfo, searchUris, queryArgs)
         }
     }
 
@@ -294,7 +294,7 @@ class ContinuousSearchLoader(
     private fun createSearchTaskFutures(): Array<CompletableFuture<Cursor?>> {
         val futures = mutableListOf<CompletableFuture<Cursor?>>()
         for (i in 0 until searchTaskList.length()) {
-            val task = searchTaskList.get(i) ?: continue
+            val task = searchTaskList[i] ?: continue
             if (task.isPending()) {
                 futures.add(task.getTaskFuture(executorService))
             }
@@ -310,20 +310,10 @@ class ContinuousSearchLoader(
 
     /** The loadInBackground code run within a trace. */
     private fun loadInBackgroundTraced(): DirectoryResult {
-        val rejectBeforeTimestamp = options.getRejectBeforeTimestamp()
-
-        val taskCount = searchTaskList.length()
-        if (taskCount > 0) {
+        if (searchTaskList.length() > 0) {
             val futures = createSearchTaskFutures()
             try {
-                if (options.isQueryTimeUnlimited()) {
-                    debugLog("waiting for results with no time limit")
-                    CompletableFuture.allOf(*futures).get()
-                } else {
-                    debugLog("waiting ${options.maxQueryTime!!.toMillis()}ms for results")
-                    CompletableFuture.allOf(*futures)
-                        .get(options.maxQueryTime.toMillis(), TimeUnit.MILLISECONDS)
-                }
+                waitForTasks(futures)
             } catch (e: Exception) {
                 when (e) {
                     is InterruptedException,
@@ -342,20 +332,22 @@ class ContinuousSearchLoader(
         var allDone = true
         val cursorList = mutableListOf<Cursor>()
         var limitedOfflineFunctionality = false
+        val failedSearchUris = mutableListOf<String>()
         for (i in 0 until searchTaskList.length()) {
             if (isLoadInBackgroundCanceled) {
                 break
             }
-            val task = searchTaskList.get(i) ?: continue
+            val task = searchTaskList[i] ?: continue
             // TODO(b:388336095): Record a metric for each done and not done task.
             if (!task.isCompleted()) {
                 allDone = false
+                if (task.hasFailed()) {
+                    failedSearchUris.add(task.searchUris.joinToString { SharedMinimal.redact(it) })
+                }
             } else {
                 val cursor = task.getCursor()
                 // TODO(b:388336095): Record a metric for null and not null cursor.
-                if (cursor != null) {
-                    cursorList.add(cursor)
-                }
+                cursor?.let { cursorList.add(it) }
                 if (
                     isSyncStateEnabled() &&
                         task.rootInfo.hasLimitedFunctionalityWhenOffline() &&
@@ -371,6 +363,9 @@ class ContinuousSearchLoader(
             }
         }
         debugLog("search complete with ${cursorList.size} cursors collected")
+        if (cursorList.isEmpty() && !isLoadInBackgroundCanceled) {
+            Log.e(TAG, "Failed to get any cursors for ${failedSearchUris.joinToString("|")}")
+        }
 
         // Assign the cursor, after adding filtering and sorting, to the results.
         val cursorExtras = Bundle().apply { putBoolean(DocumentsContract.EXTRA_LOADING, !allDone) }
@@ -386,6 +381,7 @@ class ContinuousSearchLoader(
             computeAcceptableMimeTypes(options),
             if (query.isNullOrEmpty()) arrayOf(Document.MIME_TYPE_DIR) else null,
         )
+        val rejectBeforeTimestamp = options.getRejectBeforeTimestamp()
         if (rejectBeforeTimestamp > 0L) {
             nonClosingFilteringCursor.filterLastModified(rejectBeforeTimestamp)
         }
@@ -417,6 +413,17 @@ class ContinuousSearchLoader(
         return result
     }
 
+    private fun waitForTasks(futures: Array<CompletableFuture<Cursor?>>) {
+        if (options.isQueryTimeUnlimited()) {
+            debugLog("waiting for results with no time limit")
+            CompletableFuture.allOf(*futures).get()
+        } else {
+            debugLog("waiting ${options.maxQueryTime!!.toMillis()}ms for results")
+            CompletableFuture.allOf(*futures)
+                .get(options.maxQueryTime.toMillis(), TimeUnit.MILLISECONDS)
+        }
+    }
+
     /**
      * Determines if the query is for recent or search.
      *
@@ -425,15 +432,20 @@ class ContinuousSearchLoader(
      */
     private fun isRecentQuery(): Boolean = query.isNullOrEmpty() && options.otherQueryArgs.isEmpty
 
-    private fun shouldUseSemanticSearch(rootInfo: RootInfo): Boolean =
-        !isRecentQuery() &&
-            // In this class, "local search" is treated as "semantic search"
-            // to make its behavior, such as failure handling, more explicit.
-            isUseLocalSearchProviderEnabled() &&
-            semanticSearchRootInfo?.supportsSearch() == true &&
-            !semanticSearchRootInfo.isEmpty &&
-            (rootInfo.isLocalProvider || rootInfo.isRecents) &&
+    private fun shouldUseSemanticSearch(rootInfo: RootInfo): Boolean {
+        // If we are searching recents, or the local search (which is the only place where semantic
+        // search should be run) is disabled, quickly answer in the negative.
+        if (isRecentQuery() || !isUseLocalSearchProviderEnabled()) return false
+
+        // Report no semantic search is to be used, if the root does not support it.
+        if (semanticSearchRootInfo?.supportsSearch() != true) {
+            return false
+        }
+
+        // Finally semantic search is only run in local or recent roots, if summary is also enabled.
+        return (rootInfo.isLocalProvider || rootInfo.isRecents) &&
             LocalPreferences.isSummaryEnabled(context)
+    }
 
     /** Gets semantic search URI if applicable, or null otherwise. */
     private fun maybeGetSemanticSearchUri(rootInfo: RootInfo): Uri? {
@@ -555,7 +567,7 @@ class ContinuousSearchLoader(
         debugLog("resetting internal data structures")
         val toClose = mutableListOf<Cursor>()
         for (i in 0 until searchTaskList.length()) {
-            searchTaskList.get(i)?.let { task -> toClose.addAll(task.reset()) }
+            searchTaskList[i]?.let { toClose.addAll(it.reset()) }
         }
         if (isExecutorShutDown()) {
             // Executing slow cursor closing on the main thread.

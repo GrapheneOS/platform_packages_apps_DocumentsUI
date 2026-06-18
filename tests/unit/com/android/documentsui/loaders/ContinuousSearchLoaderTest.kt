@@ -19,7 +19,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.os.Bundle
 import android.platform.test.annotations.EnableFlags
-import android.provider.DocumentsContract.Document
+import android.provider.DocumentsContract
 import androidx.test.filters.SmallTest
 import com.android.documentsui.ContentLock
 import com.android.documentsui.LockingContentObserver
@@ -174,6 +174,8 @@ class ContinuousSearchLoaderTest {
                 semanticSearchRootInfo,
             )
 
+        override fun getExpectedCount(maxPerRoot: Int, rootCount: Int) = maxPerRoot * rootCount
+
         @Test
         fun testExecutorServiceIsShutDownWhenLoaderIsRecreated() {
             val loader =
@@ -239,9 +241,9 @@ class ContinuousSearchLoaderTest {
                     null,
                 )
 
-            // Setup a cursor that reports it is already sorted.
+            // Set up a cursor that reports it is already sorted.
             val sortedCursor =
-                TestCursor(arrayOf(Document.COLUMN_DOCUMENT_ID)).apply {
+                TestCursor(arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID)).apply {
                     extras =
                         Bundle().apply {
                             putStringArray(
@@ -260,6 +262,50 @@ class ContinuousSearchLoaderTest {
             // Verify that sortCursor WAS called with 3 arguments.
             Mockito.verify(spySortModel, Mockito.atLeastOnce())
                 .sortCursor(Mockito.any(), Mockito.any(), Mockito.eq(true))
+        }
+
+        @Test
+        @EnableFlags(
+            FLAG_CONTINUOUS_SEARCH,
+            FLAG_USE_SEARCH_V2_READ_ONLY,
+            FLAG_USE_MATERIAL3,
+            FLAG_IN_MEMORY_SORTING,
+        )
+        fun testLoadingCompleteEvenWithLoaderFailing() {
+            val doc = environment.model.createFile("found-me.txt")
+            environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]?.apply {
+                setNextChildDocumentsReturns(doc)
+            }
+            environment.mockProviders[TestProvidersAccess.HOME.authority]?.apply {
+                setThrownRuntimeMessage("Testing exception throwing")
+            }
+
+            val searchableLocations =
+                listOf(
+                    SearchableLocation(TestProvidersAccess.DOWNLOADS),
+                    SearchableLocation(TestProvidersAccess.HOME),
+                )
+
+            val callbacks =
+                createLoaderCallbacks(
+                    activity,
+                    contentLock,
+                    contentObserver,
+                    executorService,
+                    searchableLocations,
+                    QueryOptions(10, ALL_RESULTS, null, null, true, null, Bundle()),
+                    query = "found-me",
+                ) { result ->
+                    expect.that(getFileCount(result)).isEqualTo(1)
+
+                    val cursor = result?.cursor
+                    expect.that(cursor).isNotNull()
+                    expect
+                        .that(cursor!!.extras?.getBoolean(DocumentsContract.EXTRA_LOADING))
+                        .isFalse()
+                }
+
+            startLoadingAndAwaitResult(callbacks)
         }
     }
 }

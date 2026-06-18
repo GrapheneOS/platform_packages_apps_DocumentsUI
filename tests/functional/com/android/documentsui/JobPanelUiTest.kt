@@ -36,6 +36,7 @@ import androidx.test.espresso.matcher.ViewMatchers.hasChildCount
 import androidx.test.espresso.matcher.ViewMatchers.hasSibling
 import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -43,6 +44,7 @@ import androidx.test.filters.LargeTest
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.documentsui.actions.RelaxedClickAction
+import com.android.documentsui.actions.WaitUntilDoesNotExist
 import com.android.documentsui.files.FilesActivity
 import com.android.documentsui.flags.Flags
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
@@ -266,7 +268,13 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
             .check(matches(isDisplayed()))
         onView(allOf(withId(R.id.job_progress_item_dismiss), insideItem(progress2)))
             .perform(click())
-        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator)).check(doesNotExist())
+        onView(isRoot())
+            .perform(
+                WaitUntilDoesNotExist(
+                    allOf(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator), isDisplayed()),
+                    timeoutMs = 500L,
+                )
+            )
         onView(withId(R.id.job_progress_panel_title)).check(doesNotExist())
     }
 
@@ -591,7 +599,13 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
         // When all tracked jobs are completed, dismiss all should also close the panel.
         openPanel()
         onView(withId(R.id.job_progress_panel_dismiss_all)).perform(RelaxedClickAction())
-        onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator)).check(doesNotExist())
+        onView(isRoot())
+            .perform(
+                WaitUntilDoesNotExist(
+                    allOf(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator), isDisplayed()),
+                    timeoutMs = 500L,
+                )
+            )
         onView(withId(R.id.job_progress_panel_title)).check(doesNotExist())
     }
 
@@ -672,7 +686,13 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
         openPanel()
 
         onView(withId(R.id.job_progress_panel_dismiss_all)).perform(RelaxedClickAction())
-        onView(withIdInActionMenu(R.id.job_progress_toolbar_indicator)).check(doesNotExist())
+        onView(isRoot())
+            .perform(
+                WaitUntilDoesNotExist(
+                    allOf(withIdInActionMenu(R.id.job_progress_toolbar_indicator), isDisplayed()),
+                    timeoutMs = 500L,
+                )
+            )
         onView(withId(R.id.job_progress_panel_title)).check(doesNotExist())
 
         bots.directory.clearSelection()

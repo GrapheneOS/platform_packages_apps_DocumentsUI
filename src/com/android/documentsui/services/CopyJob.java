@@ -422,15 +422,17 @@ class CopyJob extends ResolvedResourcesJob {
     /**
      * Copies a the given document to the given location.
      *
+     * <p>TODO: Stop passing srcParent, as it's not used for copy, but for move only.
+     *
      * @param src DocumentInfos for the documents to copy.
      * @param srcParent DocumentInfo for the parent of the document to process.
      * @param dstDirInfo The destination directory.
+     * @param isTopLevel false if the document is being processed during a recursive operation.
      * @throws ResourceException
-     *
-     * TODO: Stop passing srcParent, as it's not used for copy, but for move only.
      */
-    void processDocument(DocumentInfo src, DocumentInfo srcParent,
-            DocumentInfo dstDirInfo) throws ResourceException {
+    void processDocument(
+            DocumentInfo src, DocumentInfo srcParent, DocumentInfo dstDirInfo, boolean isTopLevel)
+            throws ResourceException {
         // For now. Local storage isn't using optimized copy.
 
         // When copying within the same provider, try to use optimized copying.
@@ -442,7 +444,8 @@ class CopyJob extends ResolvedResourcesJob {
                             DocumentsContract.copyDocument(
                                     wrap(getClient(src)), src.derivedUri, dstDirInfo.derivedUri);
                     if (newUri != null) {
-                        if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled()) {
+                        if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled()
+                                && isTopLevel) {
                             onFileSucceeded(src.derivedUri, newUri);
                         }
                         Metrics.logFileOperated(operationType, MetricConsts.OPMODE_PROVIDER);
@@ -467,16 +470,17 @@ class CopyJob extends ResolvedResourcesJob {
         }
 
         // If we couldn't do an optimized copy...we fall back to vanilla byte copy.
-        byteCopyDocument(src, dstDirInfo);
+        byteCopyDocument(src, dstDirInfo, isTopLevel);
     }
 
     private void processDocumentThenUpdateProgress(DocumentInfo src, DocumentInfo srcParent,
             DocumentInfo dstDirInfo) throws ResourceException {
-        processDocument(src, srcParent, dstDirInfo);
+        processDocument(src, srcParent, dstDirInfo, true);
         mProgressTracker.onDocumentCompleted();
     }
 
-    void byteCopyDocument(DocumentInfo src, DocumentInfo dest) throws ResourceException {
+    void byteCopyDocument(DocumentInfo src, DocumentInfo dest, boolean isTopLevel)
+            throws ResourceException {
         final String dstMimeType;
         final String dstDisplayName;
 
@@ -557,7 +561,7 @@ class CopyJob extends ResolvedResourcesJob {
             copyFileHelper(src, dstInfo, dest, dstMimeType);
         }
 
-        if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled()) {
+        if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled() && isTopLevel) {
             onFileSucceeded(src.derivedUri, dstUri);
         }
     }
@@ -601,7 +605,7 @@ class CopyJob extends ResolvedResourcesJob {
             while (cursor.moveToNext() && !isCanceled()) {
                 try {
                     src = DocumentInfo.fromCursor(cursor, srcDir.userId, srcDir.authority);
-                    processDocument(src, srcDir, destDir);
+                    processDocument(src, srcDir, destDir, false);
                 } catch (RuntimeException e) {
                     Log.e(TAG, String.format(
                             "Failed to recursively process a file %s due to an exception.",

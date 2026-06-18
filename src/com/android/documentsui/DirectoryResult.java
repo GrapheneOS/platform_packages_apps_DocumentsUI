@@ -16,6 +16,7 @@
 
 package com.android.documentsui;
 
+import static com.android.documentsui.util.FlagUtils.isSearchV2Enabled;
 import static com.android.documentsui.util.FlagUtils.isSyncStateEnabled;
 
 import android.content.ContentProviderClient;
@@ -167,6 +168,12 @@ public class DirectoryResult implements AutoCloseable {
                 // ID is a unique string that can be used to identify the document referred to by
                 // the cursor. Prefix the ids with the authority to avoid collisions.
                 modelIds[pos] = ModelId.build(mCursor);
+                // A null ModelId (e.g. from a null cursor or suppressed exceptions during row
+                // retrieval) leads to blank rows in the file list, so we must treat it as an error.
+                if (isSearchV2Enabled() && modelIds[pos] == null) {
+                    throw new IllegalStateException(
+                            "ModelId is null, possible DeadObjectException or stale cursor");
+                }
                 DocumentInfo docInfo = DocumentInfo.fromDirectoryCursor(mCursor);
                 fileNames.add(docInfo.displayName);
 
@@ -177,6 +184,9 @@ public class DirectoryResult implements AutoCloseable {
             }
         } catch (Exception e) {
             Log.e(TAG, "Exception when moving cursor. Stale cursor?", e);
+            if (isSearchV2Enabled()) {
+                this.exception = e;
+            }
             return;
         }
 
