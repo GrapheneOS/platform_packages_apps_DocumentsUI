@@ -298,6 +298,7 @@
     <string name="document_long_click_action" msgid="3789836661597702666">"বাছনি কৰক"</string>
     <string name="selected_document_long_click_action" msgid="666372407184527109">"টানি আনি এৰক"</string>
     <string name="document_long_click_action_picker" msgid="943888101827856784">"একাধিক বাছনি কৰক"</string>
+    <string name="document_context_menu_action" msgid="24442745128358262">"প্ৰসংগৰ মেনু খোলক"</string>
     <plurals name="elements_dragged" formatted="false" msgid="5932571296037626279">
       <item quantity="one"><xliff:g id="COUNT_1">%1$d</xliff:g>টা বস্তু</item>
       <item quantity="other"><xliff:g id="COUNT_1">%1$d</xliff:g>টা বস্তু</item>
