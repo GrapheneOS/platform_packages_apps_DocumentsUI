@@ -96,7 +96,17 @@ public class TestJob extends Job {
 
     JobProgress getJobProgress() {
         return new JobProgress(
-                id, operationType, getState(), "testFile.txt", mResourceUris.getItemCount(), false);
+                id,
+                operationType,
+                getState(),
+                "testFile.txt",
+                mResourceUris.getItemCount(),
+                false,
+                failedDocs,
+                failedUris,
+                failedPaths,
+                getCreatedSourceUris(),
+                getCreatedUris());
     }
 
     @Override
