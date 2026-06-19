@@ -16,7 +16,9 @@
   -->
 
 <!-- Context menu used when right clicks on empty area of recycler view or empty view. -->
-<menu xmlns:android="http://schemas.android.com/apk/res/android">
+<menu
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <group
         android:id="@+id/menu_clipboard_group">
@@ -46,6 +48,7 @@
             android:id="@+id/dir_menu_create_dir"
             android:alphabeticShortcut="n"
             android:alphabeticModifiers="CTRL|SHIFT"
+            app:alphabeticModifiers="CTRL|SHIFT"
             android:title="@string/menu_create_dir" />
     </group>
 </menu>
