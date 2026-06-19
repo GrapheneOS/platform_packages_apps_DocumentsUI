@@ -1722,7 +1722,8 @@ public abstract class BaseActivity
                     public void onDirectoryLoaded(@Nullable Uri uri) {
                         if (uri != null && mCurrentUri == uri) {
                             Metrics.logFolderLoadEvent(
-                                    (int) (new Date().getTime() - mLoadStartTime), uri);
+                                    (int) (new Date().getTime() - mLoadStartTime),
+                                    mState.stack.getRoot());
                             mCurrentUri = null;
                         }
                     }
