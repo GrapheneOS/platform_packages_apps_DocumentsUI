@@ -21,6 +21,7 @@ import static android.content.ContentResolver.wrap;
 import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.base.SharedMinimal.redact;
 import static com.android.documentsui.services.FileOperationService.OPERATION_MOVE;
+import static com.android.documentsui.util.FlagUtils.isEnableDragAndDropMoveFromRecentsAndSearch;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
@@ -173,7 +174,20 @@ final class MoveJob extends CopyJob {
                 }
             }
         }
+
+      if (DEBUG) {
         Log.d(TAG, "Resolved parentUri to " + parentUri);
+      }
+
+        // Check if the file is already at the destination to prevent redundant moves/renames.
+        if (isEnableDragAndDropMoveFromRecentsAndSearch()
+                && parentUri != null
+                && parentUri.equals(dest.derivedUri)) {
+            if (DEBUG) {
+                Log.d(TAG, "ParentUri equals destination uri. Skipping redundant move.");
+            }
+            return;
+        }
 
         // When moving within the same provider, try to use optimized moving.
         // If not supported, then fallback to byte-by-byte copy/move.

@@ -19,6 +19,7 @@ package com.android.documentsui;
 import static android.provider.DocumentsContract.EXTERNAL_STORAGE_PROVIDER_AUTHORITY;
 
 import static com.android.documentsui.flags.Flags.FLAG_CLOUD_FEATURES;
+import static com.android.documentsui.flags.Flags.FLAG_ENABLE_DRAG_AND_DROP_MOVE_FROM_RECENTS_AND_SEARCH;
 import static com.android.documentsui.flags.Flags.FLAG_HOME_SCREEN_FILES_RO;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 
@@ -2421,6 +2422,160 @@ public class DragAndDropManagerTests {
 
         assertEquals(DragAndDropManager.STATE_MOVE, state);
         assertStateUpdated(DragAndDropManager.STATE_MOVE);
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_ENABLE_DRAG_AND_DROP_MOVE_FROM_RECENTS_AND_SEARCH})
+    public void testUpdateState_VirtualSource_LocalMove() {
+        DocumentInfo doc1 = createEspDoc("home", "1");
+        DocumentInfo doc2 = createEspDoc("home", "2");
+        setupNextClip(doc1.derivedUri, doc2.derivedUri);
+
+        mManager.startDrag(
+                mStartDragView,
+                Arrays.asList(doc1, doc2),
+                TestProvidersAccess.RECENTS, // dragging from Recents
+                Collections.emptyList(),
+                mDetails,
+                mIconHelper,
+                null,
+                CAN_DRAG_AND_DROP,
+                mDocs);
+
+        final @State int state =
+                mManager.updateState(mUpdateShadowView, TestProvidersAccess.HOME, TestEnv.FOLDER_1);
+
+        // Should be MOVE because all files are local to the destination provider.
+        assertEquals(DragAndDropManager.STATE_MOVE, state);
+        assertStateUpdated(DragAndDropManager.STATE_MOVE);
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_ENABLE_DRAG_AND_DROP_MOVE_FROM_RECENTS_AND_SEARCH})
+    public void testUpdateState_VirtualSource_LocalCopy_CtrlPressed() {
+        DocumentInfo doc1 = createEspDoc("home", "1");
+        DocumentInfo doc2 = createEspDoc("home", "2");
+        setupNextClip(doc1.derivedUri, doc2.derivedUri);
+
+        mManager.startDrag(
+                mStartDragView,
+                Arrays.asList(doc1, doc2),
+                TestProvidersAccess.RECENTS, // dragging from Recents
+                Collections.emptyList(),
+                mDetails,
+                mIconHelper,
+                null,
+                CAN_DRAG_AND_DROP,
+                mDocs);
+
+        KeyEvent event = KeyEvents.createLeftCtrlKey(KeyEvent.ACTION_DOWN);
+        mManager.onKeyEvent(event);
+
+        final @State int state =
+                mManager.updateState(mUpdateShadowView, TestProvidersAccess.HOME, TestEnv.FOLDER_1);
+
+        // Should be COPY because Ctrl is pressed.
+        assertEquals(DragAndDropManager.STATE_COPY, state);
+        assertStateUpdated(DragAndDropManager.STATE_COPY);
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_ENABLE_DRAG_AND_DROP_MOVE_FROM_RECENTS_AND_SEARCH})
+    public void testUpdateState_VirtualSource_CrossProviderCopy() {
+        DocumentInfo doc = createEspDoc("home", "1");
+        setupNextClip(doc.derivedUri);
+
+        mManager.startDrag(
+                mStartDragView,
+                Arrays.asList(doc),
+                TestProvidersAccess.RECENTS, // dragging from Recents
+                Collections.emptyList(),
+                mDetails,
+                mIconHelper,
+                null,
+                CAN_DRAG_AND_DROP,
+                mDocs);
+
+        final @State int state =
+                mManager.updateState(
+                        mUpdateShadowView, TestProvidersAccess.DOWNLOADS, TestEnv.FOLDER_0);
+
+        // Should be COPY because it's a cross-provider transfer.
+        assertEquals(DragAndDropManager.STATE_COPY, state);
+        assertStateUpdated(DragAndDropManager.STATE_COPY);
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_ENABLE_DRAG_AND_DROP_MOVE_FROM_RECENTS_AND_SEARCH})
+    public void testUpdateState_VirtualSource_MixedBatch_CrossProviderCopy() {
+        // Create a fake doc from a different provider.
+        DocumentInfo otherDoc = new DocumentInfo();
+        otherDoc.authority = "other.authority";
+        otherDoc.derivedUri = Uri.parse("content://other.authority/doc/1");
+
+        setupNextClip(TestEnv.FILE_APK.derivedUri, otherDoc.derivedUri);
+
+        mManager.startDrag(
+                mStartDragView,
+                Arrays.asList(TestEnv.FILE_APK, otherDoc),
+                TestProvidersAccess.RECENTS,
+                Collections.emptyList(),
+                mDetails,
+                mIconHelper,
+                null,
+                CAN_DRAG_AND_DROP,
+                mDocs);
+
+        final @State int state =
+                mManager.updateState(mUpdateShadowView, TestProvidersAccess.HOME, TestEnv.FOLDER_1);
+
+        // Should be COPY because at least one file is cross-provider.
+        assertEquals(DragAndDropManager.STATE_COPY, state);
+        assertStateUpdated(DragAndDropManager.STATE_COPY);
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_ENABLE_DRAG_AND_DROP_MOVE_FROM_RECENTS_AND_SEARCH})
+    public void testUpdateState_VirtualSource_CrossRootCopy() {
+        // Source is on "primary" root, destination is on "home" root.
+        DocumentInfo doc = createEspDoc("primary", "1");
+        setupNextClip(doc.derivedUri);
+
+        mManager.startDrag(
+                mStartDragView,
+                Arrays.asList(doc),
+                TestProvidersAccess.RECENTS,
+                Collections.emptyList(),
+                mDetails,
+                mIconHelper,
+                null,
+                CAN_DRAG_AND_DROP,
+                mDocs);
+
+        final @State int state =
+                mManager.updateState(mUpdateShadowView, TestProvidersAccess.HOME, TestEnv.FOLDER_1);
+
+        // Should be COPY because roots differ within the same provider.
+        assertEquals(DragAndDropManager.STATE_COPY, state);
+        assertStateUpdated(DragAndDropManager.STATE_COPY);
+    }
+
+    private DocumentInfo createEspDoc(String rootId, String docId) {
+        DocumentInfo doc = new DocumentInfo();
+        doc.authority = Providers.AUTHORITY_STORAGE;
+        doc.documentId = rootId + ":" + docId;
+        doc.derivedUri = DocumentsContract.buildDocumentUri(doc.authority, doc.documentId);
+        return doc;
+    }
+
+    private void setupNextClip(Uri... uris) {
+        ClipDescription description = new ClipDescription("", new String[] {});
+        description.setExtras(new PersistableBundle());
+        List<ClipData.Item> items =
+                Arrays.stream(uris)
+                        .map(ClipData.Item::new)
+                        .collect(java.util.stream.Collectors.toList());
+        mClipper.nextClip = ClipDatas.createTestClipData(description, items);
     }
 
     private void assertStateUpdated(@State int expected) {

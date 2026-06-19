@@ -63,6 +63,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 Flags.FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS,
                 Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER,
                 Flags.FLAG_USE_FILE_OPERATION_SPEEDOMETER,
+                Flags.FLAG_ENABLE_DRAG_AND_DROP_MOVE_FROM_RECENTS_AND_SEARCH,
             )
 
         @JvmStatic
@@ -424,6 +425,18 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                     Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER,
                     Flags.homescreenFileOperationsContentprovider(),
                 )
+        }
+
+        @JvmStatic
+        fun isEnableDragAndDropMoveFromRecentsAndSearch(): Boolean {
+            val flag =
+                getInstance()
+                    .overrides
+                    .getOrDefault(
+                        Flags.FLAG_ENABLE_DRAG_AND_DROP_MOVE_FROM_RECENTS_AND_SEARCH,
+                        Flags.enableDragAndDropMoveFromRecentsAndSearch(),
+                    )
+            return flag && isUseMaterial3FlagEnabled()
         }
     }
 
