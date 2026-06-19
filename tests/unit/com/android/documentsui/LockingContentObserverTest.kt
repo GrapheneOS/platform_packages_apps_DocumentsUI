@@ -127,6 +127,60 @@ class LockingContentObserverTest {
         }
     }
 
+    @Test
+    fun testThreadSafety_concurrentUnpause_triggersPendingOnlyOnce() {
+        val lock = ContentLock()
+        val callbackCount = AtomicInteger(0)
+        val observer = LockingContentObserver(lock) { callbackCount.incrementAndGet() }
+
+        observer.setPaused(true)
+        // State becomes PAUSED_WITH_PENDING
+        observer.onChange(false)
+
+        // Fire concurrent setPaused(false)
+        runConcurrently(100) { observer.setPaused(false) }
+
+        // The pending request should be triggered exactly once by the first thread that unpaused
+        assertThat(callbackCount.get()).isEqualTo(1)
+    }
+
+    @Test
+    fun testThreadSafety_concurrentPause_maintainsState() {
+        val lock = ContentLock()
+        val callbackCount = AtomicInteger(0)
+        val observer = LockingContentObserver(lock) { callbackCount.incrementAndGet() }
+
+        // Fire concurrent setPaused(true)
+        runConcurrently(100) { observer.setPaused(true) }
+
+        // Now fire an onChange, it should be dropped/queued because the observer is paused
+        observer.onChange(false)
+        assertThat(callbackCount.get()).isEqualTo(0)
+
+        // Unpausing should trigger the pending request
+        observer.setPaused(false)
+        assertThat(callbackCount.get()).isEqualTo(1)
+    }
+
+    private fun runConcurrently(threadCount: Int, action: () -> Unit) {
+        val executor = Executors.newFixedThreadPool(10)
+        try {
+            val latch = CountDownLatch(threadCount)
+
+            for (i in 0 until threadCount) {
+                executor.submit {
+                    action()
+                    latch.countDown()
+                }
+            }
+
+            // Wait for all threads to finish
+            assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue()
+        } finally {
+            executor.shutdown()
+        }
+    }
+
     private fun lock(lock: ContentLock) {
         val monitor = lock.monitor
         val method = monitor.javaClass.getDeclaredMethod("start")
