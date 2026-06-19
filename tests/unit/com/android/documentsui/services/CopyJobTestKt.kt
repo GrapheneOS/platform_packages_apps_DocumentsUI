@@ -65,14 +65,14 @@ class CopyJobTestKt {
     @Test
     @DisableFlags(FLAG_STOP_COPY_ON_EXCEPTION)
     fun testIsFatalException_defaultsToFalse() {
-        val job = CopyJob(context, listener, "test-id", stack, srcs, messenger, features)
+        val job = CopyJob(context, listener, "test-id", stack, null, srcs, messenger, features)
         assertThat(job.isFatalException(Exception())).isFalse()
     }
 
     @Test
     @EnableFlags(FLAG_STOP_COPY_ON_EXCEPTION)
     fun testIsFatalException_defaultsToTrue() {
-        val job = CopyJob(context, listener, "test-id", stack, srcs, messenger, features)
+        val job = CopyJob(context, listener, "test-id", stack, null, srcs, messenger, features)
         assertThat(job.isFatalException(Exception())).isTrue()
     }
 }

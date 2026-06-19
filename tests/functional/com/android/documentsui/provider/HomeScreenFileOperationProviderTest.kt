@@ -16,7 +16,10 @@
 
 package com.android.documentsui.provider
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
 import android.os.Binder
 import android.os.Bundle
@@ -29,6 +32,7 @@ import android.os.Parcel
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.provider.DocumentsContract
+import androidx.core.content.IntentCompat
 import androidx.core.os.BundleCompat
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
@@ -40,6 +44,8 @@ import com.android.documentsui.base.Providers.ROOT_ID_DEVICE
 import com.android.documentsui.base.RootInfo
 import com.android.documentsui.base.UserId
 import com.android.documentsui.flags.Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER
+import com.android.documentsui.services.FileOperationService
+import com.android.documentsui.services.JobProgress
 import com.google.common.truth.Truth.assertThat
 import java.util.ArrayList
 import java.util.concurrent.CountDownLatch
@@ -326,6 +332,49 @@ class HomeScreenFileOperationProviderTest {
         val returnData = provider.call(METHOD_MOVE, "temp_dir", extras)
 
         assertThat(returnData!!.getBoolean(RET_SUCCESS)).isFalse()
+    }
+
+    @Test
+    fun testMoveToHomeScreen_ViaTempDir_displaysFinalDestination() {
+        val uris = createTestFiles(stubHelper, stubSourceDirUri, "test_file", 1)
+
+        val progressLatch = CountDownLatch(1)
+        var receivedDestination: String? = null
+
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    if (FileOperationService.ACTION_PROGRESS == intent.action) {
+                        val progresses =
+                            IntentCompat.getParcelableArrayListExtra(
+                                intent,
+                                FileOperationService.EXTRA_PROGRESS,
+                                JobProgress::class.java,
+                            ) ?: return
+
+                        progresses.forEach { progress ->
+                            if (progress.homescreenDestination?.title == DEST_DIR) {
+                                receivedDestination = progress.homescreenDestination?.title
+                                progressLatch.countDown()
+                            }
+                        }
+                    }
+                }
+            }
+
+        val filter = IntentFilter(FileOperationService.ACTION_PROGRESS)
+        context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+
+        try {
+            val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
+            val finishData =
+                executeAndAwaitFinish(METHOD_MOVE, TEMP_DIR, extras, finalDestination = DEST_DIR)
+
+            assertThat(progressLatch.await(10, TimeUnit.SECONDS)).isTrue()
+            assertThat(receivedDestination).isEqualTo(DEST_DIR)
+        } finally {
+            context.unregisterReceiver(receiver)
+        }
     }
 
     private fun createTestFiles(

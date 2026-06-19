@@ -177,6 +177,7 @@ class UnpackJob(
             createdSourceUris,
             createdUris,
             stack,
+            null,
             bytesCopied,
             bytesRequired,
             timeEstimate,
