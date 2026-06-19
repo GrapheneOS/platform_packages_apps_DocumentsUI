@@ -360,6 +360,7 @@ class HomeScreenFileOperationProviderTest {
         timeout: Long = 30,
         onProgress: ((Bundle) -> Unit)? = null,
     ): Bundle {
+        extras.putString(ARG_FINAL_DESTINATION, arg ?: "")
         val finishLatch = CountDownLatch(1)
         var finishData: Bundle? = null
         val callback =
@@ -443,6 +444,7 @@ class HomeScreenFileOperationProviderTest {
         private const val METHOD_MOVE_OR_COPY = "moveOrCopyToHomeScreen"
         private const val ARG_URIS = "uris"
         private const val ARG_CALLBACK = "callback"
+        private const val ARG_FINAL_DESTINATION = "finalDestination"
         private const val RET_SUCCESS = "success"
         private const val CB_ARG_PROGRESS = "progress"
         private const val CB_ARG_CREATED_SOURCE_URIS = "createdSourceUris"
