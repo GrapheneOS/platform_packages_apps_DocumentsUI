@@ -414,4 +414,41 @@ public class MetricConsts {
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SearchMode {}
+
+    public static final int AI_CONSENT_UNKNOWN = 0;
+    public static final int AI_CONSENT_NOT_SEEN = 1;
+    public static final int AI_CONSENT_ACCEPTED = 2;
+    public static final int AI_CONSENT_DEFERRED = 3;
+    public static final int AI_CONSENT_REJECTED = 4;
+
+    @IntDef(
+            flag = true,
+            value = {
+                AI_CONSENT_UNKNOWN,
+                AI_CONSENT_NOT_SEEN,
+                AI_CONSENT_ACCEPTED,
+                AI_CONSENT_DEFERRED,
+                AI_CONSENT_REJECTED,
+            })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface AiConsentStatus {}
+
+    public static final int SUMMARY_STATE_UNKNOWN = 0;
+    public static final int SUMMARY_STATE_INITIALIZING = 1;
+    public static final int SUMMARY_STATE_FLAG_DISABLED = 2;
+    public static final int SUMMARY_STATE_PROVIDER_UNAVAILABLE = 3;
+    public static final int SUMMARY_STATE_AVAILABLE_AND_DISABLED = 4;
+    public static final int SUMMARY_STATE_AVAILABLE_AND_ENABLED = 5;
+
+    @IntDef(
+            flag = true,
+            value = {
+                SUMMARY_STATE_UNKNOWN,
+                SUMMARY_STATE_INITIALIZING,
+                SUMMARY_STATE_FLAG_DISABLED,
+                SUMMARY_STATE_PROVIDER_UNAVAILABLE,
+                SUMMARY_STATE_AVAILABLE_AND_DISABLED,
+            })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface SummaryProviderState {}
 }
