@@ -195,6 +195,23 @@ public class FocusManagerTest {
 
     @Test
     @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testFocusDirectoryList_SkipsDisabledItems() {
+        mView.setItemEnabled(0, false);
+        mView.setItemEnabled(1, false);
+        mManager.reset(mView, new TestModel(UserId.DEFAULT_USER, TEST_AUTHORITY, mFeatures));
+
+        mTestGridLayoutManager.setFirstVisibleItemPosition(0);
+        mTestGridLayoutManager.setLastVisibleItemPosition(5);
+
+        // Action: focus the directory list.
+        assertTrue(mManager.focusDirectoryList());
+
+        // Verification: It should skip position 0,1 (disabled) and focus position 2.
+        mView.assertItemViewFocused(2);
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
     public void testSetButtonFocus_normalButton() {
         Button button = mock(Button.class);
 
