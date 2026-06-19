@@ -79,17 +79,43 @@ public class CopyJobTest extends AbstractCopyJobTest<CopyJob> {
     }
 
     @Test
+    @DisableFlags({FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER})
     public void testCopyVirtualTypedFile() throws Exception {
         runCopyVirtualTypedFileTest();
     }
 
     @Test
+    @EnableFlags({FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER})
+    public void testCopyVirtualTypedFile_skip() throws Exception {
+        mDocs.assertChildCount(mDestRoot, 0);
+
+        Uri testFile =
+                mDocs.createVirtualFile(
+                        mSrcRoot,
+                        "/virtual.sth",
+                        "virtual/mime-type",
+                        FRUITY_BYTES,
+                        "application/pdf",
+                        "text/html");
+
+        CopyJob job = createJob(newArrayList(testFile));
+        job.run();
+        waitForJobFinished();
+
+        mDocs.assertChildCount(mDestRoot, 0); // Not copied because skipped
+        assertEquals(1, job.mSkippedDocs.size());
+        mJobListener.assertSucceeded();
+    }
+
+    @Test
     @EnableFlags({FLAG_USE_MATERIAL3, FLAG_VISUAL_SIGNALS_RO})
+    @DisableFlags({FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER})
     public void testCopyVirtualTypedFileWithJobProgress() throws Exception {
         runCopyVirtualTypedFileTestWithJobProgress();
     }
 
     @Test
+    @DisableFlags({FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER})
     public void testCopyVirtualFile_noExtensionForMimeType() throws Exception {
         mDocs.assertChildCount(mDestRoot, 0);
 
@@ -110,6 +136,7 @@ public class CopyJobTest extends AbstractCopyJobTest<CopyJob> {
 
     @Test
     @EnableFlags({FLAG_USE_MATERIAL3, FLAG_VISUAL_SIGNALS_RO})
+    @DisableFlags({FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER})
     public void testCopyVirtualFile_noExtensionForMimeType_withJobProgress() throws Exception {
         mDocs.assertChildCount(mDestRoot, 0);
 
@@ -135,17 +162,20 @@ public class CopyJobTest extends AbstractCopyJobTest<CopyJob> {
     }
 
     @Test
+    @DisableFlags({FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER})
     public void testCopyVirtualNonTypedFile() throws Exception {
         runCopyVirtualNonTypedFileTest();
     }
 
     @Test
     @EnableFlags({FLAG_USE_MATERIAL3, FLAG_VISUAL_SIGNALS_RO})
+    @DisableFlags({FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER})
     public void testCopyVirtualNonTypedFileWithProgress() throws Exception {
         runCopyVirtualNonTypedFileTestWithJobProgress();
     }
 
     @Test
+    @DisableFlags({FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER})
     public void testCopy_BackendSideVirtualTypedFile_Fallback() throws Exception {
         mDocs.assertChildCount(mDestRoot, 0);
 
@@ -163,6 +193,7 @@ public class CopyJobTest extends AbstractCopyJobTest<CopyJob> {
 
     @Test
     @EnableFlags({FLAG_USE_MATERIAL3, FLAG_VISUAL_SIGNALS_RO})
+    @DisableFlags({FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER})
     public void testCopyWithJobProgress_BackendSideVirtualTypedFile_Fallback() throws Exception {
         mDocs.assertChildCount(mDestRoot, 0);
 

@@ -123,6 +123,13 @@ abstract public class Job implements Runnable {
      */
     volatile int failureCount = 0;
     final ArrayList<DocumentInfo> failedDocs = new ArrayList<>();
+
+    /**
+     * List of skipped documents. Note: This is not added to JobProgress yet since visual signal
+     * doesn't support it yet.
+     */
+    final ArrayList<DocumentInfo> mSkippedDocs = new ArrayList<>();
+
     final ArrayList<Uri> failedUris = new ArrayList<>();
     final ArrayList<String> failedPaths = new ArrayList<>();
 
@@ -408,6 +415,17 @@ abstract public class Job implements Runnable {
         // noinspection NonAtomicOperationOnVolatileField
         failureCount++;
         failedDocs.add(file);
+    }
+
+    /**
+     * Records a skipped file. Note: This is not added to JobProgress yet since visual signal
+     * doesn't support it yet.
+     *
+     * @param file The file that was skipped.
+     */
+    @SuppressWarnings("NonAtomicVolatileUpdate")
+    void onFileSkipped(DocumentInfo file) {
+        mSkippedDocs.add(file);
     }
 
     @SuppressWarnings("NonAtomicVolatileUpdate")

@@ -18,6 +18,10 @@ package com.android.documentsui
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.google.common.truth.Truth.assertThat
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -86,6 +90,41 @@ class LockingContentObserverTest {
         unlock(lock)
         // It should still be 1, because ContentLock only remembers the last one.
         assertThat(runCount).isEqualTo(1)
+    }
+
+    @Test
+    fun testThreadSafety_concurrentChangesWhilePaused_triggersOnceOnUnpause() {
+        val lock = ContentLock()
+        val callbackCount = AtomicInteger(0)
+        val observer = LockingContentObserver(lock) { callbackCount.incrementAndGet() }
+
+        observer.setPaused(true)
+
+        // Fire concurrent onChange events
+        val threadCount = 100
+        val executor = Executors.newFixedThreadPool(10)
+        try {
+            val latch = CountDownLatch(threadCount)
+
+            for (i in 0 until threadCount) {
+                executor.submit {
+                    observer.onChange(false)
+                    latch.countDown()
+                }
+            }
+
+            // Wait for all threads to finish firing
+            assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue()
+
+            // Callbacks should be dropped/queued while paused
+            assertThat(callbackCount.get()).isEqualTo(0)
+
+            // Unpausing should trigger the pending requests exactly once
+            observer.setPaused(false)
+            assertThat(callbackCount.get()).isEqualTo(1)
+        } finally {
+            executor.shutdown()
+        }
     }
 
     private fun lock(lock: ContentLock) {

@@ -99,6 +99,7 @@
             android:id="@+id/action_menu_move_to_trash"
             android:alphabeticShortcut="\u008"
             android:alphabeticModifiers="ALT"
+            app:alphabeticModifiers="ALT"
             android:icon="@drawable/ic_menu_delete_m3"
             android:title="@string/menu_move_to_trash"
             android:visible="false"
@@ -112,6 +113,7 @@
             android:id="@+id/action_menu_delete"
             android:alphabeticShortcut="\u008"
             android:alphabeticModifiers="ALT|SHIFT"
+            app:alphabeticModifiers="ALT|SHIFT"
             android:icon="@drawable/ic_menu_delete_m3"
             android:title="@string/menu_permanently_delete"
             app:showAsAction="never"/>

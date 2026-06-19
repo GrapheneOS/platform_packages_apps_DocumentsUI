@@ -102,7 +102,8 @@ public final class Matchers {
                     int matchingCount = 0;
                     for (int i = 0; i < parentGroup.getChildCount(); i++) {
                         View child = parentGroup.getChildAt(i);
-                        if (child.getId() == R.id.item_root) {
+                        if (child.getId() == R.id.item_root
+                                && child.findViewById(android.R.id.title) != null) {
                             if (child.equals(view)) {
                                 return matchingCount == position;
                             }

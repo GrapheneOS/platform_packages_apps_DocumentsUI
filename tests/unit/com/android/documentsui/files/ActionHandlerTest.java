@@ -1308,6 +1308,65 @@ public class ActionHandlerTest {
         assertNull(mHandler.renameDocument("new name", docInfo));
     }
 
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3})
+    public void testInitLocation_launchRoot_hideMediaRootsEnabled_opensDeviceRoot()
+            throws Exception {
+        mActivity.resources.bools.put(R.bool.show_media_roots, false);
+
+        Intent intent = mActivity.getIntent();
+        intent.setAction(Intent.ACTION_VIEW);
+        intent.setData(TestProvidersAccess.IMAGE.getUri());
+
+        mHandler.initLocation(intent);
+        assertRootPicked(TestProvidersAccess.EXTERNALSTORAGE.getUri());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3})
+    public void testInitLocation_launchRoot_documentsRoot_hideMediaRootsEnabled_opensDeviceRoot()
+            throws Exception {
+        mActivity.resources.bools.put(R.bool.show_media_roots, false);
+
+        Intent intent = mActivity.getIntent();
+        intent.setAction(Intent.ACTION_VIEW);
+        intent.setData(TestProvidersAccess.DOCUMENT.getUri());
+
+        mHandler.initLocation(intent);
+        assertRootPicked(TestProvidersAccess.EXTERNALSTORAGE.getUri());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3})
+    public void testInitLocation_launchRoot_hideMediaRootsDisabled_opensMediaRoot()
+            throws Exception {
+        mEnv.providers.roots.put(Providers.AUTHORITY_MEDIA, List.of(TestProvidersAccess.IMAGE));
+        mActivity.packageMgr.addStubContentProviderForRoot(TestProvidersAccess.IMAGE);
+        mActivity.resources.bools.put(R.bool.show_media_roots, true);
+
+        Intent intent = mActivity.getIntent();
+        intent.setAction(Intent.ACTION_VIEW);
+        intent.setData(TestProvidersAccess.IMAGE.getUri());
+
+        mHandler.initLocation(intent);
+        assertRootPicked(TestProvidersAccess.IMAGE.getUri());
+    }
+
+    @Test
+    @DisableFlags({Flags.FLAG_USE_MATERIAL3})
+    public void testInitLocation_launchRoot_Material3Disabled_opensMediaRoot() throws Exception {
+        mEnv.providers.roots.put(Providers.AUTHORITY_MEDIA, List.of(TestProvidersAccess.VIDEO));
+        mActivity.packageMgr.addStubContentProviderForRoot(TestProvidersAccess.VIDEO);
+        mActivity.resources.bools.put(R.bool.show_media_roots, false);
+
+        Intent intent = mActivity.getIntent();
+        intent.setAction(Intent.ACTION_VIEW);
+        intent.setData(TestProvidersAccess.VIDEO.getUri());
+
+        mHandler.initLocation(intent);
+        assertRootPicked(TestProvidersAccess.VIDEO.getUri());
+    }
+
     private void assertRootPicked(Uri expectedUri) throws Exception {
         mEnv.beforeAsserts();
 

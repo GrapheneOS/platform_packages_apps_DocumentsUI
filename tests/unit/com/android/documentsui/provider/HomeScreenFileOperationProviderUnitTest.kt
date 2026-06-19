@@ -18,10 +18,14 @@ package com.android.documentsui.provider
 
 import android.net.Uri
 import android.os.Bundle
+import android.provider.DocumentsContract
 import androidx.core.os.BundleCompat
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.AndroidJUnit4
+import com.android.documentsui.base.Providers.AUTHORITY_STORAGE
+import com.android.documentsui.base.Providers.HOME_SCREEN_SHORTCUT_TITLE
+import com.android.documentsui.base.Providers.ROOT_ID_DEVICE
 import com.android.documentsui.services.FileOperationService
 import com.android.documentsui.services.Job
 import com.android.documentsui.services.JobProgress
@@ -100,5 +104,35 @@ class HomeScreenFileOperationProviderUnitTest {
 
         val out = Bundle()
         provider.addUrisToBundle(jobProgress, out)
+    }
+
+    @Test
+    fun testMoveDirectoryIntoItself_fails() {
+        val docId = "${ROOT_ID_DEVICE}:${HOME_SCREEN_SHORTCUT_TITLE}/test_self_move"
+        val testDirUri = DocumentsContract.buildDocumentUri(AUTHORITY_STORAGE, docId)
+
+        val extras =
+            Bundle().apply {
+                putParcelableArrayList("uris", arrayListOf(testDirUri))
+                putString("finalDestination", "test_self_move")
+            }
+        val result = provider.call("moveToHomeScreen", null, extras)
+
+        assertThat(result?.getBoolean("success")).isFalse()
+    }
+
+    @Test
+    fun testMoveDirectoryIntoDescendant_fails() {
+        val docId = "${ROOT_ID_DEVICE}:${HOME_SCREEN_SHORTCUT_TITLE}/test_descendant_move"
+        val testDirUri = DocumentsContract.buildDocumentUri(AUTHORITY_STORAGE, docId)
+
+        val extras =
+            Bundle().apply {
+                putParcelableArrayList("uris", arrayListOf(testDirUri))
+                putString("finalDestination", "test_descendant_move/child")
+            }
+        val result = provider.call("moveToHomeScreen", null, extras)
+
+        assertThat(result?.getBoolean("success")).isFalse()
     }
 }

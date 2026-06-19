@@ -133,6 +133,13 @@ class HomeScreenFileOperationProvider : ContentProvider() {
             return Bundle().apply { putBoolean(RET_SUCCESS, false) }
         }
 
+        val finalDestination = extras.getString(ARG_FINAL_DESTINATION) ?: ""
+
+        if (hasInvalidOperation(uris, finalDestination)) {
+            Log.w(TAG, "Cannot move a directory into itself or its descendant")
+            return Bundle().apply { putBoolean(RET_SUCCESS, false) }
+        }
+
         val opType =
             when (method) {
                 METHOD_MOVE_OR_COPY -> {
@@ -164,6 +171,33 @@ class HomeScreenFileOperationProvider : ContentProvider() {
         }
 
         return Bundle().apply { putBoolean(RET_SUCCESS, true) }
+    }
+
+    /**
+     * Check if a directory being moved/copied into itself.
+     *
+     * <p>Launcher uses a temp directory as a staging area to prevent race condition between events
+     * from DocumentsUI and MediaStore. Because of this, the normal check preventing a directory
+     * being moved/copied into itself doesn't catch these operations. We need to manually check for
+     * this using the `finalDestination` provided by Launcher.
+     */
+    private fun hasInvalidOperation(uris: List<Uri>, finalDestination: String): Boolean {
+        val finalDestinationDocId = buildString {
+            append("$ROOT_ID_DEVICE:$HOME_SCREEN_SHORTCUT_TITLE")
+            if (finalDestination.isNotEmpty()) {
+                append("/$finalDestination")
+            }
+        }
+
+        return uris.any { uri ->
+            if (isPrimaryStorageUri(uri)) {
+                val docId = DocumentsContract.getDocumentId(uri)
+                docId != null &&
+                    (finalDestinationDocId == docId || finalDestinationDocId.startsWith("$docId/"))
+            } else {
+                false
+            }
+        }
     }
 
     /** Create a DocumentStack for a homescreen destination, either the root or a subdirectory. */
@@ -360,6 +394,7 @@ class HomeScreenFileOperationProvider : ContentProvider() {
         private const val METHOD_MOVE_OR_COPY = "moveOrCopyToHomeScreen"
         private const val ARG_URIS = "uris"
         private const val ARG_CALLBACK = "callback"
+        private const val ARG_FINAL_DESTINATION = "finalDestination"
         private const val RET_SUCCESS = "success"
         private const val CB_ARG_PROGRESS = "progress"
         private const val CB_ARG_CREATED_SOURCE_URIS = "createdSourceUris"
