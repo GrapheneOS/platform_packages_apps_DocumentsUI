@@ -32,6 +32,8 @@ import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.files.FilesActivity;
 import com.android.documentsui.rules.OverrideFlagsRule;
 import com.android.documentsui.rules.TestFilesRule;
+import com.android.documentsui.sorting.SortDimension;
+import com.android.documentsui.sorting.SortModel;
 
 import org.junit.Ignore;
 import org.junit.Rule;
@@ -138,6 +140,7 @@ public class KeyboardNavigationUiTest extends ActivityTestJunit4<FilesActivity> 
         // Make sure it's in List mode because we are assuming files are laid out vertically when
         // pressing arrow up/down.
         bots.main.switchToListMode();
+        bots.sort.sortBy(SortModel.SORT_DIMENSION_ID_TITLE, SortDimension.SORT_DIRECTION_ASCENDING);
 
         bots.directory.selectDocument("files2.png", 1);
 
@@ -163,6 +166,7 @@ public class KeyboardNavigationUiTest extends ActivityTestJunit4<FilesActivity> 
         // Make sure it's in List mode because we are assuming files are laid out vertically when
         // pressing arrow up/down.
         bots.main.switchToListMode();
+        bots.sort.sortBy(SortModel.SORT_DIMENSION_ID_TITLE, SortDimension.SORT_DIRECTION_ASCENDING);
 
         bots.directory.selectDocument("files1.png", 1);
 
@@ -186,6 +190,7 @@ public class KeyboardNavigationUiTest extends ActivityTestJunit4<FilesActivity> 
         // Make sure it's in List mode because we are assuming files are laid out vertically when
         // pressing arrow up/down.
         bots.main.switchToListMode();
+        bots.sort.sortBy(SortModel.SORT_DIMENSION_ID_TITLE, SortDimension.SORT_DIRECTION_ASCENDING);
 
         bots.directory.selectDocument("files1.png", 1);
 
@@ -254,6 +259,7 @@ public class KeyboardNavigationUiTest extends ActivityTestJunit4<FilesActivity> 
         // Make sure it's in List mode because we are assuming files are laid out vertically when
         // pressing arrow up/down.
         bots.main.switchToListMode();
+        bots.sort.sortBy(SortModel.SORT_DIMENSION_ID_TITLE, SortDimension.SORT_DIRECTION_ASCENDING);
 
         bots.directory.selectDocument("files2.png", 1);
         bots.directory.assertDocumentHasFocus("files2.png");
