@@ -394,11 +394,29 @@ public final class Metrics {
      * Logs folder load time in milliseconds.
      *
      * @param loadMs load time in milliseconds.
-     * @param uri uri of the folder used to record the root.
+     * @param root root containing the folder loaded.
      */
-    public static void logFolderLoadEvent(int loadMs, Uri uri) {
+    public static void logFolderLoadEvent(int loadMs, RootInfo root) {
         DocumentsStatsLog.write(
-                DocumentsStatsLog.DOCS_UI_FOLDER_EVENT_REPORTED, loadMs, sanitizeRoot(uri));
+                DocumentsStatsLog.DOCS_UI_FOLDER_EVENT_REPORTED, loadMs, sanitizeRoot(root));
+    }
+
+    /**
+     * Logs changes in the consent status of AI features.
+     *
+     * @param consent new consent status
+     */
+    public static void logAiConsentStatusChange(@MetricConsts.AiConsentStatus int consent) {
+        DocumentsStatsLog.write(DocumentsStatsLog.DOCS_UI_AI_CONSENT_STATUS_REPORTED, consent);
+    }
+
+    /**
+     * Logs changes in the state of the summary provider.
+     *
+     * @param state new state of the summary provider
+     */
+    public static void logSummaryProviderStateChange(@MetricConsts.SummaryProviderState int state) {
+        DocumentsStatsLog.write(DocumentsStatsLog.DOCS_UI_SUMMARY_PROVIDER_STATE_REPORTED, state);
     }
 
     /**

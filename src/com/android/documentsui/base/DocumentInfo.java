@@ -104,8 +104,9 @@ public class DocumentInfo implements Durable, Parcelable {
         final int version = in.readInt();
         switch (version) {
             case VERSION_HAS_LIMITED_FUNCTIONALITY:
+                boolean hasLimited = in.readBoolean();
                 if (isSyncStateEnabled()) {
-                    rootHasLimitedFunctionalityWhenOffline = in.readBoolean();
+                    rootHasLimitedFunctionalityWhenOffline = hasLimited;
                 }
             case VERSION_USER_ID:
                 userId = UserId.read(in);

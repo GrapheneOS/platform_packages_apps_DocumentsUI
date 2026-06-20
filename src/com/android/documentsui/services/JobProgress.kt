@@ -54,6 +54,12 @@ constructor(
     @JvmField val msRemaining: Long = -1,
 ) : Parcelable {
 
+    @JvmField var failedDocsCount: Int = failedDocs.size
+    @JvmField var failedUrisCount: Int = failedUris.size
+    @JvmField var failedPathsCount: Int = failedPaths.size
+    @JvmField var createdSourceUrisCount: Int = createdSourceUris.size
+    @JvmField var createdUrisCount: Int = createdUris.size
+
     val isIndeterminate
         get() =
             state == Job.STATE_SET_UP &&
@@ -142,32 +148,44 @@ constructor(
             writeLong(currentBytes)
             writeLong(requiredBytes)
             writeLong(msRemaining)
+            writeInt(failedDocsCount)
+            writeInt(failedUrisCount)
+            writeInt(failedPathsCount)
+            writeInt(createdSourceUrisCount)
+            writeInt(createdUrisCount)
         }
     }
 
     companion object CREATOR : Parcelable.Creator<JobProgress> {
         override fun createFromParcel(parcel: Parcel): JobProgress {
             return JobProgress(
-                parcel.readString()!!,
-                parcel.readInt(),
-                parcel.readInt(),
-                parcel.readString(),
-                parcel.readInt(),
-                parcel.readBoolean(),
-                parcel.createTypedArrayList(DocumentInfo.CREATOR)!!,
-                parcel.createTypedArrayList(Uri.CREATOR)!!,
-                parcel.createStringArrayList()!!,
-                parcel.createTypedArrayList(Uri.CREATOR)!!,
-                parcel.createTypedArrayList(Uri.CREATOR)!!,
-                ParcelCompat.readParcelable(
-                    parcel,
-                    DocumentStack::class.java.classLoader,
-                    DocumentStack::class.java,
-                ),
-                parcel.readLong(),
-                parcel.readLong(),
-                parcel.readLong(),
-            )
+                    parcel.readString()!!,
+                    parcel.readInt(),
+                    parcel.readInt(),
+                    parcel.readString(),
+                    parcel.readInt(),
+                    parcel.readBoolean(),
+                    parcel.createTypedArrayList(DocumentInfo.CREATOR)!!,
+                    parcel.createTypedArrayList(Uri.CREATOR)!!,
+                    parcel.createStringArrayList()!!,
+                    parcel.createTypedArrayList(Uri.CREATOR)!!,
+                    parcel.createTypedArrayList(Uri.CREATOR)!!,
+                    ParcelCompat.readParcelable(
+                        parcel,
+                        DocumentStack::class.java.classLoader,
+                        DocumentStack::class.java,
+                    ),
+                    parcel.readLong(),
+                    parcel.readLong(),
+                    parcel.readLong(),
+                )
+                .apply {
+                    failedDocsCount = parcel.readInt()
+                    failedUrisCount = parcel.readInt()
+                    failedPathsCount = parcel.readInt()
+                    createdSourceUrisCount = parcel.readInt()
+                    createdUrisCount = parcel.readInt()
+                }
         }
 
         override fun newArray(size: Int): Array<JobProgress?> {

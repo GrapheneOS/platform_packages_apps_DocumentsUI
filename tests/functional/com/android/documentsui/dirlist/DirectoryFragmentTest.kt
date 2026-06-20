@@ -39,6 +39,7 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.recyclerview.selection.MutableSelection
+import androidx.recyclerview.selection.Selection
 import androidx.recyclerview.selection.SelectionTracker
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -546,6 +547,38 @@ class DirectoryFragmentTest {
         val result = fragment.getParentFolderStack(doc)
 
         assertThat(result).isEqualTo(env.state.stack)
+    }
+
+    private fun setUpMockSelectionTracker(selectionSize: Int): SelectionTracker<String> {
+        @Suppress("UNCHECKED_CAST")
+        val mockTracker = mock(SelectionTracker::class.java) as SelectionTracker<String>
+        @Suppress("UNCHECKED_CAST")
+        val mockSelection = mock(Selection::class.java) as Selection<String>
+        `when`(mockSelection.size()).thenReturn(selectionSize)
+        `when`(mockSelection.isEmpty()).thenReturn(selectionSize == 0)
+        `when`(mockTracker.selection).thenReturn(mockSelection)
+        env.selectionMgr.reset(mockTracker)
+        return mockTracker
+    }
+
+    @Test
+    fun testOnSaveInstanceState_smallSelection_savesState() {
+        val mockTracker = setUpMockSelectionTracker(5)
+
+        val bundle = Bundle()
+        fragment.onSaveInstanceState(bundle)
+
+        verify(mockTracker).onSaveInstanceState(bundle)
+    }
+
+    @Test
+    fun testOnSaveInstanceState_largeSelection_discardsState() {
+        val mockTracker = setUpMockSelectionTracker(1001)
+
+        val bundle = Bundle()
+        fragment.onSaveInstanceState(bundle)
+
+        verify(mockTracker, never()).onSaveInstanceState(bundle)
     }
 }
 
