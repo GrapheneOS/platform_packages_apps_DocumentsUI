@@ -225,6 +225,7 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
 
     @Override
     public void openShortcut(ShortcutInfo shortcut) {
+        Metrics.logRootVisited(MetricConsts.FILES_SCOPE, shortcut);
         mActivity.onShortcutPicked(shortcut);
     }
 

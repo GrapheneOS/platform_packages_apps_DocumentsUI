@@ -41,25 +41,30 @@ public class MetricConsts {
     public static final int ROOT_MTP = 10;
     public static final int ROOT_THIRD_PARTY_APP = 11;
     public static final int ROOT_DOCUMENTS = 12;
+    public static final int ROOT_TRACKED_PROVIDER = 13;
+    public static final int ROOT_HOME_SCREEN = 14;
 
-    @IntDef(flag = true, value = {
-            ROOT_UNKNOWN,
-            ROOT_NONE,
-            ROOT_OTHER_DOCS_PROVIDER,
-            ROOT_AUDIO,
-            ROOT_DEVICE_STORAGE,
-            ROOT_DOWNLOADS,
-            ROOT_HOME,
-            ROOT_IMAGES,
-            ROOT_RECENTS,
-            ROOT_VIDEOS,
-            ROOT_MTP,
-            ROOT_THIRD_PARTY_APP,
-            ROOT_DOCUMENTS
-    })
+    @IntDef(
+            flag = true,
+            value = {
+                ROOT_UNKNOWN,
+                ROOT_NONE,
+                ROOT_OTHER_DOCS_PROVIDER,
+                ROOT_AUDIO,
+                ROOT_DEVICE_STORAGE,
+                ROOT_DOWNLOADS,
+                ROOT_HOME,
+                ROOT_IMAGES,
+                ROOT_RECENTS,
+                ROOT_VIDEOS,
+                ROOT_MTP,
+                ROOT_THIRD_PARTY_APP,
+                ROOT_DOCUMENTS,
+                ROOT_TRACKED_PROVIDER,
+                ROOT_HOME_SCREEN,
+            })
     @Retention(RetentionPolicy.SOURCE)
-    public @interface Root {
-    }
+    public @interface Root {}
 
     // Codes representing different mime types.
     static final int MIME_UNKNOWN = 0;
