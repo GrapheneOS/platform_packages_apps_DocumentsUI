@@ -366,7 +366,14 @@ class HomeScreenFileOperationProvider : ContentProvider() {
                                 TAG,
                                 "Sending finish message for jobId ${jobProgress.id} to callback",
                             )
-                            val finishData = Bundle().apply { addUrisToBundle(jobProgress, this) }
+                            val finishData =
+                                Bundle().apply {
+                                    putInt(
+                                        CB_ARG_SKIPPED_FILES_COUNT,
+                                        jobProgress.skippedFilesCount,
+                                    )
+                                    addUrisToBundle(jobProgress, this)
+                                }
                             sendMessage(callback, CB_MSG_FINISH, finishData)
 
                             // Job finished. Stop collecting.
@@ -379,6 +386,10 @@ class HomeScreenFileOperationProvider : ContentProvider() {
                             val progressData =
                                 Bundle().apply {
                                     putInt(CB_ARG_PROGRESS, jobProgress.toPercent().toInt())
+                                    putInt(
+                                        CB_ARG_SKIPPED_FILES_COUNT,
+                                        jobProgress.skippedFilesCount,
+                                    )
                                     addUrisToBundle(jobProgress, this)
                                 }
 
@@ -419,6 +430,7 @@ class HomeScreenFileOperationProvider : ContentProvider() {
         private const val CB_ARG_CREATED_SOURCE_URIS = "createdSourceUris"
         private const val CB_ARG_CREATED_URIS = "createdUris"
         private const val CB_ARG_FAILED_URIS = "failedUris"
+        private const val CB_ARG_SKIPPED_FILES_COUNT = "skippedFilesCount"
         private const val CB_MSG_PROGRESS = 1
         private const val CB_MSG_FINISH = 2
 

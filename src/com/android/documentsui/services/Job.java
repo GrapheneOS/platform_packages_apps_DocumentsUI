@@ -337,6 +337,7 @@ abstract public class Job implements Runnable {
         progress.failedPathsCount = mFailedPathsCount;
         progress.createdSourceUrisCount = mCreatedSourceUrisCount;
         progress.createdUrisCount = mCreatedUrisCount;
+        progress.skippedFilesCount = mSkippedDocs.size();
         return progress;
     }
 

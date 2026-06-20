@@ -377,6 +377,24 @@ class HomeScreenFileOperationProviderTest {
         }
     }
 
+    @Test
+    fun testCopyToHomeScreen_virtualFilesIncreaseSkippedCount() {
+        val testUri = stubHelper.createFolder(stubSourceDirUri, "test_skipped")
+        stubHelper.createVirtualFile(
+            stubRoot0,
+            "/$SOURCE_DIR/test_skipped/virtual.sth",
+            "virtual/mime-type",
+            byteArrayOf(1, 2, 3),
+            "application/pdf",
+        )
+
+        val uris = arrayListOf(testUri)
+        val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
+        val finishData = executeAndAwaitFinish(METHOD_COPY, DEST_DIR, extras)
+
+        assertThat(finishData.getInt("skippedFilesCount")).isEqualTo(1)
+    }
+
     private fun createTestFiles(
         helper: DocumentsProviderHelper,
         parent: Uri,
