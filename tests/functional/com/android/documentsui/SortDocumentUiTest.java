@@ -19,13 +19,20 @@ package com.android.documentsui;
 import static com.android.documentsui.flags.Flags.FLAG_IN_MEMORY_SORTING;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
 import android.net.Uri;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.view.KeyEvent;
 
+import androidx.annotation.StringRes;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
+import androidx.test.uiautomator.By;
+import androidx.test.uiautomator.UiObject2;
+import androidx.test.uiautomator.Until;
 
 import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.files.FilesActivity;
@@ -296,4 +303,96 @@ public class SortDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.keyboard.pressKey(KeyEvent.KEYCODE_SPACE);
         bots.directory.assertOrder(DIRS_IN_NAME_DESC, FILES_IN_NAME_DESC);
     }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testSort_ApplyOnDone_M3() throws Exception {
+        initFiles();
+
+        bots.sort.clickMenuSort();
+        bots.sort.selectItem(
+                SortModel.SORT_DIMENSION_ID_SIZE, SortDimension.SORT_DIRECTION_ASCENDING);
+
+        // Click "Done"
+        bots.main.clickDialogOkButton(false);
+
+        // Verify list IS sorted by Size Asc
+        bots.directory.assertOrder(DIRS_IN_NAME_ASC, FILES_IN_SIZE_ASC);
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testSort_Cancel_DoesNotApply_M3() throws Exception {
+        initFiles();
+
+        bots.sort.clickMenuSort();
+        bots.sort.selectItem(
+                SortModel.SORT_DIMENSION_ID_SIZE, SortDimension.SORT_DIRECTION_ASCENDING);
+
+        // Click "Cancel"
+        bots.main.clickDialogCancelButton(false);
+
+        // Verify list is NOT sorted (still Name Asc)
+        bots.directory.assertOrder(DIRS_IN_NAME_ASC, FILES_IN_NAME_ASC);
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testSort_PersistenceOnRotation_M3() throws Exception {
+        initFiles();
+
+        bots.sort.clickMenuSort();
+        @StringRes
+        int labelRes =
+                bots.sort.selectItem(
+                        SortModel.SORT_DIMENSION_ID_SIZE, SortDimension.SORT_DIRECTION_ASCENDING);
+
+        // Rotate
+        device.setOrientationLeft();
+        device.waitForIdle();
+
+        // Verify selection is preserved (checked state)
+        // Must scroll to avoid errors when label is not displayed on certain form factors
+        String label = context.getString(labelRes);
+        bots.sort.scrollIntoView(label);
+        UiObject2 verifyLabel = device.wait(Until.findObject(By.text(label)), TIMEOUT);
+        assertNotNull("Sort label should be present after rotation", verifyLabel);
+        assertTrue("Selection should be preserved after rotation", verifyLabel.isChecked());
+
+        // Click "Done"
+        bots.main.clickDialogOkButton(false);
+
+        // Verify list IS sorted
+        bots.directory.assertOrder(DIRS_IN_NAME_ASC, FILES_IN_SIZE_ASC);
+
+        // Reset orientation
+        device.setOrientationNatural();
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testSort_KeyboardSelection_M3() throws Exception {
+        initFiles();
+
+        bots.sort.clickMenuSort();
+
+        // Use DPAD to focus and select "Size"
+        // In default sort order, we need to go down to find Size Asc.
+        // Title Asc (0), Title Desc (1), Date Desc (2), Date Asc (3), Type Asc (4), Type Desc (5),
+        // Size Desc (6), Size Asc (7).
+        // Since Title Asc is already selected, we start from there.
+        // The first KEYCODE_DPAD_DOWN will bring focus to the already selected item.
+        // This is why we must loop one additional iteration.
+        for (int i = 0; i < 8; i++) {
+            bots.keyboard.pressKey(KeyEvent.KEYCODE_DPAD_DOWN);
+        }
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_ENTER);
+
+        // Click "Done"
+        bots.main.clickDialogOkButton(false);
+
+        // Verify list IS sorted by Size Asc
+        bots.directory.assertOrder(DIRS_IN_NAME_ASC, FILES_IN_SIZE_ASC);
+    }
+
 }

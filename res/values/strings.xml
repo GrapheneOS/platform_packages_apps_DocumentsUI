@@ -1149,4 +1149,7 @@
     <string name="keyboard_key_enter">Enter</string>
     <!-- Name used to refer to the "Backspace" key on the keyboard. -->
     <string name="keyboard_key_backspace">Backspace</string>
+
+    <!-- String shown to users on positive button for dialog appearing when sorting documents. [SCREENSHOT=screen/944dFMjXCLgTe2E]-->
+    <string name="dialog_done">Done</string>
 </resources>
