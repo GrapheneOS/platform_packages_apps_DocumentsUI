@@ -203,10 +203,15 @@ final class RuntimeDocumentClipper implements DocumentClipper {
 
     @Override
     public void clipDocumentsForCopy(
-            Function<String, Uri> uriBuilder, Selection<String> selection) {
+            Function<String, Uri> uriBuilder,
+            Selection<String> selection,
+            String supportedDestinationAuthority) {
         ClipData data =
                 getClipDataForDocuments(uriBuilder, selection, FileOperationService.OPERATION_COPY);
         assert(data != null);
+
+        ClipperSupportedDestination.setSupportedDestinationAuthority(
+                data, supportedDestinationAuthority);
 
         mClipboard.setPrimaryClip(data);
     }
@@ -216,7 +221,8 @@ final class RuntimeDocumentClipper implements DocumentClipper {
             Function<String, Uri> uriBuilder,
             Selection<String> selection,
             DocumentInfo parent,
-            boolean isFromRecents) {
+            boolean isFromRecents,
+            String supportedDestinationAuthority) {
         assert(!selection.isEmpty());
         assert(parent.derivedUri != null);
 
@@ -231,6 +237,9 @@ final class RuntimeDocumentClipper implements DocumentClipper {
         if (isSearchV2Enabled()) {
             bundle.putString(SRC_IS_RECENTS_VIEW_KEY, String.valueOf(isFromRecents));
         }
+
+        ClipperSupportedDestination.setSupportedDestinationAuthority(
+                data, supportedDestinationAuthority);
 
         mClipboard.setPrimaryClip(data);
     }
@@ -306,6 +315,13 @@ final class RuntimeDocumentClipper implements DocumentClipper {
         if (opType == FileOperationService.OPERATION_UNKNOWN) {
             // Copying from clip data only supports copying content URIs currently. If raw file
             // contents are on the clipboard, ignore that for now with a rejection status.
+            callback.onOperationResult(FileOperations.Callback.STATUS_REJECTED, opType, 0);
+            return;
+        }
+
+        if (!ClipperSupportedDestination.isDestinationValid(
+                clipData, dstStack.getRoot() != null ? dstStack.getRoot().authority : null)) {
+            Log.w(TAG, "Virtual files cannot be copied/moved to a different authority.");
             callback.onOperationResult(FileOperations.Callback.STATUS_REJECTED, opType, 0);
             return;
         }
