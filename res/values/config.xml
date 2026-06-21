@@ -127,4 +127,6 @@
 
     <!-- The list of approved documents handlers that have registered for ACTION_SEND/ACTION_SEND_MULTIPLE intents. -->
     <string-array name="approved_document_handlers"></string-array>
+
+    <string name="config_tracked_provider_authority" translatable="false" />
 </resources>

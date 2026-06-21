@@ -39,6 +39,8 @@ import androidx.annotation.Nullable;
 import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.Providers;
 import com.android.documentsui.base.RootInfo;
+import com.android.documentsui.base.ShortcutInfo;
+import com.android.documentsui.base.SidebarEntryItemInfo;
 import com.android.documentsui.base.State;
 import com.android.documentsui.base.UserId;
 import com.android.documentsui.files.LauncherActivity;
@@ -56,6 +58,11 @@ import java.util.List;
  */
 public final class Metrics {
     private static final String TAG = "Metrics";
+    private static String sTrackedProviderAuthority = "";
+
+    public static void setTrackedProviderAuthority(String authority) {
+        sTrackedProviderAuthority = authority;
+    }
 
     /**
      * Logs when DocumentsUI is started, and how. Call this when DocumentsUI first starts up.
@@ -90,6 +97,13 @@ public final class Metrics {
      * @param info
      */
     public static void logRootVisited(@MetricConsts.ContextScope int scope, RootInfo info) {
+        DocumentsStatsLog.write(DocumentsStatsLog.DOCS_UI_ROOT_VISITED, scope, sanitizeRoot(info));
+    }
+
+    /**
+     * @see #logRootVisited(int, RootInfo)
+     */
+    public static void logRootVisited(@MetricConsts.ContextScope int scope, ShortcutInfo info) {
         DocumentsStatsLog.write(DocumentsStatsLog.DOCS_UI_ROOT_VISITED, scope, sanitizeRoot(info));
     }
 
@@ -428,6 +442,10 @@ public final class Metrics {
         if (uri == null || uri.getAuthority() == null || LauncherActivity.isLaunchUri(uri)) {
             return MetricConsts.ROOT_NONE;
         }
+        if (!sTrackedProviderAuthority.isEmpty()
+                && uri.getAuthority().equals(sTrackedProviderAuthority)) {
+            return MetricConsts.ROOT_TRACKED_PROVIDER;
+        }
         switch (uri.getAuthority()) {
             case Providers.AUTHORITY_MEDIA:
                 String rootId = getRootIdSafely(uri);
@@ -477,6 +495,18 @@ public final class Metrics {
         } else {
             return sanitizeRoot(root.getUri());
         }
+    }
+
+    /**
+     * @see #sanitizeRoot(Uri)
+     */
+    public static @MetricConsts.Root int sanitizeRoot(ShortcutInfo shortcut) {
+        return switch (shortcut.getDerivedType()) {
+            case SidebarEntryItemInfo.TYPE_RECENTS -> MetricConsts.ROOT_RECENTS;
+            case SidebarEntryItemInfo.TYPE_HOME_SCREEN -> MetricConsts.ROOT_HOME_SCREEN;
+            case SidebarEntryItemInfo.TYPE_DOWNLOADS -> MetricConsts.ROOT_DOWNLOADS;
+            default -> sanitizeRoot(shortcut.getRoot());
+        };
     }
 
     /** @see #sanitizeRoot(Uri) */

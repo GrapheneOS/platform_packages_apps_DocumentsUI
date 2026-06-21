@@ -467,6 +467,11 @@ public class StubProvider extends DocumentsProvider {
             throws FileNotFoundException {
         final MatrixCursor result = new MatrixCursor(projection != null ? projection
                 : DEFAULT_DOCUMENT_PROJECTION);
+        for (StubDocument document : mStorage.values()) {
+            if (!document.file.isDirectory() && document.parentId != null) {
+                includeDocument(result, document);
+            }
+        }
         return result;
     }
 
@@ -1142,8 +1147,11 @@ public class StubProvider extends DocumentsProvider {
     }
 
     final static class RootInfo {
-        private static final int DEFAULT_ROOTS_FLAGS = Root.FLAG_SUPPORTS_SEARCH
-                | Root.FLAG_SUPPORTS_CREATE | Root.FLAG_SUPPORTS_IS_CHILD;
+        private static final int DEFAULT_ROOTS_FLAGS =
+                Root.FLAG_SUPPORTS_SEARCH
+                        | Root.FLAG_SUPPORTS_CREATE
+                        | Root.FLAG_SUPPORTS_IS_CHILD
+                        | Root.FLAG_SUPPORTS_RECENTS;
 
         public final String name;
         public final StubDocument document;
