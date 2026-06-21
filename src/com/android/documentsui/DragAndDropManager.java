@@ -23,6 +23,7 @@ import static android.provider.DocumentsContract.getDocumentId;
 
 import static com.android.documentsui.services.FileOperations.Callback.STATUS_FAILED;
 import static com.android.documentsui.util.FlagUtils.isDragsFromOtherAppsEnabled;
+import static com.android.documentsui.util.FlagUtils.isEnableDragAndDropMoveFromRecentsAndSearch;
 import static com.android.documentsui.util.FlagUtils.isHomeScreenFilesFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isSyncStateEnabled;
 import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
@@ -337,6 +338,9 @@ public interface DragAndDropManager {
         // Tracks if the source of the drag operation is the trash root.
         private boolean mIsSrcRootTrash;
 
+        // Tracks if the source of the drag operation is the recents roots.
+        private boolean mIsSrcRootRecents;
+
         // Tracks if the items can be dragged and dropped.
         private boolean mCanDragAndDrop = true;
 
@@ -439,6 +443,10 @@ public interface DragAndDropManager {
             if (isTrashFlowEnabled()) {
                 mIsSrcRootTrash = itemInfo.getRoot().isTrash();
             }
+            mIsSrcRootRecents =
+                    (isEnableDragAndDropMoveFromRecentsAndSearch())
+                            ? itemInfo.getRoot().isRecents()
+                            : false;
 
             List<Uri> uris = new ArrayList<>(srcs.size());
             boolean isFilesSupportTrash = isTrashFlowEnabled();
@@ -472,10 +480,12 @@ public interface DragAndDropManager {
                 }
             }
             mIsFilesSupportTrash = isFilesSupportTrash;
-            mClipData = (parent == null)
-                    ? mClipper.getClipDataForDocuments(uris, FileOperationService.OPERATION_UNKNOWN)
-                    : mClipper.getClipDataForDocuments(
-                            uris, FileOperationService.OPERATION_UNKNOWN, parent);
+            mClipData =
+                    (parent == null || mIsSrcRootRecents)
+                            ? mClipper.getClipDataForDocuments(
+                                    uris, FileOperationService.OPERATION_UNKNOWN)
+                            : mClipper.getClipDataForDocuments(
+                                    uris, FileOperationService.OPERATION_UNKNOWN, parent);
             mClipData.getDescription().getExtras()
                     .putString(SRC_ROOT_KEY, itemInfo.getRoot().getUri().toString());
 
@@ -611,7 +621,9 @@ public interface DragAndDropManager {
                             mIsCtrlPressed,
                             isDragFromSameApp,
                             mIsSrcRootTrash,
+                            mIsSrcRootRecents,
                             mMustBeCopied);
+
             switch (opType) {
                 case FileOperationService.OPERATION_COPY:
                     state = STATE_COPY;
@@ -778,6 +790,7 @@ public interface DragAndDropManager {
             mIsFilesSupportTrash = false;
             mCanDragAndDrop = true;
             mIsSrcRootTrash = false;
+            mIsSrcRootRecents = false;
             mAuthorityToRestore = null;
             Trace.endAsyncSection("RuntimeDragAndDropManager.dragStartToDragEnd",
                     DRAG_EVENT_COOKIE);
@@ -867,6 +880,7 @@ public interface DragAndDropManager {
                     mIsCtrlPressed,
                     isDragFromSameApp(),
                     mIsSrcRootTrash,
+                    mIsSrcRootRecents,
                     mMainThreadExecutor,
                     mMustBeCopied,
                     mProviders);
@@ -885,6 +899,7 @@ public interface DragAndDropManager {
             private final CompletableFuture<DocumentStack> mDstStack;
             private final boolean mIsDragFromSameApp;
             private final boolean mIsSrcRootTrash;
+            private final boolean mIsSrcRootRecents;
             private final Executor mMainThreadExecutor;
             private final CompletableFuture<Integer> mOpType;
 
@@ -899,6 +914,7 @@ public interface DragAndDropManager {
                     boolean isCtrlPressed,
                     boolean isDragFromSameApp,
                     boolean isSrcRootTrash,
+                    boolean isSrcRootRecents,
                     Executor mainThreadExecutor,
                     boolean mustBeCopied,
                     ProvidersAccess providers) {
@@ -907,6 +923,7 @@ public interface DragAndDropManager {
                 mDstStack = dstStack;
                 mIsDragFromSameApp = isDragFromSameApp;
                 mIsSrcRootTrash = isSrcRootTrash;
+                mIsSrcRootRecents = isSrcRootRecents;
                 mMainThreadExecutor = mainThreadExecutor;
 
                 mClipData = rewriteAsync(permissions, clipData, bgThreadExecutor, docs, providers);
@@ -923,12 +940,70 @@ public interface DragAndDropManager {
                 }
             }
 
+            /**
+             * Calculates the operation type for a drag-and-drop initiated from a virtual view
+             * (Recents or Search).
+             *
+             * <p>Because these views aggregate files from multiple providers, this method verifies
+             * if any individual file in the batch is being moved to a different provider.
+             * Cross-provider transfers are always treated as a copy. If all files are local to the
+             * destination provider, the operation defaults to MOVE unless the Ctrl key is pressed.
+             *
+             * @param clipData The data being dragged.
+             * @param destRoot Information about the destination root.
+             * @param isCtrlPressed Whether the user is holding the Ctrl key.
+             * @return The determined {@link OpType}.
+             */
+            private static @OpType int calculateOpTypeFromRecent(
+                    @Nullable ClipData clipData, RootInfo destRoot, boolean isCtrlPressed) {
+
+                final Uri destUri = destRoot.getUri();
+                final String destAuth = destUri.getAuthority();
+                assert (destAuth != null);
+
+                // If any file is cross-provider, all files must be copied.
+                for (int i = 0; i < clipData.getItemCount(); i++) {
+                    final Uri srcUri = clipData.getItemAt(i).getUri();
+                    if (srcUri == null) {
+                        continue;
+                    }
+
+                    if (!Providers.isSameProvider(srcUri, destUri)) {
+                        return FileOperationService.OPERATION_COPY;
+                    }
+
+                    // If same provider, check if it's the same root for ExternalStorageProvider.
+                    if (Providers.AUTHORITY_STORAGE.equals(destAuth)) {
+                        try {
+                            final String srcDocId = getDocumentId(srcUri);
+                            final int splitIndex = srcDocId.indexOf(':');
+                            final String srcRootId =
+                                    (splitIndex == -1)
+                                            ? srcDocId
+                                            : srcDocId.substring(0, splitIndex);
+                            if (!srcRootId.equals(destRoot.rootId)) {
+                                return FileOperationService.OPERATION_COPY;
+                            }
+                        } catch (IllegalArgumentException e) {
+                            Log.w(TAG, "Missing docId for URI: " + srcUri);
+                            return FileOperationService.OPERATION_COPY;
+                        }
+                    }
+                }
+
+                // If all are local, let the Ctrl key decide (defaults to MOVE).
+                return isCtrlPressed
+                        ? FileOperationService.OPERATION_COPY
+                        : FileOperationService.OPERATION_MOVE;
+            }
+
             private static @OpType int calculateOpTypeSync(
                     @Nullable ClipData clipData,
                     RootInfo destRoot,
                     boolean isCtrlPressed,
                     boolean isDragFromSameApp,
                     boolean isSrcRootTrash,
+                    boolean isSrcRootRecents,
                     boolean mustBeCopied) {
                 if (clipData == null) {
                     return FileOperationService.OPERATION_UNKNOWN;
@@ -948,6 +1023,11 @@ public interface DragAndDropManager {
                     return FileOperationService.OPERATION_COPY;
                 }
 
+                // If the src root is Recents, then it will require additional processing
+                if (isSrcRootRecents) {
+                    return calculateOpTypeFromRecent(clipData, destRoot, isCtrlPressed);
+                }
+
                 final PersistableBundle bundle = clipData.getDescription().getExtras();
                 if (!isDragsFromOtherAppsEnabled() || bundle.containsKey(SRC_ROOT_KEY)) {
                     final String srcRootUri = bundle.getString(SRC_ROOT_KEY);
@@ -955,7 +1035,6 @@ public interface DragAndDropManager {
 
                     assert (srcRootUri != null);
                     assert (destUri != null);
-
                     if (srcRootUri.equals(destUri)) {
                         return isCtrlPressed
                                 ? FileOperationService.OPERATION_COPY
@@ -1002,6 +1081,7 @@ public interface DragAndDropManager {
                                     isCtrlPressed,
                                     mIsDragFromSameApp,
                                     mIsSrcRootTrash,
+                                    mIsSrcRootRecents,
                                     mustBeCopied));
                 }
                 return CompletableFuture.supplyAsync(
@@ -1015,6 +1095,7 @@ public interface DragAndDropManager {
                                             isCtrlPressed,
                                             mIsDragFromSameApp,
                                             mIsSrcRootTrash,
+                                            mIsSrcRootRecents,
                                             mustBeCopied);
 
                             if (opType != FileOperationService.OPERATION_UNKNOWN

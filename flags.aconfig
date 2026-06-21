@@ -288,3 +288,11 @@ flag {
     bug: "522094755"
     is_fixed_read_only: true
 }
+
+flag {
+    name: "enable_drag_and_drop_move_from_recents_and_search"
+    namespace: "documentsui"
+    description: "Enables drag and drop move operations from recents and search"
+    bug: "512325043"
+    is_fixed_read_only: true
+}

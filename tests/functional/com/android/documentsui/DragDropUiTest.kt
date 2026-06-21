@@ -170,4 +170,96 @@ class DragDropUiTest : ActivityTestJunit4<FilesActivity>() {
         bots.directory.openDocument(TestFilesRule.DIR_NAME_1)
         bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1)
     }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_USE_MATERIAL3,
+        Flags.FLAG_ENABLE_DRAG_AND_DROP_MOVE_FROM_RECENTS_AND_SEARCH,
+    )
+    fun testDragAndDropFromRecentsToDifferentRoot_isCompleted() {
+        assumeTrue("skip drag and drop test for DrawerLayout", !bots.main.inDrawerLayout())
+
+        switchRoot("Recent")
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1)
+
+        val srcBounds = bots.directory.findDocumentBounds(TestFilesRule.FILE_NAME_1)
+        val dst = bots.roots.findRoot(StubProvider.ROOT_1_ID)
+        bots.gesture.dragAndDrop(srcBounds, dst.bounds)
+
+        switchRoot(StubProvider.ROOT_1_ID)
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1)
+
+        switchRoot(StubProvider.ROOT_0_ID)
+        bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.FILE_NAME_1)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_USE_MATERIAL3,
+        Flags.FLAG_ENABLE_DRAG_AND_DROP_MOVE_FROM_RECENTS_AND_SEARCH,
+    )
+    fun testDragAndDropFromRecentsToSameLocation_isSkipped() {
+        assumeTrue("skip drag and drop test for DrawerLayout", !bots.main.inDrawerLayout())
+
+        switchRoot("Recent")
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1)
+
+        val srcBounds = bots.directory.findDocumentBounds(TestFilesRule.FILE_NAME_1)
+        val dst = bots.roots.findRoot(StubProvider.ROOT_0_ID)
+        bots.gesture.dragAndDrop(srcBounds, dst.bounds)
+
+        switchRoot(StubProvider.ROOT_0_ID)
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1)
+
+        val duplicateName = "file1 (1).log"
+        bots.directory.waitUntilDocumentDoesNotExist(duplicateName)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_USE_MATERIAL3,
+        Flags.FLAG_ENABLE_DRAG_AND_DROP_MOVE_FROM_RECENTS_AND_SEARCH,
+    )
+    fun testDragAndDropFromSearchToDifferentRoot_isCompleted() {
+        assumeTrue("skip drag and drop test for DrawerLayout", !bots.main.inDrawerLayout())
+
+        switchRoot("Recent")
+
+        bots.search.doSearch(TestFilesRule.FILE_NAME_1)
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1)
+
+        val srcBounds = bots.directory.findDocumentBounds(TestFilesRule.FILE_NAME_1)
+        val dst = bots.roots.findRoot(StubProvider.ROOT_1_ID)
+        bots.gesture.dragAndDrop(srcBounds, dst.bounds)
+
+        switchRoot(StubProvider.ROOT_1_ID)
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1)
+
+        switchRoot(StubProvider.ROOT_0_ID)
+        bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.FILE_NAME_1)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_USE_MATERIAL3,
+        Flags.FLAG_ENABLE_DRAG_AND_DROP_MOVE_FROM_RECENTS_AND_SEARCH,
+    )
+    fun testDragAndDropFromSearchToSameLocation_isSkipped() {
+        assumeTrue("skip drag and drop test for DrawerLayout", !bots.main.inDrawerLayout())
+
+        switchRoot("Recent")
+
+        bots.search.doSearch(TestFilesRule.FILE_NAME_1)
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1)
+
+        val srcBounds = bots.directory.findDocumentBounds(TestFilesRule.FILE_NAME_1)
+        val dst = bots.roots.findRoot(StubProvider.ROOT_0_ID)
+        bots.gesture.dragAndDrop(srcBounds, dst.bounds)
+
+        switchRoot(StubProvider.ROOT_0_ID)
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1)
+
+        val duplicateName = "file1 (1).log"
+        bots.directory.waitUntilDocumentDoesNotExist(duplicateName)
+    }
 }
