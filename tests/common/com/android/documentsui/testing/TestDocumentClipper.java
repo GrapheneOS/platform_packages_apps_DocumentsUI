@@ -75,7 +75,10 @@ public class TestDocumentClipper implements DocumentClipper {
     }
 
     @Override
-    public void clipDocumentsForCopy(Function<String, Uri> uriBuilder, Selection<String> selection) {
+    public void clipDocumentsForCopy(
+            Function<String, Uri> uriBuilder,
+            Selection<String> selection,
+            String supportedDestinationAuthority) {
         List<Uri> uris = new ArrayList<>(selection.size());
         for (String id : selection) {
             uris.add(uriBuilder.apply(id));
@@ -89,7 +92,8 @@ public class TestDocumentClipper implements DocumentClipper {
             Function<String, Uri> uriBuilder,
             Selection<String> selection,
             DocumentInfo parent,
-            boolean isFromRecents) {
+            boolean isFromRecents,
+            String supportedDestinationAuthority) {
         List<Uri> uris = new ArrayList<>(selection.size());
         for (String id : selection) {
             uris.add(uriBuilder.apply(id));

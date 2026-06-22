@@ -27,6 +27,7 @@ import android.provider.DocumentsContract.Document
 import androidx.core.os.BundleCompat
 import androidx.test.filters.SmallTest
 import com.android.documentsui.ContentLock
+import com.android.documentsui.DirectoryResult
 import com.android.documentsui.base.Shared
 import com.android.documentsui.flags.Flags.FLAG_CLOUD_FEATURES
 import com.android.documentsui.flags.Flags.FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER
@@ -542,5 +543,76 @@ class SingleProviderSearchLoaderTest : BaseLoaderTest() {
         // Verify that sortCursor was called with 3 arguments.
         Mockito.verify(spySortModel, Mockito.atLeastOnce())
             .sortCursor(Mockito.any(), Mockito.any(), Mockito.eq(true))
+    }
+
+    @Test
+    fun testOnStartUnpausesObserver() {
+        val queryOptions = QueryOptions(10, ALL_RESULTS, null, null, false, null, Bundle())
+        val loader =
+            SingleProviderSearchLoader(
+                activity,
+                location,
+                null,
+                "query",
+                queryOptions,
+                sortModel,
+                mimeTypeLookup,
+                contentLock,
+            )
+
+        val listener = TestLoadCompletedListener(1)
+        loader.registerListener(1, listener)
+
+        // Initial load
+        loader.startLoading()
+        listener.await()
+        listener.reset()
+
+        // Stop the loader; this pauses the observer
+        loader.stopLoading()
+
+        // Restarting should unpause
+        loader.startLoading()
+        listener.await()
+        listener.reset()
+
+        // Trigger change
+        environment.mockProviders[root.authority]?.dispatchContentChanged()
+
+        listener.await()
+        assertThat(listener.loadCount).isAtLeast(3)
+    }
+
+    @Test
+    fun testDeliverResultUnpausesObserver() {
+        val queryOptions = QueryOptions(10, ALL_RESULTS, null, null, false, null, Bundle())
+        val loader =
+            SingleProviderSearchLoader(
+                activity,
+                location,
+                null,
+                "query",
+                queryOptions,
+                sortModel,
+                mimeTypeLookup,
+                contentLock,
+            )
+
+        val listener = TestLoadCompletedListener(1)
+        loader.registerListener(1, listener)
+
+        // Initial load
+        loader.startLoading()
+        listener.await()
+        listener.reset()
+
+        // deliverResult should unpause
+        loader.deliverResult(DirectoryResult())
+
+        // Trigger change
+        environment.mockProviders[root.authority]?.dispatchContentChanged()
+
+        listener.await()
+        assertThat(listener.loadCount).isAtLeast(2)
     }
 }

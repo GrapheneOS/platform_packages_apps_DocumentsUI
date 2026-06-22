@@ -181,4 +181,28 @@ class RuntimeDocumentClipperTest {
         callbackListener.assertLastArgument(FileOperations.Callback.STATUS_ACCEPTED)
         verify(clipboard).clearPrimaryClip()
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER)
+    fun testCopyFromClipData_invalidDestinationAuthority_isRejected() {
+        val destDoc = DocumentInfo()
+        destDoc.derivedUri = TestProvidersAccess.HAMMY.uri
+        destDoc.mimeType = Document.MIME_TYPE_DIR
+        destDoc.flags = destDoc.flags or Document.FLAG_DIR_SUPPORTS_CREATE
+        val stack = DocumentStack(TestProvidersAccess.HAMMY, destDoc)
+        val description = ClipDescription("", emptyArray<String>())
+
+        description.extras =
+            PersistableBundle().apply {
+                putInt("clipper:opType", FileOperationService.OPERATION_COPY)
+                putString(
+                    ClipperSupportedDestination.EXTRA_SUPPORTED_DESTINATION_AUTHORITY,
+                    "auth1",
+                )
+            }
+        val clipData = ClipDatas.createTestClipData(description)
+
+        clipper.copyFromClipData(stack, clipData, callback)
+        callbackListener.assertLastArgument(FileOperations.Callback.STATUS_REJECTED)
+    }
 }

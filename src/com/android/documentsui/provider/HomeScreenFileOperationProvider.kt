@@ -109,12 +109,21 @@ class HomeScreenFileOperationProvider : ContentProvider() {
      * Handle call requests, supports {move,copy}ToHomeScreen methods.
      *
      * @param method the method to call.
-     * @param arg the arguments to the method.
-     * @param extras the extras to the method.
-     * @return the result of the call.
+     * @param destination destination of the operation. If nullOrEmpty, defaults to the root of
+     *   homescreen.
+     * @param extras the extras to the method. The extras Bundle should include:
+     *     * `uris: ArrayList<String>` source uris for the operation.
+     *     * `finalDestination: String` When nullOrEmpty, defaults to the root of homescreen.
+     *       Launcher uses a temp directory as the destination for homescreen file operations. This
+     *       parameter tells DocumentsUI the actual final destination of the operation to be used in
+     *       visual signal/notification and used for checks to prevent directories being
+     *       copied/moved into themselves.
+     *     * `callback: Messenger` job status callback.
+     *
+     * @return the result of the call, `success: boolean` in a Bundle.
      */
-    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
-        Log.d(TAG, "Operation request received: method=$method, arg=$arg")
+    override fun call(method: String, destination: String?, extras: Bundle?): Bundle? {
+        Log.d(TAG, "Operation request received: method=$method, destination=$destination")
 
         if (method !in listOf(METHOD_COPY, METHOD_MOVE, METHOD_MOVE_OR_COPY)) {
             Log.w(TAG, "Unsupported method: $method")
@@ -164,7 +173,7 @@ class HomeScreenFileOperationProvider : ContentProvider() {
             }
 
         try {
-            startOperation(opType, uris, arg, callback)
+            startOperation(opType, uris, destination, finalDestination, callback)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start file operation", e)
             return Bundle().apply { putBoolean(RET_SUCCESS, false) }
@@ -182,6 +191,8 @@ class HomeScreenFileOperationProvider : ContentProvider() {
      * this using the `finalDestination` provided by Launcher.
      */
     private fun hasInvalidOperation(uris: List<Uri>, finalDestination: String): Boolean {
+        // Since ESP URIs encode the path in the documentId, we can check if final destination is
+        // equal to or a descendant of any of the source URIs by doing a prefix match.
         val finalDestinationDocId = buildString {
             append("$ROOT_ID_DEVICE:$HOME_SCREEN_SHORTCUT_TITLE")
             if (finalDestination.isNotEmpty()) {
@@ -200,33 +211,37 @@ class HomeScreenFileOperationProvider : ContentProvider() {
         }
     }
 
-    /** Create a DocumentStack for a homescreen destination, either the root or a subdirectory. */
-    private fun createDestination(subdirectory: String?): DocumentStack {
+    /** Create a DocumentStack for either the root of homescreen or a subdirectory. */
+    private fun buildDestinationStack(subdirectory: String?): DocumentStack {
         val root =
             RootInfo().apply {
                 authority = AUTHORITY_STORAGE
                 rootId = ROOT_ID_DEVICE
+                documentId = "$ROOT_ID_DEVICE:"
                 title = ROOT_ID_DEVICE
                 userId = UserId.of(Process.myUserHandle())
             }
 
-        val docId = buildString {
-            append("$ROOT_ID_DEVICE:$HOME_SCREEN_SHORTCUT_TITLE")
+        val docIds = buildList {
+            add("$ROOT_ID_DEVICE:" to ROOT_ID_DEVICE)
+            add("$ROOT_ID_DEVICE:$HOME_SCREEN_SHORTCUT_TITLE" to HOME_SCREEN_SHORTCUT_TITLE)
             if (!subdirectory.isNullOrEmpty()) {
-                append("/$subdirectory")
+                add("$ROOT_ID_DEVICE:$HOME_SCREEN_SHORTCUT_TITLE/$subdirectory" to subdirectory)
             }
         }
 
-        val docInfo =
+        val docInfos = docIds.map { (docId, name) ->
             DocumentInfo().apply {
                 authority = AUTHORITY_STORAGE
                 documentId = docId
+                displayName = name
                 derivedUri = DocumentsContract.buildDocumentUri(AUTHORITY_STORAGE, docId)
                 userId = UserId.of(Process.myUserHandle())
                 mimeType = DocumentsContract.Document.MIME_TYPE_DIR
             }
+        }
 
-        return DocumentStack(root, docInfo)
+        return DocumentStack(root, docInfos)
     }
 
     /**
@@ -234,24 +249,28 @@ class HomeScreenFileOperationProvider : ContentProvider() {
      *
      * @param opType the type of file operation.
      * @param uris the list of URIs to process.
-     * @param subdirectory the optional subdirectory destination.
+     * @param destination the optional subdirectory destination.
+     * @param finalDestination the final destination (if destination is a temp dir).
      * @param callback the callback to report status to.
      */
     private fun startOperation(
         @OpType opType: Int,
         uris: List<Uri>,
-        subdirectory: String?,
+        destination: String?,
+        finalDestination: String?,
         callback: Messenger?,
     ) {
         val clipStore = DocumentsApplication.getClipStore(requireContext())
         val urisSupplier = UrisSupplier.create(uris, clipStore)
-        val destination = createDestination(subdirectory)
+        val destinationStack = buildDestinationStack(destination)
+        val finalDestinationStack = buildDestinationStack(finalDestination)
 
         val operation =
             FileOperation.Builder()
                 .withOpType(opType)
                 .withSrcs(urisSupplier)
-                .withDestination(destination)
+                .withDestination(destinationStack)
+                .withHomescreenDestination(finalDestinationStack)
                 .build()
 
         HomeScreenFileOperation(operation, callback).start()
@@ -347,7 +366,14 @@ class HomeScreenFileOperationProvider : ContentProvider() {
                                 TAG,
                                 "Sending finish message for jobId ${jobProgress.id} to callback",
                             )
-                            val finishData = Bundle().apply { addUrisToBundle(jobProgress, this) }
+                            val finishData =
+                                Bundle().apply {
+                                    putInt(
+                                        CB_ARG_SKIPPED_FILES_COUNT,
+                                        jobProgress.skippedFilesCount,
+                                    )
+                                    addUrisToBundle(jobProgress, this)
+                                }
                             sendMessage(callback, CB_MSG_FINISH, finishData)
 
                             // Job finished. Stop collecting.
@@ -360,6 +386,10 @@ class HomeScreenFileOperationProvider : ContentProvider() {
                             val progressData =
                                 Bundle().apply {
                                     putInt(CB_ARG_PROGRESS, jobProgress.toPercent().toInt())
+                                    putInt(
+                                        CB_ARG_SKIPPED_FILES_COUNT,
+                                        jobProgress.skippedFilesCount,
+                                    )
                                     addUrisToBundle(jobProgress, this)
                                 }
 
@@ -400,6 +430,7 @@ class HomeScreenFileOperationProvider : ContentProvider() {
         private const val CB_ARG_CREATED_SOURCE_URIS = "createdSourceUris"
         private const val CB_ARG_CREATED_URIS = "createdUris"
         private const val CB_ARG_FAILED_URIS = "failedUris"
+        private const val CB_ARG_SKIPPED_FILES_COUNT = "skippedFilesCount"
         private const val CB_MSG_PROGRESS = 1
         private const val CB_MSG_FINISH = 2
 

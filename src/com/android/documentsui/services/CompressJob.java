@@ -28,7 +28,6 @@ import android.content.ContentProviderClient;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.net.Uri;
-import android.os.DeadObjectException;
 import android.os.Messenger;
 import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
@@ -65,7 +64,16 @@ final class CompressJob extends CopyJob {
      */
     CompressJob(Context service, Listener listener, String id, DocumentStack destination,
             UrisSupplier srcs, Messenger messenger, Features features) {
-        super(service, listener, id, OPERATION_COMPRESS, destination, srcs, messenger, features);
+        super(
+                service,
+                listener,
+                id,
+                OPERATION_COMPRESS,
+                destination,
+                null,
+                srcs,
+                messenger,
+                features);
     }
 
     @Override

@@ -63,17 +63,19 @@ public interface DocumentClipper {
      */
     ClipData getClipDataForDocuments(List<Uri> uris, @OpType int opType);
 
-    /**
-     * Puts {@code ClipData} in a primary clipboard, describing a copy operation
-     */
-    void clipDocumentsForCopy(Function<String, Uri> uriBuilder, Selection<String> selection);
+    /** Puts {@code ClipData} in a primary clipboard, describing a copy operation */
+    void clipDocumentsForCopy(
+            Function<String, Uri> uriBuilder,
+            Selection<String> selection,
+            String supportedDestinationAuthority);
 
     /** Puts {@code ClipData} in a primary clipboard, describing a cut operation */
     void clipDocumentsForCut(
             Function<String, Uri> uriBuilder,
             Selection<String> selection,
             DocumentInfo parent,
-            boolean isFromRecents);
+            boolean isFromRecents,
+            String supportedDestinationAuthority);
 
     /**
      * Copies documents from clipboard. It's the same as {@link #copyFromClipData} with clipData

@@ -27,6 +27,7 @@ import androidx.core.os.ParcelCompat
 import com.android.documentsui.R
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.DocumentStack
+import com.android.documentsui.util.FlagUtils
 import com.android.documentsui.util.Material3Config.Companion.getRes
 import java.util.Locale
 
@@ -49,6 +50,7 @@ constructor(
     @JvmField val createdSourceUris: List<Uri> = ArrayList(),
     @JvmField val createdUris: List<Uri> = ArrayList(),
     @JvmField val destination: DocumentStack? = null,
+    @JvmField val homescreenDestination: DocumentStack? = null,
     @JvmField val currentBytes: Long = -1,
     @JvmField val requiredBytes: Long = -1,
     @JvmField val msRemaining: Long = -1,
@@ -59,6 +61,15 @@ constructor(
     @JvmField var failedPathsCount: Int = failedPaths.size
     @JvmField var createdSourceUrisCount: Int = createdSourceUris.size
     @JvmField var createdUrisCount: Int = createdUris.size
+    @JvmField var skippedFilesCount: Int = 0
+
+    val destinationForJump: DocumentStack?
+        get() =
+            if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled()) {
+                homescreenDestination ?: destination
+            } else {
+                destination
+            }
 
     val isIndeterminate
         get() =
@@ -114,11 +125,17 @@ constructor(
     }
 
     fun getProgressMessage(context: Context): String {
+        val destTitle =
+            if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled()) {
+                homescreenDestination?.title ?: destination?.title
+            } else {
+                destination?.title
+            }
         val args =
             mutableMapOf<String, Any?>(
                 "filename" to filename,
                 "count" to numFiles,
-                "directory" to BidiFormatter.getInstance().unicodeWrap(destination?.title),
+                "directory" to BidiFormatter.getInstance().unicodeWrap(destTitle),
             )
         return MessageFormat(
                 context.getString(getRes(getProgressMessageStringId())),
@@ -145,6 +162,7 @@ constructor(
             writeTypedList(createdSourceUris)
             writeTypedList(createdUris)
             writeParcelable(destination, flags)
+            writeParcelable(homescreenDestination, flags)
             writeLong(currentBytes)
             writeLong(requiredBytes)
             writeLong(msRemaining)
@@ -153,6 +171,7 @@ constructor(
             writeInt(failedPathsCount)
             writeInt(createdSourceUrisCount)
             writeInt(createdUrisCount)
+            writeInt(skippedFilesCount)
         }
     }
 
@@ -175,6 +194,11 @@ constructor(
                         DocumentStack::class.java.classLoader,
                         DocumentStack::class.java,
                     ),
+                    ParcelCompat.readParcelable(
+                        parcel,
+                        DocumentStack::class.java.classLoader,
+                        DocumentStack::class.java,
+                    ),
                     parcel.readLong(),
                     parcel.readLong(),
                     parcel.readLong(),
@@ -185,6 +209,7 @@ constructor(
                     failedPathsCount = parcel.readInt()
                     createdSourceUrisCount = parcel.readInt()
                     createdUrisCount = parcel.readInt()
+                    skippedFilesCount = parcel.readInt()
                 }
         }
 

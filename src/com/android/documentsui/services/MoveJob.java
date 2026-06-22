@@ -62,15 +62,31 @@ final class MoveJob extends CopyJob {
     private @Nullable DocumentInfo mSrcParent;
 
     /**
-     * Moves files to a destination identified by {@code destination}.
-     * Performs most work by delegating to CopyJob, then deleting
-     * a file after it has been copied.
+     * Moves files to a destination identified by {@code destination}. Performs most work by
+     * delegating to CopyJob, then deleting a file after it has been copied.
      *
      * @see @link {@link Job} constructor for most param descriptions.
      */
-    MoveJob(Context service, Listener listener, String id, DocumentStack destination,
-            UrisSupplier srcs, @Nullable Uri srcParent, Messenger messenger, Features features) {
-        super(service, listener, id, OPERATION_MOVE, destination, srcs, messenger, features);
+    MoveJob(
+            Context service,
+            Listener listener,
+            String id,
+            DocumentStack destination,
+            @Nullable DocumentStack homescreenDestination,
+            UrisSupplier srcs,
+            @Nullable Uri srcParent,
+            Messenger messenger,
+            Features features) {
+        super(
+                service,
+                listener,
+                id,
+                OPERATION_MOVE,
+                destination,
+                homescreenDestination,
+                srcs,
+                messenger,
+                features);
         mSrcParentUri = srcParent;
     }
 

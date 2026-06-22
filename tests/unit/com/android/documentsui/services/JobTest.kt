@@ -58,6 +58,7 @@ class JobTest {
 
             job.onFileSucceeded(src, dst)
             job.onFileFailed(doc)
+            job.onFileSkipped(doc)
             job.onResolveFailed(src)
             job.onPathFailed("path/$i")
         }
@@ -79,5 +80,7 @@ class JobTest {
 
         assertThat(progress.failedPaths).hasSize(expectedSize)
         assertThat(progress.failedPathsCount).isEqualTo(105)
+
+        assertThat(progress.skippedFilesCount).isEqualTo(105)
     }
 }

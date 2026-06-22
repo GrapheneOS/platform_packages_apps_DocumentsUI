@@ -66,6 +66,7 @@ import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.DocumentStack;
 import com.android.documentsui.base.Providers;
 import com.android.documentsui.base.RootInfo;
+import com.android.documentsui.clipping.ClipperSupportedDestination;
 import com.android.documentsui.flags.Flags;
 import com.android.documentsui.rules.OverrideFlagsRule;
 import com.android.documentsui.services.FileOperationService;
@@ -1086,6 +1087,50 @@ public class DragAndDropManagerTests {
         mManager.resetState(mUpdateShadowView);
 
         assertStateUpdated(DragAndDropManager.STATE_UNKNOWN);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER)
+    public void testDrop_Rejects_VirtualFileToDifferentAuthority() throws Exception {
+        mActions.nextRootDocument = TestEnv.FOLDER_1;
+
+        mManager.startDrag(
+                mStartDragView,
+                Arrays.asList(TestEnv.FILE_APK, TestEnv.FILE_JPG),
+                TestProvidersAccess.HOME,
+                Arrays.asList(
+                        TestEnv.FOLDER_0.derivedUri,
+                        TestEnv.FILE_APK.derivedUri,
+                        TestEnv.FILE_JPG.derivedUri),
+                mDetails,
+                mIconHelper,
+                TestEnv.FOLDER_0,
+                CAN_DRAG_AND_DROP,
+                mDocs);
+
+        // Modify the clip data to simulate dragging a virtual file from a different authority
+        mClipData
+                .getDescription()
+                .getExtras()
+                .putString(
+                        ClipperSupportedDestination.EXTRA_SUPPORTED_DESTINATION_AUTHORITY,
+                        "different_authority");
+
+        mManager.updateState(mUpdateShadowView, TestProvidersAccess.DOWNLOADS, TestEnv.FOLDER_1);
+
+        mManager.drop(
+                mMockPermissions,
+                mClipData,
+                mManager,
+                TestProvidersAccess.DOWNLOADS,
+                mActions,
+                mDocs,
+                mCallback,
+                mManager.getInvalidDestinations());
+
+        mEnv.beforeAsserts();
+        mCallbackListener.assertLastArgument(FileOperations.Callback.STATUS_REJECTED);
+        verify(mMockPermissions).release();
     }
 
     @Test
