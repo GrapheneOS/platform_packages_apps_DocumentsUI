@@ -117,6 +117,18 @@ class CopyJob extends ResolvedResourcesJob {
     final ArrayList<DocumentInfo> convertedFiles = new ArrayList<>();
     DocumentInfo mDstInfo;
 
+    /**
+     * The final destination of the operation.
+     *
+     * <p>This is used by HomescreenFileOperationProvider to show the user the final destination of
+     * an operation. Launcher uses a temp directory as the destination of its file operations then
+     * moves the files out of the temp directory into the final destination. This mismatch breaks
+     * visual signals in DocumentsUI.
+     *
+     * <p>This should be removed when HomescreenFileOperationProvider is removed.
+     */
+    private final @Nullable DocumentStack mHomescreenDestination;
+
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private final Messenger mMessenger;
     private final Map<String, Long> mDirSizeMap = new ArrayMap<>();
@@ -126,16 +138,41 @@ class CopyJob extends ResolvedResourcesJob {
     /**
      * @see @link {@link Job} constructor for most param descriptions.
      */
-    CopyJob(Context service, Listener listener, String id, DocumentStack destination,
-            UrisSupplier srcs, Messenger messenger, Features features) {
-        this(service, listener, id, OPERATION_COPY, destination, srcs, messenger, features);
+    CopyJob(
+            Context service,
+            Listener listener,
+            String id,
+            DocumentStack destination,
+            @Nullable DocumentStack homescreenDestination,
+            UrisSupplier srcs,
+            Messenger messenger,
+            Features features) {
+        this(
+                service,
+                listener,
+                id,
+                OPERATION_COPY,
+                destination,
+                homescreenDestination,
+                srcs,
+                messenger,
+                features);
     }
 
-    CopyJob(Context service, Listener listener, String id, @OpType int opType,
-            DocumentStack destination, UrisSupplier srcs, Messenger messenger, Features features) {
+    CopyJob(
+            Context service,
+            Listener listener,
+            String id,
+            @OpType int opType,
+            DocumentStack destination,
+            @Nullable DocumentStack homescreenDestination,
+            UrisSupplier srcs,
+            Messenger messenger,
+            Features features) {
         super(service, listener, id, opType, destination, srcs, features);
         mDstInfo = destination.peek();
         mMessenger = messenger;
+        mHomescreenDestination = homescreenDestination;
 
         assert(srcs.getItemCount() > 0);
     }
@@ -217,7 +254,6 @@ class CopyJob extends ResolvedResourcesJob {
     @Override
     JobProgress getJobProgress() {
         if (mProgressTracker == null) {
-
             return new JobProgress(
                     id,
                     operationType,
@@ -230,7 +266,8 @@ class CopyJob extends ResolvedResourcesJob {
                     failedPaths,
                     mCreatedSourceUris,
                     mCreatedUris,
-                    stack);
+                    stack,
+                    mHomescreenDestination);
         }
         mProgressTracker.updateEstimateRemainingTime();
         return new JobProgress(
@@ -246,6 +283,7 @@ class CopyJob extends ResolvedResourcesJob {
                 mCreatedSourceUris,
                 mCreatedUris,
                 stack,
+                mHomescreenDestination,
                 mProgressTracker.getCurrentBytes(),
                 mProgressTracker.getRequiredBytes(),
                 mProgressTracker.getRemainingTimeEstimate());

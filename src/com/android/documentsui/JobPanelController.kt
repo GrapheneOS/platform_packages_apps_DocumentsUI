@@ -611,7 +611,7 @@ class JobPanelController(
     }
 
     private fun showInFolder(jobProgress: JobProgress) {
-        actions.jumpToDirectory(jobProgress.destination)
+        actions.jumpToDirectory(jobProgress.destinationForJump)
         popup?.dismiss()
     }
 
