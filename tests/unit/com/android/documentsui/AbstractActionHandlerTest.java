@@ -675,7 +675,8 @@ public class AbstractActionHandlerTest {
     }
 
     @Test
-    public void testJumpToDirectory() {
+    @DisableFlags({FLAG_HOME_SCREEN_FILES_RO})
+    public void testJumpToDirectory_HomeScreenFilesDisabled_ResetsStackImmediately() {
         mEnv.populateStack();
 
         DocumentStack stack = new DocumentStack(
@@ -685,6 +686,34 @@ public class AbstractActionHandlerTest {
         stack.pop();
         mActivity.refreshCurrentRootAndDirectory.assertCalled();
         DocumentStackAsserts.assertEqualsTo(mEnv.state.stack, TestProvidersAccess.HOME,
+                Arrays.asList(TestEnv.FOLDER_1, TestEnv.FOLDER_2));
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_HOME_SCREEN_FILES_RO})
+    public void testJumpToDirectory_HomeScreenFilesEnabled_LoadsDocumentStack() throws Exception {
+        mEnv.populateStack();
+
+        ShortcutInfo shortcut = TestProvidersAccess.HOME_SCREEN_SHORTCUT;
+        mEnv.docs.nextIsDocumentsUri = true;
+        mEnv.docs.nextPath =
+                new Path(
+                        shortcut.getRoot().rootId,
+                        Arrays.asList(TestEnv.FOLDER_1.documentId, TestEnv.FOLDER_2.documentId));
+        mEnv.docs.nextDocuments = Arrays.asList(TestEnv.FOLDER_1, TestEnv.FOLDER_2);
+
+        DocumentStack stack = new DocumentStack(shortcut.getRoot(), TestEnv.FOLDER_2);
+        mHandler.jumpToDirectory(stack);
+
+        mEnv.beforeAsserts();
+
+        stack.pop();
+        mActivity.refreshCurrentRootAndDirectory.assertCalled();
+        assertThat(mEnv.state.shortcut).isNull();
+
+        DocumentStackAsserts.assertEqualsTo(
+                mEnv.state.stack,
+                shortcut.getRoot(),
                 Arrays.asList(TestEnv.FOLDER_1, TestEnv.FOLDER_2));
     }
 

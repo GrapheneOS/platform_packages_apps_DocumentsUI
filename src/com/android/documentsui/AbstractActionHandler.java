@@ -480,10 +480,23 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
 
     @Override
     public void jumpToDirectory(DocumentStack stack) {
-        // reset() takes ownership of the passed in stack's document list, so we need to make a copy
-        // first.
-        mState.stack.reset(new DocumentStack(stack));
-        mActivity.refreshCurrentRootAndDirectory(AnimationView.ANIM_NONE);
+        if (isHomeScreenFilesFlagEnabled() && stack.getRoot() != null) {
+            // If we copy-pasted/moved to a shortcut destination, we need to build the entire stack
+            // starting from the root to show the correct breadcrumb and window title.
+            loadDocument(
+                    stack.peek().derivedUri,
+                    stack.getRoot().userId,
+                    (completeStack) -> {
+                        mState.stack.reset(completeStack);
+                        mState.shortcut = null;
+                        mActivity.refreshCurrentRootAndDirectory(AnimationView.ANIM_NONE);
+                    });
+        } else {
+            // reset() takes ownership of the passed in stack's document list, so we need to make a
+            // copy first.
+            mState.stack.reset(new DocumentStack(stack));
+            mActivity.refreshCurrentRootAndDirectory(AnimationView.ANIM_NONE);
+        }
     }
 
     @Override
