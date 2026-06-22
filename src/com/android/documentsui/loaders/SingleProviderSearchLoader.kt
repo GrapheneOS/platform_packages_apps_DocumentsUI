@@ -162,8 +162,15 @@ class SingleProviderSearchLoader(
 
     override fun deliverResult(result: DirectoryResult?) {
         super.deliverResult(result)
+        debugLog("deliverResult: unpausing content change notifications")
         // Resume notifications once the result has been delivered to the UI.
         observer.setPaused(false)
+    }
+
+    override fun onStartLoading() {
+        debugLog("onStartLoading: unpausing content change notifications")
+        observer.setPaused(false)
+        super.onStartLoading()
     }
 
     override fun onStopLoading() {

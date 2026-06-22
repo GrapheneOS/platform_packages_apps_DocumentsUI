@@ -172,8 +172,21 @@ class FolderLoader(
         return result
     }
 
+    override fun onStartLoading() {
+        debugLog("onStartLoading: unpausing content change notifications")
+        observer.setPaused(false)
+        super.onStartLoading()
+    }
+
+    override fun onStopLoading() {
+        debugLog("onStopLoading: pausing content change notifications")
+        observer.setPaused(true)
+        super.onStopLoading()
+    }
+
     /** Delivers results and unpauses the notifications. */
     override fun deliverResult(result: DirectoryResult?) {
+        debugLog("deliverResult: unpausing content change notifications")
         super.deliverResult(result)
         observer.setPaused(false)
     }

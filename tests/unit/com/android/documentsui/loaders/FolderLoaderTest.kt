@@ -897,5 +897,81 @@ class FolderLoaderTest {
             assertTrue(result?.exception is RuntimeException)
             assertTrue(result?.exception?.cause is DeadObjectException)
         }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+        fun testOnStartUnpausesObserver() {
+            val rootFolderInfo = DocumentInfo()
+            rootFolderInfo.authority = TestProvidersAccess.DOWNLOADS.authority
+            rootFolderInfo.userId = TestProvidersAccess.DOWNLOADS.userId
+
+            val loader =
+                FolderLoader(
+                    activity,
+                    TestFileTypeLookup(),
+                    contentLock,
+                    TestProvidersAccess.DOWNLOADS,
+                    rootFolderInfo,
+                    queryOptions,
+                    environment.state.sortModel,
+                )
+
+            val listener = TestLoadCompletedListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Stop the loader; this should pause the observer
+            loader.stopLoading()
+
+            // Restarting should unpause the observer
+            loader.startLoading()
+            listener.await() // Wait for reload triggered by startLoading
+            listener.reset()
+
+            // Trigger change; if unpaused, it should trigger another load
+            mockProvider.dispatchContentChanged()
+            listener.await()
+            assertThat(listener.loadCount).isAtLeast(3)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+        fun testDeliverResultUnpausesObserver() {
+            val rootFolderInfo = DocumentInfo()
+            rootFolderInfo.authority = TestProvidersAccess.DOWNLOADS.authority
+            rootFolderInfo.userId = TestProvidersAccess.DOWNLOADS.userId
+
+            val loader =
+                FolderLoader(
+                    activity,
+                    TestFileTypeLookup(),
+                    contentLock,
+                    TestProvidersAccess.DOWNLOADS,
+                    rootFolderInfo,
+                    queryOptions,
+                    environment.state.sortModel,
+                )
+
+            val listener = TestLoadCompletedListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Simulate result delivery, which should unpause the observer
+            loader.deliverResult(DirectoryResult())
+
+            // Trigger change; if unpaused, it should trigger another load
+            mockProvider.dispatchContentChanged()
+
+            listener.await()
+            assertThat(listener.loadCount).isAtLeast(2)
+        }
     }
 }

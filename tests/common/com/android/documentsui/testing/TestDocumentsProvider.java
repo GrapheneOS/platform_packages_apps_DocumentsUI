@@ -168,6 +168,7 @@ public class TestDocumentsProvider extends DocumentsProvider {
 
     private Cursor mLastChildDocumentsCursor;
     private Cursor mLastRecentDocumentsCursor;
+    private Cursor mLastSearchDocumentsCursor;
 
     // Emulates FileSystemProvider's support for search result limiting.
     private Boolean mSupportsSearchResultLimit = false;
@@ -272,6 +273,9 @@ public class TestDocumentsProvider extends DocumentsProvider {
         if (mLastRecentDocumentsCursor instanceof TestCursor) {
             ((TestCursor) mLastRecentDocumentsCursor).mockOnChange();
         }
+        if (mLastSearchDocumentsCursor instanceof TestCursor) {
+            ((TestCursor) mLastSearchDocumentsCursor).mockOnChange();
+        }
     }
 
     @Override
@@ -340,7 +344,10 @@ public class TestDocumentsProvider extends DocumentsProvider {
         maybeDelayQueryResults();
 
         Cursor nextCursor = consumeNextCursor();
-        if (nextCursor != null) return nextCursor;
+        if (nextCursor != null) {
+            mLastSearchDocumentsCursor = nextCursor;
+            return nextCursor;
+        }
 
         TestCursor cursor = new TestCursor(DOCUMENTS_PROJECTION);
 
@@ -356,6 +363,7 @@ public class TestDocumentsProvider extends DocumentsProvider {
         }
 
         if (mNextChildDocuments == null) {
+            mLastSearchDocumentsCursor = cursor;
             return cursor;
         }
 
@@ -399,6 +407,7 @@ public class TestDocumentsProvider extends DocumentsProvider {
         }
         Log.d(TAG, "Delivering " + cursor.getCount() + " results");
         cursor.setCloseLatch(mCloseLatch);
+        mLastSearchDocumentsCursor = cursor;
         return cursor;
     }
 
@@ -415,7 +424,10 @@ public class TestDocumentsProvider extends DocumentsProvider {
         mLastQueryArgs = queryArgs;
 
         Cursor nextCursor = consumeNextCursor();
-        if (nextCursor != null) return nextCursor;
+        if (nextCursor != null) {
+            mLastSearchDocumentsCursor = nextCursor;
+            return nextCursor;
+        }
 
         mLastSubtreeSearchParentDocumentId = parentDocumentId;
 
@@ -432,7 +444,10 @@ public class TestDocumentsProvider extends DocumentsProvider {
         maybeDelayQueryResults();
 
         Cursor nextCursor = consumeNextCursor();
-        if (nextCursor != null) return nextCursor;
+        if (nextCursor != null) {
+            mLastSearchDocumentsCursor = nextCursor;
+            return nextCursor;
+        }
 
         if (mNextChildDocuments == null) {
             return null;
@@ -440,7 +455,9 @@ public class TestDocumentsProvider extends DocumentsProvider {
 
         // Note that createDocumentsCursor sets the mCloseLatch on the cursor, thus we do not need
         // to set it again.
-        return filterCursorByString(createDocumentsCursor(mNextChildDocuments), query);
+        Cursor result = filterCursorByString(createDocumentsCursor(mNextChildDocuments), query);
+        mLastSearchDocumentsCursor = result;
+        return result;
     }
 
     @Override

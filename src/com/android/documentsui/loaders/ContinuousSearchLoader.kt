@@ -26,7 +26,6 @@ import android.os.Trace
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.util.Log
-import com.android.documentsui.base.SharedMinimal
 import com.android.documentsui.ContentLock
 import com.android.documentsui.DirectoryResult
 import com.android.documentsui.LockingContentObserver
@@ -35,6 +34,7 @@ import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.FilteringCursorWrapper
 import com.android.documentsui.base.Lookup
 import com.android.documentsui.base.RootInfo
+import com.android.documentsui.base.SharedMinimal
 import com.android.documentsui.prefs.LocalPreferences
 import com.android.documentsui.queries.SearchableLocation
 import com.android.documentsui.roots.RootCursorWrapper
@@ -302,9 +302,13 @@ class ContinuousSearchLoader(
         return futures.toTypedArray()
     }
 
-    /** Overrides base to reset the first-load flag. */
+    /** Overrides base to reset the first-load flag and unpause observer. */
     override fun onStartLoading() {
+        debugLog("onStartLoading: unpausing content change notifications")
         firstSearchRunDone.set(false)
+        for (i in 0 until searchTaskList.length()) {
+            searchTaskList[i]?.setObserverPaused(false)
+        }
         super.onStartLoading()
     }
 
@@ -534,7 +538,7 @@ class ContinuousSearchLoader(
 
     override fun deliverResult(result: DirectoryResult?) {
         super.deliverResult(result)
-        debugLog("unpausing content change notifications")
+        debugLog("deliverResult: unpausing content change notifications")
         for (i in 0 until searchTaskList.length()) {
             searchTaskList[i]?.apply {
                 setObserverPaused(false)

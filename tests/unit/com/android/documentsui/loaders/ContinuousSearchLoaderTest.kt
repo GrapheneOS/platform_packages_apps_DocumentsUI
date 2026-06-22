@@ -22,6 +22,7 @@ import android.platform.test.annotations.EnableFlags
 import android.provider.DocumentsContract
 import androidx.test.filters.SmallTest
 import com.android.documentsui.ContentLock
+import com.android.documentsui.DirectoryResult
 import com.android.documentsui.LockingContentObserver
 import com.android.documentsui.base.Lookup
 import com.android.documentsui.base.RootInfo
@@ -33,6 +34,7 @@ import com.android.documentsui.queries.SearchableLocation
 import com.android.documentsui.sorting.SortModel
 import com.android.documentsui.testing.TestCursor
 import com.android.documentsui.testing.TestProvidersAccess
+import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import org.junit.Test
@@ -216,12 +218,7 @@ class ContinuousSearchLoaderTest {
         }
 
         @Test
-        @EnableFlags(
-            FLAG_CONTINUOUS_SEARCH,
-            FLAG_USE_SEARCH_V2_READ_ONLY,
-            FLAG_USE_MATERIAL3,
-            FLAG_IN_MEMORY_SORTING,
-        )
+        @EnableFlags(FLAG_IN_MEMORY_SORTING)
         fun testLoadInBackground_usesInMemorySort_whenOneSourceSorted_andFlagEnabled() {
             val root = TestProvidersAccess.DOWNLOADS
             val location = SearchableLocation(root)
@@ -306,6 +303,68 @@ class ContinuousSearchLoaderTest {
                 }
 
             startLoadingAndAwaitResult(callbacks)
+        }
+
+        @Test
+        fun testOnStartUnpausesObserver() {
+            val loader = createTestLoader()
+
+            val listener = TestLoadCompletedListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Stop the loader; this should pause the observers
+            loader.stopLoading()
+
+            // Restarting should unpause the observers
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Trigger change; if unpaused, it should trigger another load
+            environment.mockProviders.values.forEach { it.dispatchContentChanged() }
+
+            listener.await()
+            assertThat(listener.loadCount).isAtLeast(3)
+        }
+
+        @Test
+        fun testDeliverResultUnpausesMultipleObservers() {
+            val loader = createTestLoader()
+
+            val listener = TestLoadCompletedListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // deliverResult should unpause the observers
+            loader.deliverResult(DirectoryResult())
+
+            // Trigger change
+            environment.mockProviders.values.forEach { it.dispatchContentChanged() }
+
+            listener.await()
+            assertThat(listener.loadCount).isAtLeast(2)
+        }
+
+        private fun createTestLoader(): ContinuousSearchLoader {
+            return createContinuousLoader(
+                activity,
+                ContentLock(),
+                listOf(SearchableLocation(TestProvidersAccess.DOWNLOADS)),
+                QueryOptions(10, ALL_RESULTS, null, null, false, null, Bundle()),
+                "query",
+                { null },
+                environment.state.sortModel,
+                null,
+            )
         }
     }
 }
