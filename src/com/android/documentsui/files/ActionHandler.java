@@ -65,6 +65,7 @@ import com.android.documentsui.base.SidebarEntryItemInfo;
 import com.android.documentsui.base.State;
 import com.android.documentsui.base.UserId;
 import com.android.documentsui.clipping.ClipStore;
+import com.android.documentsui.clipping.ClipperSupportedDestination;
 import com.android.documentsui.clipping.DocumentClipper;
 import com.android.documentsui.clipping.UrisSupplier;
 import com.android.documentsui.dirlist.AnimationView;
@@ -329,8 +330,16 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
             mSelectionMgr.clearSelection();
         }
 
+        String supportedDestinationAuthority =
+                ClipperSupportedDestination.getSupportedDestinationAuthority(
+                        mModel.getDocuments(selection));
+
         mClipper.clipDocumentsForCut(
-                mModel::getItemUri, selection, mState.stack.peek(), mState.stack.isRecents());
+                mModel::getItemUri,
+                selection,
+                mState.stack.peek(),
+                mState.stack.isRecents(),
+                supportedDestinationAuthority);
 
         mDialogs.showDocumentsClipped(selection.size());
     }
@@ -366,7 +375,11 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
             mSelectionMgr.clearSelection();
         }
 
-        mClipper.clipDocumentsForCopy(mModel::getItemUri, selection);
+        String supportedDestinationAuthority =
+                ClipperSupportedDestination.getSupportedDestinationAuthority(
+                        mModel.getDocuments(selection));
+
+        mClipper.clipDocumentsForCopy(mModel::getItemUri, selection, supportedDestinationAuthority);
 
         mDialogs.showDocumentsClipped(selection.size());
     }

@@ -60,6 +60,7 @@ import com.android.documentsui.base.Providers;
 import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.base.SidebarEntryItemInfo;
 import com.android.documentsui.base.UserId;
+import com.android.documentsui.clipping.ClipperSupportedDestination;
 import com.android.documentsui.clipping.DocumentClipper;
 import com.android.documentsui.dirlist.IconHelper;
 import com.android.documentsui.roots.ProvidersAccess;
@@ -486,6 +487,12 @@ public interface DragAndDropManager {
                                     uris, FileOperationService.OPERATION_UNKNOWN)
                             : mClipper.getClipDataForDocuments(
                                     uris, FileOperationService.OPERATION_UNKNOWN, parent);
+
+            String supportedDestinationAuthority =
+                    ClipperSupportedDestination.getSupportedDestinationAuthority(srcs);
+            ClipperSupportedDestination.setSupportedDestinationAuthority(
+                    mClipData, supportedDestinationAuthority);
+
             mClipData.getDescription().getExtras()
                     .putString(SRC_ROOT_KEY, itemInfo.getRoot().getUri().toString());
 
@@ -570,6 +577,11 @@ public interface DragAndDropManager {
             mDestDoc = destDoc;
 
             if (isSyncStateEnabled() && !mCanDragAndDrop) {
+                updateState(STATE_NOT_ALLOWED);
+                return STATE_NOT_ALLOWED;
+            }
+
+            if (!ClipperSupportedDestination.isDestinationValid(mClipData, mDestRoot.authority)) {
                 updateState(STATE_NOT_ALLOWED);
                 return STATE_NOT_ALLOWED;
             }
@@ -1194,6 +1206,14 @@ public interface DragAndDropManager {
                         && opType == FileOperationService.OPERATION_UNKNOWN) {
                     assert !mIsDragFromSameApp;
                     callback.onOperationResult(FileOperations.Callback.STATUS_FAILED, opType, 0);
+                    return;
+                }
+
+                if (!ClipperSupportedDestination.isDestinationValid(
+                        clipData,
+                        dstStack.getRoot() != null ? dstStack.getRoot().authority : null)) {
+                    Log.w(TAG, "Virtual files cannot be dropped into a different authority.");
+                    callback.onOperationResult(FileOperations.Callback.STATUS_REJECTED, opType, 0);
                     return;
                 }
 
