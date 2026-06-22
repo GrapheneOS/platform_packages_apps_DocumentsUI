@@ -29,6 +29,7 @@ import androidx.test.filters.SdkSuppress
 import com.android.documentsui.TrashDocumentHelper
 import com.android.documentsui.base.DocumentStack
 import com.android.documentsui.flags.Flags
+import com.android.documentsui.R
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.services.FileOperationService.OPERATION_RESTORE
 import com.android.documentsui.testing.DocsProviders
@@ -230,7 +231,8 @@ internal class RestoreJobTest : AbstractJobTest<TrashJob>() {
         with(job.failureNotification) {
             assertThat(category).isEqualTo(CATEGORY_ERROR)
             with(extras) {
-                assertThat(getCharSequence(EXTRA_TITLE)).isEqualTo("Couldn’t restore 1 file")
+                assertThat(getCharSequence(EXTRA_TITLE))
+                    .isEqualTo(getFailureNotificationTitle(R.string.restore_error_2, 1))
                 assertThat(getCharSequence(EXTRA_TEXT)).isEqualTo("Tap to view details")
             }
         }
@@ -272,7 +274,8 @@ internal class RestoreJobTest : AbstractJobTest<TrashJob>() {
         with(job.failureNotification) {
             assertThat(category).isEqualTo(CATEGORY_ERROR)
             with(extras) {
-                assertThat(getCharSequence(EXTRA_TITLE)).isEqualTo("Couldn’t restore 1 file")
+                assertThat(getCharSequence(EXTRA_TITLE))
+                    .isEqualTo(getFailureNotificationTitle(R.string.restore_error_2, 1))
                 assertThat(getCharSequence(EXTRA_TEXT)).isEqualTo("Tap to view details")
             }
         }
@@ -321,7 +324,8 @@ internal class RestoreJobTest : AbstractJobTest<TrashJob>() {
         with(job.failureNotification) {
             assertThat(category).isEqualTo(CATEGORY_ERROR)
             with(extras) {
-                assertThat(getCharSequence(EXTRA_TITLE)).isEqualTo("Couldn’t restore 1 file")
+                assertThat(getCharSequence(EXTRA_TITLE))
+                    .isEqualTo(getFailureNotificationTitle(R.string.restore_error_2, 1))
                 assertThat(getCharSequence(EXTRA_TEXT)).isEqualTo("Tap to view details")
             }
         }

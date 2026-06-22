@@ -42,6 +42,7 @@ import android.provider.DocumentsContract.Document;
 import androidx.test.filters.LargeTest;
 import androidx.test.filters.MediumTest;
 
+import com.android.documentsui.R;
 import com.android.documentsui.rules.OverrideFlagsRule;
 
 import org.junit.Rule;
@@ -97,7 +98,8 @@ public class MoveJobTest extends AbstractCopyJobTest<MoveJob> {
             final Notification notification = job.getFailureNotification();
             assertThat(notification.category).isEqualTo(CATEGORY_ERROR);
             final Bundle extras = notification.extras;
-            assertThat(extras.getCharSequence(EXTRA_TITLE)).isEqualTo("Couldn’t move 1 file");
+            assertThat(extras.getCharSequence(EXTRA_TITLE))
+                    .isEqualTo(getFailureNotificationTitle(R.string.move_error_2, 1));
             assertThat(extras.getCharSequence(EXTRA_TEXT)).isEqualTo("Tap to view details");
         }
 
