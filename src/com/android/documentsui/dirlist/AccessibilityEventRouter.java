@@ -38,16 +38,16 @@ import java.util.function.Function;
 /**
  * Custom Accessibility Delegate for RecyclerViews to route click events on its child views to
  * proper handlers, and to surface selection state to a11y events.
- * <p>
- * The majority of event handling isdone using TouchDetector instead of View.OnCLickListener, which
- * most a11y services use to understand whether a particular view is clickable or not. Thus, we need
- * to use a custom accessibility delegate to manually add ACTION_CLICK to clickable child views'
- * accessibility node, and then correctly route these clicks done by a11y services to responsible
- * click callbacks.
- * <p>
- * DocumentsUI uses {@link View#setActivated(boolean)} instead of {@link View#setSelected(boolean)}
- * for marking a view as selected. We will surface that selection state to a11y services in this
- * class.
+ *
+ * <p>The majority of event handling isdone using TouchDetector instead of View.OnCLickListener,
+ * which most a11y services use to understand whether a particular view is clickable or not. Thus,
+ * we need to use a custom accessibility delegate to manually add ACTION_CLICK to clickable child
+ * views' accessibility node, and then correctly route these clicks done by a11y services to
+ * responsible click callbacks.
+ *
+ * <p>DocumentsUI uses {@link View#setActivated(boolean)} instead of {@link
+ * View#setSelected(boolean)} for marking a view as selected. We will surface that selection state
+ * to a11y services in this class.
  */
 public class AccessibilityEventRouter extends RecyclerViewAccessibilityDelegate {
 
@@ -124,25 +124,22 @@ public class AccessibilityEventRouter extends RecyclerViewAccessibilityDelegate 
         }
     }
 
-    private void addActionForDocumentHolder(AccessibilityNodeInfoCompat info, View host,
-            @State.ActionType int actionType) {
+    private void addActionForDocumentHolder(
+            AccessibilityNodeInfoCompat info, View host, @State.ActionType int actionType) {
         // The click and long click actions behave differently based on its selection state
         // and app intent action mode (e.g. browsing/picker mode):
         // * browsing:
         //      * for unselected document: click -> open, long click -> select
-        //      * for selected document: click -> deselect, long click -> drag
+        //      * for selected document: click -> deselect (no long press)
         // * picker:
         //      * for unselected document: click -> select, long click -> select multiple
-        //      * for selected document: click -> deselect, long click -> no op
+        //      * for selected document: click -> deselect (no long press)
 
-        String clickDescription =
-                host.getResources().getString(R.string.document_click_action);
+        String clickDescription = host.getResources().getString(R.string.document_click_action);
         String longClickDescription =
                 host.getResources().getString(R.string.document_long_click_action);
         String clickForSelectedDescription =
                 host.getResources().getString(R.string.selected_document_click_action);
-        String longClickForSelectedDescription =
-                host.getResources().getString(R.string.selected_document_long_click_action);
         String clickPickerDescription =
                 host.getResources().getString(R.string.document_long_click_action);
         String longClickPickerDescription =
@@ -156,9 +153,11 @@ public class AccessibilityEventRouter extends RecyclerViewAccessibilityDelegate 
         String clickActionDescription;
         String longClickActionDescription;
         if (isSelected) {
-            clickActionDescription = isBrowsingMode ? clickForSelectedDescription
-                    : clickForSelectedPickerDescription;
-            longClickActionDescription = isBrowsingMode ? longClickForSelectedDescription : "";
+            clickActionDescription =
+                    isBrowsingMode
+                            ? clickForSelectedDescription
+                            : clickForSelectedPickerDescription;
+            longClickActionDescription = "";
         } else {
             clickActionDescription = isBrowsingMode ? clickDescription : clickPickerDescription;
             longClickActionDescription =
@@ -166,11 +165,11 @@ public class AccessibilityEventRouter extends RecyclerViewAccessibilityDelegate 
         }
         // Add click action.
         AccessibilityActionCompat clickAction =
-                new AccessibilityActionCompat(AccessibilityNodeInfoCompat.ACTION_CLICK,
-                        clickActionDescription);
+                new AccessibilityActionCompat(
+                        AccessibilityNodeInfoCompat.ACTION_CLICK, clickActionDescription);
         info.addAction(clickAction);
-        // Add long click action if supported.
-        if (isLongClickSupported) {
+        // Add long click action if supported and the item is not selected.
+        if (isLongClickSupported && !isSelected) {
             if (longClickActionDescription.isEmpty()) {
                 info.addAction(AccessibilityNodeInfoCompat.ACTION_LONG_CLICK);
             } else {
