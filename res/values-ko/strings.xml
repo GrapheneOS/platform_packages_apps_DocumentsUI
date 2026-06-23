@@ -298,8 +298,7 @@
     <string name="document_long_click_action" msgid="3789836661597702666">"선택"</string>
     <string name="selected_document_long_click_action" msgid="666372407184527109">"드래그"</string>
     <string name="document_long_click_action_picker" msgid="943888101827856784">"여러 항목 선택"</string>
-    <!-- no translation found for document_context_menu_action (24442745128358262) -->
-    <skip />
+    <string name="document_context_menu_action" msgid="24442745128358262">"컨텍스트 메뉴 열기"</string>
     <plurals name="elements_dragged" formatted="false" msgid="5932571296037626279">
       <item quantity="other">항목 <xliff:g id="COUNT_1">%1$d</xliff:g>개</item>
       <item quantity="one">항목 <xliff:g id="COUNT_0">%1$d</xliff:g>개</item>
@@ -408,4 +407,6 @@
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"현재 오프라인 상태입니다. 일부 파일 및 기능을 사용할 수 없습니다. 모든 기능을 사용하려면 인터넷에 연결하세요."</string>
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace"</string>
+    <!-- no translation found for dialog_done (5473319490770279004) -->
+    <skip />
 </resources>
