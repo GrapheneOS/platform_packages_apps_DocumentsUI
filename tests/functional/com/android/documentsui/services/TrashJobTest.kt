@@ -28,6 +28,7 @@ import android.provider.DocumentsContract.buildDocumentUri
 import androidx.test.filters.MediumTest
 import androidx.test.filters.SdkSuppress
 import com.android.documentsui.TrashDocumentHelper
+import com.android.documentsui.R
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.flags.Flags
 import com.android.documentsui.rules.OverrideFlagsRule
@@ -226,7 +227,8 @@ internal class TrashJobTest : AbstractJobTest<TrashJob>() {
         with(job.getFailureNotification()) {
             assertThat(category).isEqualTo(CATEGORY_ERROR)
             with(extras) {
-                assertThat(getCharSequence(EXTRA_TITLE)).isEqualTo("Couldn’t trash 1 file")
+                assertThat(getCharSequence(EXTRA_TITLE))
+                    .isEqualTo(getFailureNotificationTitle(R.string.trash_error_2, 1))
                 assertThat(getCharSequence(EXTRA_TEXT)).isEqualTo("Tap to view details")
             }
         }
