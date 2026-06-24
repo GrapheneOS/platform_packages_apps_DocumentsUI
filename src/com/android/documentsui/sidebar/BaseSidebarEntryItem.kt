@@ -150,6 +150,10 @@ abstract class BaseSidebarEntryItem(
 
     abstract override fun isDropTarget(): Boolean
 
+    override fun supportsContextMenu(): Boolean {
+        return itemInfo.supportsCreate()
+    }
+
     public override fun createContextMenu(
         menu: Menu,
         inflater: MenuInflater,
