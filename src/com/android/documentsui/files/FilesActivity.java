@@ -290,7 +290,8 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
         mActivityInputHandler =
                 new ActivityInputHandler(
                         mInjector.actions::runDeleteOrTrashHandler,
-                        mInjector.actions::showDeleteDialog);
+                        mInjector.actions::showDeleteDialog,
+                        this::finish);
         mSharedInputHandler =
                 new SharedInputHandler(
                         this,
