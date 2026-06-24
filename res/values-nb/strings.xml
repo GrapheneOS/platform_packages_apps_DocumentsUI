@@ -298,8 +298,7 @@
     <string name="document_long_click_action" msgid="3789836661597702666">"velg"</string>
     <string name="selected_document_long_click_action" msgid="666372407184527109">"dra"</string>
     <string name="document_long_click_action_picker" msgid="943888101827856784">"velg flere"</string>
-    <!-- no translation found for document_context_menu_action (24442745128358262) -->
-    <skip />
+    <string name="document_context_menu_action" msgid="24442745128358262">"Åpne den kontekstuelle menyen"</string>
     <plurals name="elements_dragged" formatted="false" msgid="5932571296037626279">
       <item quantity="other"><xliff:g id="COUNT_1">%1$d</xliff:g> elementer</item>
       <item quantity="one"><xliff:g id="COUNT_0">%1$d</xliff:g> element</item>
@@ -408,4 +407,6 @@
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"Du er ikke på nettet for øyeblikket. Noen filer og funksjoner er ikke tilgjengelige. Koble til internett for å få full tilgang."</string>
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Tilbake"</string>
+    <!-- no translation found for dialog_done (5473319490770279004) -->
+    <skip />
 </resources>

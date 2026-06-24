@@ -298,8 +298,7 @@
     <string name="document_long_click_action" msgid="3789836661597702666">"चुनें"</string>
     <string name="selected_document_long_click_action" msgid="666372407184527109">"खींचें और छोड़ें"</string>
     <string name="document_long_click_action_picker" msgid="943888101827856784">"एक से ज़्यादा विकल्प चुनें"</string>
-    <!-- no translation found for document_context_menu_action (24442745128358262) -->
-    <skip />
+    <string name="document_context_menu_action" msgid="24442745128358262">"कॉन्टेक्स्ट मेन्यू खोलें"</string>
     <plurals name="elements_dragged" formatted="false" msgid="5932571296037626279">
       <item quantity="one"><xliff:g id="COUNT_1">%1$d</xliff:g> आइटम</item>
       <item quantity="other"><xliff:g id="COUNT_1">%1$d</xliff:g> आइटम</item>
@@ -408,4 +407,6 @@
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"फ़िलहाल, आप ऑफ़लाइन हैं. इसलिए, कुछ फ़ाइलें और सुविधाएं उपलब्ध नहीं हैं. पूरा ऐक्सेस पाने के लिए, अपने डिवाइस को इंटरनेट से कनेक्ट करें."</string>
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace"</string>
+    <!-- no translation found for dialog_done (5473319490770279004) -->
+    <skip />
 </resources>
