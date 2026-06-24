@@ -298,8 +298,7 @@
     <string name="document_long_click_action" msgid="3789836661597702666">"ရွေးရန်"</string>
     <string name="selected_document_long_click_action" msgid="666372407184527109">"ဖိဆွဲရန်"</string>
     <string name="document_long_click_action_picker" msgid="943888101827856784">"အများအပြား ရွေးရန်"</string>
-    <!-- no translation found for document_context_menu_action (24442745128358262) -->
-    <skip />
+    <string name="document_context_menu_action" msgid="24442745128358262">"ဆက်စပ်အကြောင်းအရာမီနူး ဖွင့်ရန်"</string>
     <plurals name="elements_dragged" formatted="false" msgid="5932571296037626279">
       <item quantity="other"><xliff:g id="COUNT_1">%1$d</xliff:g> ခု </item>
       <item quantity="one"><xliff:g id="COUNT_0">%1$d</xliff:g> ခု </item>
@@ -408,4 +407,6 @@
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"သင် ယခု အော့ဖ်လိုင်းဖြစ်နေသည်။ ဖိုင်နှင့် လုပ်ဆောင်ချက်အချို့ကို မရနိုင်ပါ။ အပြည့်အဝသုံးခွင့်ရရန် အင်တာနက်ချိတ်ဆက်ပါ။"</string>
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter ခလုတ်"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"နောက်ပြန်ခလုတ်"</string>
+    <!-- no translation found for dialog_done (5473319490770279004) -->
+    <skip />
 </resources>

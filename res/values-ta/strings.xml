@@ -298,8 +298,7 @@
     <string name="document_long_click_action" msgid="3789836661597702666">"தேர்ந்தெடுக்கும்"</string>
     <string name="selected_document_long_click_action" msgid="666372407184527109">"இழுக்கும்"</string>
     <string name="document_long_click_action_picker" msgid="943888101827856784">"ஒன்றுக்கும் மேற்பட்டவற்றைத் தேர்ந்தெடுக்கும்"</string>
-    <!-- no translation found for document_context_menu_action (24442745128358262) -->
-    <skip />
+    <string name="document_context_menu_action" msgid="24442745128358262">"சூழல் மெனுவைத் திறக்கும்"</string>
     <plurals name="elements_dragged" formatted="false" msgid="5932571296037626279">
       <item quantity="other"><xliff:g id="COUNT_1">%1$d</xliff:g> உருப்படிகள்</item>
       <item quantity="one"><xliff:g id="COUNT_0">%1$d</xliff:g> உருப்படி</item>
@@ -408,4 +407,6 @@
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"தற்போது ஆஃப்லைனில் உள்ளீர்கள். சில ஃபைல்களும் செயல்பாடுகளும் கிடைக்கவில்லை. முழு அணுகலுக்கு இணையத்துடன் இணைக்கவும்."</string>
     <string name="keyboard_key_enter" msgid="7023277394515935244">"என்டர்"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"பேக்ஸ்பேஸ்"</string>
+    <!-- no translation found for dialog_done (5473319490770279004) -->
+    <skip />
 </resources>
