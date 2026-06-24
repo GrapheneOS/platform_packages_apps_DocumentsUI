@@ -138,6 +138,4 @@ class TestDocumentsUIDialogFragment(
     override fun getContext(): Context = fakeContext
 
     override fun getDialog(): Dialog = fakeDialog
-
-    override fun shouldSkipOnStart(): Boolean = false
 }
