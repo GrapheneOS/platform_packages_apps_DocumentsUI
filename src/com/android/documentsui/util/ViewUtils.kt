@@ -16,7 +16,10 @@
 
 package com.android.documentsui.util
 
+import android.util.Log
 import android.view.View
+import android.view.ViewGroup
+import androidx.recyclerview.widget.RecyclerView
 
 /** Utility methods for view manipulation. */
 object ViewUtils {
@@ -83,5 +86,67 @@ object ViewUtils {
             newR,
             if (shiftVertical) cB + pB else cB,
         )
+    }
+
+    /**
+     * Search the next focus starting from [startView] in the [direction]. Compared to the default
+     * `startView.focusSearch` this method does one additional check:
+     * * If the next focused view is a RecyclerView, and it's not focusable, it will continue to
+     *   search the next focused view.
+     *
+     * This is because a recent change in b/406190006 modifies the focusSearch logic related to
+     * RecyclerView, which causes a discrepancy between "the view returned by focusSearch()" and the
+     * actual view to be focused next. For example, for a tree hierarchy like this:
+     * [view1, RecyclerView, view2], view1.focusSearch(forward) will always return the RecyclerView,
+     * and the RecyclerView itself will then decide which child to focus, if there's no children to
+     * focus, it will focus the next one in the hierarchy, e.g. view2, if view2 is not focusable,
+     * the search continues.
+     *
+     * This discrepancy breaks our custom tab navigation logic in
+     * [com.android.documentsui.SharedInputHandler] and [com.android.documentsui.FocusManager],
+     * that's why we create this `customFocusSearch`, it does additional focusSearch in certain
+     * scenarios to make sure the view returned by the focusSearch is the actual view to be focused.
+     *
+     * @return the view to be focused next, or null if none can be found.
+     */
+    @JvmStatic
+    fun customFocusSearch(startView: View, direction: Int): View? {
+        val nextFocus = startView.focusSearch(direction) ?: return null
+        val shouldContinue = shouldContinueSearch(nextFocus)
+        if (!shouldContinue) {
+            return nextFocus
+        }
+        // Try 3 times maximum, given we don't have a lot of RecyclerView list laid together in
+        // the tree hierarchy, review this if the thing changes.
+        var next = nextFocus
+        var maxAttempt = 3
+        while (maxAttempt-- > 0) {
+            next = next.focusSearch(direction) ?: return null
+            if (!shouldContinueSearch(next)) {
+                return next
+            }
+        }
+        Log.w("customFocusSearch", "Could not find a valid view-to-be-focused after 3 attempts.")
+        return null
+    }
+
+    @JvmStatic
+    private fun shouldContinueSearch(nextFocus: View): Boolean {
+        // Only continue search when the next focus is a RecyclerView, because the actual
+        // to-be-focused view might be a different view (e.g. child or view after it).
+        return if (nextFocus is RecyclerView) {
+            if (!nextFocus.isFocusable) {
+                // The recycler view itself is not focusable, need to search again.
+                true
+            } else if (nextFocus.descendantFocusability == ViewGroup.FOCUS_AFTER_DESCENDANTS) {
+                // The recycler view is focusable but needs to be focused after descendants,
+                // need to search again.
+                true
+            } else {
+                false
+            }
+        } else {
+            false
+        }
     }
 }
