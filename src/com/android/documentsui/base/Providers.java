@@ -54,6 +54,7 @@ public final class Providers {
     public static final String HOME_SCREEN_SHORTCUT_TITLE = "Home screen";
     public static final String DOWNLOAD_SHORTCUT_TITLE = "Download";
     public static final String DOWNLOAD_DOCUMENT_ID = "primary:Download";
+    public static final String HOME_SCREEN_DOCUMENT_ID = "primary:Home screen";
     public static final String SCREENSHOTS_SHORTCUT_TITLE = "Screenshots";
     public static final String RECENTS_ROOT_URI = "content://com.android.documentsui/recents";
     public static final String SCREENSHOTS_URI =
