@@ -67,6 +67,7 @@ import android.provider.DocumentsContract.Path;
 import androidx.core.util.Preconditions;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
+import androidx.loader.content.AsyncTaskLoader;
 import androidx.loader.content.Loader;
 import androidx.recyclerview.selection.ItemDetailsLookup.ItemDetails;
 import androidx.recyclerview.selection.MutableSelection;
@@ -1186,8 +1187,8 @@ public class AbstractActionHandlerTest {
         mHandler.loadDocumentsForCurrentStack();
 
         // Execute the loader synchronously to avoid race conditions with assertions
-        SearchLoader loader =
-                (SearchLoader) (Loader<?>) mActivity.supportLoaderManager.getLoader(LoaderIds.MAIN);
+        AsyncTaskLoader<?> loader =
+                (AsyncTaskLoader<?>) mActivity.supportLoaderManager.getLoader(LoaderIds.MAIN);
         loader.loadInBackground();
 
         Bundle lastQueryArgs1 = mEnv.mockProviders.get(authorities.get(0)).getLastQueryArgs();
@@ -1212,8 +1213,8 @@ public class AbstractActionHandlerTest {
 
         mHandler.loadDocumentsForCurrentStack();
 
-        SearchLoader loader =
-                (SearchLoader) (Loader<?>) mActivity.supportLoaderManager.getLoader(LoaderIds.MAIN);
+        AsyncTaskLoader<?> loader =
+                (AsyncTaskLoader<?>) mActivity.supportLoaderManager.getLoader(LoaderIds.MAIN);
         loader.loadInBackground();
 
         Bundle lastQueryArgs1 = mEnv.mockProviders.get(authorities.get(0)).getLastQueryArgs();

@@ -207,6 +207,12 @@ public class DocumentsApplication extends Application {
     public void onCreate() {
         setMaterial3Flag();
         super.onCreate();
+
+        if (FlagUtils.isUseMaterial3FlagEnabled()) {
+            Metrics.setTrackedProviderAuthority(
+                    getString(R.string.config_tracked_provider_authority));
+        }
+
         synchronized (DocumentsApplication.class) {
             if (sConfigStore == null) {
                 sConfigStore = new ConfigStore.ConfigStoreImpl();

@@ -59,6 +59,7 @@ import com.android.documentsui.dirlist.DocumentHolder;
 import com.android.documentsui.dirlist.DocumentsAdapter;
 import com.android.documentsui.dirlist.FocusHandler;
 import com.android.documentsui.util.ColorUtils;
+import com.android.documentsui.util.ViewUtils;
 
 import com.google.android.material.button.MaterialButton;
 
@@ -239,7 +240,11 @@ public final class FocusManager extends FocusDelegate<String> implements FocusHa
             // Use Model ID to check if this is a valid document or not, message banner has no model
             // ID.
             if (modelId != null) {
-                return i;
+                RecyclerView.ViewHolder holder = mScope.view.findViewHolderForAdapterPosition(i);
+                // Skip disabled document item (e.g. in Offline mode).
+                if (holder.itemView.isEnabled()) {
+                    return i;
+                }
             }
         }
         return RecyclerView.NO_POSITION;
@@ -255,7 +260,7 @@ public final class FocusManager extends FocusDelegate<String> implements FocusHa
         // find the focusable view before/after the directory list, not inside the directory list.
         int descendantFocusability = mScope.view.getDescendantFocusability();
         mScope.view.setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-        View nextFocus = mScope.view.focusSearch(direction);
+        View nextFocus = ViewUtils.customFocusSearch(mScope.view, direction);
         mScope.view.setDescendantFocusability(descendantFocusability);
 
         return (nextFocus != null) && nextFocus.requestFocus();

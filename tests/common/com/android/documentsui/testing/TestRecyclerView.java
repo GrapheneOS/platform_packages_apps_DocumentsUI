@@ -93,7 +93,9 @@ public class TestRecyclerView extends RecyclerView {
     public void setItems(List<String> modelIds) {
         mHolders = new ArrayList<>();
         for (String modelId: modelIds) {
-            mHolders.add(new TestViewHolder(getContext(), Views.createTestView()));
+            View itemView = Views.createTestView();
+            Mockito.when(itemView.isEnabled()).thenReturn(true);
+            mHolders.add(new TestViewHolder(getContext(), itemView));
         }
         adapter.updateTestModelIds(modelIds);
         // Set the last model as the last visible position for testing purpose.
@@ -117,7 +119,9 @@ public class TestRecyclerView extends RecyclerView {
                 new TestRecyclerView(InstrumentationRegistry.getTargetContext());
         view.mHolders = new ArrayList<>();
         for (String modelId: modelIds) {
-            view.mHolders.add(new TestViewHolder(view.getContext(), Views.createTestView()));
+            View itemView = Views.createTestView();
+            Mockito.when(itemView.isEnabled()).thenReturn(true);
+            view.mHolders.add(new TestViewHolder(view.getContext(), itemView));
         }
         view.adapter = new TestDocumentsAdapter(modelIds);
         return view;
@@ -125,6 +129,12 @@ public class TestRecyclerView extends RecyclerView {
 
     public void assertItemViewFocused(int pos) {
         Mockito.verify(mHolders.get(pos).itemView).requestFocus();
+    }
+
+    /** Set item view's enable/disable by mocking its isEnabled() method. */
+    public void setItemEnabled(int pos, boolean enabled) {
+        View itemView = mHolders.get(pos).itemView;
+        Mockito.when(itemView.isEnabled()).thenReturn(enabled);
     }
 
     private static class TestViewHolder extends DocumentHolder {

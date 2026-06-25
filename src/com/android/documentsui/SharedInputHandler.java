@@ -19,7 +19,6 @@ import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -33,6 +32,7 @@ import com.android.documentsui.base.Events;
 import com.android.documentsui.base.Features;
 import com.android.documentsui.base.Procedure;
 import com.android.documentsui.dirlist.FocusHandler;
+import com.android.documentsui.util.ViewUtils;
 
 /**
  * Handle common input events.
@@ -144,9 +144,7 @@ public class SharedInputHandler {
                 // If the next view to be focused is in the directory list, we want to utilize the
                 // existing focusDirectoryList() to handle which item to focus (i.e. will focus on
                 // the last focused item if it exists, other the first visible item).
-                // Note: SuppressLint because focusSearch accepts FOCUS_FORWARD/FOCUS_BACKWARD.
-                @SuppressLint("WrongConstant")
-                View viewToBeFocused = view.focusSearch(direction);
+                View viewToBeFocused = ViewUtils.customFocusSearch(view, direction);
                 View directoryListView = mActivity.findViewById(getRes(R.id.dir_list));
                 // Here we only check if the view is a direct child of the directory list, which is
                 // based on the fact that no sub views inside the file item is focusable, which is
@@ -156,7 +154,7 @@ public class SharedInputHandler {
                 }
             }
         }
-
+        // Fallback to the default system tab navigation handling.
         return false;
     }
 

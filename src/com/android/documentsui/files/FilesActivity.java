@@ -290,7 +290,8 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
         mActivityInputHandler =
                 new ActivityInputHandler(
                         mInjector.actions::runDeleteOrTrashHandler,
-                        mInjector.actions::showDeleteDialog);
+                        mInjector.actions::showDeleteDialog,
+                        this::finish);
         mSharedInputHandler =
                 new SharedInputHandler(
                         this,
@@ -618,7 +619,10 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
             switch (keyCode) {
                 case KeyEvent.KEYCODE_N:
                     if (!isUseMaterial3FlagEnabled()) break;
-                    mInjector.actions.showCreateDirectoryDialog();
+                    DirectoryDetails details = new DirectoryDetails(this);
+                    if (details.canCreateDirectory()) {
+                        mInjector.actions.showCreateDirectoryDialog();
+                    }
                     return true;
             }
         } else if (event.hasModifiers(KeyEvent.META_SHIFT_ON)) {
