@@ -1718,8 +1718,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                     root,
                     stack.peek(),
                     options,
-                    mState.sortModel
-            );
+                    mState);
         }
 
         @Override
