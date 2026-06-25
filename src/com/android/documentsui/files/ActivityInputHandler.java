@@ -27,10 +27,15 @@ final class ActivityInputHandler {
 
     private final Runnable mDeleteOrTrashHandler;
     private final Runnable mDeleteForeverHandler;
+    private final Runnable mCloseWindowHandler;
 
-    ActivityInputHandler(Runnable deleteOrTrashHandler, Runnable deleteForeverHandler) {
+    ActivityInputHandler(
+            Runnable deleteOrTrashHandler,
+            Runnable deleteForeverHandler,
+            Runnable closeWindowHandler) {
         mDeleteOrTrashHandler = deleteOrTrashHandler;
         mDeleteForeverHandler = deleteForeverHandler;
+        mCloseWindowHandler = closeWindowHandler;
     }
 
     boolean onKeyDown(int keyCode, KeyEvent event) {
@@ -61,6 +66,12 @@ final class ActivityInputHandler {
                     } else {
                         mDeleteOrTrashHandler.run();
                     }
+                    return true;
+                }
+                return false;
+            case KeyEvent.KEYCODE_W:
+                if (isUseMaterial3FlagEnabled() && event.hasModifiers(KeyEvent.META_CTRL_ON)) {
+                    mCloseWindowHandler.run();
                     return true;
                 }
                 return false;

@@ -30,6 +30,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -52,11 +53,13 @@ public class ActivityInputHandlerTest {
     private ActivityInputHandler mActivityInputHandler;
     private boolean mDeleteOrTrashHappened;
     private boolean mDeleteForeverHappened;
+    private boolean mCloseWindowHappened;
 
     @Before
     public void setUp() {
         mDeleteOrTrashHappened = false;
         mDeleteForeverHappened = false;
+        mCloseWindowHappened = false;
         mActivityInputHandler =
                 new ActivityInputHandler(
                         () -> {
@@ -64,6 +67,9 @@ public class ActivityInputHandlerTest {
                         },
                         () -> {
                             mDeleteForeverHappened = true;
+                        },
+                        () -> {
+                            mCloseWindowHappened = true;
                         });
     }
 
@@ -72,11 +78,11 @@ public class ActivityInputHandlerTest {
         // ALT + BACKSPACE (No Shift)
         KeyEvent event =
                 new KeyEvent(
-                        0,
-                        0,
+                        /* downTime= */ 0,
+                        /* eventTime= */ 0,
                         MotionEvent.ACTION_DOWN,
                         KeyEvent.KEYCODE_DEL,
-                        0,
+                        /* repeat= */ 0,
                         KeyEvent.META_ALT_ON);
         assertTrue(mActivityInputHandler.onKeyDown(event.getKeyCode(), event));
         assertTrue(mDeleteOrTrashHappened);
@@ -88,11 +94,11 @@ public class ActivityInputHandlerTest {
         // SHIFT + ALT + BACKSPACE
         KeyEvent event =
                 new KeyEvent(
-                        0,
-                        0,
+                        /* downTime= */ 0,
+                        /* eventTime= */ 0,
                         MotionEvent.ACTION_DOWN,
                         KeyEvent.KEYCODE_DEL,
-                        0,
+                        /* repeat= */ 0,
                         KeyEvent.META_ALT_ON | KeyEvent.META_SHIFT_ON);
         assertTrue(mActivityInputHandler.onKeyDown(event.getKeyCode(), event));
         assertFalse(mDeleteOrTrashHappened);
@@ -104,11 +110,11 @@ public class ActivityInputHandlerTest {
         // SHIFT + FORWARD_DEL
         KeyEvent event =
                 new KeyEvent(
-                        0,
-                        0,
+                        /* downTime= */ 0,
+                        /* eventTime= */ 0,
                         MotionEvent.ACTION_DOWN,
                         KeyEvent.KEYCODE_FORWARD_DEL,
-                        0,
+                        /* repeat= */ 0,
                         KeyEvent.META_SHIFT_ON);
         assertTrue(mActivityInputHandler.onKeyDown(event.getKeyCode(), event));
         assertFalse(mDeleteOrTrashHappened);
@@ -120,14 +126,50 @@ public class ActivityInputHandlerTest {
     public void testAltCtrlBackspaceShouldNotDelete() {
         KeyEvent event =
                 new KeyEvent(
-                        0,
-                        0,
+                        /* downTime= */ 0,
+                        /* eventTime= */ 0,
                         ACTION_DOWN,
                         KEYCODE_DEL,
-                        0,
+                        /* repeat= */ 0,
                         META_ALT_ON | META_ALT_LEFT_ON | META_CTRL_ON | META_CTRL_LEFT_ON);
         assertThat(mActivityInputHandler.onKeyDown(event.getKeyCode(), event)).isFalse();
         assertThat(mDeleteOrTrashHappened).isFalse();
         assertThat(mDeleteForeverHappened).isFalse();
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testCloseWindow() {
+        // CTRL + W
+        KeyEvent event =
+                new KeyEvent(
+                        /* downTime= */ 0,
+                        /* eventTime= */ 0,
+                        ACTION_DOWN,
+                        KeyEvent.KEYCODE_W,
+                        /* repeat= */ 0,
+                        KeyEvent.META_CTRL_ON);
+        assertTrue(mActivityInputHandler.onKeyDown(event.getKeyCode(), event));
+        assertFalse(mDeleteOrTrashHappened);
+        assertFalse(mDeleteForeverHappened);
+        assertTrue(mCloseWindowHappened);
+    }
+
+    @Test
+    @DisableFlags(FLAG_USE_MATERIAL3)
+    public void testCloseWindow_disabled() {
+        // CTRL + W
+        KeyEvent event =
+                new KeyEvent(
+                        /* downTime= */ 0,
+                        /* eventTime= */ 0,
+                        ACTION_DOWN,
+                        KeyEvent.KEYCODE_W,
+                        /* repeat= */ 0,
+                        KeyEvent.META_CTRL_ON);
+        assertFalse(mActivityInputHandler.onKeyDown(event.getKeyCode(), event));
+        assertFalse(mDeleteOrTrashHappened);
+        assertFalse(mDeleteForeverHappened);
+        assertFalse(mCloseWindowHappened);
     }
 }
