@@ -170,7 +170,6 @@ abstract class ActivityTestJunit4<T : Activity?> {
         LocalPreferences.setSummaryConsent(context, LocalPreferences.CONSENT_REJECTED)
 
         setupTestingRoots()
-        ActivityTest.closeNonDocsUiWindows(context, device)
 
         if (isSyncStateEnabled()) {
             // Fake the online state.
@@ -182,7 +181,19 @@ abstract class ActivityTestJunit4<T : Activity?> {
             NetworkMonitor.setTestInstance(networkMonitor)
         }
 
+        // Optimistically attempt to launch the activity. This avoids expensive UI cleanup
+        // and background task scanning in the common case where the launch is successful.
         launchActivity()
+        if (context!!.packageName != device!!.currentPackageName) {
+            // If the app failed to reach the foreground, something is obscuring the UI.
+            // Perform a robust cleanup (Home, force-stop apps, Back) and retry the launch.
+            ActivityTest.clearObscuringWindows(
+                context,
+                InstrumentationRegistry.getInstrumentation().context.packageName,
+                device,
+            )
+            launchActivity()
+        }
 
         mActivityScenario?.onActivity({ activity ->
             activityLayoutId = (activity as? BaseActivity)?.layoutId

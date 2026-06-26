@@ -160,6 +160,9 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
                                     if (state instanceof SummaryProviderState.Initializing) {
                                         return;
                                     }
+                                    if (isDestroyed() || isFinishing()) {
+                                        return;
+                                    }
                                     summaryProviderManager.getStateLiveData().removeObserver(this);
                                     FragmentManager fm = getSupportFragmentManager();
                                     if (summaryProviderManager.shouldShowStartupConsent(fm)) {

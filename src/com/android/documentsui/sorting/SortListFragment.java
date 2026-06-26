@@ -68,7 +68,7 @@ public class SortListFragment extends DocumentsUIDialogFragment {
     private void applySort(int position) {
         SortItem item = mSortingList.get(position);
         mModel.sortByUser(item.id, item.direction);
-        dismiss();
+        dismissAllowingStateLoss();
     }
 
     private void setupSortingList() {
