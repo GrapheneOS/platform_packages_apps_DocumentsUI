@@ -487,7 +487,20 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                     stack.peek().derivedUri,
                     stack.getRoot().userId,
                     (completeStack) -> {
-                        mState.stack.reset(completeStack);
+                        if (completeStack != null) {
+                            mState.stack.reset(completeStack);
+                        } else {
+                            // This can happen if the provider does not support findDocumentPath. In
+                            // this case, we fall back to the original stack which might be
+                            // incomplete (e.g. missing parents) but at least we can still navigate
+                            // to the destination.
+                            Log.w(
+                                    TAG,
+                                    "Failed to rebuild document stack (likely provider doesn't"
+                                            + " support findDocumentPath). Falling back to original"
+                                            + " stack.");
+                            mState.stack.reset(new DocumentStack(stack));
+                        }
                         mState.shortcut = null;
                         mActivity.refreshCurrentRootAndDirectory(AnimationView.ANIM_NONE);
                     });

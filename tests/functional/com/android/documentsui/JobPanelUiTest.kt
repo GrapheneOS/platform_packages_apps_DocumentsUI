@@ -21,6 +21,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.platform.test.annotations.EnableFlags
+import android.provider.DocumentsContract
 import android.view.KeyEvent
 import android.view.View
 import android.widget.ProgressBar
@@ -33,18 +34,25 @@ import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.idling.CountingIdlingResource
 import androidx.test.espresso.matcher.BoundedDiagnosingMatcher
 import androidx.test.espresso.matcher.ViewMatchers.hasChildCount
+import androidx.test.espresso.matcher.ViewMatchers.hasDescendant
 import androidx.test.espresso.matcher.ViewMatchers.hasSibling
 import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withTagValue
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import com.android.documentsui.JobPanelViewModel.ShowInFolderState
 import com.android.documentsui.actions.RelaxedClickAction
 import com.android.documentsui.actions.WaitUntilDoesNotExist
+import com.android.documentsui.actions.WaitUntilExists
+import com.android.documentsui.base.DocumentInfo
+import com.android.documentsui.base.DocumentStack
+import com.android.documentsui.base.RootInfo
 import com.android.documentsui.files.FilesActivity
 import com.android.documentsui.flags.Flags
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
@@ -61,6 +69,7 @@ import org.hamcrest.Description
 import org.hamcrest.Matcher
 import org.hamcrest.Matchers.allOf
 import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.`is`
 import org.hamcrest.Matchers.not
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -411,19 +420,109 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
 
         // The panel should have been dismissed when we navigate.
         onView(withId(R.id.job_progress_item_title)).check(doesNotExist())
-        bots.breadcrumb.assertItemsPresent(StubProvider.ROOT_0_ID, TestFilesRule.DIR_NAME_1)
+        bots.breadcrumb.waitAndAssertItemsPresent(StubProvider.ROOT_0_ID, TestFilesRule.DIR_NAME_1)
 
         // Try from a different folder.
         Espresso.pressBack()
         openPanel()
         onView(withId(R.id.job_progress_item_show_in_folder)).perform(click())
-        bots.breadcrumb.assertItemsPresent(StubProvider.ROOT_0_ID, TestFilesRule.DIR_NAME_1)
+        bots.breadcrumb.waitAndAssertItemsPresent(StubProvider.ROOT_0_ID, TestFilesRule.DIR_NAME_1)
 
         // Try from a different root.
         switchRoot(StubProvider.ROOT_1_ID)
         openPanel()
         onView(withId(R.id.job_progress_item_show_in_folder)).perform(click())
-        bots.breadcrumb.assertItemsPresent(StubProvider.ROOT_0_ID, TestFilesRule.DIR_NAME_1)
+        bots.breadcrumb.waitAndAssertItemsPresent(StubProvider.ROOT_0_ID, TestFilesRule.DIR_NAME_1)
+    }
+
+    @Test
+    fun testShowInFolderButtonVisibility() {
+        val root = testFiles.getRoot(StubProvider.ROOT_0_ID)
+        val doc = testFiles.docsHelper.findDocument(root.documentId, TestFilesRule.FILE_NAME_1)
+
+        // Test visible for supported provider (StubProvider supports it)
+        val supportedStack = DocumentStack(root, listOf(doc))
+        val progressWithSupport =
+            MutableJobProgress(
+                id = "jobId1",
+                operationType = FileOperationService.OPERATION_COPY,
+                state = Job.STATE_COMPLETED,
+                filename = "file1.txt",
+                numFiles = 1,
+                hasFailures = false,
+                destination = supportedStack,
+            )
+
+        // Test hidden for unsupported provider (using a non-existent authority)
+        val unsupportedRoot =
+            RootInfo().apply {
+                authority = "com.android.documentsui.unsupported"
+                flags = 0
+            }
+        val unsupportedDoc =
+            DocumentInfo().apply {
+                authority = "com.android.documentsui.unsupported"
+                documentId = "unsupported-doc"
+                derivedUri = DocumentsContract.buildDocumentUri(authority, documentId)
+            }
+        val unsupportedStack = DocumentStack(unsupportedRoot, listOf(unsupportedDoc))
+        val progressWithoutSupport =
+            MutableJobProgress(
+                id = "jobId2",
+                operationType = FileOperationService.OPERATION_COPY,
+                state = Job.STATE_COMPLETED,
+                filename = "file2.txt",
+                numFiles = 1,
+                hasFailures = false,
+                destination = unsupportedStack,
+            )
+
+        sendProgress(
+            arrayListOf(progressWithSupport.toJobProgress(), progressWithoutSupport.toJobProgress())
+        )
+
+        openPanel()
+
+        // Check first item (should show button after check completes)
+        onView(allOf(withId(R.id.job_progress_item_expand), insideItem(progressWithSupport)))
+            .perform(click())
+
+        // Wait for the asynchronous check to complete and show the button.
+        onView(isRoot())
+            .perform(
+                WaitUntilExists(
+                    allOf(
+                        withId(R.id.job_progress_item_show_in_folder),
+                        insideItem(progressWithSupport),
+                        isDisplayed(),
+                    ),
+                    timeoutMs = 2000L,
+                )
+            )
+
+        // Check second item (should NOT show button)
+        onView(allOf(withId(R.id.job_progress_item_expand), insideItem(progressWithoutSupport)))
+            .perform(click())
+
+        // Wait for the asynchronous check to complete and confirm support is NOT available.
+        onView(isRoot())
+            .perform(
+                WaitUntilExists(
+                    allOf(
+                        hasDescendant(withText(containsString(progressWithoutSupport.filename))),
+                        withTagValue(`is`(ShowInFolderState.UNSUPPORTED)),
+                    ),
+                    timeoutMs = 2000L,
+                )
+            )
+
+        onView(
+                allOf(
+                    withId(R.id.job_progress_item_show_in_folder),
+                    insideItem(progressWithoutSupport),
+                )
+            )
+            .check(matches(not(isDisplayed())))
     }
 
     @Test
