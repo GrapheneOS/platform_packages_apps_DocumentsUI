@@ -78,6 +78,7 @@ import com.android.documentsui.util.FlagUtils;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.Executor;
 import java.util.regex.Pattern;
 
@@ -570,6 +571,23 @@ public class ActionHandler<T extends FragmentActivity & Addons> extends Abstract
     private void onPickFinished(Uri... uris) {
         if (DEBUG) {
             Log.d(TAG, "onFinished() " + Arrays.toString(uris));
+        }
+
+        // When browsing a specific provider (cwd != null), all picked URIs must match that
+        // provider's authority to prevent cross-authority leaks; DocumentsProvider methods
+        // returning full URI objects (e.g. createDocument) are only called in these views, whereas
+        // in Recents, URIs are constructed by us using fixed authorities.
+        final DocumentInfo cwd = mState.stack.peek();
+        if (cwd != null && cwd.authority != null) {
+            final String cwdAuth = cwd.authority;
+            for (Uri uri : uris) {
+                final String auth = uri.getAuthority();
+                if (!Objects.equals(auth, cwdAuth)) {
+                    Log.e(TAG, "Authority mismatch. Expected: " + cwdAuth + ", got: " + auth);
+                    cancelPicking();
+                    return;
+                }
+            }
         }
 
         final Intent intent = new Intent();

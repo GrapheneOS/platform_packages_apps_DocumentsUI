@@ -23,7 +23,11 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 
 import android.app.Activity;
@@ -657,6 +661,52 @@ public class ActionHandlerTest {
         assertPermission(result, Intent.FLAG_GRANT_PREFIX_URI_PERMISSION, false);
         assertContent(result, TestEnv.FILE_JPG.derivedUri);
 
+        mActivity.finishedHandler.assertCalled();
+    }
+
+    @Test
+    public void testFinishPicking_BlocksAuthorityMismatch() throws Exception {
+        mEnv.state.action = State.ACTION_OPEN;
+        // Stack points to HOME authority
+        mEnv.state.stack.changeRoot(TestProvidersAccess.HOME);
+        mEnv.state.stack.push(TestEnv.FOLDER_1);
+
+        mActivity.finishedHandler.assertNotCalled();
+
+        // Try to pick a URI from DOWNLOADS authority while in HOME
+        Uri mismatchedUri =
+                DocumentsContract.buildDocumentUri(Providers.AUTHORITY_DOWNLOADS, "some_doc_id");
+
+        mHandler.finishPicking(mismatchedUri);
+
+        mEnv.beforeAsserts();
+
+        // setResult should have been called with RESULT_CANCELED due to authority mismatch
+        assertThat(mActivity.setResult.getLastValue().first).isEqualTo(Activity.RESULT_CANCELED);
+        mActivity.finishedHandler.assertCalled();
+    }
+
+    @Test
+    public void testFinishPicking_AllowsMixedAuthorities_InRecents() throws Exception {
+        mEnv.state.action = State.ACTION_OPEN;
+        mEnv.state.acceptMimes = new String[] {"*/*"};
+        mEnv.state.stack.changeRoot(TestProvidersAccess.RECENTS);
+        assertThat(mEnv.state.stack.peek()).isNotNull();
+
+        mActivity.finishedHandler.assertNotCalled();
+
+        Uri uri1 = DocumentsContract.buildDocumentUri(Providers.AUTHORITY_STORAGE, "doc1");
+        Uri uri2 = DocumentsContract.buildDocumentUri(Providers.AUTHORITY_DOWNLOADS, "doc2");
+
+        mHandler.finishPicking(uri1, uri2);
+
+        // THREAD_POOL_EXECUTOR is used in Recents, so we must wait for the result.
+        verify(mActivity, timeout(1000)).setResult(eq(Activity.RESULT_OK), any(), anyInt());
+
+        mEnv.beforeAsserts();
+
+        // Mixed authorities are allowed in Recents
+        assertThat(mActivity.setResult.getLastValue().first).isEqualTo(Activity.RESULT_OK);
         mActivity.finishedHandler.assertCalled();
     }
 
