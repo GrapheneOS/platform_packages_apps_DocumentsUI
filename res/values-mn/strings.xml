@@ -407,6 +407,5 @@
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"Та одоогоор офлайн байна. Зарим файл, функцийг ашиглах боломжгүй. Бүрэн хандахын тулд интернэтэд холбогдоно уу."</string>
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Оруулах"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Арилгах"</string>
-    <!-- no translation found for dialog_done (5473319490770279004) -->
-    <skip />
+    <string name="dialog_done" msgid="5473319490770279004">"Болсон"</string>
 </resources>

@@ -407,6 +407,5 @@
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"ඔබ දැනට නොබැඳි වේ. සමහර ගොනු සහ ක්‍රියාකාරීත්වය නොමැත. පූර්ණ ප්‍රවේශය සඳහා අන්තර්ජාලයට සම්බන්ධ වන්න."</string>
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter යතුර"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace යතුර"</string>
-    <!-- no translation found for dialog_done (5473319490770279004) -->
-    <skip />
+    <string name="dialog_done" msgid="5473319490770279004">"නිමයි"</string>
 </resources>
