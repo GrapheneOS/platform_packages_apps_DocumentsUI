@@ -421,6 +421,5 @@
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"En aquests moments no tens connexió. Alguns fitxers i funcions no estan disponibles. Connecta\'t a Internet per obtenir accés complet."</string>
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Retorn"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Retrocés"</string>
-    <!-- no translation found for dialog_done (5473319490770279004) -->
-    <skip />
+    <string name="dialog_done" msgid="5473319490770279004">"Fet"</string>
 </resources>

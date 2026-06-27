@@ -407,6 +407,5 @@
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"현재 오프라인 상태입니다. 일부 파일 및 기능을 사용할 수 없습니다. 모든 기능을 사용하려면 인터넷에 연결하세요."</string>
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace"</string>
-    <!-- no translation found for dialog_done (5473319490770279004) -->
-    <skip />
+    <string name="dialog_done" msgid="5473319490770279004">"완료"</string>
 </resources>
