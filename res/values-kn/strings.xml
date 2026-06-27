@@ -407,6 +407,5 @@
     <string name="you_are_offline_banner_message" msgid="4188603129472293852">"ನೀವು ಪ್ರಸ್ತುತ ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ. ಕೆಲವು ಫೈಲ್‌ಗಳು ಮತ್ತು ಕಾರ್ಯಚಟುವಟಿಕೆ ಲಭ್ಯವಿಲ್ಲ. ಪೂರ್ಣ ಆ್ಯಕ್ಸೆಸ್‌ಗಾಗಿ ಇಂಟರ್ನೆಟ್‌ಗೆ ಕನೆಕ್ಟ್ ಮಾಡಿ."</string>
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace"</string>
-    <!-- no translation found for dialog_done (5473319490770279004) -->
-    <skip />
+    <string name="dialog_done" msgid="5473319490770279004">"ಮುಗಿದಿದೆ"</string>
 </resources>
