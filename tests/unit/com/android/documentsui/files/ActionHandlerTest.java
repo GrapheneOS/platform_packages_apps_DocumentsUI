@@ -240,7 +240,6 @@ public class ActionHandlerTest {
         mEnv.selectDocument(TestEnv.FILE_PDF);
 
         mHandler.cutToClipboard();
-        mDialogs.assertDocumentsClippedShown();
         mDialogs.assertOperationUnsupportedNotShown();
         mClipper.clipForCut.assertCalled();
     }
@@ -309,7 +308,6 @@ public class ActionHandlerTest {
                 .documentsWithUnavailableContent.add(TestEnv.FILE_PDF.documentId);
 
         mHandler.cutToClipboard();
-        mDialogs.assertDocumentsClippedShown();
         mDialogs.assertOperationUnsupportedNotShown();
         mClipper.clipForCut.assertCalled();
     }
@@ -320,7 +318,6 @@ public class ActionHandlerTest {
         mEnv.selectDocument(TestEnv.FILE_PDF);
 
         mHandler.copyToClipboard();
-        mDialogs.assertDocumentsClippedShown();
         mDialogs.assertOperationUnsupportedNotShown();
         mClipper.clipForCopy.assertCalled();
     }
@@ -378,9 +375,43 @@ public class ActionHandlerTest {
                 .documentsWithUnavailableContent.add(TestEnv.FILE_PDF.documentId);
 
         mHandler.copyToClipboard();
-        mDialogs.assertDocumentsClippedShown();
         mDialogs.assertOperationUnsupportedNotShown();
         mClipper.clipForCopy.assertCalled();
+    }
+
+    @Test
+    @SdkSuppress(maxSdkVersion = Build.VERSION_CODES.S_V2)
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    public void testClipboardAction_M3Enabled_OlderSdk() {
+        mEnv.populateStack();
+        mEnv.selectDocument(TestEnv.FILE_PDF);
+
+        mHandler.cutToClipboard();
+        mDialogs.assertDocumentsClippedShown();
+        assertTrue(mEnv.selectionMgr.hasSelection());
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    public void testClipboardAction_M3Enabled_NewerSdk() {
+        mEnv.populateStack();
+        mEnv.selectDocument(TestEnv.FILE_PDF);
+
+        mHandler.cutToClipboard();
+        mDialogs.assertDocumentsClippedNotShown();
+        assertTrue(mEnv.selectionMgr.hasSelection());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_USE_MATERIAL3)
+    public void testClipboardAction_M3Disabled() {
+        mEnv.populateStack();
+        mEnv.selectDocument(TestEnv.FILE_PDF);
+
+        mHandler.cutToClipboard();
+        mDialogs.assertDocumentsClippedShown();
+        assertFalse(mEnv.selectionMgr.hasSelection());
     }
 
     @Test

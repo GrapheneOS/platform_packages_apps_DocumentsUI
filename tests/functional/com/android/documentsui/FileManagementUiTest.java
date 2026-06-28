@@ -22,6 +22,8 @@ import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 
 import static org.junit.Assert.assertEquals;
 
+import android.graphics.Point;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
 import android.platform.test.annotations.DesktopTest;
@@ -29,6 +31,7 @@ import android.platform.test.annotations.EnableFlags;
 import android.view.KeyEvent;
 
 import androidx.test.filters.LargeTest;
+import androidx.test.uiautomator.UiObject;
 
 import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.RootInfo;
@@ -255,5 +258,32 @@ public class FileManagementUiTest extends ActivityTestJunit4<FilesActivity> {
         // Check the expected number of documents are listed.
         List<DocumentInfo> children = mDocsHelper.listChildren(target, -1);
         assertEquals(numFiles, children.size());
+    }
+
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    @HugeLongTest
+    @Test
+    // This test is not redundant.
+    // It is required to confirm that the option menu do not steal focus
+    // from documentsui which would cause ClipboardService to fail.
+    public void testContextMenu_CopyPasteDocument() throws Exception {
+        String fileName = "file1.png";
+        bots.directory.rightClickDocument(fileName);
+        bots.menu.clickMenuItem(context.getString(R.string.menu_copy_to_clipboard));
+
+        device.waitForIdle();
+        switchRoot(ROOT_1_ID);
+
+        // Right click empty area to paste.
+        UiObject dirList = bots.directory.findDocumentsList();
+        Rect bounds = dirList.getVisibleBounds();
+        // Right click in the middle of the list. In ROOT_1 it should be empty initially.
+        bots.directory.rightClick(new Point(bounds.centerX(), bounds.centerY()));
+        bots.menu.clickMenuItem(context.getString(R.string.menu_paste_from_clipboard));
+
+        // Validate that document exists in both the destination and source location
+        bots.directory.waitForDocument(fileName);
+        switchRoot(ROOT_0_ID);
+        bots.directory.waitForDocument(fileName);
     }
 }

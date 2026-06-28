@@ -101,13 +101,14 @@ constructor(
                 excludedIds,
                 object : CustomPopupMenuAdapter.OnItemClickListener {
                     override fun onItemClick(item: MenuItem) {
+                        dismiss()
+
                         // Menu items added from the [ApprovedDocMenuController] has item level
                         // handler bound, we will try to execute that first, if there's nothing
                         // bound (returning false), then we run our own onMenuItemClick handler.
                         if (!menu.performIdentifierAction(item.itemId, 0)) {
                             menuItemClickListener?.onMenuItemClick(item)
                         }
-                        dismiss()
                     }
                 },
             )
