@@ -43,6 +43,7 @@ import androidx.test.espresso.matcher.ViewMatchers;
 import androidx.test.uiautomator.UiDevice;
 
 import com.android.documentsui.R;
+import com.android.documentsui.actions.WaitUntilExists;
 import com.android.documentsui.actions.WaitUntilGone;
 import com.android.documentsui.actions.WaitUntilVisible;
 
@@ -175,6 +176,18 @@ public class BreadBot extends Bots.BaseBot {
         }
         if (!absent.isEmpty()) {
             Assert.fail("Expected items " + Arrays.asList(items) + ", but missing " + absent);
+        }
+    }
+
+    /**
+     * Waits for the specified items to become visible in the breadcrumb.
+     *
+     * @param items The list of text labels to wait for and assert as present.
+     */
+    public void waitAndAssertItemsPresent(String... items) {
+        for (String item : items) {
+            onView(withId(R.id.horizontal_breadcrumb))
+                    .perform(new WaitUntilExists(allOf(withText(item), isDisplayed()), mTimeout));
         }
     }
 
