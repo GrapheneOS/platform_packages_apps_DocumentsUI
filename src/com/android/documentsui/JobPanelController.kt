@@ -138,7 +138,11 @@ class JobPanelController(
         private val openTrashButton =
             cardView.findViewById<Button>(getRes(R.id.job_progress_item_open_trash))
 
-        fun setJobProgress(jobProgress: JobProgress, expanded: Boolean) {
+        fun setJobProgress(model: ProgressViewModel) {
+            val jobProgress = model.jobProgress
+            val expanded = model.expanded
+            val showInFolderState = model.showInFolderState
+
             titleView.text = jobProgress.getProgressMessage(context)
             if (expanded) {
                 titleView.isSingleLine = false
@@ -157,6 +161,9 @@ class JobPanelController(
             updateProgressBar(jobProgress)
             setStatusText(jobProgress, expanded)
 
+            // We set the current state as a tag on the card view to allow tests to synchronize
+            // with the asynchronous support check.
+            cardView.tag = showInFolderState
             cardView.setOnClickListener { controller.toggleExpanded(jobProgress.id) }
             toggleExpandButton.setOnClickListener { controller.toggleExpanded(jobProgress.id) }
 
@@ -188,9 +195,21 @@ class JobPanelController(
                 if (isTrashOperation) {
                     openTrashButton.isVisible = true
                     openTrashButton.setOnClickListener { controller.openTrash() }
-                } else if (hasDestination) {
-                    showInFolderButton.isVisible = true
-                    showInFolderButton.setOnClickListener { controller.showInFolder(jobProgress) }
+                } else if (hasDestination || jobProgress.homescreenDestination != null) {
+                    // Check if we already have a cached result for "Show in folder" support. If
+                    // unknown, we trigger an asynchronous check.
+                    if (showInFolderState == JobPanelViewModel.ShowInFolderState.UNKNOWN) {
+                        controller.checkShowInFolderSupport(jobProgress)
+                    }
+
+                    showInFolderButton.isVisible =
+                        showInFolderState == JobPanelViewModel.ShowInFolderState.SUPPORTED
+
+                    if (showInFolderButton.isVisible) {
+                        showInFolderButton.setOnClickListener {
+                            controller.showInFolder(jobProgress)
+                        }
+                    }
                 }
             }
         }
@@ -351,8 +370,7 @@ class JobPanelController(
         }
 
         override fun onBindViewHolder(holder: ProgressItemHolder, position: Int) {
-            val (jobProgress, expanded) = getItem(position)
-            holder.setJobProgress(jobProgress, expanded)
+            holder.setJobProgress(getItem(position))
         }
 
         object JobDiffCallback : DiffUtil.ItemCallback<ProgressViewModel>() {
@@ -624,5 +642,36 @@ class JobPanelController(
         val root = providers.getTrashRoot(UserId.CURRENT_USER)
         actions.openRoot(root)
         popup?.dismiss()
+    }
+
+    /** Checks if the destination provider supports "Show in folder" and updates the cache. */
+    private fun checkShowInFolderSupport(jobProgress: JobProgress) {
+        val destination = jobProgress.destinationForJump ?: return
+        val root = destination.root ?: return
+        val authority = root.authority ?: return
+        val userId = root.userId ?: UserId.CURRENT_USER
+
+        // Double check the global cache to ensure we don't kick off multiple checks for the same
+        // authority (e.g. if multiple jobs share the same destination).
+        if (
+            viewModel.getShowInFolderState(authority) != JobPanelViewModel.ShowInFolderState.UNKNOWN
+        ) {
+            return
+        }
+
+        // Set the state to CHECKING immediately to prevent redundant asynchronous checks while
+        // the result is being fetched.
+        viewModel.setShowInFolderState(authority, JobPanelViewModel.ShowInFolderState.CHECKING)
+
+        // We use the existing loadDocument method in ActionHandler to verify support. This
+        // confirms if the provider reliably supports findDocumentPath.
+        actions.loadDocument(destination.peek().derivedUri, userId) { stack ->
+            // Update the cache with the definitive result (SUPPORTED or UNSUPPORTED), which
+            // will refresh all associated jobs in the UI.
+            val finalState =
+                if (stack != null) JobPanelViewModel.ShowInFolderState.SUPPORTED
+                else JobPanelViewModel.ShowInFolderState.UNSUPPORTED
+            viewModel.setShowInFolderState(authority, finalState)
+        }
     }
 }

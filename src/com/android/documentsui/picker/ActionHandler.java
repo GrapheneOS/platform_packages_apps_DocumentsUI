@@ -581,6 +581,10 @@ public class ActionHandler<T extends FragmentActivity & Addons> extends Abstract
         if (cwd != null && cwd.authority != null) {
             final String cwdAuth = cwd.authority;
             for (Uri uri : uris) {
+                if (uri == null) {
+                    Log.w(TAG, "Skipping authority check for a null URI");
+                    continue;
+                }
                 final String auth = uri.getAuthority();
                 if (!Objects.equals(auth, cwdAuth)) {
                     Log.e(TAG, "Authority mismatch. Expected: " + cwdAuth + ", got: " + auth);

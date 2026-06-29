@@ -719,6 +719,29 @@ public class AbstractActionHandlerTest {
     }
 
     @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_HOME_SCREEN_FILES_RO})
+    public void testJumpToDirectory_HomeScreenFilesEnabled_NullCompleteStack_FallsBack()
+            throws Exception {
+        mEnv.populateStack();
+
+        ShortcutInfo shortcut = TestProvidersAccess.HOME_SCREEN_SHORTCUT;
+        mEnv.docs.nextIsDocumentsUri = true;
+        mEnv.docs.nextPath = null; // Simulate failure to load path
+
+        DocumentStack originalStack = new DocumentStack(shortcut.getRoot(), TestEnv.FOLDER_2);
+        mHandler.jumpToDirectory(originalStack);
+
+        mEnv.beforeAsserts();
+
+        mActivity.refreshCurrentRootAndDirectory.assertCalled();
+        assertThat(mEnv.state.shortcut).isNull();
+
+        // Should fall back to the original stack
+        DocumentStackAsserts.assertEqualsTo(
+                mEnv.state.stack, shortcut.getRoot(), Arrays.asList(TestEnv.FOLDER_2));
+    }
+
+    @Test
     public void testBlockOperationForShortcutsReturnsTrue() {
         List<Uri> uris = new ArrayList<>(List.of(
                 TestProvidersAccess.TEST_SHORTCUT.getUri(),

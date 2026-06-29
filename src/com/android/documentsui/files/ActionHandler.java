@@ -76,6 +76,7 @@ import com.android.documentsui.services.FileOperation;
 import com.android.documentsui.services.FileOperationService;
 import com.android.documentsui.services.FileOperations;
 import com.android.documentsui.util.FlagUtils;
+import com.android.modules.utils.build.SdkLevel;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -341,7 +342,9 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
                 mState.stack.isRecents(),
                 supportedDestinationAuthority);
 
-        mDialogs.showDocumentsClipped(selection.size());
+        if (!SdkLevel.isAtLeastT() || !isUseMaterial3FlagEnabled()) {
+            mDialogs.showDocumentsClipped(selection.size());
+        }
     }
 
     @Override
@@ -381,7 +384,10 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
 
         mClipper.clipDocumentsForCopy(mModel::getItemUri, selection, supportedDestinationAuthority);
 
-        mDialogs.showDocumentsClipped(selection.size());
+        // Rely on standard visual confirmation of copying to clipboard when using material3
+        if (!SdkLevel.isAtLeastT() || !isUseMaterial3FlagEnabled()) {
+            mDialogs.showDocumentsClipped(selection.size());
+        }
     }
 
     /** Base method for creating a share intent. */
