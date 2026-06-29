@@ -23,8 +23,10 @@ import android.os.Bundle
 import android.os.Looper
 import android.provider.DocumentsContract.Document
 import android.util.Log
+import com.android.documentsui.ModelId
 import com.android.documentsui.base.Lookup
 import com.android.documentsui.base.Shared
+import com.android.documentsui.base.UserId
 import com.android.documentsui.roots.RootCursorWrapper
 
 /**
@@ -57,7 +59,7 @@ class InMemorySortingCursorWrapper(
     // high-performance in-place re-sorting and tie-breaking without re-extracting data from
     // the source cursor.
     private var sortDimension: SortDimension = dimension
-    private lateinit var documentIds: Array<String>
+    private lateinit var modelIds: Array<String>
     private lateinit var isDirs: BooleanArray
 
     init {
@@ -73,7 +75,7 @@ class InMemorySortingCursorWrapper(
 
         // Pre-allocate parallel arrays for sorting metadata. Parallel arrays keep the heap
         // flat and clean, reducing GC pressure compared to per-row objects.
-        documentIds = Array(rowCount) { "" }
+        modelIds = Array(rowCount) { "" }
         isDirs = BooleanArray(rowCount)
 
         // Load all data from the source cursor into our columnar storage.
@@ -122,6 +124,8 @@ class InMemorySortingCursorWrapper(
     private fun extractData() {
         val idIndex = cursor.getColumnIndex(Document.COLUMN_DOCUMENT_ID)
         val mimeTypeIndex = cursor.getColumnIndex(Document.COLUMN_MIME_TYPE)
+        val authorityIndex = cursor.getColumnIndex(RootCursorWrapper.COLUMN_AUTHORITY)
+        val userIdIndex = cursor.getColumnIndex(RootCursorWrapper.COLUMN_USER_ID)
         val columnCount = columnNames.size
 
         cursor.moveToPosition(-1)
@@ -129,7 +133,23 @@ class InMemorySortingCursorWrapper(
         while (cursor.moveToNext()) {
             val mimeType = if (mimeTypeIndex != -1) cursor.getString(mimeTypeIndex) else null
             isDirs[row] = Document.MIME_TYPE_DIR == mimeType
-            documentIds[row] = if (idIndex != -1) cursor.getString(idIndex) else ""
+
+            val docId = if (idIndex != -1) cursor.getString(idIndex) else null
+            val authority = if (authorityIndex != -1) cursor.getString(authorityIndex) else null
+
+            // DocumentsUI uses compound ModelIds (userId|authority|docId) to uniquely identify
+            // items and track them across sorts. The SummaryViewModel and SelectionTracker both
+            // rely on full ModelIds as keys. We must construct the full ModelId here instead of
+            // using the raw docId, so that when Model.java calls getModelIds() after a sort,
+            // it updates its internal state with proper ModelIds.
+            val modelId =
+                if (!docId.isNullOrEmpty() && !authority.isNullOrEmpty()) {
+                    val userId = if (userIdIndex != -1) cursor.getInt(userIdIndex) else 0
+                    ModelId.build(UserId.of(userId), authority, docId)
+                } else {
+                    docId
+                }
+            modelIds[row] = modelId ?: ""
 
             for (i in 0 until columnCount) {
                 if (cursor.isNull(i)) continue
@@ -262,9 +282,9 @@ class InMemorySortingCursorWrapper(
                     }
                 }
 
-                // Use document ID as a tie breaker to achieve a stable sort.
+                // Use model ID as a tie breaker to achieve a stable sort.
                 if (result == 0) {
-                    result = documentIds[row1].compareTo(documentIds[row2])
+                    result = modelIds[row1].compareTo(modelIds[row2])
                 }
 
                 result
@@ -324,7 +344,7 @@ class InMemorySortingCursorWrapper(
      * Note: This method generates a new array of strings on each call.
      */
     fun getModelIds(): Array<String> {
-        return Array(rowCount) { i -> documentIds[sortedIndices[i]] }
+        return Array(rowCount) { i -> modelIds[sortedIndices[i]] }
     }
 
     override fun getCount(): Int = rowCount
