@@ -104,8 +104,6 @@ final class InputHandlers {
                                 }
                                 return mActions.openItem(
                                         item, VIEW_TYPE_REGULAR, VIEW_TYPE_PREVIEW);
-                            case KeyEvent.KEYCODE_SPACE:
-                                return mActions.openItem(item, VIEW_TYPE_PREVIEW, VIEW_TYPE_NONE);
                         }
 
                         return false;
