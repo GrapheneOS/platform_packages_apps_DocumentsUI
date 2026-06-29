@@ -600,6 +600,21 @@ class JobPanelController(
                 JobProgress::class.java,
             )
         viewModel.updateProgress(progresses!!)
+
+        if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled()) {
+            progresses.forEach { jobProgress ->
+                if (
+                    jobProgress.state == Job.STATE_COMPLETED &&
+                        jobProgress.skippedFilesCount > 0 &&
+                        !jobProgress.isHomescreenFileOperation
+                ) {
+                    actions.showFilesSkipped(
+                        jobProgress.operationType,
+                        jobProgress.skippedFilesCount,
+                    )
+                }
+            }
+        }
     }
 
     private fun dismissProgress(id: String) {

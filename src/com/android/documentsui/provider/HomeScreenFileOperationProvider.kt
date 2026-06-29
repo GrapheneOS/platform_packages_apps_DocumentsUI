@@ -23,6 +23,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.database.Cursor
+import android.icu.text.MessageFormat
 import android.net.Uri
 import android.os.Bundle
 import android.os.DeadObjectException
@@ -37,6 +38,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.core.content.IntentCompat
 import androidx.core.os.BundleCompat
 import com.android.documentsui.DocumentsApplication
+import com.android.documentsui.R
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.DocumentStack
 import com.android.documentsui.base.Providers.AUTHORITY_STORAGE
@@ -53,6 +55,7 @@ import com.android.documentsui.services.FileOperationService
 import com.android.documentsui.services.FileOperationService.OpType
 import com.android.documentsui.services.FileOperations
 import com.android.documentsui.services.JobProgress
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -244,6 +247,17 @@ class HomeScreenFileOperationProvider : ContentProvider() {
         return DocumentStack(root, docInfos)
     }
 
+    private fun getSkippedMessage(jobProgress: JobProgress): String {
+        val stringId =
+            if (jobProgress.operationType == FileOperationService.OPERATION_MOVE) {
+                R.string.move_completed_with_skipped
+            } else {
+                R.string.copy_completed_with_skipped
+            }
+        val args = mapOf("count" to jobProgress.skippedFilesCount)
+        return MessageFormat(requireContext().getString(stringId), Locale.getDefault()).format(args)
+    }
+
     /**
      * Start a file operation and reports the status back to the callback.
      *
@@ -372,6 +386,12 @@ class HomeScreenFileOperationProvider : ContentProvider() {
                                         CB_ARG_SKIPPED_FILES_COUNT,
                                         jobProgress.skippedFilesCount,
                                     )
+                                    if (jobProgress.skippedFilesCount > 0) {
+                                        putString(
+                                            CB_ARG_WARNING_MESSAGE,
+                                            getSkippedMessage(jobProgress),
+                                        )
+                                    }
                                     addUrisToBundle(jobProgress, this)
                                 }
                             sendMessage(callback, CB_MSG_FINISH, finishData)
@@ -431,6 +451,7 @@ class HomeScreenFileOperationProvider : ContentProvider() {
         private const val CB_ARG_CREATED_URIS = "createdUris"
         private const val CB_ARG_FAILED_URIS = "failedUris"
         private const val CB_ARG_SKIPPED_FILES_COUNT = "skippedFilesCount"
+        private const val CB_ARG_WARNING_MESSAGE = "warningMessage"
         private const val CB_MSG_PROGRESS = 1
         private const val CB_MSG_FINISH = 2
 

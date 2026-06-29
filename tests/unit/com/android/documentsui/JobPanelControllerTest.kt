@@ -26,6 +26,8 @@ import android.widget.ProgressBar
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
+import com.android.documentsui.base.DocumentStack
+import com.android.documentsui.flags.Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_VISUAL_SIGNALS_RO
 import com.android.documentsui.rules.OverrideFlagsRule
@@ -48,7 +50,9 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 
 @SmallTest
@@ -321,5 +325,69 @@ class JobPanelControllerTest {
         assertTrue(menuItem2.isVisible())
         assertTrue(menuItem2.isEnabled())
         assertEquals(100, progressBar2.progress)
+    }
+
+    @Test
+    @EnableFlags(FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER)
+    fun testSkippedFiles_triggersAction() {
+        val mockActionHandler = mock<ActionHandler>()
+        val testController = JobPanelController(context, mockActionHandler, JobPanelViewModel())
+
+        val progress =
+            MutableJobProgress(
+                id = "jobIdSkipped",
+                operationType = FileOperationService.OPERATION_COPY,
+                state = Job.STATE_COMPLETED,
+                numFiles = 2,
+                hasFailures = false,
+                currentBytes = 10,
+                requiredBytes = 10,
+                msRemaining = -1,
+            )
+        val jobProgress = progress.toJobProgress()
+        jobProgress.skippedFilesCount = 2
+
+        var intent =
+            Intent(ACTION_PROGRESS).apply {
+                `package` = context.packageName
+                putExtra("id", 100L)
+                putParcelableArrayListExtra(EXTRA_PROGRESS, arrayListOf(jobProgress))
+            }
+        testController.onReceive(context, intent)
+
+        verify(mockActionHandler).showFilesSkipped(FileOperationService.OPERATION_COPY, 2)
+    }
+
+    @Test
+    @EnableFlags(FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER)
+    fun testSkippedFiles_homescreenOperation_doesNotTriggerAction() {
+        val mockActionHandler = mock<ActionHandler>()
+        val testController = JobPanelController(context, mockActionHandler, JobPanelViewModel())
+
+        val mockDocumentStack = mock<DocumentStack>()
+        val progress =
+            MutableJobProgress(
+                id = "jobIdSkippedHomescreen",
+                operationType = FileOperationService.OPERATION_COPY,
+                state = Job.STATE_COMPLETED,
+                numFiles = 2,
+                hasFailures = false,
+                currentBytes = 10,
+                requiredBytes = 10,
+                msRemaining = -1,
+                homescreenDestination = mockDocumentStack,
+            )
+        val jobProgress = progress.toJobProgress()
+        jobProgress.skippedFilesCount = 2
+
+        var intent =
+            Intent(ACTION_PROGRESS).apply {
+                `package` = context.packageName
+                putExtra("id", 101L)
+                putParcelableArrayListExtra(EXTRA_PROGRESS, arrayListOf(jobProgress))
+            }
+        testController.onReceive(context, intent)
+
+        verify(mockActionHandler, never()).showFilesSkipped(any(), any())
     }
 }

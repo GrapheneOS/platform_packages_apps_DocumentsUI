@@ -29,6 +29,8 @@ import androidx.annotation.StringRes;
 
 import com.android.documentsui.R;
 import com.android.documentsui.base.Shared;
+import com.android.documentsui.services.FileOperationService;
+import com.android.documentsui.services.FileOperationService.OpType;
 
 import com.google.android.material.snackbar.Snackbar;
 
@@ -59,6 +61,24 @@ public final class Snackbars {
     public static final void showCopy(Activity activity, int docCount) {
         CharSequence message =
                 Shared.getQuantityString(activity, getRes(R.plurals.copy_begin), docCount);
+        makeSnackbar(activity, message, Snackbar.LENGTH_LONG).show();
+    }
+
+    /**
+     * Shows a snackbar notifying the user that some virtual files were skipped during a file
+     * operation.
+     */
+    public static void showFilesSkipped(Activity activity, @OpType int opType, int docCount) {
+        int stringId =
+                (opType == FileOperationService.OPERATION_MOVE)
+                        ? getRes(R.string.move_completed_with_skipped)
+                        : getRes(R.string.copy_completed_with_skipped);
+
+        Map<String, Object> args = new HashMap<>();
+        args.put("count", docCount);
+        String message =
+                new MessageFormat(activity.getString(stringId), Locale.getDefault()).format(args);
+
         makeSnackbar(activity, message, Snackbar.LENGTH_LONG).show();
     }
 
