@@ -127,6 +127,7 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
         doc.userId = TestProvidersAccess.USER_ID;
         doc.authority = "authority";
         doc.documentId = "documentId";
+        doc.derivedUri = DocumentsContract.buildDocumentUri(doc.authority, doc.documentId);
 
         mActivityScenario.onActivity(
                 pickActivity -> {
@@ -155,6 +156,7 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
             doc.userId = TestProvidersAccess.OtherUser.USER_ID;
             doc.authority = "authority";
             doc.documentId = "documentId";
+            doc.derivedUri = DocumentsContract.buildDocumentUri(doc.authority, doc.documentId);
 
             mActivityScenario.onActivity(
                     pickActivity -> {
@@ -184,6 +186,7 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
         doc.userId = TestProvidersAccess.OtherUser.USER_ID;
         doc.authority = "authority";
         doc.documentId = "documentId";
+        doc.derivedUri = DocumentsContract.buildDocumentUri(doc.authority, doc.documentId);
 
         mActivityScenario.onActivity(
                 pickActivity -> {
