@@ -349,6 +349,12 @@
     <!-- Title of dialog when prompting user to select an app to share documents with [CHAR LIMIT=32] -->
     <string name="share_via">Share via</string>
 
+    <!-- Notification channel name for homescreen operations (dragging files to homescreen).
+         Notifications for homescreen operations are shown as heads-up notifications by default so they show up as a separate "category" in settings.
+         Other than settings, users see this if they long-press on notifications (to see settings) or possibly in notification history.
+         [CHAR LIMIT=40] [SCREENSHOT=screen/6EM35VKbBpPuKrR]-->
+    <string name="homescreen_operations_notification_label">Files on Home screen</string>
+
     <!-- Title of the copy notification [CHAR LIMIT=24] -->
     <string name="copy_notification_title">Copying files</string>
 

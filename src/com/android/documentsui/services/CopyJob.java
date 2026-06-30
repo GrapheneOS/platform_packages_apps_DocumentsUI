@@ -36,6 +36,7 @@ import static com.android.documentsui.services.FileOperationService.EXTRA_OPERAT
 import static com.android.documentsui.services.FileOperationService.MESSAGE_FINISH;
 import static com.android.documentsui.services.FileOperationService.MESSAGE_PROGRESS;
 import static com.android.documentsui.services.FileOperationService.OPERATION_COPY;
+import static com.android.documentsui.util.FlagUtils.isHomeScreenFileOperationsContentProviderEnabled;
 import static com.android.documentsui.util.FlagUtils.isSpeedometerEnabled;
 import static com.android.documentsui.util.FlagUtils.isStopCopyOnException;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
@@ -62,6 +63,7 @@ import android.os.Message;
 import android.os.Messenger;
 import android.os.OperationCanceledException;
 import android.os.ParcelFileDescriptor;
+import android.os.Parcelable;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.storage.StorageManager;
@@ -89,10 +91,10 @@ import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.DocumentStack;
 import com.android.documentsui.base.Features;
 import com.android.documentsui.base.RootInfo;
+import com.android.documentsui.base.Shared;
 import com.android.documentsui.clipping.UrisSupplier;
 import com.android.documentsui.roots.ProvidersCache;
 import com.android.documentsui.services.FileOperationService.OpType;
-import com.android.documentsui.util.FlagUtils;
 import com.android.documentsui.util.FormatUtils;
 
 import java.io.FileDescriptor;
@@ -194,9 +196,12 @@ class CopyJob extends ResolvedResourcesJob {
     @Override
     public Notification getProgressNotification() {
         final @StringRes int msgId = getRes(R.string.copy_remaining);
-        mProgressTracker.update(mProgressBuilder, (remainingTime) -> service.getString(msgId,
-                FormatUtils.formatDuration(remainingTime)));
-        return mProgressBuilder.build();
+        Notification.Builder builder = getProgressBuilder();
+        mProgressTracker.update(
+                builder,
+                (remainingTime) ->
+                        service.getString(msgId, FormatUtils.formatDuration(remainingTime)));
+        return builder.build();
     }
 
     @Override
@@ -482,8 +487,7 @@ class CopyJob extends ResolvedResourcesJob {
                             DocumentsContract.copyDocument(
                                     wrap(getClient(src)), src.derivedUri, dstDirInfo.derivedUri);
                     if (newUri != null) {
-                        if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled()
-                                && isTopLevel) {
+                        if (isHomeScreenFileOperationsContentProviderEnabled() && isTopLevel) {
                             onFileSucceeded(src.derivedUri, newUri);
                         }
                         Metrics.logFileOperated(operationType, MetricConsts.OPMODE_PROVIDER);
@@ -543,7 +547,7 @@ class CopyJob extends ResolvedResourcesJob {
                 dstMimeType = streamTypes[0];
 
                 // Instead of copying a converted version of the file, just skip it.
-                if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled()
+                if (isHomeScreenFileOperationsContentProviderEnabled()
                         && !dstMimeType.equals(src.mimeType)) {
                     onFileSkipped(src);
                     Metrics.logFileOperated(operationType, MetricConsts.OPMODE_SKIPPED);
@@ -608,7 +612,7 @@ class CopyJob extends ResolvedResourcesJob {
             copyFileHelper(src, dstInfo, dest, dstMimeType);
         }
 
-        if (FlagUtils.isHomeScreenFileOperationsContentProviderEnabled() && isTopLevel) {
+        if (isHomeScreenFileOperationsContentProviderEnabled() && isTopLevel) {
             onFileSucceeded(src.derivedUri, dstUri);
         }
     }
@@ -1098,6 +1102,35 @@ class CopyJob extends ResolvedResourcesJob {
     private static boolean isFileSystemProvider(DocumentInfo info) {
         return AUTHORITY_STORAGE.equals(info.authority)
             || AUTHORITY_DOWNLOADS.equals(info.authority);
+    }
+
+    /**
+     * Creates an intent for navigating back to the destination directory.
+     *
+     * <p>Overrides the base class implementation to support mHomeScreenDestination.
+     */
+    @Override
+    Intent buildNavigateIntent(String tag) {
+        Intent intent = super.buildNavigateIntent(tag);
+        if (isHomeScreenFileOperationsContentProviderEnabled() && mHomescreenDestination != null) {
+            intent.putExtra(Shared.EXTRA_STACK, (Parcelable) mHomescreenDestination);
+        }
+        return intent;
+    }
+
+    /**
+     * Creates a notification builder with notification channel.
+     *
+     * <p>Overrides the base class implementation to use heads-up notification for homescreen
+     * operations.
+     */
+    @Override
+    Notification.Builder createNotificationBuilder() {
+        if (isHomeScreenFileOperationsContentProviderEnabled() && mHomescreenDestination != null) {
+            return new Notification.Builder(
+                    service, FileOperationService.HOMESCREEN_NOTIFICATION_CHANNEL_ID);
+        }
+        return super.createNotificationBuilder();
     }
 
     @Override

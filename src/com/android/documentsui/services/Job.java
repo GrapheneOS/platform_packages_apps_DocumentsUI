@@ -218,7 +218,7 @@ abstract public class Job implements Runnable {
         mCreatedUrisCount++;
     }
 
-    final Notification.Builder mProgressBuilder;
+    private Notification.Builder mProgressBuilder;
 
     final CancellationSignal mSignal = new CancellationSignal();
 
@@ -258,8 +258,6 @@ abstract public class Job implements Runnable {
         this.mResourceUris = srcs;
 
         mFeatures = features;
-
-        mProgressBuilder = createProgressBuilder();
     }
 
     @Override
@@ -566,10 +564,17 @@ abstract public class Job implements Runnable {
         }
     }
 
+    final Notification.Builder getProgressBuilder() {
+        if (mProgressBuilder == null) {
+            mProgressBuilder = createProgressBuilder();
+        }
+        return mProgressBuilder;
+    }
+
     Notification getSetupNotification(String content) {
-        mProgressBuilder.setProgress(0, 0, true)
-                .setContentText(content);
-        return mProgressBuilder.build();
+        Notification.Builder builder = getProgressBuilder();
+        builder.setProgress(0, 0, true).setContentText(content);
+        return builder.build();
     }
 
     Notification getFailureNotification(@NonNull String contentTitle, @DrawableRes int icon) {
@@ -662,6 +667,7 @@ abstract public class Job implements Runnable {
         return getFailureContentTitle(stringId, new HashMap<>());
     }
 
+    /** Creates a notification builder with notification channel. */
     Notification.Builder createNotificationBuilder() {
         return mFeatures.isNotificationChannelEnabled()
                 ? new Notification.Builder(service, FileOperationService.NOTIFICATION_CHANNEL_ID)
