@@ -20,6 +20,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.icu.text.MessageFormat
 import android.net.Uri
 import android.os.Binder
 import android.os.Bundle
@@ -38,6 +39,7 @@ import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.AndroidJUnit4
 import com.android.documentsui.DocumentsProviderHelper
+import com.android.documentsui.R
 import com.android.documentsui.StubProvider
 import com.android.documentsui.base.Providers.HOME_SCREEN_SHORTCUT_TITLE
 import com.android.documentsui.base.Providers.ROOT_ID_DEVICE
@@ -48,6 +50,7 @@ import com.android.documentsui.services.FileOperationService
 import com.android.documentsui.services.JobProgress
 import com.google.common.truth.Truth.assertThat
 import java.util.ArrayList
+import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import junit.framework.Assert.assertNotNull
@@ -393,6 +396,14 @@ class HomeScreenFileOperationProviderTest {
         val finishData = executeAndAwaitFinish(METHOD_COPY, DEST_DIR, extras)
 
         assertThat(finishData.getInt("skippedFilesCount")).isEqualTo(1)
+
+        val expectedMessage =
+            MessageFormat(
+                    context.getString(R.string.copy_completed_with_skipped),
+                    Locale.getDefault(),
+                )
+                .format(mapOf("count" to 1))
+        assertThat(finishData.getString("warningMessage")).isEqualTo(expectedMessage)
     }
 
     private fun createTestFiles(

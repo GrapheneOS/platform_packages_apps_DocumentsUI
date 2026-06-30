@@ -748,10 +748,24 @@
          copying one or more files finished successfully.  [CHAR_LIMIT=24] -->
     <string name="copy_completed">Copied</string>
 
+    <!-- Success message shown by the Android File Manager when a copy operation
+         completes but some files were skipped. -->
+    <string name="copy_completed_with_skipped">{count, plural,
+        =1 {Copy completed with 1 file skipped.}
+        other {Copy completed with # files skipped.}
+    }</string>
+
     <!-- Success message shown by the Android File Manager when the operation
          moving one or more files from one folder to another finished
          successfully.  [CHAR_LIMIT=24] -->
     <string name="move_completed">Moved</string>
+
+    <!-- Success message shown by the Android File Manager when a move operation
+         completes but some files were skipped. -->
+    <string name="move_completed_with_skipped">{count, plural,
+        =1 {Move completed with 1 file skipped.}
+        other {Move completed with # files skipped.}
+    }</string>
 
     <!-- Success message shown by the Android File Manager when the operation
          deleting one or more files finished successfully.  [CHAR_LIMIT=24] -->

@@ -76,6 +76,9 @@ constructor(
             state == Job.STATE_SET_UP &&
                 (currentBytes == -1L || requiredBytes == -1L || requiredBytes == 0L)
 
+    val isHomescreenFileOperation
+        get() = homescreenDestination != null
+
     fun toPercent(): Float =
         when (state) {
             Job.STATE_CREATED,

@@ -116,6 +116,7 @@ import com.android.documentsui.roots.LoadShortcutTask;
 import com.android.documentsui.roots.ProvidersAccess;
 import com.android.documentsui.services.FileOperation;
 import com.android.documentsui.services.FileOperationService;
+import com.android.documentsui.services.FileOperationService.OpType;
 import com.android.documentsui.services.FileOperations;
 import com.android.documentsui.services.JobProgress;
 import com.android.documentsui.sidebar.EjectRootTask;
@@ -609,6 +610,11 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
             @DialogType int dialogType, JobProgress jobProgress) {
         OperationDialogFragment.show(
                 mActivity.getSupportFragmentManager(), dialogType, jobProgress);
+    }
+
+    @Override
+    public void showFilesSkipped(@OpType int opType, int count) {
+        mDialogs.showFilesSkipped(opType, count);
     }
 
     @Override

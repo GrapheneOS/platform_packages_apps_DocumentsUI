@@ -37,6 +37,7 @@ import com.android.documentsui.base.ShortcutInfo;
 import com.android.documentsui.base.SidebarEntryItemInfo;
 import com.android.documentsui.base.UserId;
 import com.android.documentsui.dirlist.SummariesViewModel;
+import com.android.documentsui.services.FileOperationService.OpType;
 import com.android.documentsui.services.JobProgress;
 
 import java.lang.annotation.Retention;
@@ -236,6 +237,12 @@ public interface ActionHandler {
      * Shows an alert dialog informing the user about the files that failed during a file operation.
      */
     void showFileOperationDetailsDialog(@DialogType int dialogType, JobProgress jobProgress);
+
+    /**
+     * Shows a snackbar notifying the user that some virtual files were skipped during a file
+     * operation.
+     */
+    void showFilesSkipped(@OpType int opType, int count);
 
     void showSortDialog();
 
