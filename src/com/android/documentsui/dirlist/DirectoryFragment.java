@@ -2332,7 +2332,11 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
                     || mLocalState.mLastSortDimensionId == SortModel.SORT_DIMENSION_ID_UNKNOWN
                     || mLocalState.mLastSortDirection != curSortedDimension.getSortDirection()) {
                 // Scroll to the top if the sort order actually changed.
-                mRecView.smoothScrollToPosition(0);
+                // Scrolling is prevented only if Material 3 is enabled AND the model is empty.
+                boolean preventScroll = isUseMaterial3FlagEnabled() && mModel.isEmpty();
+                if (!preventScroll) {
+                    mRecView.smoothScrollToPosition(0);
+                }
             }
 
             mLocalState.mLastSortDimensionId = curSortedDimension.getId();
