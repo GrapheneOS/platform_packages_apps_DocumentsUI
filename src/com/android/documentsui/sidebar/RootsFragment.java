@@ -235,6 +235,18 @@ public class RootsFragment extends Fragment {
             mListHandler = new RootsListViewHandler(requireNonNull(listView));
         }
         mListHandler.setup(getBaseActivity());
+        mListHandler.setOnLongClickContextMenuListener(
+                new OnLongClickContextMenuListener() {
+                    @Override
+                    public void onLongClickContextMenu(Item item, View view) {
+                        if (item.supportsContextMenu() && item instanceof BaseSidebarEntryItem) {
+                            BaseSidebarEntryItem sidebarItem = (BaseSidebarEntryItem) item;
+                            float x = view.getWidth() / 2f;
+                            float y = view.getHeight() / 2f;
+                            showContextMenuAsync(sidebarItem, view, x, y);
+                        }
+                    }
+                });
         // ListView does not have right-click specific listeners, so we will have a
         // GenericMotionListener to listen for it.
         // Currently, right click is viewed the same as long press, so we will have to quickly
@@ -249,17 +261,7 @@ public class RootsFragment extends Fragment {
                                 && event.getButtonState() == MotionEvent.BUTTON_SECONDARY) {
                             int x = (int) event.getX();
                             int y = (int) event.getY();
-                            return onRightClick(
-                                    v,
-                                    x,
-                                    y,
-                                    () -> {
-                                        if (isUseCustomMenuEnabled()) {
-                                            inflateCustomContextMenu(v, x, y);
-                                        }
-                                        mInjector.menuManager.showContextMenu(
-                                                RootsFragment.this, v, x, y);
-                                    });
+                            return onRightClick(v, x, y);
                         }
                         return false;
                     }
@@ -267,7 +269,20 @@ public class RootsFragment extends Fragment {
         return view;
     }
 
-    private boolean onRightClick(View v, int x, int y, Runnable callback) {
+    private void showContextMenuAsync(
+            BaseSidebarEntryItem sidebarItem, View view, float x, float y) {
+        getSidebarItemDocument(
+                sidebarItem,
+                (DocumentInfo doc) -> {
+                    sidebarItem.setDocInfo(doc);
+                    if (isUseCustomMenuEnabled()) {
+                        inflateCustomContextMenu(view, sidebarItem);
+                    }
+                    mInjector.menuManager.showContextMenu(RootsFragment.this, view, x, y);
+                });
+    }
+
+    private boolean onRightClick(View v, int x, int y) {
         Item item = mListHandler.getItemFromViewUnder(x, y);
 
         // If a read-only root, no need to see if top level is writable (it's not)
@@ -276,11 +291,7 @@ public class RootsFragment extends Fragment {
             return false;
         }
 
-        final BaseSidebarEntryItem sidebarItem = (BaseSidebarEntryItem) item;
-        getSidebarItemDocument(sidebarItem, (DocumentInfo doc) -> {
-                sidebarItem.setDocInfo(doc);
-                callback.run();
-        });
+        showContextMenuAsync((BaseSidebarEntryItem) item, v, x, y);
         return true;
     }
 
@@ -1026,12 +1037,11 @@ public class RootsFragment extends Fragment {
         item.createContextMenu(menu, activity.getMenuInflater(), mInjector.menuManager);
     }
 
-    private void inflateCustomContextMenu(View anchor, int eventX, int eventY) {
+    private void inflateCustomContextMenu(View anchor, Item item) {
         // The system built-in context menu will be inflated in onCreateContextMenu() which is
         // called only after v.showContextMenu() (inside mInjector.menuManager.showContextMenu).
         // When use_custom_menu is ON, we don't call v.showContextMenu() because we want to inject
         // our custom popup menus, so we need to explicitly inflate the context menu.
-        final Item item = mListHandler.getItemFromViewUnder(eventX, eventY);
         if (item != null) {
             // Passing empty menu is okay because the actual menu items will be inflated inside the
             // MenuManager.
