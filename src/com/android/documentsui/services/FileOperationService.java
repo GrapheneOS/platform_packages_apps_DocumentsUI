@@ -18,6 +18,7 @@ package com.android.documentsui.services;
 
 import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.util.FlagUtils.isContentProviderClientAnrOnCancelEnabled;
+import static com.android.documentsui.util.FlagUtils.isHomeScreenFileOperationsContentProviderEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isVisualSignalsFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
@@ -115,6 +116,8 @@ public class FileOperationService extends Service implements Job.Listener {
 
     static final String NOTIFICATION_CHANNEL_ID = "channel_id";
 
+    static final String HOMESCREEN_NOTIFICATION_CHANNEL_ID = "homescreen_channel_id";
+
     // This is a temporary solution, we will gray out the UI when a transaction is in progress to
     // not enable users to make a transaction.
     private static final int POOL_SIZE = 1;  // Allow only 1 executor operation
@@ -206,6 +209,14 @@ public class FileOperationService extends Service implements Job.Listener {
                             NOTIFICATION_CHANNEL_ID,
                             getString(getRes(R.string.app_label)),
                             NotificationManager.IMPORTANCE_LOW);
+            notificationManager.createNotificationChannel(channel);
+        }
+        if (isHomeScreenFileOperationsContentProviderEnabled()) {
+            NotificationChannel channel =
+                    new NotificationChannel(
+                            HOMESCREEN_NOTIFICATION_CHANNEL_ID,
+                            getString(getRes(R.string.homescreen_operations_notification_label)),
+                            NotificationManager.IMPORTANCE_HIGH);
             notificationManager.createNotificationChannel(channel);
         }
     }

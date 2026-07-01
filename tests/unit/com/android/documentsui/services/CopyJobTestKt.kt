@@ -27,6 +27,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.documentsui.base.DocumentStack
 import com.android.documentsui.base.Features
 import com.android.documentsui.clipping.UrisSupplier
+import com.android.documentsui.flags.Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER
 import com.android.documentsui.flags.Flags.FLAG_STOP_COPY_ON_EXCEPTION
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.testing.TestFeatures
@@ -74,5 +75,17 @@ class CopyJobTestKt {
     fun testIsFatalException_defaultsToTrue() {
         val job = CopyJob(context, listener, "test-id", stack, null, srcs, messenger, features)
         assertThat(job.isFatalException(Exception())).isTrue()
+    }
+
+    @Test
+    @EnableFlags(FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER)
+    fun testProgressNotification_homescreenDestinationIsInitialized() {
+        val homescreenStack = Mockito.mock(DocumentStack::class.java)
+        val job =
+            CopyJob(context, listener, "test-id", stack, homescreenStack, srcs, messenger, features)
+        val notification = job.setupNotification
+
+        assertThat(notification.channelId)
+            .isEqualTo(FileOperationService.HOMESCREEN_NOTIFICATION_CHANNEL_ID)
     }
 }

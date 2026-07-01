@@ -80,7 +80,7 @@ public class TestJob extends Job {
         assertStarted();
         ++mNumOfNotifications;
         double completed = mStarted ? 1F : 0F;
-        return mProgressBuilder
+        return getProgressBuilder()
                 .setProgress(1, (int) completed, true)
                 .setSubText(NumberFormat.getPercentInstance().format(completed))
                 .build();
@@ -111,7 +111,6 @@ public class TestJob extends Job {
 
     @Override
     Builder createProgressBuilder() {
-        ++mNumOfNotifications;
         // the "copy" stuff was just convenient and available :)
         return super.createProgressBuilder(
                 service.getString(R.string.copy_notification_title),
