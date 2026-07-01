@@ -49,6 +49,9 @@ public class TestDialogController implements DialogController {
     }
 
     @Override
+    public void showFilesSkipped(int opType, int count) {}
+
+    @Override
     public void showProgressDialog(String jobId, FileOperation operation) {
         throw new UnsupportedOperationException();
     }
