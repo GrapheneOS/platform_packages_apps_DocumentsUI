@@ -70,6 +70,7 @@ public class StubProvider extends DocumentsProvider {
     public static final String DEFAULT_AUTHORITY = "com.android.documentsui.stubprovider";
     public static final String ROOT_0_ID = "TEST_ROOT_0";
     public static final String ROOT_1_ID = "TEST_ROOT_1";
+    public static final String ROOT_EJECTABLE_ID = "EJECTABLE_ROOT";
 
     public static final String EXTRA_SIZE = "com.android.documentsui.stubprovider.SIZE";
     public static final String EXTRA_ROOT = "com.android.documentsui.stubprovider.ROOT";
@@ -131,7 +132,7 @@ public class StubProvider extends DocumentsProvider {
                 "com.android.documentsui.stubprovider.preferences", Context.MODE_PRIVATE);
         Collection<String> rootIds = mPrefs.getStringSet("roots", null);
         if (rootIds == null) {
-            rootIds = Arrays.asList(new String[] { ROOT_0_ID, ROOT_1_ID });
+            rootIds = Arrays.asList(new String[] {ROOT_0_ID, ROOT_1_ID, ROOT_EJECTABLE_ID});
         }
 
         mRoots.clear();
@@ -164,6 +165,11 @@ public class StubProvider extends DocumentsProvider {
 
             if (rootId.equals(ROOT_1_ID)) {
                 rootInfo.setSearchEnabled(false);
+            }
+
+            if (rootId.equals(ROOT_EJECTABLE_ID)) {
+                rootInfo.flags |= Root.FLAG_SUPPORTS_EJECT;
+                rootInfo.flags |= Root.FLAG_REMOVABLE_USB;
             }
 
             if (isTrashApiEnabled()) {
@@ -202,6 +208,9 @@ public class StubProvider extends DocumentsProvider {
         }
         return result;
     }
+
+    @Override
+    public void ejectRoot(String rootId) {}
 
     @Override
     public Cursor queryDocument(String documentId, String[] projection)

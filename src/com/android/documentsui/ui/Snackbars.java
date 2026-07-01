@@ -149,6 +149,23 @@ public final class Snackbars {
                 .show();
     }
 
+    /**
+     * Shows a snackbar notifying the user that a removable storage device has been successfully
+     * ejected.
+     */
+    public static void showUnmountSuccess(Activity activity, String volumeName) {
+        String message = activity.getString(getRes(R.string.storage_unmount_success), volumeName);
+        makeSnackbar(activity, message, Snackbar.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Shows a snackbar notifying the user that a removable storage device failed to eject safely.
+     */
+    public static void showUnmountFailure(Activity activity, String volumeName) {
+        String message = activity.getString(getRes(R.string.storage_unmount_failure), volumeName);
+        makeSnackbar(activity, message, Snackbar.LENGTH_SHORT).show();
+    }
+
     public static final void showCustomTextWithImage(Activity activity, String text, int imageRes) {
         Snackbar snackbar = makeSnackbar(activity, text, Snackbar.LENGTH_LONG);
         View snackbarLayout = snackbar.getView();
