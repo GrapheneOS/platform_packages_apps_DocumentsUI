@@ -115,7 +115,7 @@ class MessageBuilderTest() {
                     showNonCommittalDeleteMessage,
                 )
             )
-            .isEqualTo("Delete 2 items?")
+            .isEqualTo("Delete items?")
     }
 
     @Test
@@ -214,9 +214,6 @@ class MessageBuilderTest() {
     fun generateItemsDeleteMessageForNonLocalRoots() {
         val isInTrash = false
         val showNonCommittalDeleteMessage = true
-        val expectedSuffix =
-            " will be deleted. Depending on the location of the items, they may be moved to trash" +
-                " or deleted permanently."
 
         fun assertMessage(items: List<DocumentInfo>, expectedName: String) {
             val actual =
@@ -227,10 +224,9 @@ class MessageBuilderTest() {
                 )
             val suffix =
                 if (items.size == 1) {
-                    " will be deleted. Depending on the location of the item, it may be moved to" +
-                        " trash or deleted permanently."
+                    " will be moved to the trash or deleted permanently, depending on where it’s stored."
                 } else {
-                    expectedSuffix
+                    " will be moved to the trash or deleted permanently, depending on where they’re stored."
                 }
             assertThat(actual).isEqualTo("$expectedName$suffix")
         }
