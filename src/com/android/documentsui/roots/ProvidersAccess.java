@@ -82,6 +82,9 @@ public interface ProvidersAccess {
      */
     Collection<ShortcutInfo> getShortcutsForUser(UserId userId);
 
+    /** Loads and returns a collection of all the shortcuts for the specified user. */
+    Collection<ShortcutInfo> loadShortcutsForUser(UserId userId);
+
     /** Returns the {@link ProviderInfo} for the specified user and authority. */
     @Nullable
     ProviderInfo getProviderInfo(UserId userId, String authority);

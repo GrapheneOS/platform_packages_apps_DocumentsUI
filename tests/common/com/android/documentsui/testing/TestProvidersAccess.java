@@ -487,6 +487,11 @@ public class TestProvidersAccess implements ProvidersAccess {
     }
 
     @Override
+    public Collection<ShortcutInfo> loadShortcutsForUser(UserId userId) {
+        return getShortcutsForUser(userId);
+    }
+
+    @Override
     public Collection<RootInfo> getRootsBlocking() {
         List<RootInfo> result = new ArrayList<>();
         for (Collection<RootInfo> vals : roots.values()) {
