@@ -585,8 +585,12 @@ public class ActionHandler<T extends FragmentActivity & Addons> extends Abstract
                     Log.w(TAG, "Skipping authority check for a null URI");
                     continue;
                 }
+                // For cross-profile URIs, getAuthority() returns "userInfo@providerAuthority".
+                // We use getHost() to extract just the "providerAuthority" for comparison.
                 final String auth = uri.getAuthority();
-                if (!Objects.equals(auth, cwdAuth)) {
+                final String host = uri.getHost();
+                final String authorityToCompare = host != null ? host : auth;
+                if (!Objects.equals(authorityToCompare, cwdAuth)) {
                     Log.e(TAG, "Authority mismatch. Expected: " + cwdAuth + ", got: " + auth);
                     cancelPicking();
                     return;
