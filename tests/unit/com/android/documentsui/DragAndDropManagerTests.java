@@ -1643,8 +1643,7 @@ public class DragAndDropManagerTests {
         // Verify that the block operation was called.
         verify(spyActionHandler).blockOperationForShortcuts(any(), any());
         // If the file operation is blocked, copyFromClipData should never have been called.
-        verify(spyClipper, never()).copyFromClipData(
-                any(), any(), anyInt(), any());
+        verify(spyClipper, never()).copyFromClipData(any(), any(), anyInt(), any(), any());
 
         verify(mMockPermissions).release();
     }
