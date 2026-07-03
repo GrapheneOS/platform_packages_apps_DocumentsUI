@@ -47,6 +47,8 @@ public class LocalPreferences {
     public static final String KEY_SUMMARY_ENABLED = "summaryEnabled";
     public static final String KEY_SUMMARY_CONSENT_STATUS = "summaryConsentStatus";
     public static final String KEY_SUMMARY_CONSENT_TIMESTAMP = "summaryConsentTimestamp";
+    private static final String SORT_DIMENSION_ID = "sortDimensionId";
+    private static final String SORT_DIRECTION = "sortDirection";
 
     /** User hasn't answered anything. */
     public static final int CONSENT_UNKNOWN = 0;
@@ -137,6 +139,30 @@ public class LocalPreferences {
         getPrefs(context).edit()
                 .putBoolean(SHOW_HIDDEN_FILES, showHiddenFiles)
                 .apply();
+    }
+
+    /** Saves the sorting dimension and direction. */
+    public static void setSortingOrder(Context context, int dimensionId, int direction) {
+        getPrefs(context)
+                .edit()
+                .putInt(SORT_DIMENSION_ID, dimensionId)
+                .putInt(SORT_DIRECTION, direction)
+                .apply();
+    }
+
+    /** Clears the sorting dimension and direction. */
+    public static void clearSortingOrder(Context context) {
+        getPrefs(context).edit().remove(SORT_DIMENSION_ID).remove(SORT_DIRECTION).apply();
+    }
+
+    /** Retrieves the sorting dimension ID. */
+    public static int getSortDimensionId(Context context, int fallback) {
+        return getPrefs(context).getInt(SORT_DIMENSION_ID, fallback);
+    }
+
+    /** Retrieves the sorting direction. */
+    public static int getSortDirection(Context context, int fallback) {
+        return getPrefs(context).getInt(SORT_DIRECTION, fallback);
     }
 
     private static SharedPreferences getPrefs(Context context) {
