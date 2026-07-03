@@ -456,4 +456,22 @@ public class MetricConsts {
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SummaryProviderState {}
+
+    public static final int RESULT_TYPE_UNKNOWN = 0;
+    public static final int RESULT_TYPE_NOT_SEARCHING = 1;
+    public static final int RESULT_TYPE_KEYWORD = 2;
+    public static final int RESULT_TYPE_CHIP = 3;
+    public static final int RESULT_TYPE_SEMANTIC = 4;
+
+    @IntDef(
+            flag = true,
+            value = {
+                RESULT_TYPE_UNKNOWN,
+                RESULT_TYPE_NOT_SEARCHING,
+                RESULT_TYPE_KEYWORD,
+                RESULT_TYPE_CHIP,
+                RESULT_TYPE_SEMANTIC,
+            })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface SearchResultType {}
 }
