@@ -84,8 +84,8 @@
     <string name="menu_share">Share</string>
     <!-- Menu item title that deletes the selected documents [CHAR LIMIT=28] -->
     <string name="menu_delete">Delete</string>
-    <!-- Menu item title that permanently deletes the selected documents [CHAR LIMIT=28] -->
-    <string name="menu_permanently_delete">Delete forever</string>
+    <!-- Menu item title that permanently deletes the selected documents [CHAR LIMIT=28] [SCREENSHOT=screen/BDLeRx6G5kGSGtt] -->
+    <string name="menu_permanently_delete">Delete</string>
     <!-- Menu item title that trashes the selected documents [CHAR LIMIT=28] -->
     <string name="menu_move_to_trash">Move to trash</string>
     <!-- Menu item title that restores the selected trashed documents [CHAR LIMIT=28] -->
@@ -888,17 +888,22 @@
         other {# items in trash will be deleted forever. This can\u2019t be undone.}
     }</string>
 
-    <!-- Dialog title shown to users when asking if they want to delete documents. [SCREENSHOT=screen/ARfpnGrz7H87Jid] -->
+    <!-- Dialog title shown to users when asking if they want to delete documents. [SCREENSHOT=screen/MkAmTwEu5rVLz28] -->
     <string name="delete_confirmation_title_non_local_roots">{count, plural,
         =1 {Delete item?}
-        other {Delete # items?}
+        other {Delete items?}
     }</string>
 
-    <!-- Dialog text shown to users when asking if they want to delete documents (a confirmation). [SCREENSHOT=screen/ARfpnGrz7H87Jid] -->
+    <!-- Dialog text shown to users when asking if they want to delete documents (a confirmation). [SCREENSHOT=screen/3GoQpgPYAGbnK5X] -->
     <string name="delete_confirmation_message_non_local_roots">{count, plural,
-        =1 {\u201C<xliff:g id="name" example="image.jpg">{name}</xliff:g>\u201D will be deleted. Depending on the location of the item, it may be moved to trash or deleted permanently.}
-        other {# items will be deleted. Depending on the location of the items, they may be moved to trash or deleted permanently.}
+        =1 {\u201C<xliff:g id="name" example="image.jpg">{name}</xliff:g>\u201D will be moved to the trash or deleted permanently, depending on where it’s stored.}
+        other {# items will be moved to the trash or deleted permanently, depending on where they’re stored.}
     }</string>
+
+    <!-- Dialog action button label shown to users when asking for confirmation of the committal deletion (i.e. permanent deletion). [SCREENSHOT=screen/ADEWmgkxs56C46b] -->
+    <string name="committal_deletion_dialog_action_button">Delete forever</string>
+    <!-- Dialog action button label shown to users when asking for confirmation of the non-committal deletion. [SCREENSHOT=screen/3m3FCtFq6XFh2oL] -->
+    <string name="non_committal_deletion_dialog_action_button">Delete</string>
 
     <!-- Shortcut label of Images root folder -->
     <string name="images_shortcut_label">Images</string>

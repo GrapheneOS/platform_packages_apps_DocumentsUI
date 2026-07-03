@@ -16,6 +16,7 @@
 package com.android.documentsui.files;
 
 import static com.android.documentsui.base.SharedMinimal.TAG;
+import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
 
 import android.app.Dialog;
 import android.content.Context;
@@ -24,12 +25,14 @@ import android.util.Log;
 import android.widget.Button;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.FragmentManager;
 
 import com.android.documentsui.BaseActivity;
 import com.android.documentsui.DocumentsUIDialogFragment;
 import com.android.documentsui.Injector;
+import com.android.documentsui.R;
 import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.Shared;
 
@@ -110,12 +113,20 @@ public class DeleteDocumentFragment extends DocumentsUIDialogFragment {
                 injector.messages.generateDeleteMessage(
                         mDocuments, mInTrash, mShowNonCommittalDeleteMessage);
 
+        @StringRes int positiveButtonLabelId = android.R.string.ok;
+        if (isTrashFlowEnabled()) {
+            positiveButtonLabelId =
+                    mShowNonCommittalDeleteMessage
+                            ? R.string.non_committal_deletion_dialog_action_button
+                            : R.string.committal_deletion_dialog_action_button;
+        }
+
         final AlertDialog alertDialog =
                 new MaterialAlertDialogBuilder(context)
                         .setTitle(title)
                         .setMessage(message)
                         .setPositiveButton(
-                                android.R.string.ok,
+                                positiveButtonLabelId,
                                 (dialog, id) ->
                                         injector.actions.deleteSelectedDocuments(
                                                 mDocuments, mSrcParent))
