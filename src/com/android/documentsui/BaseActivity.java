@@ -668,6 +668,22 @@ public abstract class BaseActivity
         mLastSelectedUser = getSelectedUser();
     }
 
+    @Override
+    protected void onStop() {
+        super.onStop();
+        // The activity is removed from the window manager, do defensive check here to avoid the
+        // WindowManager$BadTokenException.
+        if (!isUseMaterial3FlagEnabled()) {
+            Toolbar toolbar = findViewById(R.id.toolbar);
+            if (toolbar != null) {
+                // This will cancel the OpenOverflowRunnable runnable (which is responsible to show
+                // the overflow popup menu) to prevent the popup menu from showing in an invalid
+                // window.
+                toolbar.hideOverflowMenu();
+            }
+        }
+    }
+
     /**
      * @return Whether or not the search view is docked in the toolbar.
      */
