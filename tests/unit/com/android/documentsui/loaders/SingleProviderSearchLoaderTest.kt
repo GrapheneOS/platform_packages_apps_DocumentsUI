@@ -180,7 +180,7 @@ class SingleProviderSearchLoaderTest : BaseLoaderTest() {
                 mimeTypeLookup,
                 contentLock,
             )
-        val listener = TestLoadCompletedListener(1)
+        val listener = TestLoadCompletedOrCanceledListener(1)
         loader.registerListener(1, listener)
 
         loader.startLoading()
@@ -560,7 +560,7 @@ class SingleProviderSearchLoaderTest : BaseLoaderTest() {
                 contentLock,
             )
 
-        val listener = TestLoadCompletedListener(1)
+        val listener = TestLoadCompletedOrCanceledListener(1)
         loader.registerListener(1, listener)
 
         // Initial load
@@ -598,7 +598,7 @@ class SingleProviderSearchLoaderTest : BaseLoaderTest() {
                 contentLock,
             )
 
-        val listener = TestLoadCompletedListener(1)
+        val listener = TestLoadCompletedOrCanceledListener(1)
         loader.registerListener(1, listener)
 
         // Initial load
