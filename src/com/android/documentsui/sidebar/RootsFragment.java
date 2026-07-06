@@ -20,6 +20,7 @@ import static com.android.documentsui.base.Shared.compareToIgnoreCaseNullable;
 import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.base.SharedMinimal.VERBOSE;
 import static com.android.documentsui.util.FlagUtils.isHomeScreenFilesFlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isNotifyOnSafelyEjected;
 import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseCustomMenuEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
@@ -27,6 +28,7 @@ import static com.android.documentsui.util.Material3Config.getRes;
 
 import static java.util.Objects.requireNonNull;
 
+import android.app.Activity;
 import android.app.admin.DevicePolicyManager;
 import android.content.Context;
 import android.content.Intent;
@@ -83,6 +85,7 @@ import com.android.documentsui.base.Events;
 import com.android.documentsui.base.Features;
 import com.android.documentsui.base.Providers;
 import com.android.documentsui.base.RootInfo;
+import com.android.documentsui.base.Shared;
 import com.android.documentsui.base.ShortcutInfo;
 import com.android.documentsui.base.SidebarEntryItemInfo;
 import com.android.documentsui.base.State;
@@ -93,6 +96,7 @@ import com.android.documentsui.roots.ProvidersAccess;
 import com.android.documentsui.roots.ProvidersCache;
 import com.android.documentsui.roots.RootsLoader;
 import com.android.documentsui.roots.ShortcutsLoader;
+import com.android.documentsui.ui.Snackbars;
 import com.android.documentsui.util.CrossProfileUtils;
 import com.android.modules.utils.build.SdkLevel;
 
@@ -1152,14 +1156,33 @@ public class RootsFragment extends Fragment {
         assert (!root.ejecting);
         ejectIcon.setEnabled(false);
         root.ejecting = true;
+
+        // store information about root to conditionally be displayed to user
+        final String volumeName = root.title;
+        final boolean isExternalMedia = (root.isUsb() || root.isSd() || root.isMtp());
+
         actionHandler.ejectRoot(
                 root,
                 new BooleanConsumer() {
                     @Override
                     public void accept(boolean ejected) {
+                        Activity activity = Shared.activityFromContext(ejectIcon.getContext());
+
+                        if (activity == null || activity.isDestroyed()) {
+                            return;
+                        }
+
                         // Event if ejected is false, we should reset, since the op failed.
                         // Either way, we are no longer attempting to eject the device.
                         root.ejecting = false;
+
+                        if (isNotifyOnSafelyEjected() && isExternalMedia) {
+                            if (ejected) {
+                                Snackbars.showUnmountSuccess(activity, volumeName);
+                            } else {
+                                Snackbars.showUnmountFailure(activity, volumeName);
+                            }
+                        }
 
                         // If the view is still visible, we update its state.
                         if (ejectIcon.getVisibility() == View.VISIBLE) {

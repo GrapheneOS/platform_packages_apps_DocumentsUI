@@ -1177,4 +1177,9 @@
 
     <!-- String shown to users on positive button for dialog appearing when sorting documents. [SCREENSHOT=screen/944dFMjXCLgTe2E]-->
     <string name="dialog_done">Done</string>
+
+    <!-- Toast informing that storage unmount operation was successful. [CHAR LIMIT=64] [SCREENSHOT=AVa2FsXo2K7sqLG]-->
+    <string name="storage_unmount_success"><xliff:g id="name" example="SD card">%1$s</xliff:g> is safely ejected</string>
+    <!-- Toast informing that storage unmount operation failed. [CHAR LIMIT=64] [SCREENSHOT=C4AZdwxHN4Qakbb]-->
+    <string name="storage_unmount_failure">Couldn\u2019t safely eject <xliff:g id="name" example="SD card">%1$s</xliff:g></string>
 </resources>
