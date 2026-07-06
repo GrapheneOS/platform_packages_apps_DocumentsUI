@@ -252,6 +252,9 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
     // TODO: Make this private and make tests call openDocument(DocumentDetails, int, int) instead.
     @VisibleForTesting
     public boolean openDocument(DocumentInfo doc, @ViewType int type, @ViewType int fallback) {
+        if (isUseMaterial3FlagEnabled() && !doc.isContainer()) {
+            Metrics.logFileOpenSampled(doc, mSearchMgr.getSearchResultType(doc));
+        }
         // Opening an item in the trash root is not allowed.
         if (mState.stack.isTrashRoot() && !doc.isDirectory()) {
             showFileOpenFromTrashDialog(doc);
@@ -891,6 +894,10 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
     @Override
     public void showChooserForDoc(DocumentInfo doc) {
         assert(!doc.isDirectory());
+
+        if (isUseMaterial3FlagEnabled()) {
+            Metrics.logFileOpenSampled(doc, mSearchMgr.getSearchResultType(doc));
+        }
 
         if (manageDocument(doc)) {
             Log.w(TAG, "Open with is not yet supported for managed doc.");
