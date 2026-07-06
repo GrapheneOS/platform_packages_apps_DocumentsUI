@@ -46,7 +46,8 @@
     <string name="menu_save" msgid="5195367497138965168">"Salvează"</string>
     <string name="menu_share" msgid="4307140947108068356">"Trimite"</string>
     <string name="menu_delete" msgid="1022254131543256626">"Șterge"</string>
-    <string name="menu_permanently_delete" msgid="7144967435018939304">"Șterge definitiv"</string>
+    <!-- no translation found for menu_permanently_delete (981952018203371863) -->
+    <skip />
     <string name="menu_move_to_trash" msgid="1809017212900920775">"Mută în Coșul de gunoi"</string>
     <string name="menu_restore_from_trash" msgid="6335501796145576127">"Restabilește"</string>
     <string name="menu_select_all" msgid="7600576812185570403">"Selectează-le pe toate"</string>
@@ -150,6 +151,7 @@
     <string name="no_application_dialog_message" msgid="5444094365658346573">"Nu sunt instalate aplicații acceptate. Încearcă să instalezi una din Magazinul Play."</string>
     <string name="no_application_dialog_button" msgid="5317480122655874659">"Caută în Magazinul Play"</string>
     <string name="share_via" msgid="8725082736005677161">"Trimite prin"</string>
+    <string name="homescreen_operations_notification_label" msgid="216955963017815961">"Fișiere pe ecranul de pornire"</string>
     <string name="copy_notification_title" msgid="52256435625098456">"Se copiază fișierele"</string>
     <string name="compress_notification_title" msgid="6830195148113751021">"Se comprimă fișierele"</string>
     <string name="zip_notification_title" msgid="2858653527172763548">"Se arhivează fișierele"</string>
@@ -279,7 +281,11 @@
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"Vezi detaliile"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="CURRENTBYTES">%1$s</xliff:g> din <xliff:g id="TOTALBYTES">%2$s</xliff:g>"</string>
     <string name="copy_completed" msgid="3749037014674785400">"Copiat"</string>
+    <!-- no translation found for copy_completed_with_skipped (2074747401321923428) -->
+    <skip />
     <string name="move_completed" msgid="3981250605092729273">"Mutat"</string>
+    <!-- no translation found for move_completed_with_skipped (2193540070385616554) -->
+    <skip />
     <string name="delete_completed" msgid="4149401155614626199">"Șters"</string>
     <string name="compress_completed" msgid="6522047921428919799">"Arhivat"</string>
     <string name="extract_completed" msgid="8824595789915249972">"Extras"</string>
@@ -319,8 +325,14 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"Ștergi definitiv?"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{<xliff:g id="NAME">{name}</xliff:g> se va șterge definitiv. Această acțiune nu poate fi anulată.}few{Vor fi șterse definitiv # articole. Această acțiune nu poate fi anulată.}other{Vor fi șterse definitiv # de articole. Această acțiune nu poate fi anulată.}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{<xliff:g id="NAME">{name}</xliff:g> se va șterge definitiv. Această acțiune nu poate fi anulată.}few{# articole din coșul de gunoi vor fi șterse definitiv. Această acțiune nu poate fi anulată.}other{# de articole din coșul de gunoi vor fi șterse definitiv. Această acțiune nu poate fi anulată.}}"</string>
-    <string name="delete_confirmation_title_non_local_roots" msgid="4716959317322789376">"{count,plural, =1{Ștergi articolul?}few{Ștergi # articole?}other{Ștergi # de articole?}}"</string>
-    <string name="delete_confirmation_message_non_local_roots" msgid="4481530122766703061">"{count,plural, =1{<xliff:g id="NAME">{name}</xliff:g> se va șterge. În funcție de locația articolului, acesta poate fi mutat în coșul de gunoi sau șters definitiv.}few{# elemente vor fi șterse. În funcție de locația elementelor, acestea pot fi mutate în coșul de gunoi sau șterse definitiv.}other{# de elemente vor fi șterse. În funcție de locația elementelor, acestea pot fi mutate în coșul de gunoi sau șterse definitiv.}}"</string>
+    <!-- no translation found for delete_confirmation_title_non_local_roots (4495498157364082591) -->
+    <skip />
+    <!-- no translation found for delete_confirmation_message_non_local_roots (2436874284470655082) -->
+    <skip />
+    <!-- no translation found for committal_deletion_dialog_action_button (4629291448726548316) -->
+    <skip />
+    <!-- no translation found for non_committal_deletion_dialog_action_button (7263211436244133340) -->
+    <skip />
     <string name="images_shortcut_label" msgid="2545168016070493574">"Imagini"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"Nu se poate deschide arhiva pentru răsfoire. Fișierul ori este corupt, ori are un format neacceptat."</string>
     <string name="name_conflict" msgid="28407269328862986">"Există deja un fișier cu acest nume."</string>

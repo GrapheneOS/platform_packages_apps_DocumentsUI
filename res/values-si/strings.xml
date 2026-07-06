@@ -46,7 +46,8 @@
     <string name="menu_save" msgid="5195367497138965168">"සුරකින්න"</string>
     <string name="menu_share" msgid="4307140947108068356">"බෙදාගන්න"</string>
     <string name="menu_delete" msgid="1022254131543256626">"මකන්න"</string>
-    <string name="menu_permanently_delete" msgid="7144967435018939304">"සදහටම මකන්න"</string>
+    <!-- no translation found for menu_permanently_delete (981952018203371863) -->
+    <skip />
     <string name="menu_move_to_trash" msgid="1809017212900920775">"කුණු කූඩය වෙත ගෙන යන්න"</string>
     <string name="menu_restore_from_trash" msgid="6335501796145576127">"ප්‍රතිසාධනය කරන්න"</string>
     <string name="menu_select_all" msgid="7600576812185570403">"සියල්ල තෝරන්න"</string>
@@ -150,6 +151,7 @@
     <string name="no_application_dialog_message" msgid="5444094365658346573">"සහාය දක්වන යෙදුම් කිසිවක් ස්ථාපනය කර නැත. Play Store වෙතින් එකක් ස්ථාපනය කිරීමට උත්සාහ කරන්න."</string>
     <string name="no_application_dialog_button" msgid="5317480122655874659">"Play Store සෙවීම"</string>
     <string name="share_via" msgid="8725082736005677161">"බෙදාගන්නේ"</string>
+    <string name="homescreen_operations_notification_label" msgid="216955963017815961">"මුල් තිරයෙහි ගොනු"</string>
     <string name="copy_notification_title" msgid="52256435625098456">"ගොනු පිටපත් කරමින්"</string>
     <string name="compress_notification_title" msgid="6830195148113751021">"ගොනු සම්පීඩනය කරමින්"</string>
     <string name="zip_notification_title" msgid="2858653527172763548">"ගොනු සිප් කරමින්"</string>
@@ -268,7 +270,9 @@
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"විස්තර බලන්න"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="TOTALBYTES">%2$s</xliff:g>න් <xliff:g id="CURRENTBYTES">%1$s</xliff:g>"</string>
     <string name="copy_completed" msgid="3749037014674785400">"පිටපත් කරන ලදි"</string>
+    <string name="copy_completed_with_skipped" msgid="2074747401321923428">"{count,plural, =1{1 ගොනුවක් මඟ හැර පිටපත් කිරීම අවසන් කරන ලදි.}one{ගොනු # ක් මඟ හැර පිටපත් කිරීම සම්පූර්ණ කර ඇත.}other{ගොනු # ක් මඟ හැර පිටපත් කිරීම සම්පූර්ණ කර ඇත.}}"</string>
     <string name="move_completed" msgid="3981250605092729273">"ගෙන යන ලදි"</string>
+    <string name="move_completed_with_skipped" msgid="2193540070385616554">"{count,plural, =1{1 ගොනුවක් මඟ හැර ගෙන යාම සම්පූර්ණ විය.}one{ගොනු # ක් මඟ හැර ගෙන යාම සම්පූර්ණ විය.}other{ගොනු # ක් මඟ හැර ගෙන යාම සම්පූර්ණ විය.}}"</string>
     <string name="delete_completed" msgid="4149401155614626199">"මකන ලදි"</string>
     <string name="compress_completed" msgid="6522047921428919799">"සිප් කළ"</string>
     <string name="extract_completed" msgid="8824595789915249972">"උපුටා ගන්නා ලදි"</string>
@@ -306,8 +310,14 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"සදහටම මකන්න ද?"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{“<xliff:g id="NAME">{name}</xliff:g>” සදහටම මකනු ඇත. මෙය පසුගමනය කිරීමට නොහැක.}one{අයිතම #ක් සදහටම මැකෙනු ඇත. මෙය පසුගමනය කිරීමට නොහැක.}other{අයිතම #ක් සදහටම මැකෙනු ඇත. මෙය පසුගමනය කිරීමට නොහැක.}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{“<xliff:g id="NAME">{name}</xliff:g>” සදහටම මකනු ඇත. මෙය පසුගමනය කිරීමට නොහැක.}one{කුණු කූඩයේ ඇති අයිතම #ක් සදහටම මැකෙනු ඇත. මෙය පසුගමනය කිරීමට නොහැක.}other{කුණු කූඩයේ ඇති අයිතම #ක් සදහටම මැකෙනු ඇත. මෙය පසුගමනය කිරීමට නොහැක.}}"</string>
-    <string name="delete_confirmation_title_non_local_roots" msgid="4716959317322789376">"{count,plural, =1{අයිතමය මකන්නේ ද?}one{අයිතම #ක් මකන්න ද?}other{අයිතම #ක් මකන්න ද?}}"</string>
-    <string name="delete_confirmation_message_non_local_roots" msgid="4481530122766703061">"{count,plural, =1{“<xliff:g id="NAME">{name}</xliff:g>” මකා දමනු ඇත අයිතමයේ ස්ථානය අනුව, එය කුණු කූඩයට ගෙන යාමට හෝ ස්ථිරවම මකා දැමිය හැක.}one{අයිතම #ක් මකනු ඇත. අයිතමවල ස්ථානය අනුව, ඒවා කුණු කූඩයට ගෙන යාමට හෝ ස්ථිරවම මකා දැමිය හැක.}other{අයිතම #ක් මකනු ඇත. අයිතමවල ස්ථානය අනුව, ඒවා කුණු කූඩයට ගෙන යාමට හෝ ස්ථිරවම මකා දැමිය හැක.}}"</string>
+    <!-- no translation found for delete_confirmation_title_non_local_roots (4495498157364082591) -->
+    <skip />
+    <!-- no translation found for delete_confirmation_message_non_local_roots (2436874284470655082) -->
+    <skip />
+    <!-- no translation found for committal_deletion_dialog_action_button (4629291448726548316) -->
+    <skip />
+    <!-- no translation found for non_committal_deletion_dialog_action_button (7263211436244133340) -->
+    <skip />
     <string name="images_shortcut_label" msgid="2545168016070493574">"රූප"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"බ්‍රවුස් කිරීම සඳහා සංරක්ෂිතය විවෘත කිරීමට නොහැකිය. ගොනුව දූෂිතය, නැතහොත් සහාය නොදක්වන ආකෘතියකි."</string>
     <string name="name_conflict" msgid="28407269328862986">"මෙම නම සහිත ගොනුවක් දැනටමත් පවතියි."</string>
