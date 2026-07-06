@@ -63,7 +63,6 @@ import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.base.Shared;
 import com.android.documentsui.base.State;
 import com.android.documentsui.base.UserId;
-import com.android.documentsui.util.FlagUtils;
 import com.android.modules.utils.build.SdkLevel;
 
 import java.util.ArrayList;
@@ -1121,27 +1120,6 @@ public class SearchViewManager implements
         } else {
             mMenu.setGroupVisible(getRes(R.id.group_hide_when_searching), show);
         }
-    }
-
-    /**
-     * Returns the type of search result for a given file for metrics.
-     *
-     * @param document the search result file.
-     * @return A metric enum showing what type of search result the given document was.
-     */
-    public @MetricConsts.SearchResultType int getSearchResultType(DocumentInfo document) {
-        if (isTextSearching()) {
-            if (FlagUtils.isUseLocalSearchProviderEnabled()
-                    && Providers.isSystemProvider(document.authority)
-                    && !document.displayName.contains(mCurrentSearch)) {
-                return MetricConsts.RESULT_TYPE_SEMANTIC;
-            }
-            return MetricConsts.RESULT_TYPE_KEYWORD;
-        }
-        if (hasCheckedChip()) {
-            return MetricConsts.RESULT_TYPE_CHIP;
-        }
-        return MetricConsts.RESULT_TYPE_NOT_SEARCHING;
     }
 
     public interface SearchManagerListener {

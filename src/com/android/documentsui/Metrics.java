@@ -53,15 +53,12 @@ import com.android.documentsui.util.VersionUtils;
 
 import java.io.FileNotFoundException;
 import java.util.List;
-import java.util.Random;
 
 /**
  * Methods for logging metrics.
  */
 public final class Metrics {
     private static final String TAG = "Metrics";
-    private static final int FILE_OPEN_SAMPLE_PERCENT = 1;
-    private static final Random RANDOM = new Random();
     private static String sTrackedProviderAuthority = "";
 
     public static void setTrackedProviderAuthority(String authority) {
@@ -457,23 +454,6 @@ public final class Metrics {
      */
     public static void logSummaryProviderStateChange(@MetricConsts.SummaryProviderState int state) {
         DocumentsStatsLog.write(DocumentsStatsLog.DOCS_UI_SUMMARY_PROVIDER_STATE_REPORTED, state);
-    }
-
-    /**
-     * Logs file opens at a sampled rate.
-     *
-     * @param document file being opened.
-     * @param resultType whether the file being opened is a search result, and what type it is.
-     */
-    public static void logFileOpenSampled(
-            DocumentInfo document, @MetricConsts.SearchResultType int resultType) {
-        if (RANDOM.nextInt(100) < FILE_OPEN_SAMPLE_PERCENT) {
-            DocumentsStatsLog.write(
-                    DocumentsStatsLog.DOCS_UI_FILE_OPEN_REPORTED,
-                    sanitizeRoot(document),
-                    sanitizeMime(document.mimeType),
-                    resultType);
-        }
     }
 
     /**
