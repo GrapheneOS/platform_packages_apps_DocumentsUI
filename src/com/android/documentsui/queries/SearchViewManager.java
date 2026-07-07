@@ -70,6 +70,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Timer;
 import java.util.TimerTask;
@@ -1133,7 +1134,9 @@ public class SearchViewManager implements
         if (isTextSearching()) {
             if (FlagUtils.isUseLocalSearchProviderEnabled()
                     && Providers.isSystemProvider(document.authority)
-                    && !document.displayName.contains(mCurrentSearch)) {
+                    && !document.displayName
+                            .toLowerCase(Locale.getDefault())
+                            .contains(mCurrentSearch.toLowerCase(Locale.getDefault()))) {
                 return MetricConsts.RESULT_TYPE_SEMANTIC;
             }
             return MetricConsts.RESULT_TYPE_KEYWORD;
