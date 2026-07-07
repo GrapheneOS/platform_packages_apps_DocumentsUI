@@ -54,6 +54,7 @@ import com.android.modules.utils.build.SdkLevel;
 import com.google.common.collect.Lists;
 
 import java.util.List;
+import java.util.concurrent.Executors;
 
 import javax.annotation.concurrent.GuardedBy;
 
@@ -250,7 +251,9 @@ public class DocumentsApplication extends Application {
         mClipStore = new ClipStorage(
                 ClipStorage.prepareStorage(getCacheDir()),
                 getSharedPreferences(ClipStorage.PREF_NAME, 0));
-        mClipper = DocumentClipper.create(this, mClipStore);
+        mClipper =
+                DocumentClipper.create(
+                        this, mClipStore, Executors.newCachedThreadPool(), getMainExecutor());
 
         mDragAndDropManager = DragAndDropManager.create(this, mClipper, mProviders);
 

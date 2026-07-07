@@ -2046,6 +2046,7 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
         // stack. No need for a destination DocumentInfo.
         mClipper.copyFromClipboard(
                 mState.stack,
+                mActivity.getDocumentsAccess(),
                 (status, opType, docCount) -> {
                     mInjector.dialogs.showFileOperationStatus(status, opType, docCount);
                     Trace.endAsyncSection("DirectoryFragment#pasteFromClipboard", cookie);
@@ -2069,6 +2070,7 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
         mClipper.copyFromClipboard(
                 destination,
                 mState.stack,
+                mActivity.getDocumentsAccess(),
                 mInjector.dialogs::showFileOperationStatus);
         getBaseActivity().invalidateOptionsMenu();
     }

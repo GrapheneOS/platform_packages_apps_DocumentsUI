@@ -216,7 +216,7 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
 
     private void pasteIntoFolder(RootInfo root, @Nullable DocumentInfo doc) {
         DocumentStack stack = new DocumentStack(root, doc);
-        mClipper.copyFromClipboard(doc, stack, mDialogs::showFileOperationStatus);
+        mClipper.copyFromClipboard(doc, stack, mDocs, mDialogs::showFileOperationStatus);
     }
 
     @Override
