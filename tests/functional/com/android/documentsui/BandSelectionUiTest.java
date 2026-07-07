@@ -76,7 +76,7 @@ public class BandSelectionUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.sort.sortBy(SortModel.SORT_DIMENSION_ID_TITLE, SortDimension.SORT_DIRECTION_ASCENDING);
 
         // Get all the documents to enumerate through and find all the documents in the top row.
-        RootInfo root = mTestFiles.docsHelper.getRootList().get(0);
+        RootInfo root = getInitialRoot();
         List<DocumentInfo> createdDocs = mTestFiles.docsHelper.listAllChildren(root);
 
         // Work out the start and end of the drag selection to go select the top row of documents
