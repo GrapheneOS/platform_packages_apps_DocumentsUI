@@ -18,9 +18,11 @@ package com.android.documentsui;
 
 import static com.android.documentsui.flags.Flags.FLAG_IN_MEMORY_SORTING;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
+import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeFalse;
 
 import android.net.Uri;
 import android.platform.test.annotations.DisableFlags;
@@ -28,7 +30,6 @@ import android.platform.test.annotations.EnableFlags;
 import android.view.KeyEvent;
 
 import androidx.annotation.StringRes;
-import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.UiObject2;
@@ -44,10 +45,8 @@ import com.android.documentsui.sorting.SortModel;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
-import org.junit.runner.RunWith;
 
 @LargeTest
-@RunWith(AndroidJUnit4.class)
 @DisableFlags(FLAG_IN_MEMORY_SORTING)
 public class SortDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
 
@@ -125,7 +124,15 @@ public class SortDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
     }
 
     @Test
-    public void testDefaultSortByNameAscending() throws Exception {
+    public void testDefaultSortByNameAscending_M3Disabled() throws Exception {
+        // With use_material3 enabled, the initial sorting order is not predictable (based on the
+        // local preference).
+        // Do not use DisableFlags(FLAG_USE_MATERIAL3) annotation here because the subclass
+        // InMemorySortDocumentUiTest requires use_material3 flag to be true, there will be a flag
+        // conflict during test setup.
+        assumeFalse(
+                "skip when use_material3 flag is ON because the default sorting is not predictable",
+                isUseMaterial3FlagEnabled());
         initFiles();
         bots.directory.assertOrder(DIRS_IN_NAME_ASC, FILES_IN_NAME_ASC);
     }
@@ -324,6 +331,8 @@ public class SortDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
     @EnableFlags(FLAG_USE_MATERIAL3)
     public void testSort_Cancel_DoesNotApply_M3() throws Exception {
         initFiles();
+        // Force initial sorting by Name.
+        bots.sort.sortBy(SortModel.SORT_DIMENSION_ID_TITLE, SortDimension.SORT_DIRECTION_ASCENDING);
 
         bots.sort.clickMenuSort();
         bots.sort.selectItem(
@@ -395,4 +404,59 @@ public class SortDocumentUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.directory.assertOrder(DIRS_IN_NAME_ASC, FILES_IN_SIZE_ASC);
     }
 
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testSort_PersistOrderAfterAppRestart() throws Exception {
+        initFiles();
+        bots.main.switchToListMode();
+
+        bots.sort.sortBy(
+                SortModel.SORT_DIMENSION_ID_FILE_TYPE, SortDimension.SORT_DIRECTION_ASCENDING);
+        bots.directory.assertOrder(DIRS_IN_NAME_ASC, FILES_IN_TYPE_ASC);
+
+        // Simulate app restart.
+        mActivityScenario.recreate();
+
+        switchRoot(StubProvider.ROOT_0_ID);
+        bots.directory.assertOrder(DIRS_IN_NAME_ASC, FILES_IN_TYPE_ASC);
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testSort_ForceDateSortInRecents() throws Exception {
+        initFiles();
+        bots.main.switchToListMode();
+
+        bots.sort.sortBy(
+                SortModel.SORT_DIMENSION_ID_FILE_TYPE, SortDimension.SORT_DIRECTION_ASCENDING);
+        bots.directory.assertOrder(DIRS_IN_NAME_ASC, FILES_IN_TYPE_ASC);
+
+        // Switch to Recent and check its order is always "Modified Date".
+        switchRoot("Recent");
+        bots.directory.assertSortOrderByMenuLabel(R.string.sort_dimension_date_descending);
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testSort_ChangeSortInRecentNotAffectOthers() throws Exception {
+        initFiles();
+        bots.main.switchToListMode();
+        bots.sort.sortBy(
+                SortModel.SORT_DIMENSION_ID_FILE_TYPE, SortDimension.SORT_DIRECTION_ASCENDING);
+        bots.directory.assertOrder(DIRS_IN_NAME_ASC, FILES_IN_TYPE_ASC);
+
+        // Switch to Recent and change sort order.
+        switchRoot("Recent");
+        bots.sort.sortBy(SortModel.SORT_DIMENSION_ID_SIZE, SortDimension.SORT_DIRECTION_ASCENDING);
+        bots.directory.assertSortOrderByMenuLabel(R.string.sort_dimension_size_ascending);
+
+        // Go back to ROOT_0, the sorting order is still the "Type".
+        switchRoot(StubProvider.ROOT_0_ID);
+        bots.directory.assertOrder(DIRS_IN_NAME_ASC, FILES_IN_TYPE_ASC);
+
+        // Go back to Recent, the sorting order is still the "Date", i.e. sorting order change in
+        // Recent won't be persisted.
+        switchRoot("Recent");
+        bots.directory.assertSortOrderByMenuLabel(R.string.sort_dimension_date_descending);
+    }
 }

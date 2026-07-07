@@ -18,8 +18,10 @@ package com.android.documentsui.bots;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.matcher.ViewMatchers.hasDescendant;
 import static androidx.test.espresso.matcher.ViewMatchers.hasFocus;
+import static androidx.test.espresso.matcher.ViewMatchers.isChecked;
 import static androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.isEnabled;
@@ -60,6 +62,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.IdRes;
+import androidx.annotation.StringRes;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.espresso.ViewAction;
 import androidx.test.espresso.ViewInteraction;
@@ -684,6 +687,22 @@ public class DirectoryListBot extends Bots.BaseBot {
                 }
             }
         }
+    }
+
+    /**
+     * Assert if the sort order is correct in "Sort by" dialog from the 3-dot menu. It's useful when
+     * checking the file order in Recent because the file list is not predictable, and column sort
+     * arrow icon is also not reliable because on phone screen only Name column is shown.
+     */
+    public void assertSortOrderByMenuLabel(@StringRes int sortMenuLabelId)
+            throws UiObjectNotFoundException {
+        // Open "sort by" menu dialog.
+        mBots.sort.clickMenuSort();
+        String label = mContext.getString(sortMenuLabelId);
+        mBots.sort.scrollIntoView(label);
+        onView(withText(label)).inRoot(isDialog()).check(matches(isChecked()));
+        // Click "Cancel" after assertion.
+        mBots.main.clickDialogCancelButton(false);
     }
 
     /** Right-clicks on the document with the given label. */
