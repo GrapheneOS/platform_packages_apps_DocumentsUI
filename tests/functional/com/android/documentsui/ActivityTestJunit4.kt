@@ -32,8 +32,10 @@ import android.view.MotionEvent
 import androidx.annotation.LayoutRes
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import com.android.documentsui.base.Features
 import com.android.documentsui.base.Features.RuntimeFeatures
 import com.android.documentsui.base.NetworkMonitor
@@ -184,7 +186,7 @@ abstract class ActivityTestJunit4<T : Activity?> {
         // Optimistically attempt to launch the activity. This avoids expensive UI cleanup
         // and background task scanning in the common case where the launch is successful.
         launchActivity()
-        if (context!!.packageName != device!!.currentPackageName) {
+        if (!device!!.wait(Until.hasObject(By.pkg(context!!.packageName)), TIMEOUT)) {
             // If the app failed to reach the foreground, something is obscuring the UI.
             // Perform a robust cleanup (Home, force-stop apps, Back) and retry the launch.
             ActivityTest.clearObscuringWindows(
