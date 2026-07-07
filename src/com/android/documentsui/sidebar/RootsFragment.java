@@ -611,6 +611,14 @@ public class RootsFragment extends Fragment {
                 // Hide the DownloadStorageProvider root if we have a shortcut to the Downloads
                 // folder via ExternalStorageProvider.
                 Log.d(TAG, "Hiding DownloadStorageProvider root: " + root);
+            } else if (SdkLevel.isAtLeastV() && root.isLinuxVm()) {
+                if (root.userId.equals(selectedUser)) {
+                    item =
+                            mUseRailAsContainer
+                                    ? new NavRailRootItem(root, mActionHandler, maybeShowBadge)
+                                    : new RootItem(root, mActionHandler, maybeShowBadge);
+                    storageProvidersBuilder.add(item);
+                }
             } else if (root.isLibrary() || root.isDownloads()) {
                 item =
                         mUseRailAsContainer
