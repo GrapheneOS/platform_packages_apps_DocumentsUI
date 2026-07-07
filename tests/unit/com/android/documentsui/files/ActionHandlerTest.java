@@ -41,6 +41,7 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Looper;
 import android.os.Parcelable;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -50,6 +51,7 @@ import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Path;
 import android.view.DragEvent;
 
+import androidx.loader.content.Loader;
 import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.MediumTest;
 import androidx.test.filters.SdkSuppress;
@@ -70,6 +72,7 @@ import com.android.documentsui.base.Shared;
 import com.android.documentsui.base.ShortcutInfo;
 import com.android.documentsui.base.UserId;
 import com.android.documentsui.flags.Flags;
+import com.android.documentsui.loaders.LoaderIds;
 import com.android.documentsui.rules.OverrideFlagsRule;
 import com.android.documentsui.testing.DocumentStackAsserts;
 import com.android.documentsui.testing.Roots;
@@ -95,10 +98,12 @@ import org.junit.runners.Parameterized;
 import org.junit.runners.Parameterized.Parameter;
 import org.junit.runners.Parameterized.Parameters;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.function.BiFunction;
 
@@ -143,6 +148,8 @@ public class ActionHandlerTest {
         mFeatures = new TestFeatures();
         mEnv = TestEnv.create(mFeatures);
         mActivity = TestActivity.create(mEnv);
+        Mockito.doReturn(TestProvidersAccess.USER_ID).when(mActivity).getSelectedUser();
+        Mockito.doReturn(Looper.getMainLooper()).when(mActivity).getMainLooper();
         mActivity.userManager = UserManagers.create();
         mActionModeAddons = new TestActionModeAddons();
         mDialogs = new TestDialogController();
@@ -938,15 +945,48 @@ public class ActionHandlerTest {
         intent.setAction(Intent.ACTION_VIEW);
         intent.setData(Uri.parse(Providers.SCREENSHOTS_URI));
 
+        // First call will kick off loaders before launching to Screenshots.
         mHandler.initLocation(intent);
+
+        Loader<Collection<RootInfo>> rootsLoader =
+                mActivity.supportLoaderManager.getLoader(LoaderIds.ROOTS);
+        ((Loader.OnLoadCompleteListener)
+                        mActivity.supportLoaderManager.getListener(LoaderIds.ROOTS))
+                .onLoadComplete(rootsLoader, new ArrayList<>());
+
+        Loader<Collection<ShortcutInfo>> shortcutsLoader =
+                mActivity.supportLoaderManager.getLoader(LoaderIds.SHORTCUTS);
+        ((Loader.OnLoadCompleteListener)
+                        mActivity.supportLoaderManager.getListener(LoaderIds.SHORTCUTS))
+                .onLoadComplete(shortcutsLoader, new ArrayList<>());
+
+        mEnv.beforeAsserts();
+        mActivity.shortcutPicked.assertCalled();
+        ShortcutInfo shortcut1 = mActivity.shortcutPicked.getLastValue();
+        assertNotNull(shortcut1);
+        assertEquals(TestProvidersAccess.SCREENSHOTS_SHORTCUT.getUri(), shortcut1.getUri());
+
+        // Reset state for second assertion.
+        mActivity.shortcutPicked.reset();
+        mActivity.supportLoaderManager.destroyLoader(LoaderIds.ROOTS);
+        mActivity.supportLoaderManager.destroyLoader(LoaderIds.SHORTCUTS);
+
+        // Second call with same intent. Should not kick off loaders this time.
+        mHandler.initLocation(intent);
+
+        // Verify that the loaders were not started.
+        assertNull(mActivity.supportLoaderManager.getLoader(LoaderIds.ROOTS));
+        assertNull(mActivity.supportLoaderManager.getLoader(LoaderIds.SHORTCUTS));
 
         mEnv.beforeAsserts();
 
+        // Verify that it launched to the Screenshots shortcut.
         mActivity.shortcutPicked.assertCalled();
-        ShortcutInfo shortcut = mActivity.shortcutPicked.getLastValue();
-        assertNotNull(shortcut);
-        assertEquals(TestProvidersAccess.SCREENSHOTS_SHORTCUT.getUri(), shortcut.getUri());
+        ShortcutInfo shortcut2 = mActivity.shortcutPicked.getLastValue();
+        assertNotNull(shortcut2);
+        assertEquals(TestProvidersAccess.SCREENSHOTS_SHORTCUT.getUri(), shortcut2.getUri());
     }
+
 
     @Test
     @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_HOME_SCREEN_FILES_RO})
@@ -963,10 +1003,38 @@ public class ActionHandlerTest {
 
         mHandler.initLocation(intent);
 
+        Loader<Collection<RootInfo>> rootsLoader =
+                mActivity.supportLoaderManager.getLoader(LoaderIds.ROOTS);
+        assertNotNull(rootsLoader);
+        ((Loader.OnLoadCompleteListener)
+                        mActivity.supportLoaderManager.getListener(LoaderIds.ROOTS))
+                .onLoadComplete(rootsLoader, new ArrayList<>());
+
+        Loader<Collection<ShortcutInfo>> shortcutsLoader =
+                mActivity.supportLoaderManager.getLoader(LoaderIds.SHORTCUTS);
+        assertNotNull(shortcutsLoader);
+        ((Loader.OnLoadCompleteListener)
+                        mActivity.supportLoaderManager.getListener(LoaderIds.SHORTCUTS))
+                .onLoadComplete(shortcutsLoader, new ArrayList<>());
+
         mEnv.beforeAsserts();
 
         mActivity.shortcutPicked.assertNotCalled();
         assertRootPicked(TestProvidersAccess.DOWNLOADS.getUri());
+    }
+
+    @Test
+    @DisableFlags({Flags.FLAG_HOME_SCREEN_FILES_RO})
+    public void testInitLocation_LaunchToScreenshots_FlagDisabled() throws Exception {
+        Intent intent = mActivity.getIntent();
+        intent.setAction(Intent.ACTION_VIEW);
+        intent.setData(Uri.parse(Providers.SCREENSHOTS_URI));
+
+        mHandler.initLocation(intent);
+
+        // Verify that the loaders were not started because the flag is disabled.
+        assertNull(mActivity.supportLoaderManager.getLoader(LoaderIds.ROOTS));
+        assertNull(mActivity.supportLoaderManager.getLoader(LoaderIds.SHORTCUTS));
     }
 
     @Test
