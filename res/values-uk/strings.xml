@@ -46,7 +46,8 @@
     <string name="menu_save" msgid="5195367497138965168">"Зберегти"</string>
     <string name="menu_share" msgid="4307140947108068356">"Надіслати"</string>
     <string name="menu_delete" msgid="1022254131543256626">"Видалити"</string>
-    <string name="menu_permanently_delete" msgid="7144967435018939304">"Видалити назавжди"</string>
+    <!-- no translation found for menu_permanently_delete (981952018203371863) -->
+    <skip />
     <string name="menu_move_to_trash" msgid="1809017212900920775">"Перемістити в кошик"</string>
     <string name="menu_restore_from_trash" msgid="6335501796145576127">"Відновити"</string>
     <string name="menu_select_all" msgid="7600576812185570403">"Вибрати все"</string>
@@ -150,6 +151,7 @@
     <string name="no_application_dialog_message" msgid="5444094365658346573">"Немає підтримуваних додатків. Спробуйте завантажити додаток із Play Маркету."</string>
     <string name="no_application_dialog_button" msgid="5317480122655874659">"Пошук у Play Маркеті"</string>
     <string name="share_via" msgid="8725082736005677161">"Надіслати через"</string>
+    <string name="homescreen_operations_notification_label" msgid="216955963017815961">"Файли на головному екрані"</string>
     <string name="copy_notification_title" msgid="52256435625098456">"Копіювання файлів"</string>
     <string name="compress_notification_title" msgid="6830195148113751021">"Файли стискаються"</string>
     <string name="zip_notification_title" msgid="2858653527172763548">"Архівування файлів"</string>
@@ -290,7 +292,11 @@
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"Докладніше"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="CURRENTBYTES">%1$s</xliff:g> з <xliff:g id="TOTALBYTES">%2$s</xliff:g>"</string>
     <string name="copy_completed" msgid="3749037014674785400">"Скопійовано"</string>
+    <!-- no translation found for copy_completed_with_skipped (2074747401321923428) -->
+    <skip />
     <string name="move_completed" msgid="3981250605092729273">"Переміщено"</string>
+    <!-- no translation found for move_completed_with_skipped (2193540070385616554) -->
+    <skip />
     <string name="delete_completed" msgid="4149401155614626199">"Видалено"</string>
     <string name="compress_completed" msgid="6522047921428919799">"Заархівовано"</string>
     <string name="extract_completed" msgid="8824595789915249972">"Видобуто"</string>
@@ -332,8 +338,14 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"Видалити назавжди?"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{Файл \"<xliff:g id="NAME">{name}</xliff:g>\" буде видалено назавжди. Цю дію не можна скасувати.}one{# файл буде видалено назавжди. Цю дію не можна скасувати.}few{# файли буде видалено назавжди. Цю дію не можна скасувати.}many{# файлів буде видалено назавжди. Цю дію не можна скасувати.}other{# файлу буде видалено назавжди. Цю дію не можна скасувати.}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{Файл \"<xliff:g id="NAME">{name}</xliff:g>\" буде видалено назавжди. Цю дію не можна скасувати.}one{# файл у кошику буде видалено назавжди. Цю дію не можна скасувати.}few{# файли в кошику буде видалено назавжди. Цю дію не можна скасувати.}many{# файлів у кошику буде видалено назавжди. Цю дію не можна скасувати.}other{# файлу в кошику буде видалено назавжди. Цю дію не можна скасувати.}}"</string>
-    <string name="delete_confirmation_title_non_local_roots" msgid="4716959317322789376">"{count,plural, =1{Видалити об’єкт?}one{Видалити # об’єкт?}few{Видалити # об’єкти?}many{Видалити # об’єктів?}other{Видалити # об’єкта?}}"</string>
-    <string name="delete_confirmation_message_non_local_roots" msgid="4481530122766703061">"{count,plural, =1{Об’єкт \"<xliff:g id="NAME">{name}</xliff:g>\" буде видалено. Залежно від місця зберігання об’єкт може бути переміщено в кошик або видалено назавжди.}one{# об’єкт буде видалено. Залежно від місця зберігання об’єкти може бути переміщено в кошик або видалено назавжди.}few{# об’єкти буде видалено. Залежно від місця зберігання об’єкти може бути переміщено в кошик або видалено назавжди.}many{# об’єктів буде видалено. Залежно від місця зберігання об’єкти може бути переміщено в кошик або видалено назавжди.}other{# об’єкта буде видалено. Залежно від місця зберігання об’єкти може бути переміщено в кошик або видалено назавжди.}}"</string>
+    <!-- no translation found for delete_confirmation_title_non_local_roots (4495498157364082591) -->
+    <skip />
+    <!-- no translation found for delete_confirmation_message_non_local_roots (2436874284470655082) -->
+    <skip />
+    <!-- no translation found for committal_deletion_dialog_action_button (4629291448726548316) -->
+    <skip />
+    <!-- no translation found for non_committal_deletion_dialog_action_button (7263211436244133340) -->
+    <skip />
     <string name="images_shortcut_label" msgid="2545168016070493574">"Зображення"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"Не вдається відкрити архів для перегляду. Файл пошкоджено або має непідтримуваний формат."</string>
     <string name="name_conflict" msgid="28407269328862986">"Файл із такою назвою вже існує."</string>

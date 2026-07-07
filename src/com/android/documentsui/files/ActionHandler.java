@@ -31,6 +31,7 @@ import android.content.ClipData;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.Trace;
 import android.provider.DocumentsContract;
 import android.util.Log;
@@ -38,6 +39,8 @@ import android.view.DragEvent;
 
 import androidx.annotation.VisibleForTesting;
 import androidx.fragment.app.FragmentActivity;
+import androidx.loader.app.LoaderManager;
+import androidx.loader.content.Loader;
 import androidx.recyclerview.selection.ItemDetailsLookup.ItemDetails;
 import androidx.recyclerview.selection.Selection;
 
@@ -69,9 +72,12 @@ import com.android.documentsui.clipping.ClipperSupportedDestination;
 import com.android.documentsui.clipping.DocumentClipper;
 import com.android.documentsui.clipping.UrisSupplier;
 import com.android.documentsui.dirlist.AnimationView;
+import com.android.documentsui.loaders.LoaderIds;
 import com.android.documentsui.peek.PeekViewManager;
 import com.android.documentsui.queries.SearchViewManager;
 import com.android.documentsui.roots.ProvidersAccess;
+import com.android.documentsui.roots.RootsLoader;
+import com.android.documentsui.roots.ShortcutsLoader;
 import com.android.documentsui.services.FileOperation;
 import com.android.documentsui.services.FileOperationService;
 import com.android.documentsui.services.FileOperations;
@@ -79,6 +85,7 @@ import com.android.documentsui.util.FlagUtils;
 import com.android.modules.utils.build.SdkLevel;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -100,6 +107,8 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
     private final ActivityConfig mConfig;
     private final DocumentClipper mClipper;
     private final DragAndDropManager mDragAndDropManager;
+
+    private boolean mHasLoadedShortcuts = false;
 
     ActionHandler(
             T activity,
@@ -216,7 +225,7 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
 
     private void pasteIntoFolder(RootInfo root, @Nullable DocumentInfo doc) {
         DocumentStack stack = new DocumentStack(root, doc);
-        mClipper.copyFromClipboard(doc, stack, mDialogs::showFileOperationStatus);
+        mClipper.copyFromClipboard(doc, stack, mDocs, mDialogs::showFileOperationStatus);
     }
 
     @Override
@@ -252,7 +261,7 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
     // TODO: Make this private and make tests call openDocument(DocumentDetails, int, int) instead.
     @VisibleForTesting
     public boolean openDocument(DocumentInfo doc, @ViewType int type, @ViewType int fallback) {
-        if (!doc.isContainer()) {
+        if (isUseMaterial3FlagEnabled() && !doc.isContainer()) {
             Metrics.logFileOpenSampled(doc, mSearchMgr.getSearchResultType(doc));
         }
         // Opening an item in the trash root is not allowed.
@@ -765,11 +774,22 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
     }
 
     private boolean launchToScreenshots(Intent intent) {
+        if (!isHomeScreenFilesFlagEnabled()) {
+            return false;
+        }
         String action = intent.getAction();
         if (Intent.ACTION_VIEW.equals(action)) {
             Uri uri = intent.getData();
             if (uri != null && uri.equals(Uri.parse(Providers.SCREENSHOTS_URI))) {
-                loadShortcut(uri, UserId.DEFAULT_USER);
+                if (!mHasLoadedShortcuts) {
+                    loadRootsAndShortcuts(
+                            () -> {
+                                mHasLoadedShortcuts = true;
+                                loadShortcut(intent.getData(), UserId.DEFAULT_USER);
+                            });
+                } else {
+                    loadShortcut(uri, UserId.DEFAULT_USER);
+                }
                 return true;
             }
         }
@@ -895,7 +915,9 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
     public void showChooserForDoc(DocumentInfo doc) {
         assert(!doc.isDirectory());
 
-        Metrics.logFileOpenSampled(doc, mSearchMgr.getSearchResultType(doc));
+        if (isUseMaterial3FlagEnabled()) {
+            Metrics.logFileOpenSampled(doc, mSearchMgr.getSearchResultType(doc));
+        }
 
         if (manageDocument(doc)) {
             Log.w(TAG, "Open with is not yet supported for managed doc.");
@@ -946,5 +968,46 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
         List<DocumentInfo> documentInfos = new ArrayList<>();
         documentInfos.add(doc);
         FileOpenFromTrashDialogFragment.show(mActivity.getSupportFragmentManager(), documentInfos);
+    }
+
+    private void loadRootsAndShortcuts(Runnable callback) {
+        final LoaderManager.LoaderCallbacks<Collection<ShortcutInfo>> shortcutsCallbacks =
+                new LoaderManager.LoaderCallbacks<>() {
+                    @Override
+                    public Loader<Collection<ShortcutInfo>> onCreateLoader(int id, Bundle args) {
+                        return new ShortcutsLoader(mActivity, mProviders, getSelectedUser());
+                    }
+
+                    @Override
+                    public void onLoadFinished(
+                            Loader<Collection<ShortcutInfo>> loader,
+                            Collection<ShortcutInfo> shortcuts) {
+                        callback.run();
+                    }
+
+                    @Override
+                    public void onLoaderReset(Loader<Collection<ShortcutInfo>> loader) {}
+                };
+
+        final LoaderManager.LoaderCallbacks<Collection<RootInfo>> rootsCallbacks =
+                new LoaderManager.LoaderCallbacks<>() {
+                    @Override
+                    public Loader<Collection<RootInfo>> onCreateLoader(int id, Bundle args) {
+                        return new RootsLoader(mActivity, mProviders, mState);
+                    }
+
+                    @Override
+                    public void onLoadFinished(
+                            Loader<Collection<RootInfo>> loader, Collection<RootInfo> roots) {
+                        mActivity
+                                .getSupportLoaderManager()
+                                .restartLoader(LoaderIds.SHORTCUTS, null, shortcutsCallbacks);
+                    }
+
+                    @Override
+                    public void onLoaderReset(Loader<Collection<RootInfo>> loader) {}
+                };
+
+        mActivity.getSupportLoaderManager().restartLoader(LoaderIds.ROOTS, null, rootsCallbacks);
     }
 }

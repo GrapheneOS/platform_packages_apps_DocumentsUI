@@ -46,7 +46,8 @@
     <string name="menu_save" msgid="5195367497138965168">"Сачувај"</string>
     <string name="menu_share" msgid="4307140947108068356">"Дели"</string>
     <string name="menu_delete" msgid="1022254131543256626">"Избриши"</string>
-    <string name="menu_permanently_delete" msgid="7144967435018939304">"Избриши заувек"</string>
+    <!-- no translation found for menu_permanently_delete (981952018203371863) -->
+    <skip />
     <string name="menu_move_to_trash" msgid="1809017212900920775">"Премести у отпад"</string>
     <string name="menu_restore_from_trash" msgid="6335501796145576127">"Врати"</string>
     <string name="menu_select_all" msgid="7600576812185570403">"Изабери све"</string>
@@ -150,6 +151,7 @@
     <string name="no_application_dialog_message" msgid="5444094365658346573">"Није инсталирана ниједна подржана апликација. Пробајте да инсталирате неку из Play продавнице."</string>
     <string name="no_application_dialog_button" msgid="5317480122655874659">"Претражи Play продавницу"</string>
     <string name="share_via" msgid="8725082736005677161">"Дељење преко"</string>
+    <string name="homescreen_operations_notification_label" msgid="216955963017815961">"Фајлови на почетном екрану"</string>
     <string name="copy_notification_title" msgid="52256435625098456">"Копирамо датотеке"</string>
     <string name="compress_notification_title" msgid="6830195148113751021">"Датотеке се компримују"</string>
     <string name="zip_notification_title" msgid="2858653527172763548">"Фајлови се зипују"</string>
@@ -279,7 +281,11 @@
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"Погледајте детаље"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="CURRENTBYTES">%1$s</xliff:g> <xliff:g id="TOTALBYTES">%2$s</xliff:g>"</string>
     <string name="copy_completed" msgid="3749037014674785400">"Копирано"</string>
+    <!-- no translation found for copy_completed_with_skipped (2074747401321923428) -->
+    <skip />
     <string name="move_completed" msgid="3981250605092729273">"Премештено"</string>
+    <!-- no translation found for move_completed_with_skipped (2193540070385616554) -->
+    <skip />
     <string name="delete_completed" msgid="4149401155614626199">"Избрисано"</string>
     <string name="compress_completed" msgid="6522047921428919799">"Зиповано"</string>
     <string name="extract_completed" msgid="8824595789915249972">"Издвојено"</string>
@@ -319,8 +325,14 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"Желите ли да избришете заувек?"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{Фајл <xliff:g id="NAME">{name}</xliff:g> ће бити избрисан заувек. То не може да се опозове.}one{# ставка ће бити избрисана заувек. То не може да се опозове.}few{# ставке ће бити избрисане заувек. То не може да се опозове.}other{# ставка ће бити избрисано заувек. То не може да се опозове.}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{Фајл <xliff:g id="NAME">{name}</xliff:g> ће бити избрисан заувек. То не може да се опозове.}one{# ставка у отпаду ће бити избрисана заувек. То не може да се опозове.}few{# ставке у отпаду ће бити избрисане заувек. То не може да се опозове.}other{# ставки у отпаду ће бити избрисано заувек. То не може да се опозове.}}"</string>
-    <string name="delete_confirmation_title_non_local_roots" msgid="4716959317322789376">"{count,plural, =1{Желите да избришете ставку?}one{Желите да избришете # ставку?}few{Желите да избришете # ставке?}other{Желите да избришете # ставки?}}"</string>
-    <string name="delete_confirmation_message_non_local_roots" msgid="4481530122766703061">"{count,plural, =1{Ставка <xliff:g id="NAME">{name}</xliff:g> ће бити избрисана. У зависности од локације ставке, она може да се премести у отпад или да буде трајно избрисана.}one{# ставка ће бити избрисана. У зависности од локације ставки, оне могу да се преместе у отпад или да буду трајно избрисане.}few{# ставке ће бити избрисане. У зависности од локације ставки, оне могу да се преместе у отпад или да буду трајно избрисане.}other{# ставки ће бити избрисано. У зависности од локације ставки, оне могу да се преместе у отпад или да буду трајно избрисане.}}"</string>
+    <!-- no translation found for delete_confirmation_title_non_local_roots (4495498157364082591) -->
+    <skip />
+    <!-- no translation found for delete_confirmation_message_non_local_roots (2436874284470655082) -->
+    <skip />
+    <!-- no translation found for committal_deletion_dialog_action_button (4629291448726548316) -->
+    <skip />
+    <!-- no translation found for non_committal_deletion_dialog_action_button (7263211436244133340) -->
+    <skip />
     <string name="images_shortcut_label" msgid="2545168016070493574">"Слике"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"Отварање архиве за прегледање није успело. Датотека је оштећена или је у неподржаном формату."</string>
     <string name="name_conflict" msgid="28407269328862986">"Датотека са овим називом већ постоји."</string>

@@ -46,7 +46,8 @@
     <string name="menu_save" msgid="5195367497138965168">"সেভ করুন"</string>
     <string name="menu_share" msgid="4307140947108068356">"শেয়ার করুন"</string>
     <string name="menu_delete" msgid="1022254131543256626">"মুছুন"</string>
-    <string name="menu_permanently_delete" msgid="7144967435018939304">"স্থায়ীভাবে মুছুন"</string>
+    <!-- no translation found for menu_permanently_delete (981952018203371863) -->
+    <skip />
     <string name="menu_move_to_trash" msgid="1809017212900920775">"ট্র্যাশে পাঠান"</string>
     <string name="menu_restore_from_trash" msgid="6335501796145576127">"ফিরিয়ে আনুন"</string>
     <string name="menu_select_all" msgid="7600576812185570403">"সবগুলি বেছে নিন"</string>
@@ -150,6 +151,7 @@
     <string name="no_application_dialog_message" msgid="5444094365658346573">"কাজ করে এমন কোনও অ্যাপ ইনস্টল করা নেই। Play Store থেকে একটি ইনস্টল করার চেষ্টা করুন।"</string>
     <string name="no_application_dialog_button" msgid="5317480122655874659">"Play Store-এ সার্চ করুন"</string>
     <string name="share_via" msgid="8725082736005677161">"এর মাধ্যমে শেয়ার করুন"</string>
+    <string name="homescreen_operations_notification_label" msgid="216955963017815961">"হোম স্ক্রিনে ফাইল"</string>
     <string name="copy_notification_title" msgid="52256435625098456">"ফাইলগুলি কপি করা হচ্ছে"</string>
     <string name="compress_notification_title" msgid="6830195148113751021">"ফাইলগুলি"</string>
     <string name="zip_notification_title" msgid="2858653527172763548">"ফাইল জিপ করা হচ্ছে"</string>
@@ -268,7 +270,11 @@
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"বিবরণ দেখুন"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="TOTALBYTES">%2$s</xliff:g>-এর মধ্যে <xliff:g id="CURRENTBYTES">%1$s</xliff:g>"</string>
     <string name="copy_completed" msgid="3749037014674785400">"কপি করা হয়েছে"</string>
+    <!-- no translation found for copy_completed_with_skipped (2074747401321923428) -->
+    <skip />
     <string name="move_completed" msgid="3981250605092729273">"সরানো হয়েছে"</string>
+    <!-- no translation found for move_completed_with_skipped (2193540070385616554) -->
+    <skip />
     <string name="delete_completed" msgid="4149401155614626199">"মোছা হয়েছে"</string>
     <string name="compress_completed" msgid="6522047921428919799">"জিপ করা হয়েছে"</string>
     <string name="extract_completed" msgid="8824595789915249972">"এক্সট্র্যাক্ট করা হয়েছে"</string>
@@ -306,8 +312,14 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"চিরদিনের জন্য মুছে ফেলতে চান?"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{“<xliff:g id="NAME">{name}</xliff:g>” চিরদিনের জন্য মুছে ফেলা হবে। এটি আগের অবস্থায় ফেরানো যাবে না।}one{#টি আইটেম চিরদিনের জন্য মুছে ফেলা হবে। এটি আগের অবস্থায় ফেরানো যাবে না।}other{#টি আইটেম চিরদিনের জন্য মুছে ফেলা হবে। এটি আগের অবস্থায় ফেরানো যাবে না।}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{“<xliff:g id="NAME">{name}</xliff:g>” চিরদিনের জন্য মুছে ফেলা হবে। এটি আগের অবস্থায় ফেরানো যাবে না।}one{ট্র্যাশে থাকা #টি আইটেম চিরদিনের জন্য মুছে যাবে। এটি আগের অবস্থায় ফেরানো যাবে না।}other{ট্র্যাশে থাকা #টি আইটেম চিরদিনের জন্য মুছে যাবে। এটি আগের অবস্থায় ফেরানো যাবে না।}}"</string>
-    <string name="delete_confirmation_title_non_local_roots" msgid="4716959317322789376">"{count,plural, =1{আইটেম মুছতে চান?}one{#টি আইটেম মুছতে চান?}other{#টি আইটেম মুছতে চান?}}"</string>
-    <string name="delete_confirmation_message_non_local_roots" msgid="4481530122766703061">"{count,plural, =1{“<xliff:g id="NAME">{name}</xliff:g>” মুছে ফেলা হবে। আইটেমের লোকেশনের উপর নির্ভর করে, এটি ট্র্যাশে সরানো বা স্থায়ীভাবে মুছে ফেলা হতে পারে।}one{#টি আইটেম মুছে ফেলা হবে। আইটেমের লোকেশনের উপর নির্ভর করে, এগুলি ট্র্যাশে সরানো বা স্থায়ীভাবে মুছে ফেলা হতে পারে।}other{#টি আইটেম মুছে ফেলা হবে। আইটেমের লোকেশনের উপর নির্ভর করে, এগুলি ট্র্যাশে সরানো বা স্থায়ীভাবে মুছে ফেলা হতে পারে।}}"</string>
+    <!-- no translation found for delete_confirmation_title_non_local_roots (4495498157364082591) -->
+    <skip />
+    <!-- no translation found for delete_confirmation_message_non_local_roots (2436874284470655082) -->
+    <skip />
+    <!-- no translation found for committal_deletion_dialog_action_button (4629291448726548316) -->
+    <skip />
+    <!-- no translation found for non_committal_deletion_dialog_action_button (7263211436244133340) -->
+    <skip />
     <string name="images_shortcut_label" msgid="2545168016070493574">"ছবি"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"ব্রাউজ করার জন্য আর্কাইভ খোলা গেল না৷ হয় ফাইলটি ক্ষতিগ্রস্ত বা কোনো অসমর্থিত বিন্যাসে রয়েছে৷"</string>
     <string name="name_conflict" msgid="28407269328862986">"এই নামে আগেই আর একটি ফাইল আছে।"</string>

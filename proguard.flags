@@ -116,6 +116,8 @@
   int drawer_layout;
   int inspector_details_view;
   int job_progress_panel_title;
+  int menu_item_root;
+  int menu_recycler_view;
   int option_menu_create_dir;
   int option_menu_debug;
   int option_menu_extract_all;
@@ -142,7 +144,6 @@
   int tabs_container;
   int thumbnail;
   int toolbar;
-  int menu_item_root;
 }
 -keep class com.android.documentsui.R$layout {
   int apps_row;

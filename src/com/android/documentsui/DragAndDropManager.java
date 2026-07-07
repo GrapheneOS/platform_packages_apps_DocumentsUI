@@ -914,6 +914,7 @@ public interface DragAndDropManager {
             private final boolean mIsSrcRootRecents;
             private final Executor mMainThreadExecutor;
             private final CompletableFuture<Integer> mOpType;
+            private final DocumentsAccess mDocs;
 
             private DropOperation(
                     @Nullable Permissions permissions,
@@ -937,6 +938,7 @@ public interface DragAndDropManager {
                 mIsSrcRootTrash = isSrcRootTrash;
                 mIsSrcRootRecents = isSrcRootRecents;
                 mMainThreadExecutor = mainThreadExecutor;
+                mDocs = docs;
 
                 mClipData = rewriteAsync(permissions, clipData, bgThreadExecutor, docs, providers);
                 mOpType = calculateOpTypeAsync(bgThreadExecutor, isCtrlPressed, mustBeCopied);
@@ -1250,7 +1252,7 @@ public interface DragAndDropManager {
                     return;
                 }
 
-                mClipper.copyFromClipData(dstStack, clipData, opType, callback);
+                mClipper.copyFromClipData(dstStack, clipData, opType, mDocs, callback);
             }
 
             private @Nullable Set<String> getChildDocumentIds(RootInfo root, String docId) {

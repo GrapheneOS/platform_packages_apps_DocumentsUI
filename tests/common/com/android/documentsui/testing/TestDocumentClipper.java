@@ -22,6 +22,7 @@ import android.util.Pair;
 
 import androidx.recyclerview.selection.Selection;
 
+import com.android.documentsui.DocumentsAccess;
 import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.DocumentStack;
 import com.android.documentsui.clipping.DocumentClipper;
@@ -103,31 +104,47 @@ public class TestDocumentClipper implements DocumentClipper {
     }
 
     @Override
-    public void copyFromClipboard(DocumentInfo destination, DocumentStack docStack,
+    public void copyFromClipboard(
+            DocumentInfo destination,
+            DocumentStack docStack,
+            DocumentsAccess docsAccess,
             Callback callback) {
         copyFromClip.accept(Pair.create(new DocumentStack(docStack, destination), primaryClip));
     }
 
     @Override
-    public void copyFromClipboard(DocumentStack docStack, Callback callback) {
+    public void copyFromClipboard(
+            DocumentStack docStack, DocumentsAccess docsAccess, Callback callback) {
         copyFromClip.accept(Pair.create(docStack, primaryClip));
     }
 
     @Override
-    public void copyFromClipData(DocumentInfo destination, DocumentStack docStack,
-            ClipData clipData, Callback callback) {
+    public void copyFromClipData(
+            DocumentInfo destination,
+            DocumentStack docStack,
+            ClipData clipData,
+            DocumentsAccess docsAccess,
+            Callback callback) {
         copyFromClip.accept(Pair.create(new DocumentStack(docStack, destination), clipData));
     }
 
     @Override
-    public void copyFromClipData(DocumentStack dstStack, ClipData clipData,
-            @OpType int opType, Callback callback) {
+    public void copyFromClipData(
+            DocumentStack dstStack,
+            ClipData clipData,
+            @OpType int opType,
+            DocumentsAccess docsAccess,
+            Callback callback) {
         copyFromClip.accept(Pair.create(dstStack, clipData));
         this.opType.accept(opType);
     }
 
     @Override
-    public void copyFromClipData(DocumentStack docStack, ClipData clipData, Callback callback) {
+    public void copyFromClipData(
+            DocumentStack docStack,
+            ClipData clipData,
+            DocumentsAccess docsAccess,
+            Callback callback) {
         copyFromClip.accept(Pair.create(docStack, clipData));
     }
 

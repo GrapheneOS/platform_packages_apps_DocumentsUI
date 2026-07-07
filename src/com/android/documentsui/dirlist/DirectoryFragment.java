@@ -152,6 +152,7 @@ import com.android.documentsui.clipping.UrisSupplier;
 import com.android.documentsui.dirlist.AnimationView.AnimationType;
 import com.android.documentsui.dirlist.AnimationView.OnSizeChangedListener;
 import com.android.documentsui.picker.PickActivity;
+import com.android.documentsui.prefs.LocalPreferences;
 import com.android.documentsui.services.FileOperation;
 import com.android.documentsui.services.FileOperationService;
 import com.android.documentsui.services.FileOperationService.OpType;
@@ -312,13 +313,19 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
     private long mLastActivationTapTime;
 
     private SortModel.UpdateListener mSortListener =
-            (model, updateType) -> {
+            (sortModel, updateType) -> {
                 // Only when sort order has changed do we need to trigger another loading.
                 if ((updateType & SortModel.UPDATE_TYPE_SORTING) != 0) {
+                    if (!isLastModifiedSortPreferred()) {
+                        LocalPreferences.setSortingOrder(
+                                getContext(),
+                                sortModel.getSortedDimensionId(),
+                                sortModel.getCurrentSortDirection());
+                    }
                     // Attempt to re-sort the model in-place. If the model is backed by an
                     // InMemorySortingCursorWrapper, this will update the view immediately without
                     // requiring a background loader refresh.
-                    if (mModel.reSort(model.getSortedDimension())) {
+                    if (mModel.reSort(sortModel.getSortedDimension())) {
                         return;
                     }
 
@@ -936,15 +943,8 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
         boolean svelte = am.isLowRamDevice() && (mState.stack.isRecents());
         mIconHelper.setThumbnailsEnabled(!svelte);
 
-        // If mDocument is null, we sort it by last modified by default because it's in Recents.
-        final boolean prefersLastModified =
-                (mLocalState.mDocument == null)
-                        || mLocalState.mDocument.prefersSortByLastModified();
-        // Call this before adding the listener to avoid restarting the loader one more time
-        mState.sortModel.setDefaultDimension(
-                prefersLastModified
-                        ? SortModel.SORT_DIMENSION_ID_DATE
-                        : SortModel.SORT_DIMENSION_ID_TITLE);
+        // Call this before adding the listener to avoid restarting the loader one more time.
+        setSortingOrder();
 
         // Kick off loader at least once
         mActions.loadDocumentsForCurrentStack();
@@ -975,6 +975,57 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
         }
 
         getContext().registerReceiver(mSdCardBroadcastReceiver, getSdCardStateChangeFilter());
+    }
+
+    private void setSortingOrder() {
+        final boolean prefersLastModified = isLastModifiedSortPreferred();
+        if (!isUseMaterial3FlagEnabled()) {
+            mState.sortModel.setDefaultDimension(
+                    prefersLastModified
+                            ? SortModel.SORT_DIMENSION_ID_DATE
+                            : SortModel.SORT_DIMENSION_ID_TITLE);
+            return;
+        }
+
+        if (prefersLastModified) {
+            // Do not use setDefaultDimension() here because it does nothing once the sort order
+            // has already been changed by the user (`mIsUserSpecified` in `SortModel`). What we
+            // want here is whether the user has changed sorting or not, we always force the sorting
+            // to Date in certain roots.
+            SortDimension dateDimension =
+                    mState.sortModel.getDimensionById(SortModel.SORT_DIMENSION_ID_DATE);
+            mState.sortModel.sortByUser(
+                    dateDimension.getId(), dateDimension.getDefaultSortDirection());
+            return;
+        }
+        // Read saved sorting order from the local preference.
+        boolean useSavedSortingOrder = false;
+        int savedDimensionId =
+                LocalPreferences.getSortDimensionId(
+                        getContext(), SortModel.SORT_DIMENSION_ID_UNKNOWN);
+        if (savedDimensionId != SortModel.SORT_DIMENSION_ID_UNKNOWN) {
+            SortDimension savedDimension = mState.sortModel.getDimensionById(savedDimensionId);
+            if (savedDimension == null) {
+                Log.w(TAG, "invalid sorting dimension saved in local preference, clearing it.");
+                LocalPreferences.clearSortingOrder(getContext());
+            } else {
+                useSavedSortingOrder = true;
+                int savedDirection =
+                        LocalPreferences.getSortDirection(
+                                getContext(), savedDimension.getDefaultSortDirection());
+                mState.sortModel.sortByUser(savedDimensionId, savedDirection);
+            }
+        }
+        if (!useSavedSortingOrder) {
+            // No Saved sorting preference or the saved preference is not valid, fallback to
+            // default sorting.
+            mState.sortModel.setDefaultDimension(SortModel.SORT_DIMENSION_ID_TITLE);
+        }
+    }
+
+    private boolean isLastModifiedSortPreferred() {
+        // If mDocument is null, we sort it by last modified by default because it's in Recents.
+        return (mLocalState.mDocument == null) || mLocalState.mDocument.prefersSortByLastModified();
     }
 
     private DocumentsAdapter getModelBackedDocumentsAdapter() {
@@ -2046,6 +2097,7 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
         // stack. No need for a destination DocumentInfo.
         mClipper.copyFromClipboard(
                 mState.stack,
+                mActivity.getDocumentsAccess(),
                 (status, opType, docCount) -> {
                     mInjector.dialogs.showFileOperationStatus(status, opType, docCount);
                     Trace.endAsyncSection("DirectoryFragment#pasteFromClipboard", cookie);
@@ -2069,6 +2121,7 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
         mClipper.copyFromClipboard(
                 destination,
                 mState.stack,
+                mActivity.getDocumentsAccess(),
                 mInjector.dialogs::showFileOperationStatus);
         getBaseActivity().invalidateOptionsMenu();
     }
