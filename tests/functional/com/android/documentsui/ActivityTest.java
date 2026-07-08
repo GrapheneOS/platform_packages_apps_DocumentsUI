@@ -42,6 +42,7 @@ import androidx.test.uiautomator.Configurator;
 import androidx.test.uiautomator.StaleObjectException;
 import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.UiObject2;
+import androidx.test.uiautomator.Until;
 
 import com.android.documentsui.base.Features;
 import com.android.documentsui.base.RootInfo;
@@ -251,7 +252,7 @@ public abstract class ActivityTest<T extends Activity> extends ActivityInstrumen
         // Optimistically attempt to launch the activity. This avoids expensive UI cleanup
         // and background task scanning in the common case where the launch is successful.
         launchActivity();
-        if (!context.getPackageName().equals(device.getCurrentPackageName())) {
+        if (!device.wait(Until.hasObject(By.pkg(context.getPackageName())), TIMEOUT)) {
             // If the app failed to reach the foreground, something is obscuring the UI.
             // Perform a robust cleanup (Home, force-stop apps, Back) and retry the launch.
             clearObscuringWindows(

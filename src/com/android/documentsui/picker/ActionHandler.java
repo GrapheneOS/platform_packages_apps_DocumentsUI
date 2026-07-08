@@ -481,7 +481,7 @@ public class ActionHandler<T extends FragmentActivity & Addons> extends Abstract
                 break;
             case ACTION_PICK_COPY_DESTINATION:
                 result = pickTarget.derivedUri;
-                finishPicking(result);
+                finishPicking(pickTarget, result);
                 break;
             default:
                 // Should not be reached
@@ -516,14 +516,14 @@ public class ActionHandler<T extends FragmentActivity & Addons> extends Abstract
         assert (mState.action == ACTION_CREATE);
         mInjector.pickResult.increaseActionCount();
         new CreatePickedDocumentTask(
-                mActivity,
-                mDocs,
-                mLastAccessed,
-                mState.stack,
-                mimeType,
-                displayName,
-                inProgressStateListener,
-                this::onPickFinished)
+                        mActivity,
+                        mDocs,
+                        mLastAccessed,
+                        mState.stack,
+                        mimeType,
+                        displayName,
+                        inProgressStateListener,
+                        (uri) -> onPickFinished(null, uri))
                 .executeOnExecutor(getExecutorForCurrentDirectory());
     }
 
@@ -539,7 +539,7 @@ public class ActionHandler<T extends FragmentActivity & Addons> extends Abstract
         if (mFeatures.isOverwriteConfirmationEnabled()) {
             mInjector.dialogs.confirmAction(fm, replaceTarget, ConfirmFragment.TYPE_OVERWRITE);
         } else {
-            finishPicking(replaceTarget.getDocumentUri());
+            finishPicking(replaceTarget, replaceTarget.getDocumentUri());
         }
     }
 
@@ -557,21 +557,23 @@ public class ActionHandler<T extends FragmentActivity & Addons> extends Abstract
         mActivity.finish();
     }
 
-    void finishPicking(Uri... docs) {
+    void finishPicking(@Nullable DocumentInfo info, Uri... docs) {
         new SetLastAccessedStackTask(
-                mActivity,
-                mLastAccessed,
-                mState.stack,
-                () -> {
-                    onPickFinished(docs);
-                }
-        ).executeOnExecutor(getExecutorForCurrentDirectory());
+                        mActivity,
+                        mLastAccessed,
+                        mState.stack,
+                        () -> {
+                            onPickFinished(info, docs);
+                        })
+                .executeOnExecutor(getExecutorForCurrentDirectory());
     }
 
-    private void onPickFinished(Uri... uris) {
+    private void onPickFinished(@Nullable DocumentInfo info, Uri... uris) {
         if (DEBUG) {
             Log.d(TAG, "onFinished() " + Arrays.toString(uris));
         }
+
+        mInjector.pickResult.setSearchResultType(mSearchMgr.getSearchResultType(info));
 
         // When browsing a specific provider (cwd != null), all picked URIs must match that
         // provider's authority to prevent cross-authority leaks; DocumentsProvider methods

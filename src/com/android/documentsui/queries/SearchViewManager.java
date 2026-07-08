@@ -1130,9 +1130,11 @@ public class SearchViewManager implements
      * @param document the search result file.
      * @return A metric enum showing what type of search result the given document was.
      */
-    public @MetricConsts.SearchResultType int getSearchResultType(DocumentInfo document) {
+    public @MetricConsts.SearchResultType int getSearchResultType(@Nullable DocumentInfo document) {
         if (isTextSearching()) {
-            if (FlagUtils.isUseLocalSearchProviderEnabled()
+            if (document != null
+                    && mCurrentSearch != null
+                    && FlagUtils.isUseLocalSearchProviderEnabled()
                     && Providers.isSystemProvider(document.authority)
                     && !document.displayName
                             .toLowerCase(Locale.getDefault())

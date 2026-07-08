@@ -79,7 +79,7 @@ public class ConfirmFragment extends DocumentsUIDialogFragment {
                         getRes(R.string.overwrite_file_confirmation_positive_button),
                         (DialogInterface dialog, int id) -> {
                             pickResult.increaseActionCount();
-                            mActions.finishPicking(mTarget.getDocumentUri());
+                            mActions.finishPicking(mTarget, mTarget.getDocumentUri());
                         });
                 break;
             case TYPE_OPEN_TREE:
@@ -103,7 +103,7 @@ public class ConfirmFragment extends DocumentsUIDialogFragment {
                         getRes(R.string.allow),
                         (DialogInterface dialog, int id) -> {
                             pickResult.increaseActionCount();
-                            mActions.finishPicking(treeUri);
+                            mActions.finishPicking(mTarget, treeUri);
                         });
                 break;
 

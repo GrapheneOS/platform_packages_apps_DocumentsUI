@@ -403,7 +403,8 @@ public final class Metrics {
                 result.isSearching(),
                 result.getRoot(),
                 result.getMimeType(),
-                result.getRepeatedPickTimes());
+                result.getRepeatedPickTimes(),
+                result.getSearchResultType());
 
         DevicePolicyEventLogger.write(DevicePolicyMetricConsts.EVENT_ID_DOCSUI_PICK_RESULT,
                 result.hasCrossProfileUri());

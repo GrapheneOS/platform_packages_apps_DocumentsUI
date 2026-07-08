@@ -50,6 +50,7 @@ import androidx.test.filters.SdkSuppress;
 import com.android.documentsui.ActionModeAddons;
 import com.android.documentsui.DocumentsAccess;
 import com.android.documentsui.Injector;
+import com.android.documentsui.MetricConsts;
 import com.android.documentsui.R;
 import com.android.documentsui.TestActionModeAddons;
 import com.android.documentsui.TestConfigStore;
@@ -90,6 +91,7 @@ import org.junit.runners.Parameterized.Parameters;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Executor;
 
 @RunWith(Parameterized.class)
@@ -432,7 +434,7 @@ public class ActionHandlerTest {
         mEnv.state.stack.push(TestEnv.FOLDER_1);
 
         mActivity.finishedHandler.assertNotCalled();
-        mHandler.finishPicking(TestEnv.FILE_JPG.derivedUri);
+        mHandler.finishPicking(TestEnv.FILE_JPG, TestEnv.FILE_JPG.derivedUri);
 
         mEnv.beforeAsserts();
 
@@ -481,7 +483,7 @@ public class ActionHandlerTest {
 
         Uri uri = DocumentsContract.buildTreeDocumentUri(
                 TestEnv.FOLDER_2.authority, TestEnv.FOLDER_2.documentId);
-        mHandler.finishPicking(uri);
+        mHandler.finishPicking(TestEnv.FOLDER_2, uri);
 
         mEnv.beforeAsserts();
 
@@ -595,7 +597,7 @@ public class ActionHandlerTest {
 
         mActivity.finishedHandler.assertNotCalled();
 
-        mHandler.finishPicking(TestEnv.FILE_JPG.derivedUri);
+        mHandler.finishPicking(TestEnv.FILE_JPG, TestEnv.FILE_JPG.derivedUri);
 
         mEnv.beforeAsserts();
 
@@ -622,7 +624,7 @@ public class ActionHandlerTest {
 
         mActivity.finishedHandler.assertNotCalled();
 
-        mHandler.finishPicking(TestEnv.FILE_JPG.derivedUri, TestEnv.FILE_GIF.derivedUri);
+        mHandler.finishPicking(null, TestEnv.FILE_JPG.derivedUri, TestEnv.FILE_GIF.derivedUri);
 
         mEnv.beforeAsserts();
 
@@ -647,7 +649,7 @@ public class ActionHandlerTest {
 
         mActivity.finishedHandler.assertNotCalled();
 
-        mHandler.finishPicking(TestEnv.FILE_JPG.derivedUri);
+        mHandler.finishPicking(TestEnv.FILE_JPG, TestEnv.FILE_JPG.derivedUri);
 
         mEnv.beforeAsserts();
 
@@ -677,7 +679,7 @@ public class ActionHandlerTest {
         Uri mismatchedUri =
                 DocumentsContract.buildDocumentUri(Providers.AUTHORITY_DOWNLOADS, "some_doc_id");
 
-        mHandler.finishPicking(mismatchedUri);
+        mHandler.finishPicking(null, mismatchedUri);
 
         mEnv.beforeAsserts();
 
@@ -698,7 +700,7 @@ public class ActionHandlerTest {
         Uri uri1 = DocumentsContract.buildDocumentUri(Providers.AUTHORITY_STORAGE, "doc1");
         Uri uri2 = DocumentsContract.buildDocumentUri(Providers.AUTHORITY_DOWNLOADS, "doc2");
 
-        mHandler.finishPicking(uri1, uri2);
+        mHandler.finishPicking(null, uri1, uri2);
 
         // THREAD_POOL_EXECUTOR is used in Recents, so we must wait for the result.
         verify(mActivity, timeout(1000)).setResult(eq(Activity.RESULT_OK), any(), anyInt());
@@ -720,7 +722,7 @@ public class ActionHandlerTest {
 
         mActivity.finishedHandler.assertNotCalled();
 
-        mHandler.finishPicking(TestEnv.FILE_JPG.derivedUri, TestEnv.FILE_GIF.derivedUri);
+        mHandler.finishPicking(null, TestEnv.FILE_JPG.derivedUri, TestEnv.FILE_GIF.derivedUri);
 
         mEnv.beforeAsserts();
 
@@ -745,7 +747,7 @@ public class ActionHandlerTest {
 
         mActivity.finishedHandler.assertNotCalled();
 
-        mHandler.finishPicking(TestEnv.FILE_JPG.derivedUri);
+        mHandler.finishPicking(TestEnv.FILE_JPG, TestEnv.FILE_JPG.derivedUri);
 
         mEnv.beforeAsserts();
 
@@ -762,6 +764,70 @@ public class ActionHandlerTest {
         mActivity.finishedHandler.assertCalled();
     }
 
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3})
+    public void testFinishPicking_SetsResultTypeWhileSearching_NotSearching() throws Exception {
+        mEnv.state.action = State.ACTION_GET_CONTENT;
+        mEnv.state.stack.changeRoot(TestProvidersAccess.HOME);
+        mEnv.state.stack.push(TestEnv.FOLDER_1);
+
+        mHandler.finishPicking(TestEnv.FILE_JPG, TestEnv.FILE_JPG.derivedUri);
+
+        mEnv.beforeAsserts();
+
+        assertEquals(
+                MetricConsts.RESULT_TYPE_NOT_SEARCHING,
+                mEnv.injector.pickResult.getSearchResultType());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3})
+    public void testFinishPicking_SetsResultTypeWhileSearching_Keyword() throws Exception {
+        mEnv.state.action = State.ACTION_GET_CONTENT;
+        mEnv.state.stack.changeRoot(TestProvidersAccess.HOME);
+        mEnv.state.stack.push(TestEnv.FOLDER_1);
+        mEnv.searchViewManager.setCurrentSearch(TestEnv.FILE_JPG.displayName);
+
+        mHandler.finishPicking(TestEnv.FILE_JPG, TestEnv.FILE_JPG.derivedUri);
+
+        mEnv.beforeAsserts();
+
+        assertEquals(
+                MetricConsts.RESULT_TYPE_KEYWORD, mEnv.injector.pickResult.getSearchResultType());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3})
+    public void testFinishPicking_SetsResultTypeWhileSearching_KeywordCase() throws Exception {
+        mEnv.state.action = State.ACTION_GET_CONTENT;
+        mEnv.state.stack.changeRoot(TestProvidersAccess.HOME);
+        mEnv.state.stack.push(TestEnv.FOLDER_1);
+        mEnv.searchViewManager.setCurrentSearch(
+                TestEnv.FILE_JPG.displayName.toUpperCase(Locale.getDefault()));
+
+        mHandler.finishPicking(TestEnv.FILE_JPG, TestEnv.FILE_JPG.derivedUri);
+
+        mEnv.beforeAsserts();
+
+        assertEquals(
+                MetricConsts.RESULT_TYPE_KEYWORD, mEnv.injector.pickResult.getSearchResultType());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_USE_LOCAL_SEARCH_PROVIDER})
+    public void testFinishPicking_SetsResultTypeWhileSearching_Semantic() throws Exception {
+        mEnv.state.action = State.ACTION_GET_CONTENT;
+        mEnv.state.stack.changeRoot(TestProvidersAccess.HOME);
+        mEnv.state.stack.push(TestEnv.FOLDER_1);
+        mEnv.searchViewManager.setCurrentSearch("semantic search keyword");
+
+        mHandler.finishPicking(TestEnv.FILE_JPG, TestEnv.FILE_JPG.derivedUri);
+
+        mEnv.beforeAsserts();
+
+        assertEquals(
+                MetricConsts.RESULT_TYPE_SEMANTIC, mEnv.injector.pickResult.getSearchResultType());
+    }
 
     @Test
     public void testOpenAppRoot() throws Exception {

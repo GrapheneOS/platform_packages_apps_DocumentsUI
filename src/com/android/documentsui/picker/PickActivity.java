@@ -587,7 +587,7 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
                 return;
             }
             mInjector.pickResult.setHasCrossProfileUri(!UserId.CURRENT_USER.equals(doc.userId));
-            mInjector.actions.finishPicking(doc.getDocumentUri());
+            mInjector.actions.finishPicking(doc, doc.getDocumentUri());
             mSearchManager.recordHistory();
         } else if (mState.action == ACTION_CREATE) {
             // Replace selected file
@@ -615,7 +615,7 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
                 }
             }
             mInjector.pickResult.setHasCrossProfileUri(hasCrossProfileUri);
-            mInjector.actions.finishPicking(uris);
+            mInjector.actions.finishPicking(null, uris);
             mSearchManager.recordHistory();
         }
     }
