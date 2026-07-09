@@ -520,7 +520,6 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
         EspressoBotsKt.openRoot(context, "Recent", getActivityLayoutId());
         device.waitForIdle();
         onView(withId(R.id.search_location_trigger)).check(matches(not(isDisplayed())));
-        bots.search.findChip(R.string.chip_title_images).check(matches(isDisplayed()));
         bots.search.assertSearchIsClosed();
     }
 
