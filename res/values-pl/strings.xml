@@ -46,8 +46,7 @@
     <string name="menu_save" msgid="5195367497138965168">"Zapisz"</string>
     <string name="menu_share" msgid="4307140947108068356">"Udostępnij"</string>
     <string name="menu_delete" msgid="1022254131543256626">"Usuń"</string>
-    <!-- no translation found for menu_permanently_delete (981952018203371863) -->
-    <skip />
+    <string name="menu_permanently_delete" msgid="981952018203371863">"Usuń"</string>
     <string name="menu_move_to_trash" msgid="1809017212900920775">"Przenieś do kosza"</string>
     <string name="menu_restore_from_trash" msgid="6335501796145576127">"Przywróć"</string>
     <string name="menu_select_all" msgid="7600576812185570403">"Zaznacz wszystko"</string>
@@ -292,11 +291,9 @@
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"Zobacz szczegóły"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="CURRENTBYTES">%1$s</xliff:g> z <xliff:g id="TOTALBYTES">%2$s</xliff:g>"</string>
     <string name="copy_completed" msgid="3749037014674785400">"Skopiowano"</string>
-    <!-- no translation found for copy_completed_with_skipped (2074747401321923428) -->
-    <skip />
+    <string name="copy_completed_with_skipped" msgid="2074747401321923428">"{count,plural, =1{Kopiowanie zakończone, 1 plik został pominięty.}few{Kopiowanie zakończone, # pliki zostały pominięte.}many{Kopiowanie zakończone, # plików zostało pominiętych.}other{Kopiowanie zakończone, # pliku zostało pominięte.}}"</string>
     <string name="move_completed" msgid="3981250605092729273">"Przeniesiono"</string>
-    <!-- no translation found for move_completed_with_skipped (2193540070385616554) -->
-    <skip />
+    <string name="move_completed_with_skipped" msgid="2193540070385616554">"{count,plural, =1{Przenoszenie zakończone, 1 plik został pominięty.}few{Przenoszenie zakończone, # pliki zostały pominięte.}many{Przenoszenie zakończone, # plików zostało pominiętych.}other{Przenoszenie zakończone, # pliku zostało pominięte.}}"</string>
     <string name="delete_completed" msgid="4149401155614626199">"Usunięto"</string>
     <string name="compress_completed" msgid="6522047921428919799">"Skompresowano"</string>
     <string name="extract_completed" msgid="8824595789915249972">"Wyodrębniono"</string>
@@ -338,14 +335,10 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"Usunąć na zawsze?"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{Element „<xliff:g id="NAME">{name}</xliff:g>” zostanie usunięty na zawsze. Nie będzie można tego cofnąć.}few{# elementy zostaną usunięte na zawsze. Nie będzie można tego cofnąć.}many{# elementów zostanie usuniętych na zawsze. Nie będzie można tego cofnąć.}other{# elementu zostanie usunięte na zawsze. Nie będzie można tego cofnąć.}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{Element „<xliff:g id="NAME">{name}</xliff:g>” zostanie usunięty na zawsze. Nie będzie można tego cofnąć.}few{# elementy w koszu zostaną usunięte na zawsze. Nie będzie można tego cofnąć.}many{# elementów w koszu zostanie usuniętych na zawsze. Nie będzie można tego cofnąć.}other{# elementu w koszu zostanie usunięte na zawsze. Nie będzie można tego cofnąć.}}"</string>
-    <!-- no translation found for delete_confirmation_title_non_local_roots (4495498157364082591) -->
-    <skip />
-    <!-- no translation found for delete_confirmation_message_non_local_roots (2436874284470655082) -->
-    <skip />
-    <!-- no translation found for committal_deletion_dialog_action_button (4629291448726548316) -->
-    <skip />
-    <!-- no translation found for non_committal_deletion_dialog_action_button (7263211436244133340) -->
-    <skip />
+    <string name="delete_confirmation_title_non_local_roots" msgid="4495498157364082591">"{count,plural, =1{Usunąć element?}few{Usunąć elementy?}many{Usunąć elementy?}other{Usunąć elementy?}}"</string>
+    <string name="delete_confirmation_message_non_local_roots" msgid="2436874284470655082">"{count,plural, =1{Element „<xliff:g id="NAME">{name}</xliff:g>” zostanie przeniesiony do kosza lub trwale usunięty w zależności od tego, gdzie jest przechowywany.}few{# elementy zostaną przeniesione do kosza lub trwale usunięte w zależności od tego, gdzie są przechowywane.}many{# elementów zostanie przeniesionych do kosza lub trwale usuniętych w zależności od tego, gdzie są przechowywane.}other{# elementu zostanie przeniesione do kosza lub trwale usunięte w zależności od tego, gdzie jest przechowywane.}}"</string>
+    <string name="committal_deletion_dialog_action_button" msgid="4629291448726548316">"Usuń na zawsze"</string>
+    <string name="non_committal_deletion_dialog_action_button" msgid="7263211436244133340">"Usuń"</string>
     <string name="images_shortcut_label" msgid="2545168016070493574">"Obrazy"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"Nie można otworzyć i przeglądać archiwum. Plik jest uszkodzony lub ma nieodpowiedni format."</string>
     <string name="name_conflict" msgid="28407269328862986">"Plik o tej nazwie już istnieje."</string>
@@ -448,4 +441,6 @@
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace"</string>
     <string name="dialog_done" msgid="5473319490770279004">"Gotowe"</string>
+    <string name="storage_unmount_success" msgid="3655361784644479550">"Bezpiecznie odłączono: <xliff:g id="NAME">%1$s</xliff:g>"</string>
+    <string name="storage_unmount_failure" msgid="9058420973958042506">"Nie udało się bezpiecznie odłączyć: <xliff:g id="NAME">%1$s</xliff:g>"</string>
 </resources>

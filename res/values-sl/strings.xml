@@ -46,8 +46,7 @@
     <string name="menu_save" msgid="5195367497138965168">"Shrani"</string>
     <string name="menu_share" msgid="4307140947108068356">"Deli z drugimi"</string>
     <string name="menu_delete" msgid="1022254131543256626">"Izbriši"</string>
-    <!-- no translation found for menu_permanently_delete (981952018203371863) -->
-    <skip />
+    <string name="menu_permanently_delete" msgid="981952018203371863">"Izbriši"</string>
     <string name="menu_move_to_trash" msgid="1809017212900920775">"Premakni v smetnjak"</string>
     <string name="menu_restore_from_trash" msgid="6335501796145576127">"Obnovi"</string>
     <string name="menu_select_all" msgid="7600576812185570403">"Izberi vse"</string>
@@ -292,11 +291,9 @@
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"Ogled podrobnosti"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="CURRENTBYTES">%1$s</xliff:g> od <xliff:g id="TOTALBYTES">%2$s</xliff:g>"</string>
     <string name="copy_completed" msgid="3749037014674785400">"Kopirano"</string>
-    <!-- no translation found for copy_completed_with_skipped (2074747401321923428) -->
-    <skip />
+    <string name="copy_completed_with_skipped" msgid="2074747401321923428">"{count,plural, =1{Kopiranje je končano, 1 datoteka je bila preskočena.}one{Kopiranje je končano, # datoteka je bila preskočena.}two{Kopiranje je končano, # datoteki sta bili preskočeni.}few{Kopiranje je končano, # datoteke so bile preskočene.}other{Kopiranje je končano, # datotek je bilo preskočenih.}}"</string>
     <string name="move_completed" msgid="3981250605092729273">"Premaknjeno"</string>
-    <!-- no translation found for move_completed_with_skipped (2193540070385616554) -->
-    <skip />
+    <string name="move_completed_with_skipped" msgid="2193540070385616554">"{count,plural, =1{Premikanje je končano, 1 datoteka je bila preskočena.}one{Premikanje je končano, # datoteka je bila preskočena.}two{Premikanje je končano, # datoteki sta bili preskočeni.}few{Premikanje je končano, # datoteke so bile preskočene.}other{Premikanje je končano, # datotek je bilo preskočenih.}}"</string>
     <string name="delete_completed" msgid="4149401155614626199">"Izbrisano"</string>
     <string name="compress_completed" msgid="6522047921428919799">"Stisnjeno"</string>
     <string name="extract_completed" msgid="8824595789915249972">"Razširjeno"</string>
@@ -338,14 +335,10 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"Želite dokončno izbrisati?"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{Element »<xliff:g id="NAME">{name}</xliff:g>« bo dokončno izbrisan. Tega ni mogoče razveljaviti.}one{# element bo dokončno izbrisan. Tega ni mogoče razveljaviti.}two{# elementa bosta dokončno izbrisana. Tega ni mogoče razveljaviti.}few{# elementi bodo dokončno izbrisani. Tega ni mogoče razveljaviti.}other{# elementov bo dokončno izbrisanih. Tega ni mogoče razveljaviti.}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{Element »<xliff:g id="NAME">{name}</xliff:g>« bo dokončno izbrisan. Tega ni mogoče razveljaviti.}one{# element v smetnjaku bo dokončno izbrisan. Tega ni mogoče razveljaviti.}two{# elementa v smetnjaku bosta dokončno izbrisana. Tega ni mogoče razveljaviti.}few{# elementi v smetnjaku bodo dokončno izbrisani. Tega ni mogoče razveljaviti.}other{# elementov v smetnjaku bo dokončno izbrisanih. Tega ni mogoče razveljaviti.}}"</string>
-    <!-- no translation found for delete_confirmation_title_non_local_roots (4495498157364082591) -->
-    <skip />
-    <!-- no translation found for delete_confirmation_message_non_local_roots (2436874284470655082) -->
-    <skip />
-    <!-- no translation found for committal_deletion_dialog_action_button (4629291448726548316) -->
-    <skip />
-    <!-- no translation found for non_committal_deletion_dialog_action_button (7263211436244133340) -->
-    <skip />
+    <string name="delete_confirmation_title_non_local_roots" msgid="4495498157364082591">"{count,plural, =1{Želite izbrisati element?}one{Želite izbrisati elemente?}two{Želite izbrisati elemente?}few{Želite izbrisati elemente?}other{Želite izbrisati elemente?}}"</string>
+    <string name="delete_confirmation_message_non_local_roots" msgid="2436874284470655082">"{count,plural, =1{Element »<xliff:g id="NAME">{name}</xliff:g>« bo premaknjen v smetnjak ali trajno izbrisan, odvisno od tega, kje je shranjen.}one{# element bo premaknjen v smetnjak ali trajno izbrisan, odvisno od tega, kje je shranjen.}two{# elementa bosta premaknjena v smetnjak ali trajno izbrisana, odvisno od tega, kje sta shranjena.}few{# elementi bodo premaknjeni v smetnjak ali trajno izbrisani, odvisno od tega, kje so shranjeni.}other{# elementov bo premaknjenih v smetnjak ali trajno izbrisanih, odvisno od tega, kje so shranjeni.}}"</string>
+    <string name="committal_deletion_dialog_action_button" msgid="4629291448726548316">"Dokončno izbriši"</string>
+    <string name="non_committal_deletion_dialog_action_button" msgid="7263211436244133340">"Izbriši"</string>
     <string name="images_shortcut_label" msgid="2545168016070493574">"Slike"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"Arhiva ni mogoče odpreti za brskanje. Datoteka je poškodovana ali v nepodprti obliki zapisa."</string>
     <string name="name_conflict" msgid="28407269328862986">"Datoteka s tem imenom že obstaja."</string>
@@ -448,4 +441,6 @@
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Vračalka"</string>
     <string name="dialog_done" msgid="5473319490770279004">"Končano"</string>
+    <string name="storage_unmount_success" msgid="3655361784644479550">"To je varno izvrženo: <xliff:g id="NAME">%1$s</xliff:g>"</string>
+    <string name="storage_unmount_failure" msgid="9058420973958042506">"Tega ni bilo mogoče varno izvreči: <xliff:g id="NAME">%1$s</xliff:g>"</string>
 </resources>

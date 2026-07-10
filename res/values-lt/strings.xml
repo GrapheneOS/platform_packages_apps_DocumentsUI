@@ -46,8 +46,7 @@
     <string name="menu_save" msgid="5195367497138965168">"Išsaugoti"</string>
     <string name="menu_share" msgid="4307140947108068356">"Bendrinti"</string>
     <string name="menu_delete" msgid="1022254131543256626">"Ištrinti"</string>
-    <!-- no translation found for menu_permanently_delete (981952018203371863) -->
-    <skip />
+    <string name="menu_permanently_delete" msgid="981952018203371863">"Ištrinti"</string>
     <string name="menu_move_to_trash" msgid="1809017212900920775">"Perkelti į šiukšliadėžę"</string>
     <string name="menu_restore_from_trash" msgid="6335501796145576127">"Atkurti"</string>
     <string name="menu_select_all" msgid="7600576812185570403">"Pasirinkti viską"</string>
@@ -336,14 +335,10 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"Ištrinti visam laikui?"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{<xliff:g id="NAME">{name}</xliff:g> bus ištrintas visam laikui. Šio veiksmo negalima anuliuoti.}one{Visam laikui bus ištrintas # elementas. Šio veiksmo negalima anuliuoti.}few{Visam laikui bus ištrinti # elementai. Šio veiksmo negalima anuliuoti.}many{Visam laikui bus ištrinta # elemento. Šio veiksmo negalima anuliuoti.}other{Visam laikui bus ištrinta # elementų. Šio veiksmo negalima anuliuoti.}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{<xliff:g id="NAME">{name}</xliff:g> bus ištrintas visam laikui. Šio veiksmo negalima anuliuoti.}one{Visam laikui bus ištrintas # šiukšliadėžėje esantis elementas. Šio veiksmo negalima anuliuoti.}few{Visam laikui bus ištrinti # šiukšliadėžėje esantys elementai. Šio veiksmo negalima anuliuoti.}many{Visam laikui bus ištrinta # šiukšliadėžėje esančio elemento. Šio veiksmo negalima anuliuoti.}other{Visam laikui bus ištrinta # šiukšliadėžėje esančių elementų. Šio veiksmo negalima anuliuoti.}}"</string>
-    <!-- no translation found for delete_confirmation_title_non_local_roots (4495498157364082591) -->
-    <skip />
-    <!-- no translation found for delete_confirmation_message_non_local_roots (2436874284470655082) -->
-    <skip />
-    <!-- no translation found for committal_deletion_dialog_action_button (4629291448726548316) -->
-    <skip />
-    <!-- no translation found for non_committal_deletion_dialog_action_button (7263211436244133340) -->
-    <skip />
+    <string name="delete_confirmation_title_non_local_roots" msgid="4495498157364082591">"{count,plural, =1{Ištrinti elementą?}one{Ištrinti elementus?}few{Ištrinti elementus?}many{Ištrinti elementus?}other{Ištrinti elementus?}}"</string>
+    <string name="delete_confirmation_message_non_local_roots" msgid="2436874284470655082">"{count,plural, =1{<xliff:g id="NAME">{name}</xliff:g> bus perkeltas į šiukšliadėžę arba ištrintas visam laikui, atsižvelgiant į tai, kur yra saugomas.}one{# elementas bus perkeltas į šiukšliadėžę arba ištrintas visam laikui, atsižvelgiant į tai, kur yra saugomi.}few{# elementai bus perkelti į šiukšliadėžę arba ištrinti visam laikui, atsižvelgiant į tai, kur yra saugomi.}many{# elemento bus perkelta į šiukšliadėžę arba ištrinta visam laikui, atsižvelgiant į tai, kur yra saugoma.}other{# elementų bus perkelti į šiukšliadėžę arba ištrinti visam laikui, atsižvelgiant į tai, kur yra saugomi.}}"</string>
+    <string name="committal_deletion_dialog_action_button" msgid="4629291448726548316">"Ištrinti visam laikui"</string>
+    <string name="non_committal_deletion_dialog_action_button" msgid="7263211436244133340">"Ištrinti"</string>
     <string name="images_shortcut_label" msgid="2545168016070493574">"Vaizdai"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"Nepavyko atidaryti archyvo, kad jį būtų galima naršyti. Failas sugadintas arba nepalaikomo formato."</string>
     <string name="name_conflict" msgid="28407269328862986">"Failas tokiu pavadinimu jau yra."</string>
@@ -446,4 +441,6 @@
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Įvesti"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Naikinimo klavišas"</string>
     <string name="dialog_done" msgid="5473319490770279004">"Atlikta"</string>
+    <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g> saugiai pašalinta"</string>
+    <string name="storage_unmount_failure" msgid="9058420973958042506">"Nepavyko saugiai pašalinti <xliff:g id="NAME">%1$s</xliff:g>"</string>
 </resources>

@@ -46,8 +46,7 @@
     <string name="menu_save" msgid="5195367497138965168">"Saglabāt"</string>
     <string name="menu_share" msgid="4307140947108068356">"Kopīgot"</string>
     <string name="menu_delete" msgid="1022254131543256626">"Dzēst"</string>
-    <!-- no translation found for menu_permanently_delete (981952018203371863) -->
-    <skip />
+    <string name="menu_permanently_delete" msgid="981952018203371863">"Dzēst"</string>
     <string name="menu_move_to_trash" msgid="1809017212900920775">"Pārvietot uz atkritni"</string>
     <string name="menu_restore_from_trash" msgid="6335501796145576127">"Atjaunot"</string>
     <string name="menu_select_all" msgid="7600576812185570403">"Atlasīt visus"</string>
@@ -281,11 +280,9 @@
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"Skatīt detalizētu informāciju"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="CURRENTBYTES">%1$s</xliff:g>. no <xliff:g id="TOTALBYTES">%2$s</xliff:g>"</string>
     <string name="copy_completed" msgid="3749037014674785400">"Nokopēts"</string>
-    <!-- no translation found for copy_completed_with_skipped (2074747401321923428) -->
-    <skip />
+    <string name="copy_completed_with_skipped" msgid="2074747401321923428">"{count,plural, =1{Kopēšana ir pabeigta, bet 1 fails tika izlaists.}zero{Kopēšana ir pabeigta, bet # faili tika izlaisti.}one{Kopēšana ir pabeigta, bet # fails tika izlaisti.}other{Kopēšana ir pabeigta, bet # faili tika izlaisti.}}"</string>
     <string name="move_completed" msgid="3981250605092729273">"Pārvietots"</string>
-    <!-- no translation found for move_completed_with_skipped (2193540070385616554) -->
-    <skip />
+    <string name="move_completed_with_skipped" msgid="2193540070385616554">"{count,plural, =1{Pārvietošana ir pabeigta, bet 1 fails tika izlaists.}zero{Pārvietošana ir pabeigta, bet # faili tika izlaisti.}one{Pārvietošana ir pabeigta, bet # fails tika izlaists.}other{Pārvietošana ir pabeigta, bet # faili tika izlaisti.}}"</string>
     <string name="delete_completed" msgid="4149401155614626199">"Dzēsts"</string>
     <string name="compress_completed" msgid="6522047921428919799">"Arhivēts"</string>
     <string name="extract_completed" msgid="8824595789915249972">"Izvilkts"</string>
@@ -325,14 +322,10 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"Vai neatgriezeniski dzēst?"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{Vienums “<xliff:g id="NAME">{name}</xliff:g>” tiks neatgriezeniski dzēsts. Šo darbību nevar atsaukt.}zero{# vienumi tiks neatgriezeniski dzēsti. Šo darbību nevar atsaukt.}one{# vienums tiks neatgriezeniski dzēsts. Šo darbību nevar atsaukt.}other{# vienumi tiks neatgriezeniski dzēsti. Šo darbību nevar atsaukt.}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{Vienums “<xliff:g id="NAME">{name}</xliff:g>” tiks neatgriezeniski dzēsts. Šo darbību nevar atsaukt.}zero{# vienumi, kas atrodas atkritnē, tiks neatgriezeniski dzēsti. Šo darbību nevar atsaukt.}one{# vienums, kas atrodas atkritnē, tiks neatgriezeniski dzēsts. Šo darbību nevar atsaukt.}other{# vienumi, kas atrodas atkritnē, tiks neatgriezeniski dzēsti. Šo darbību nevar atsaukt.}}"</string>
-    <!-- no translation found for delete_confirmation_title_non_local_roots (4495498157364082591) -->
-    <skip />
-    <!-- no translation found for delete_confirmation_message_non_local_roots (2436874284470655082) -->
-    <skip />
-    <!-- no translation found for committal_deletion_dialog_action_button (4629291448726548316) -->
-    <skip />
-    <!-- no translation found for non_committal_deletion_dialog_action_button (7263211436244133340) -->
-    <skip />
+    <string name="delete_confirmation_title_non_local_roots" msgid="4495498157364082591">"{count,plural, =1{Vai dzēst vienumu?}zero{Vai dzēst vienumus?}one{Vai dzēst vienumus?}other{Vai dzēst vienumus?}}"</string>
+    <string name="delete_confirmation_message_non_local_roots" msgid="2436874284470655082">"{count,plural, =1{Fails “<xliff:g id="NAME">{name}</xliff:g>” tiks pārvietots uz atkritni vai neatgriezeniski dzēsts atkarībā no tā, kur tas tiek glabāts.}zero{# vienumi tiks pārvietoti uz atkritni vai neatgriezeniski dzēsti atkarībā no tā, kur tie tiek glabāti.}one{# vienums tiks pārvietots uz atkritni vai neatgriezeniski dzēsts atkarībā no tā, kur tie tiek glabāti.}other{# vienumi tiks pārvietoti uz atkritni vai neatgriezeniski dzēsti atkarībā no tā, kur tie tiek glabāti.}}"</string>
+    <string name="committal_deletion_dialog_action_button" msgid="4629291448726548316">"Neatgriezeniski dzēst"</string>
+    <string name="non_committal_deletion_dialog_action_button" msgid="7263211436244133340">"Dzēst"</string>
     <string name="images_shortcut_label" msgid="2545168016070493574">"Attēli"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"Nevar atvērt un pārlūkot arhīvu. Vai nu fails ir bojāts, vai arī tā formāts netiek atbalstīts."</string>
     <string name="name_conflict" msgid="28407269328862986">"Fails ar šādu nosaukumu jau pastāv."</string>
@@ -434,4 +427,6 @@
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace"</string>
     <string name="dialog_done" msgid="5473319490770279004">"Gatavs"</string>
+    <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g> tika droši noņemts"</string>
+    <string name="storage_unmount_failure" msgid="9058420973958042506">"Nevarēja droši noņemt: <xliff:g id="NAME">%1$s</xliff:g>"</string>
 </resources>
