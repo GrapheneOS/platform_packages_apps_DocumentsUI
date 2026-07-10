@@ -44,6 +44,7 @@ import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.base.State;
 import com.android.documentsui.roots.ProvidersAccess;
 import com.android.documentsui.roots.RootCursorWrapper;
+import com.android.documentsui.util.FlagUtils;
 
 import com.google.common.util.concurrent.AbstractFuture;
 
@@ -244,19 +245,19 @@ public abstract class MultiRootDocumentsLoader extends AsyncTaskLoader<Directory
 
         final Cursor sorted;
         if (isDocumentsMovable()) {
-            sorted = mState.sortModel.sortCursor(merged, mFileTypeMap);
+            sorted =
+                    mState.sortModel.sortCursor(
+                            merged, mFileTypeMap, FlagUtils.isInMemorySortingEnabled());
         } else {
             final Cursor notMovableMasked = getMaskCursor(merged);
-            sorted = mState.sortModel.sortCursor(notMovableMasked, mFileTypeMap);
+            sorted =
+                    mState.sortModel.sortCursor(
+                            notMovableMasked, mFileTypeMap, FlagUtils.isInMemorySortingEnabled());
         }
 
         // Tell the UI if this is an in-progress result. When loading is complete, another update is
         // sent with EXTRA_LOADING set to false.
-        Bundle extras = new Bundle();
-        extras.putBoolean(DocumentsContract.EXTRA_LOADING, !allDone);
-        sorted.setExtras(extras);
-
-        result.setCursor(sorted);
+        result.setCursor(new LoadingCursorWrapper(sorted, /* loading= */ !allDone));
 
         return result;
     }
@@ -386,6 +387,27 @@ public abstract class MultiRootDocumentsLoader extends AsyncTaskLoader<Directory
             final int flagIndex = getWrappedCursor().getColumnIndex(Document.COLUMN_FLAGS);
             final int value = super.getInt(index);
             return (index == flagIndex) ? (value & NOT_MOVABLE_MASK) : value;
+        }
+    }
+
+    private static final class LoadingCursorWrapper extends CursorWrapper {
+        final boolean mLoading;
+
+        LoadingCursorWrapper(Cursor cursor, boolean loading) {
+            super(cursor);
+            mLoading = loading;
+        }
+
+        @Override
+        public Bundle getExtras() {
+            Bundle extras = super.getExtras();
+            if (extras == null || extras == Bundle.EMPTY) {
+                extras = new Bundle();
+            } else {
+                extras = new Bundle(extras);
+            }
+            extras.putBoolean(DocumentsContract.EXTRA_LOADING, mLoading);
+            return extras;
         }
     }
 

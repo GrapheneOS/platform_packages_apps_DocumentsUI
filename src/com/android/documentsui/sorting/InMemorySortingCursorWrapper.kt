@@ -28,6 +28,7 @@ import com.android.documentsui.base.Lookup
 import com.android.documentsui.base.Shared
 import com.android.documentsui.base.UserId
 import com.android.documentsui.roots.RootCursorWrapper
+import java.util.HashMap
 
 /**
  * Cursor wrapper that performs a single sequential enumeration of the underlying cursor, sorts the
@@ -68,10 +69,6 @@ class InMemorySortingCursorWrapper(
         }
 
         rowCount = cursor.count
-        columnNames = cursor.columnNames
-
-        // Initialize the strongly typed columnar storage.
-        columns = buildColumns()
 
         // Pre-allocate parallel arrays for sorting metadata. Parallel arrays keep the heap
         // flat and clean, reducing GC pressure compared to per-row objects.
@@ -79,58 +76,61 @@ class InMemorySortingCursorWrapper(
         isDirs = BooleanArray(rowCount)
 
         // Load all data from the source cursor into our columnar storage.
-        extractData()
+        extractData().also {
+            columnNames = it.keys.toTypedArray()
+            columns = it.values.toTypedArray()
+        }
 
         // Perform the initial sort.
         sortedIndices = sortIndices(sortDimension)
     }
 
     /**
-     * Initializes the strongly typed columnar storage arrays based on the available cursor columns.
-     */
-    private fun buildColumns(): Array<ColumnStorage> {
-        return Array(columnNames.size) { i ->
-            when (columnNames[i]) {
-                // Numeric columns are stored as longs to avoid per-cell boxing and reduce memory
-                // usage compared to Strings.
-                Document.COLUMN_LAST_MODIFIED,
-                Document.COLUMN_SIZE,
-                Document.COLUMN_FLAGS,
-                Document.COLUMN_ICON,
-                Document.COLUMN_CONTENT_SYNC_STATE_FLAGS,
-                RootCursorWrapper.COLUMN_USER_ID,
-                RootCursorWrapper.COLUMN_LIMITED_FUNCTIONALITY_WHEN_OFFLINE -> LongColumn(rowCount)
-
-                // Textual columns are stored as String arrays.
-                Document.COLUMN_DOCUMENT_ID,
-                Document.COLUMN_MIME_TYPE,
-                Document.COLUMN_DISPLAY_NAME,
-                Document.COLUMN_SUMMARY,
-                RootCursorWrapper.COLUMN_AUTHORITY,
-                RootCursorWrapper.COLUMN_ROOT_ID -> StringColumn(rowCount)
-
-                else -> {
-                    Log.w(TAG, "Unknown column ${columnNames[i]}, falling back to StringColumn.")
-                    StringColumn(rowCount)
-                }
-            }
-        }
-    }
-
-    /**
      * Enumerates the underlying cursor once, populating both the columnar storage arrays and the
      * separate metadata arrays required for sorting.
      */
-    private fun extractData() {
-        val idIndex = cursor.getColumnIndex(Document.COLUMN_DOCUMENT_ID)
-        val mimeTypeIndex = cursor.getColumnIndex(Document.COLUMN_MIME_TYPE)
-        val authorityIndex = cursor.getColumnIndex(RootCursorWrapper.COLUMN_AUTHORITY)
-        val userIdIndex = cursor.getColumnIndex(RootCursorWrapper.COLUMN_USER_ID)
-        val columnCount = columnNames.size
+    private fun extractData(): Map<String, ColumnStorage> {
+        val columns = HashMap<String, ColumnStorage>()
+        val getOrCreateColumn: (String) -> ColumnStorage = { columnName ->
+            columns.getOrPut(columnName) {
+                when (columnName) {
+                    // Numeric columns are stored as longs to avoid per-cell boxing and reduce
+                    // memory usage compared to Strings.
+                    Document.COLUMN_LAST_MODIFIED,
+                    Document.COLUMN_SIZE,
+                    Document.COLUMN_FLAGS,
+                    Document.COLUMN_ICON,
+                    Document.COLUMN_CONTENT_SYNC_STATE_FLAGS,
+                    RootCursorWrapper.COLUMN_USER_ID,
+                    RootCursorWrapper.COLUMN_LIMITED_FUNCTIONALITY_WHEN_OFFLINE ->
+                        LongColumn(rowCount)
+
+                    // Textual columns are stored as String arrays.
+                    Document.COLUMN_DOCUMENT_ID,
+                    Document.COLUMN_MIME_TYPE,
+                    Document.COLUMN_DISPLAY_NAME,
+                    Document.COLUMN_SUMMARY,
+                    RootCursorWrapper.COLUMN_AUTHORITY,
+                    RootCursorWrapper.COLUMN_ROOT_ID -> StringColumn(rowCount)
+
+                    else -> {
+                        Log.w(TAG, "Unknown column $columnName, falling back to StringColumn.")
+                        StringColumn(rowCount)
+                    }
+                }
+            }
+        }
 
         cursor.moveToPosition(-1)
         var row = 0
         while (cursor.moveToNext()) {
+            val idIndex = cursor.getColumnIndex(Document.COLUMN_DOCUMENT_ID)
+            val mimeTypeIndex = cursor.getColumnIndex(Document.COLUMN_MIME_TYPE)
+            val authorityIndex = cursor.getColumnIndex(RootCursorWrapper.COLUMN_AUTHORITY)
+            val userIdIndex = cursor.getColumnIndex(RootCursorWrapper.COLUMN_USER_ID)
+            val cursorColumnNames = cursor.columnNames
+            val columnCount = cursorColumnNames.size
+
             val mimeType = if (mimeTypeIndex != -1) cursor.getString(mimeTypeIndex) else null
             isDirs[row] = Document.MIME_TYPE_DIR == mimeType
 
@@ -154,8 +154,8 @@ class InMemorySortingCursorWrapper(
             for (i in 0 until columnCount) {
                 if (cursor.isNull(i)) continue
 
-                val col = columns[i]
-                val name = columnNames[i]
+                val name = cursorColumnNames[i]
+                val col = getOrCreateColumn(name)
 
                 // Explicitly trap RootCursorWrapper virtual columns to avoid Binder crashes,
                 // as RootCursorWrapper may not implement all get* methods for these columns.
@@ -196,6 +196,7 @@ class InMemorySortingCursorWrapper(
             row++
         }
         // Do NOT close mCursor here, we need it open for content observer notifications!
+        return columns
     }
 
     /**
@@ -233,10 +234,10 @@ class InMemorySortingCursorWrapper(
         val sortDimensionId = dimension.id
 
         // Cache column indices before the sorting loop to avoid O(N log N) map lookups.
-        val displayNameIndex = cursor.getColumnIndex(Document.COLUMN_DISPLAY_NAME)
-        val mimeTypeIndex = cursor.getColumnIndex(Document.COLUMN_MIME_TYPE)
-        val lastModifiedIndex = cursor.getColumnIndex(Document.COLUMN_LAST_MODIFIED)
-        val sizeIndex = cursor.getColumnIndex(Document.COLUMN_SIZE)
+        val displayNameIndex = columnNames.indexOf(Document.COLUMN_DISPLAY_NAME)
+        val mimeTypeIndex = columnNames.indexOf(Document.COLUMN_MIME_TYPE)
+        val lastModifiedIndex = columnNames.indexOf(Document.COLUMN_LAST_MODIFIED)
+        val sizeIndex = columnNames.indexOf(Document.COLUMN_SIZE)
 
         val indicesTyped = Array(rowCount) { it }
         indicesTyped.sortWith(
