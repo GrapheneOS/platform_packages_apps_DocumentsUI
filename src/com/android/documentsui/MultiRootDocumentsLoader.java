@@ -252,7 +252,11 @@ public abstract class MultiRootDocumentsLoader extends AsyncTaskLoader<Directory
 
         // Tell the UI if this is an in-progress result. When loading is complete, another update is
         // sent with EXTRA_LOADING set to false.
-        result.setCursor(new LoadingCursorWrapper(sorted, /* loading= */ !allDone));
+        Bundle extras = new Bundle();
+        extras.putBoolean(DocumentsContract.EXTRA_LOADING, !allDone);
+        sorted.setExtras(extras);
+
+        result.setCursor(sorted);
 
         return result;
     }
@@ -382,27 +386,6 @@ public abstract class MultiRootDocumentsLoader extends AsyncTaskLoader<Directory
             final int flagIndex = getWrappedCursor().getColumnIndex(Document.COLUMN_FLAGS);
             final int value = super.getInt(index);
             return (index == flagIndex) ? (value & NOT_MOVABLE_MASK) : value;
-        }
-    }
-
-    private static final class LoadingCursorWrapper extends CursorWrapper {
-        final boolean mLoading;
-
-        LoadingCursorWrapper(Cursor cursor, boolean loading) {
-            super(cursor);
-            mLoading = loading;
-        }
-
-        @Override
-        public Bundle getExtras() {
-            Bundle extras = super.getExtras();
-            if (extras == null || extras == Bundle.EMPTY) {
-                extras = new Bundle();
-            } else {
-                extras = new Bundle(extras);
-            }
-            extras.putBoolean(DocumentsContract.EXTRA_LOADING, mLoading);
-            return extras;
         }
     }
 

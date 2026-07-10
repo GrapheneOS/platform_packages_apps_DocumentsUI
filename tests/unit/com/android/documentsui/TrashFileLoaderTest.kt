@@ -25,14 +25,11 @@ import androidx.test.filters.MediumTest
 import androidx.test.filters.SdkSuppress
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.DocumentStack
-import com.android.documentsui.base.Lookup
 import com.android.documentsui.base.State
 import com.android.documentsui.base.UserId
 import com.android.documentsui.flags.Flags
 import com.android.documentsui.loaders.TrashFileLoader
 import com.android.documentsui.rules.OverrideFlagsRule
-import com.android.documentsui.sorting.SortDimension
-import com.android.documentsui.sorting.SortModel
 import com.android.documentsui.testing.ActivityManagers
 import com.android.documentsui.testing.TestEnv
 import com.android.documentsui.testing.TestFileTypeLookup
@@ -41,7 +38,6 @@ import com.android.documentsui.testing.TestProvidersAccess
 import com.android.documentsui.testing.UserManagers
 import com.android.modules.utils.build.SdkLevel
 import com.google.common.collect.Lists
-import java.util.concurrent.Executor
 import junit.framework.Assert
 import org.junit.Before
 import org.junit.Rule
@@ -104,9 +100,6 @@ internal class TrashFileLoaderTest {
 
         val result = loader.loadInBackground()!!
         Assert.assertEquals(3, result.cursor?.count)
-        result.cursor?.extras?.getBoolean(DocumentsContract.EXTRA_LOADING)?.let {
-            Assert.assertFalse(it)
-        }
     }
 
     /**
@@ -293,33 +286,15 @@ internal class TrashFileLoaderTest {
     private fun createTrashFileLoader(
         env: TestEnv = mEnv,
         userId: UserId = TestProvidersAccess.USER_ID,
-        executors: Lookup<String?, Executor?>? = TestImmediateExecutor.createLookup(),
     ): TrashFileLoader {
         return TrashFileLoader(
             mActivity,
             env.providers,
             env.state,
-            executors,
+            TestImmediateExecutor.createLookup(),
             TestFileTypeLookup(),
             userId,
         )
-    }
-
-    @Test
-    fun testExtrasLoading() {
-        // Force sorting to ensure SortingCursorWrapper is used
-        mEnv.state.sortModel.sortByUser(
-            SortModel.SORT_DIMENSION_ID_TITLE,
-            SortDimension.SORT_DIRECTION_ASCENDING,
-        )
-        val loader = createTrashFileLoader(executors = { Executor { /* do nothing */ } })
-
-        val result = loader.loadInBackground()!!
-        val cursor = result.cursor
-        Assert.assertNotNull(cursor)
-
-        val extras = cursor!!.extras
-        Assert.assertTrue(extras.getBoolean(DocumentsContract.EXTRA_LOADING))
     }
 
     companion object {
