@@ -28,6 +28,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.documentsui.StubProvider.ROOT_0_ID
 import com.android.documentsui.files.FilesActivity
 import com.android.documentsui.flags.Flags
+import com.android.documentsui.rules.DisableAnimationsRule
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.rules.TestFilesRule
 import com.android.modules.utils.build.SdkLevel
@@ -49,6 +50,7 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
     @get:Rule val setFlags = OverrideFlagsRule()
 
     @get:Rule val checkFlagsRule: CheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
+    @get:Rule val disableAnimationsRule = DisableAnimationsRule()
     var trashTitle = ""
 
     @get:Rule
