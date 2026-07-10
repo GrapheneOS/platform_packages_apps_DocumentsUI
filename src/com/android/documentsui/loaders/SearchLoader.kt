@@ -303,11 +303,17 @@ class SearchLoader(
             )
         }
         result.cursor =
-            sortModel.sortCursor(
-                nonClosingFilteringCursor,
-                mimeTypeLookup,
-                isInMemorySortingEnabled(),
-            )
+            if (isInMemorySortingEnabled()) {
+                // Attempt to use in-memory sorting when available. We only use in-memory sorting
+                // for single root results as MergeCursor implementation is still in flux.
+                sortModel.sortCursor(
+                    nonClosingFilteringCursor,
+                    mimeTypeLookup,
+                    queryResults.size == 1,
+                )
+            } else {
+                sortModel.sortCursor(nonClosingFilteringCursor, mimeTypeLookup)
+            }
 
         // TODO(b:388336095): Record the total time it took to complete search.
         return result

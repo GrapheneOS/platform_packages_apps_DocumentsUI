@@ -44,7 +44,6 @@ import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.base.State;
 import com.android.documentsui.roots.ProvidersAccess;
 import com.android.documentsui.roots.RootCursorWrapper;
-import com.android.documentsui.util.FlagUtils;
 
 import com.google.common.util.concurrent.AbstractFuture;
 
@@ -245,14 +244,10 @@ public abstract class MultiRootDocumentsLoader extends AsyncTaskLoader<Directory
 
         final Cursor sorted;
         if (isDocumentsMovable()) {
-            sorted =
-                    mState.sortModel.sortCursor(
-                            merged, mFileTypeMap, FlagUtils.isInMemorySortingEnabled());
+            sorted = mState.sortModel.sortCursor(merged, mFileTypeMap);
         } else {
             final Cursor notMovableMasked = getMaskCursor(merged);
-            sorted =
-                    mState.sortModel.sortCursor(
-                            notMovableMasked, mFileTypeMap, FlagUtils.isInMemorySortingEnabled());
+            sorted = mState.sortModel.sortCursor(notMovableMasked, mFileTypeMap);
         }
 
         // Tell the UI if this is an in-progress result. When loading is complete, another update is

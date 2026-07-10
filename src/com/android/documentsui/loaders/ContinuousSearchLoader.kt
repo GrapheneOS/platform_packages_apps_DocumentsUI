@@ -399,7 +399,13 @@ class ContinuousSearchLoader(
         result.queryOptions = options
         result.query = query
         result.cursor =
-            if (isInMemorySortingEnabled()) {
+            if (isInMemorySortingEnabled() && cursorList.size == 1) {
+                // We only use in-memory sorting for single root results as column indices aren't of
+                // a deterministic order across Cursors. This would require a change for
+                // InMemorySortingCursorWrapper to handle multiple Cursors and their indices
+                // separately. Given pages where multi-root results appear (i.e. Search and Recents)
+                // currently cap their result size, this shouldn't be that bad of a performance
+                // issue.
                 sortModel.sortCursor(nonClosingFilteringCursor, mimeTypeLookup, true)
             } else if (oneSortedSource) {
                 nonClosingFilteringCursor
