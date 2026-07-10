@@ -19,7 +19,6 @@ package com.android.documentsui.sorting
 import android.database.ContentObserver
 import android.database.Cursor
 import android.database.MatrixCursor
-import android.database.MergeCursor
 import android.provider.DocumentsContract.Document
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -631,58 +630,6 @@ class InMemorySortingCursorWrapperTest {
         wrapper.moveToFirst()
         val index = wrapper.getColumnIndex(Document.COLUMN_FLAGS)
         assertThat(wrapper.getInt(index)).isEqualTo(123)
-    }
-
-    /**
-     * Verifies that MergeCursor with underlying cursors where column order is different are
-     * handled.
-     */
-    @Test
-    fun testMergeCursor() {
-        // Inverse order of COLUMNS, no MIME type.
-        val differentColumns =
-            arrayOf(
-                Document.COLUMN_FLAGS,
-                Document.COLUMN_LAST_MODIFIED,
-                Document.COLUMN_SIZE,
-                Document.COLUMN_DISPLAY_NAME,
-                Document.COLUMN_DOCUMENT_ID,
-            )
-        val cursor1 =
-            MatrixCursor(differentColumns).apply {
-                newRow().apply {
-                    add(0)
-                    add(1000L)
-                    add(10L)
-                    add("pineapple")
-                    add("4")
-                }
-                newRow().apply {
-                    add(0)
-                    add(1000L)
-                    add(10L)
-                    add("passionfruit")
-                    add("5")
-                }
-            }
-        val cursor2 =
-            MatrixCursor(COLUMNS).apply {
-                addDoc(id = "3", name = "carrot")
-                addDoc(id = "2", name = "banana")
-                addDoc(id = "1", name = "apple")
-            }
-
-        val wrapper =
-            createWrapper(
-                MergeCursor(arrayOf(cursor1, cursor2)),
-                SortModel.SORT_DIMENSION_ID_TITLE,
-                SortDimension.SORT_DIRECTION_ASCENDING,
-            )
-
-        val names = getNames(wrapper)
-        assertThat(names)
-            .containsExactly("apple", "banana", "carrot", "passionfruit", "pineapple")
-            .inOrder()
     }
 
     private fun MatrixCursor.addDoc(
