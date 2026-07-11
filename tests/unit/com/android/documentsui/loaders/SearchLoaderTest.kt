@@ -830,13 +830,7 @@ class SearchLoaderTest {
             // Mock SortModel to return a cursor with a controllable getCount().
             val mockSortModel = Mockito.mock(SortModel::class.java)
             val fakeCount = AtomicReference<Int?>(null)
-            whenever(
-                    mockSortModel.sortCursor(
-                        Mockito.any(Cursor::class.java),
-                        Mockito.any(),
-                        Mockito.anyBoolean(),
-                    )
-                )
+            whenever(mockSortModel.sortCursor(Mockito.any(Cursor::class.java), Mockito.any()))
                 .thenAnswer { invocation ->
                     val cursor = invocation.getArgument<Cursor>(0)
                     object : CursorWrapper(cursor) {
