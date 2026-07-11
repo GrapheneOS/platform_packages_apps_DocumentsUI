@@ -203,7 +203,7 @@ public class GlobalSearchLoaderTest {
         final Cursor c = result.getCursor();
         assertEquals(1, c.getCount());
 
-        c.moveToNext();
+        assertTrue(c.moveToFirst());
         final String mimeType = c.getString(c.getColumnIndex(Document.COLUMN_MIME_TYPE));
         assertEquals(Document.MIME_TYPE_DIR, mimeType);
     }
@@ -233,7 +233,7 @@ public class GlobalSearchLoaderTest {
         final Cursor c = result.getCursor();
         assertEquals(1, c.getCount());
 
-        c.moveToNext();
+        assertTrue(c.moveToFirst());
         final int flags = c.getInt(c.getColumnIndex(Document.COLUMN_FLAGS));
         assertEquals(0, flags & Document.FLAG_SUPPORTS_DELETE);
         assertEquals(0, flags & Document.FLAG_SUPPORTS_REMOVE);
@@ -268,7 +268,7 @@ public class GlobalSearchLoaderTest {
             final Cursor c = result.getCursor();
 
             assertThat(c.getCount()).isEqualTo(1);
-            c.moveToNext();
+            assertTrue(c.moveToFirst());
             final String docName = c.getString(c.getColumnIndex(Document.COLUMN_DISPLAY_NAME));
             assertThat(docName).contains("currentUser");
         } finally {
@@ -302,13 +302,13 @@ public class GlobalSearchLoaderTest {
 
         assertEquals(2, c.getCount());
 
-        c.moveToNext();
+        assertTrue(c.moveToFirst());
         String displayName = c.getString(c.getColumnIndex(Document.COLUMN_DISPLAY_NAME));
-        assertTrue(displayName.contains(SEARCH_STRING));
+        assertEquals(displayName, SEARCH_STRING + ".apk");
 
-        c.moveToNext();
+        assertTrue(c.moveToNext());
         displayName = c.getString(c.getColumnIndex(Document.COLUMN_DISPLAY_NAME));
-        assertTrue(displayName.contains(SEARCH_STRING));
+        assertEquals(displayName, SEARCH_STRING + ".pdf");
     }
 
     @Test
