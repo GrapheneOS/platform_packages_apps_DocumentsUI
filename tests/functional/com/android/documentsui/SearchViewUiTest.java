@@ -58,7 +58,6 @@ import android.os.RemoteException;
 import android.os.SystemClock;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.provider.DocumentsContract;
 import android.provider.Settings;
 import android.view.KeyEvent;
 import android.view.View;
@@ -78,7 +77,6 @@ import androidx.test.uiautomator.UiObjectNotFoundException;
 import androidx.test.uiautomator.Until;
 
 import com.android.documentsui.actions.WaitForCheckState;
-import com.android.documentsui.base.Providers;
 import com.android.documentsui.files.FilesActivity;
 import com.android.documentsui.filters.HugeLongTest;
 import com.android.documentsui.filters.IsolatedShard;
@@ -859,64 +857,44 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
 
     @Test
     @EnableFlags({FLAG_USE_MATERIAL3, FLAG_DESKTOP_UX_PHASE_2_RO})
-    public void testSearchResultHidesNonDesktopFolders() throws Exception {
-        DocumentsProviderHelper rootStorageDocsHelper = new DocumentsProviderHelper(userId,
-                Providers.AUTHORITY_STORAGE, context,
-                Providers.AUTHORITY_STORAGE);
+    public void testSearchResultHidesFileFromHiddenFolder() throws Exception {
         String testFileName = "showHideTest-" + UUID.randomUUID() + ".txt";
-        Uri androidFolderUri = DocumentsContract.buildDocumentUri(Providers.AUTHORITY_STORAGE,
-                Providers.ROOT_ID_DEVICE + ":Android");
-        Uri testFileUri = null;
-        try {
-            // Create a test file inside the Android folder.
-            testFileUri = rootStorageDocsHelper.createDocument(androidFolderUri, "text/plain",
-                    testFileName);
+        // Create a dot folder so it will be hidden.
+        final Uri hiddenFolderUri = mDocsHelper.createFolder(rootDir0, ".test");
+        // Create a test file inside the hidden folder.
+        final Uri testFileUri =
+                mDocsHelper.createDocument(hiddenFolderUri, "text/plain", testFileName);
+        // Reset show/hide state to hide hidden files before the test.
+        bots.main.hideHiddenFilesIfNeeded();
 
-            // Reset show/hide state to hide hidden files before the test.
-            bots.main.hideHiddenFilesIfNeeded();
+        switchRoot(ROOT_0_ID);
+        bots.search.doSearch(testFileName);
 
-            // Open device root: the internal storage.
-            String deviceRootLabel = getDeviceLabel();
-            switchRoot(deviceRootLabel);
+        // Assert there's no search result because the ".test" folder and its content are
+        // hidden.
+        bots.directory.waitAndAssertNoResultsMessage(ROOT_0_ID);
 
-            // Search the test file.
-            bots.search.doSearch(testFileName);
+        // Now show hidden files, the test file should show. (Close the search first before
+        // showing hidden files because the 3-dot menu is not visible on drawer/nav_rail layout
+        // when search is active.)
+        bots.search.closeSearch();
+        // Wait for the search to be canceled so the context menu is fully updated before
+        // clicking.
+        device.waitForIdle();
+        bots.main.showHiddenFiles();
+        bots.search.doSearch(testFileName);
+        bots.directory.waitForDocument(testFileName);
 
-            // Assert there's no search result because the Android folder and its content are
-            // hidden.
-            bots.directory.waitAndAssertNoResultsMessage(deviceRootLabel);
-
-            // Now show hidden files, the test file should show. (Close the search first before
-            // showing hidden files because the 3-dot menu is not visible on drawer/nav_rail layout
-            // when search is active.)
-            bots.search.closeSearch();
-            // Wait for the search to be canceled so the context menu is fully updated before
-            // clicking.
-            device.waitForIdle();
-            bots.main.showHiddenFiles();
-            bots.search.doSearch(testFileName);
-            bots.directory.waitForDocument(testFileName);
-
-            // Now hide hidden files, the test file should disappear. (Close the search first before
-            // hiding hidden files because the 3-dot menu is not visible on drawer/nav_rail layout
-            // when search is active.)
-            bots.search.closeSearch();
-            // Wait for the search to be canceled so the context menu is fully updated before
-            // clicking.
-            device.waitForIdle();
-            bots.main.hideHiddenFiles();
-            bots.search.doSearch(testFileName);
-            bots.directory.waitAndAssertNoResultsMessage(deviceRootLabel);
-        } finally {
-            // Delete the created test file if it exists.
-            if (testFileUri != null) {
-                try {
-                    DocumentsContract.deleteDocument(context.getContentResolver(), testFileUri);
-                } catch (Exception e) {
-                    // Ignore cleanup errors.
-                }
-            }
-        }
+        // Now hide hidden files, the test file should disappear. (Close the search first before
+        // hiding hidden files because the 3-dot menu is not visible on drawer/nav_rail layout
+        // when search is active.)
+        bots.search.closeSearch();
+        // Wait for the search to be canceled so the context menu is fully updated before
+        // clicking.
+        device.waitForIdle();
+        bots.main.hideHiddenFiles();
+        bots.search.doSearch(testFileName);
+        bots.directory.waitAndAssertNoResultsMessage(ROOT_0_ID);
     }
 
     @Test
