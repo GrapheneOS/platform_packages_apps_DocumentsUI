@@ -328,14 +328,22 @@ public class SearchViewManager implements
             View dockedSearchClear = mDockedSearch.getActionView().findViewById(
                     R.id.docked_search_clear);
 
-            mDockedSearchEditText.setOnFocusChangeListener((v, hasFocus) -> {
-                if (hasFocus) {
-                    onSearchExpanded();
-                } else if (mCurrentSearch == null || mCurrentSearch.isEmpty()) {
-                    onClose();
-                }
-                mListener.onSearchViewFocusChanged(hasFocus);
-            });
+            mDockedSearchEditText.setOnFocusChangeListener(
+                    (v, hasFocus) -> {
+                        if (hasFocus) {
+                            onSearchExpanded();
+                        } else if (mCurrentSearch == null || mCurrentSearch.isEmpty()) {
+                            onClose();
+                        }
+                        DockedSearchBarWrapper wrapper =
+                                mDockedSearch
+                                        .getActionView()
+                                        .findViewById(R.id.docked_search_toolbar);
+                        if (wrapper != null) {
+                            wrapper.setCustomFocused(hasFocus);
+                        }
+                        mListener.onSearchViewFocusChanged(hasFocus);
+                    });
             mDockedSearchEditText.addTextChangedListener(new TextWatcher() {
                 @Override
                 public void beforeTextChanged(CharSequence s, int start, int count, int after) { }

@@ -18,7 +18,7 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content">
-    <LinearLayout
+    <com.android.documentsui.queries.DockedSearchBarWrapper
         android:id="@+id/docked_search_toolbar"
         android:layout_width="wrap_content"
         android:layout_height="@dimen/docked_searchbar_height"
@@ -55,9 +55,10 @@
             android:layout_height="@dimen/docked_searchbar_height"
             android:src="@drawable/ic_cancel"
             android:tint="?attr/colorOnSurfaceVariant"
+            android:background="@drawable/docked_search_clear_background"
             android:padding="@dimen/docked_searchbar_icon_padding"
             android:visibility="invisible"
             android:contentDescription="@string/search_bar_clear" />
 
-    </LinearLayout>
+    </com.android.documentsui.queries.DockedSearchBarWrapper>
 </FrameLayout>
