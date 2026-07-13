@@ -46,8 +46,7 @@
     <string name="menu_save" msgid="5195367497138965168">"Salvar"</string>
     <string name="menu_share" msgid="4307140947108068356">"Compartilhar"</string>
     <string name="menu_delete" msgid="1022254131543256626">"Excluir"</string>
-    <!-- no translation found for menu_permanently_delete (981952018203371863) -->
-    <skip />
+    <string name="menu_permanently_delete" msgid="981952018203371863">"Excluir"</string>
     <string name="menu_move_to_trash" msgid="1809017212900920775">"Mover para a lixeira"</string>
     <string name="menu_restore_from_trash" msgid="6335501796145576127">"Restaurar"</string>
     <string name="menu_select_all" msgid="7600576812185570403">"Selecionar tudo"</string>
@@ -281,11 +280,9 @@
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"Ver detalhes"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="CURRENTBYTES">%1$s</xliff:g> de <xliff:g id="TOTALBYTES">%2$s</xliff:g>"</string>
     <string name="copy_completed" msgid="3749037014674785400">"Copiado"</string>
-    <!-- no translation found for copy_completed_with_skipped (2074747401321923428) -->
-    <skip />
+    <string name="copy_completed_with_skipped" msgid="2074747401321923428">"{count,plural, =1{A cópia foi concluída com 1 arquivo ignorado.}one{A cópia foi concluída com # arquivo ignorado.}many{A cópia foi concluída com # de arquivos ignorados.}other{A cópia foi concluída com # arquivos ignorados.}}"</string>
     <string name="move_completed" msgid="3981250605092729273">"Movido"</string>
-    <!-- no translation found for move_completed_with_skipped (2193540070385616554) -->
-    <skip />
+    <string name="move_completed_with_skipped" msgid="2193540070385616554">"{count,plural, =1{A transferência foi concluída com 1 arquivo ignorado.}one{A transferência foi concluída com # arquivo ignorado.}many{A transferência foi concluída com # de arquivos ignorados.}other{A transferência foi concluída com # arquivos ignorados.}}"</string>
     <string name="delete_completed" msgid="4149401155614626199">"Excluído"</string>
     <string name="compress_completed" msgid="6522047921428919799">"Compactado"</string>
     <string name="extract_completed" msgid="8824595789915249972">"Extraído"</string>
@@ -325,14 +322,10 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"Excluir definitivamente?"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{O item \"<xliff:g id="NAME">{name}</xliff:g>\" será excluído permanentemente. Essa ação não pode ser desfeita.}one{# item será excluído permanentemente. Essa ação não pode ser desfeita.}many{# de itens serão excluídos permanentemente. Essa ação não pode ser desfeita.}other{# itens serão excluídos permanentemente. Essa ação não pode ser desfeita.}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{O item \"<xliff:g id="NAME">{name}</xliff:g>\" será excluído permanentemente. Essa ação não pode ser desfeita.}one{# item na lixeira será excluído permanentemente. Essa ação não pode ser desfeita.}many{# de itens na lixeira serão excluídos permanentemente. Essa ação não pode ser desfeita.}other{# itens na lixeira serão excluídos permanentemente. Essa ação não pode ser desfeita.}}"</string>
-    <!-- no translation found for delete_confirmation_title_non_local_roots (4495498157364082591) -->
-    <skip />
-    <!-- no translation found for delete_confirmation_message_non_local_roots (2436874284470655082) -->
-    <skip />
-    <!-- no translation found for committal_deletion_dialog_action_button (4629291448726548316) -->
-    <skip />
-    <!-- no translation found for non_committal_deletion_dialog_action_button (7263211436244133340) -->
-    <skip />
+    <string name="delete_confirmation_title_non_local_roots" msgid="4495498157364082591">"{count,plural, =1{Excluir item?}one{Excluir item?}many{Excluir itens?}other{Excluir itens?}}"</string>
+    <string name="delete_confirmation_message_non_local_roots" msgid="2436874284470655082">"{count,plural, =1{O item \"<xliff:g id="NAME">{name}</xliff:g>\" será movido para a lixeira ou excluído permanentemente, dependendo de onde está armazenado.}one{# item será movido para a lixeira ou excluído permanentemente, dependendo de onde está armazenado.}many{# de itens serão movidos para a lixeira ou excluídos permanentemente, dependendo de onde estão armazenados.}other{# itens serão movidos para a lixeira ou excluídos permanentemente, dependendo de onde estão armazenados.}}"</string>
+    <string name="committal_deletion_dialog_action_button" msgid="4629291448726548316">"Excluir definitivamente"</string>
+    <string name="non_committal_deletion_dialog_action_button" msgid="7263211436244133340">"Excluir"</string>
     <string name="images_shortcut_label" msgid="2545168016070493574">"Imagens"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"Não foi possível abrir o arquivo para navegação, pois ele está corrompido ou tem um formato incompatível."</string>
     <string name="name_conflict" msgid="28407269328862986">"Já existe um arquivo com esse nome."</string>
@@ -434,4 +427,6 @@
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Barra de espaço"</string>
     <string name="dialog_done" msgid="5473319490770279004">"Concluído"</string>
+    <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g> removido com segurança"</string>
+    <string name="storage_unmount_failure" msgid="9058420973958042506">"Não foi possível remover <xliff:g id="NAME">%1$s</xliff:g> com segurança"</string>
 </resources>

@@ -46,8 +46,7 @@
     <string name="menu_save" msgid="5195367497138965168">"Gardar"</string>
     <string name="menu_share" msgid="4307140947108068356">"Compartir"</string>
     <string name="menu_delete" msgid="1022254131543256626">"Eliminar"</string>
-    <!-- no translation found for menu_permanently_delete (981952018203371863) -->
-    <skip />
+    <string name="menu_permanently_delete" msgid="981952018203371863">"Eliminar"</string>
     <string name="menu_move_to_trash" msgid="1809017212900920775">"Mover á papeleira"</string>
     <string name="menu_restore_from_trash" msgid="6335501796145576127">"Restaurar"</string>
     <string name="menu_select_all" msgid="7600576812185570403">"Seleccionar todo"</string>
@@ -270,11 +269,9 @@
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"Ver detalles"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="CURRENTBYTES">%1$s</xliff:g> de <xliff:g id="TOTALBYTES">%2$s</xliff:g>"</string>
     <string name="copy_completed" msgid="3749037014674785400">"Copia completada"</string>
-    <!-- no translation found for copy_completed_with_skipped (2074747401321923428) -->
-    <skip />
+    <string name="copy_completed_with_skipped" msgid="2074747401321923428">"{count,plural, =1{Completouse a copia, pero omitiuse 1 ficheiro.}other{Completouse a copia, pero omitíronse # ficheiros.}}"</string>
     <string name="move_completed" msgid="3981250605092729273">"Traslado completado"</string>
-    <!-- no translation found for move_completed_with_skipped (2193540070385616554) -->
-    <skip />
+    <string name="move_completed_with_skipped" msgid="2193540070385616554">"{count,plural, =1{Completouse a migración, pero omitiuse 1 ficheiro.}other{Completouse a migración, pero omitíronse # ficheiros.}}"</string>
     <string name="delete_completed" msgid="4149401155614626199">"Eliminación completada"</string>
     <string name="compress_completed" msgid="6522047921428919799">"Comprimiuse o contido"</string>
     <string name="extract_completed" msgid="8824595789915249972">"Extracción completada"</string>
@@ -312,14 +309,10 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"Queres eliminar para sempre este contido?"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{\"<xliff:g id="NAME">{name}</xliff:g>\" eliminarase para sempre. Esta acción non se pode desfacer.}other{Eliminaranse para sempre # elementos. Esta acción non se pode desfacer.}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{\"<xliff:g id="NAME">{name}</xliff:g>\" eliminarase para sempre. Esta acción non se pode desfacer.}other{# elementos da papeleira eliminaranse para sempre. Esta acción non se pode desfacer.}}"</string>
-    <!-- no translation found for delete_confirmation_title_non_local_roots (4495498157364082591) -->
-    <skip />
-    <!-- no translation found for delete_confirmation_message_non_local_roots (2436874284470655082) -->
-    <skip />
-    <!-- no translation found for committal_deletion_dialog_action_button (4629291448726548316) -->
-    <skip />
-    <!-- no translation found for non_committal_deletion_dialog_action_button (7263211436244133340) -->
-    <skip />
+    <string name="delete_confirmation_title_non_local_roots" msgid="4495498157364082591">"{count,plural, =1{Queres eliminar o elemento?}other{Queres eliminar os elementos?}}"</string>
+    <string name="delete_confirmation_message_non_local_roots" msgid="2436874284470655082">"{count,plural, =1{O documento <xliff:g id="NAME">{name}</xliff:g> moverase á papeleira ou eliminarase de forma permanente, en función de onde estea almacenado.}other{# elementos moveranse á papeleira ou eliminaranse de forma permanente, en función de onde estean almacenados.}}"</string>
+    <string name="committal_deletion_dialog_action_button" msgid="4629291448726548316">"Eliminar para sempre"</string>
+    <string name="non_committal_deletion_dialog_action_button" msgid="7263211436244133340">"Eliminar"</string>
     <string name="images_shortcut_label" msgid="2545168016070493574">"Imaxes"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"Non se pode abrir o ficheiro para examinalo. É posible que estea danado ou que teña un formato non compatible."</string>
     <string name="name_conflict" msgid="28407269328862986">"Xa existe un ficheiro con este nome."</string>
@@ -420,4 +413,6 @@
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Intro"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Retroceso"</string>
     <string name="dialog_done" msgid="5473319490770279004">"Feito"</string>
+    <string name="storage_unmount_success" msgid="3655361784644479550">"Expulsouse <xliff:g id="NAME">%1$s</xliff:g> con seguranza"</string>
+    <string name="storage_unmount_failure" msgid="9058420973958042506">"Non se puido expulsar <xliff:g id="NAME">%1$s</xliff:g> con seguranza"</string>
 </resources>
