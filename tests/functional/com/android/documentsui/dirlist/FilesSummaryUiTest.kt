@@ -122,7 +122,7 @@ class FilesSummaryUiTest : ActivityTestJunit4<FilesActivity>() {
     fun testSummaryInGridAndListModes() {
         // Navigate to the Download folder in the primary root.
         switchRoot(primaryRootTitle)
-        bots.directory.openDocument("Download")
+        bots.navigation.openFolder("Download", mActivityScenario)
 
         // Enable the summary column.
         bots.main.clickToolbarOverflowItem(context!!.getString(R.string.option_show_summary_column))
@@ -166,7 +166,7 @@ class FilesSummaryUiTest : ActivityTestJunit4<FilesActivity>() {
     fun testSummaryIsDisplayedAfterSorting() {
         // Navigate to the Download folder in the primary root.
         switchRoot(primaryRootTitle)
-        bots.directory.openDocument("Download")
+        bots.navigation.openFolder("Download", mActivityScenario)
 
         // Enable the summary column.
         bots.main.clickToolbarOverflowItem(context!!.getString(R.string.option_show_summary_column))

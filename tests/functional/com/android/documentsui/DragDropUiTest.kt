@@ -167,7 +167,7 @@ class DragDropUiTest : ActivityTestJunit4<FilesActivity>() {
         bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.FILE_NAME_1)
 
         // Go to the destination directory and assert the file is there.
-        bots.directory.openDocument(TestFilesRule.DIR_NAME_1)
+        bots.navigation.openFolder(TestFilesRule.DIR_NAME_1, mActivityScenario)
         bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1)
     }
 

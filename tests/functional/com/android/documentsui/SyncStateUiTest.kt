@@ -131,7 +131,7 @@ class SyncStateUiTest : ActivityTestJunit4<BaseActivity>() {
         setIsOnline(true)
 
         // Open dir1, it should have no files.
-        bots.directory.openDocument(TestCloudProvider.DIR_DISPLAY_NAME)
+        bots.navigation.openFolder(TestCloudProvider.DIR_DISPLAY_NAME, mActivityScenario)
         bots.directory.waitAndAssertPlaceholderMessageText(context!!.getString(R.string.empty))
 
         bots.main.assertOfflineBannerDoesNotExist()

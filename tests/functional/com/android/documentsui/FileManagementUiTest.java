@@ -199,7 +199,7 @@ public class FileManagementUiTest extends ActivityTestJunit4<FilesActivity> {
             bots.directory.clearSelection();
         }
 
-        bots.directory.openDocument("Dir1");
+        bots.navigation.openFolder("Dir1", mActivityScenario);
         bots.directory.selectDocument("ChildDir1", 1);
 
         bots.keyboard.pressKey(KeyEvent.KEYCODE_V, KeyEvent.META_CTRL_ON);
@@ -235,7 +235,7 @@ public class FileManagementUiTest extends ActivityTestJunit4<FilesActivity> {
         }
 
         // Use keyboard shortcuts in place of manually clicking/tapping to copy all documents.
-        bots.directory.openDocument("test");
+        bots.navigation.openFolder("test", mActivityScenario);
         bots.directory.waitForDocument("0.txt");
         bots.keyboard.pressKey(
                 KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_LEFT_ON | KeyEvent.META_CTRL_ON);

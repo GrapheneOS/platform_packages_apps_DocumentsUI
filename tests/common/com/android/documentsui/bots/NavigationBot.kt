@@ -91,7 +91,7 @@ class NavigationBot(device: UiDevice, context: Context, timeout: Long, @LayoutRe
      * @throws AssertionError if the folder with the given label is not found in the current
      *   directory.
      */
-    fun openFolder(label: String, scenario: ActivityScenario<out BaseActivity>?) {
+    fun openFolder(label: String, scenario: ActivityScenario<out BaseActivity?>?) {
         assertNotNull("mActivityScenario is null. Ensure launchActivity() has run.", scenario)
         mBots.directory.waitForDocument(label)
         scenario?.onActivity { activity ->

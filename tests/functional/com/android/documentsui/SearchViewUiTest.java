@@ -1145,7 +1145,7 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
 
         // Clear the selection, and enter the new directory. Check the breadcrumb.
         bots.directory.clearSelection();
-        bots.directory.openDocument(TestFilesRule.DIR_NAME_1);
+        bots.navigation.openFolder(TestFilesRule.DIR_NAME_1, mActivityScenario);
         bots.directory.waitAndAssertPlaceholderMessageText(context.getString(R.string.empty));
         bots.breadcrumb.assertItemsPresent(ROOT_0_ID, TestFilesRule.DIR_NAME_1);
 
