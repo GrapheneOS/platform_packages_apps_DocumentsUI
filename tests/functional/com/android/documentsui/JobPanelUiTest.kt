@@ -57,6 +57,7 @@ import com.android.documentsui.files.FilesActivity
 import com.android.documentsui.flags.Flags
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_VISUAL_SIGNALS_RO
+import com.android.documentsui.rules.DisableAnimationsRule
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.rules.TestFilesRule
 import com.android.documentsui.services.FileOperationService
@@ -113,6 +114,8 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
 
     @get:Rule val testFiles = TestFilesRule()
 
+    @get:Rule val disableAnimationsRule = DisableAnimationsRule()
+
     private var lastId = 0L
 
     private lateinit var jobUpdateIdle: CountingIdlingResource
@@ -160,8 +163,12 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
     @After
     fun resetJobPanelViewModelIdlingResource() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        context.unregisterReceiver(receiver)
-        IdlingRegistry.getInstance().unregister(jobUpdateIdle)
+        if (this::receiver.isInitialized) {
+            context.unregisterReceiver(receiver)
+        }
+        if (this::jobUpdateIdle.isInitialized) {
+            IdlingRegistry.getInstance().unregister(jobUpdateIdle)
+        }
     }
 
     @Test
