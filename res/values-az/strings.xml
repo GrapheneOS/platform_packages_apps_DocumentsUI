@@ -46,8 +46,7 @@
     <string name="menu_save" msgid="5195367497138965168">"Yadda saxlayın"</string>
     <string name="menu_share" msgid="4307140947108068356">"Paylaşın"</string>
     <string name="menu_delete" msgid="1022254131543256626">"Sil"</string>
-    <!-- no translation found for menu_permanently_delete (981952018203371863) -->
-    <skip />
+    <string name="menu_permanently_delete" msgid="981952018203371863">"Silin"</string>
     <string name="menu_move_to_trash" msgid="1809017212900920775">"Zibil qutusuna köçürün"</string>
     <string name="menu_restore_from_trash" msgid="6335501796145576127">"Bərpa edin"</string>
     <string name="menu_select_all" msgid="7600576812185570403">"Hamısını seçin"</string>
@@ -270,11 +269,9 @@
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"Detallara baxın"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="CURRENTBYTES">%1$s</xliff:g>/<xliff:g id="TOTALBYTES">%2$s</xliff:g>"</string>
     <string name="copy_completed" msgid="3749037014674785400">"Kopiyalandı"</string>
-    <!-- no translation found for copy_completed_with_skipped (2074747401321923428) -->
-    <skip />
+    <string name="copy_completed_with_skipped" msgid="2074747401321923428">"{count,plural, =1{Kopiyalama tamamlandı, 1 fayl ötürüldü.}other{Kopiyalama tamamlandı, # fayl ötürüldü.}}"</string>
     <string name="move_completed" msgid="3981250605092729273">"Köçürüldü"</string>
-    <!-- no translation found for move_completed_with_skipped (2193540070385616554) -->
-    <skip />
+    <string name="move_completed_with_skipped" msgid="2193540070385616554">"{count,plural, =1{Köçürmə tamamlandı, 1 fayl ötürüldü.}other{Köçürmə tamamlandı, # fayl ötürüldü.}}"</string>
     <string name="delete_completed" msgid="4149401155614626199">"Silindi"</string>
     <string name="compress_completed" msgid="6522047921428919799">"Sıxıldı"</string>
     <string name="extract_completed" msgid="8824595789915249972">"Çıxarıldı"</string>
@@ -312,14 +309,10 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"Həmişəlik silinsin?"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{\"<xliff:g id="NAME">{name}</xliff:g>\" həmişəlik silinəcək. Bu əməliyyatı geri qaytarmaq olmur.}other{# element həmişəlik silinəcək. Bu əməliyyatı geri qaytarmaq olmur.}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{\"<xliff:g id="NAME">{name}</xliff:g>\" həmişəlik silinəcək. Bu əməliyyatı geri qaytarmaq olmur.}other{Zibil qutusundakı # element həmişəlik silinəcək. Bu əməliyyatı geri qaytarmaq olmur.}}"</string>
-    <!-- no translation found for delete_confirmation_title_non_local_roots (4495498157364082591) -->
-    <skip />
-    <!-- no translation found for delete_confirmation_message_non_local_roots (2436874284470655082) -->
-    <skip />
-    <!-- no translation found for committal_deletion_dialog_action_button (4629291448726548316) -->
-    <skip />
-    <!-- no translation found for non_committal_deletion_dialog_action_button (7263211436244133340) -->
-    <skip />
+    <string name="delete_confirmation_title_non_local_roots" msgid="4495498157364082591">"{count,plural, =1{Element silinsin?}other{Elementlər silinsin?}}"</string>
+    <string name="delete_confirmation_message_non_local_roots" msgid="2436874284470655082">"{count,plural, =1{\"<xliff:g id="NAME">{name}</xliff:g>\" saxlanıldığı yerdən asılı olaraq zibil qutusuna köçürüləcək və ya həmişəlik silinəcək.}other{# element saxlanıldığı yerdən asılı olaraq zibil qutusuna köçürüləcək və ya həmişəlik silinəcək.}}"</string>
+    <string name="committal_deletion_dialog_action_button" msgid="4629291448726548316">"Həmişəlik silin"</string>
+    <string name="non_committal_deletion_dialog_action_button" msgid="7263211436244133340">"Silin"</string>
     <string name="images_shortcut_label" msgid="2545168016070493574">"Təsvirlər"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"Axtarış üçün arxivi açmaq mümkün olmadı. Fayl ya zədələnib ya da dəstəklənmətən formatdadır."</string>
     <string name="name_conflict" msgid="28407269328862986">"Bu adda fayl artıq mövcuddur."</string>
@@ -420,4 +413,6 @@
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Daxil olun"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Gerisil"</string>
     <string name="dialog_done" msgid="5473319490770279004">"Hazırdır"</string>
+    <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g> təhlükəsiz şəkildə çıxarıldı"</string>
+    <string name="storage_unmount_failure" msgid="9058420973958042506">"<xliff:g id="NAME">%1$s</xliff:g> təhlükəsiz şəkildə çıxarıla bilmədi"</string>
 </resources>

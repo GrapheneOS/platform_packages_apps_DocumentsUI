@@ -46,8 +46,7 @@
     <string name="menu_save" msgid="5195367497138965168">"Kaydet"</string>
     <string name="menu_share" msgid="4307140947108068356">"Paylaş"</string>
     <string name="menu_delete" msgid="1022254131543256626">"Sil"</string>
-    <!-- no translation found for menu_permanently_delete (981952018203371863) -->
-    <skip />
+    <string name="menu_permanently_delete" msgid="981952018203371863">"Sil"</string>
     <string name="menu_move_to_trash" msgid="1809017212900920775">"Çöp kutusuna taşı"</string>
     <string name="menu_restore_from_trash" msgid="6335501796145576127">"Geri yükle"</string>
     <string name="menu_select_all" msgid="7600576812185570403">"Tümünü seç"</string>
@@ -270,11 +269,9 @@
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"Ayrıntıları göster"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="CURRENTBYTES">%1$s</xliff:g>/<xliff:g id="TOTALBYTES">%2$s</xliff:g>"</string>
     <string name="copy_completed" msgid="3749037014674785400">"Kopyalandı"</string>
-    <!-- no translation found for copy_completed_with_skipped (2074747401321923428) -->
-    <skip />
+    <string name="copy_completed_with_skipped" msgid="2074747401321923428">"{count,plural, =1{Kopyalama işlemi 1 dosya atlanarak tamamlandı.}other{Kopyalama işlemi # dosya atlanarak tamamlandı.}}"</string>
     <string name="move_completed" msgid="3981250605092729273">"Taşındı"</string>
-    <!-- no translation found for move_completed_with_skipped (2193540070385616554) -->
-    <skip />
+    <string name="move_completed_with_skipped" msgid="2193540070385616554">"{count,plural, =1{Taşıma işlemi 1 dosya atlanarak tamamlandı.}other{Taşıma işlemi # dosya atlanarak tamamlandı.}}"</string>
     <string name="delete_completed" msgid="4149401155614626199">"Silindi"</string>
     <string name="compress_completed" msgid="6522047921428919799">"Sıkıştırıldı"</string>
     <string name="extract_completed" msgid="8824595789915249972">"Çıkarıldı"</string>
@@ -312,14 +309,10 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"Tamamıyla silinsin mi?"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{\"<xliff:g id="NAME">{name}</xliff:g>\" tamamıyla silinecek. Bu işlem geri alınamaz.}other{# öğe tamamıyla silinecek. Bu işlem geri alınamaz.}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{\"<xliff:g id="NAME">{name}</xliff:g>\" tamamıyla silinecek. Bu işlem geri alınamaz.}other{Çöp kutusundaki # öğe tamamıyla silinecek. Bu işlem geri alınamaz.}}"</string>
-    <!-- no translation found for delete_confirmation_title_non_local_roots (4495498157364082591) -->
-    <skip />
-    <!-- no translation found for delete_confirmation_message_non_local_roots (2436874284470655082) -->
-    <skip />
-    <!-- no translation found for committal_deletion_dialog_action_button (4629291448726548316) -->
-    <skip />
-    <!-- no translation found for non_committal_deletion_dialog_action_button (7263211436244133340) -->
-    <skip />
+    <string name="delete_confirmation_title_non_local_roots" msgid="4495498157364082591">"{count,plural, =1{Öğe silinsin mi?}other{Öğeler silinsin mi?}}"</string>
+    <string name="delete_confirmation_message_non_local_roots" msgid="2436874284470655082">"{count,plural, =1{\"<xliff:g id="NAME">{name}</xliff:g>\", depolandığı yere bağlı olarak çöp kutusuna taşınacak veya kalıcı olarak silinecek.}other{# öğe, depolandığı yere bağlı olarak çöp kutusuna taşınacak veya kalıcı olarak silinecek.}}"</string>
+    <string name="committal_deletion_dialog_action_button" msgid="4629291448726548316">"Tamamıyla sil"</string>
+    <string name="non_committal_deletion_dialog_action_button" msgid="7263211436244133340">"Sil"</string>
     <string name="images_shortcut_label" msgid="2545168016070493574">"Resimler"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"Tarama için arşiv açılamıyor. Dosya bozuk veya desteklenmeyen bir biçime sahip."</string>
     <string name="name_conflict" msgid="28407269328862986">"Bu adda bir dosya zaten var."</string>
@@ -420,4 +413,6 @@
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Geri tuşu"</string>
     <string name="dialog_done" msgid="5473319490770279004">"Bitti"</string>
+    <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g> güvenli bir şekilde çıkarıldı"</string>
+    <string name="storage_unmount_failure" msgid="9058420973958042506">"<xliff:g id="NAME">%1$s</xliff:g> güvenli bir şekilde çıkarılamadı"</string>
 </resources>

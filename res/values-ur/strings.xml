@@ -46,8 +46,7 @@
     <string name="menu_save" msgid="5195367497138965168">"محفوظ کریں"</string>
     <string name="menu_share" msgid="4307140947108068356">"اشتراک کریں"</string>
     <string name="menu_delete" msgid="1022254131543256626">"حذف کریں"</string>
-    <!-- no translation found for menu_permanently_delete (981952018203371863) -->
-    <skip />
+    <string name="menu_permanently_delete" msgid="981952018203371863">"حذف کریں"</string>
     <string name="menu_move_to_trash" msgid="1809017212900920775">"کوڑے دان میں منتقل کریں"</string>
     <string name="menu_restore_from_trash" msgid="6335501796145576127">"بحال کریں"</string>
     <string name="menu_select_all" msgid="7600576812185570403">"سبھی کو منتخب کریں"</string>
@@ -270,11 +269,9 @@
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"تفصیلات دیکھیں"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"‫<xliff:g id="CURRENTBYTES">%1$s</xliff:g> از <xliff:g id="TOTALBYTES">%2$s</xliff:g>"</string>
     <string name="copy_completed" msgid="3749037014674785400">"کاپی ہو گیا"</string>
-    <!-- no translation found for copy_completed_with_skipped (2074747401321923428) -->
-    <skip />
+    <string name="copy_completed_with_skipped" msgid="2074747401321923428">"{count,plural, =1{‫1 فائل کو نظر انداز کرنے کے ساتھ کاپی مکمل ہو گئی۔}other{‫# فائل کو نظر انداز کرنے کے ساتھ کاپی مکمل ہو گئی۔}}"</string>
     <string name="move_completed" msgid="3981250605092729273">"منتقل ہو گیا"</string>
-    <!-- no translation found for move_completed_with_skipped (2193540070385616554) -->
-    <skip />
+    <string name="move_completed_with_skipped" msgid="2193540070385616554">"{count,plural, =1{‫1 فائل کو نظر انداز کرنے کے ساتھ منتقلی مکمل ہو گئی۔}other{‫# فائل کو نظر انداز کرنے کے ساتھ کاپی مکمل ہو گئی۔}}"</string>
     <string name="delete_completed" msgid="4149401155614626199">"حذف کردہ"</string>
     <string name="compress_completed" msgid="6522047921428919799">"زپ کردہ"</string>
     <string name="extract_completed" msgid="8824595789915249972">"ایکسٹریکٹ کیا گیا"</string>
@@ -312,14 +309,10 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"ہمیشہ کیلئے حذف کرنا"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{‫\"<xliff:g id="NAME">{name}</xliff:g>\" کو ہمیشہ کے لیے حذف کر دیا جائے گا۔ اسے کالعدم نہیں کیا جا سکتا۔}other{‫# آئٹمز ہمیشہ کے لیے حذف کر دیئے جائیں گے۔ اسے کالعدم نہیں کیا جا سکتا۔}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{‫\"<xliff:g id="NAME">{name}</xliff:g>\" کو ہمیشہ کے لیے حذف کر دیا جائے گا۔ اسے کالعدم نہیں کیا جا سکتا۔}other{کوڑے دان میں موجود # آئٹمز ہمیشہ کے لیے حذف کر دیے جائیں گے۔ اسے کالعدم نہیں کیا جا سکتا۔}}"</string>
-    <!-- no translation found for delete_confirmation_title_non_local_roots (4495498157364082591) -->
-    <skip />
-    <!-- no translation found for delete_confirmation_message_non_local_roots (2436874284470655082) -->
-    <skip />
-    <!-- no translation found for committal_deletion_dialog_action_button (4629291448726548316) -->
-    <skip />
-    <!-- no translation found for non_committal_deletion_dialog_action_button (7263211436244133340) -->
-    <skip />
+    <string name="delete_confirmation_title_non_local_roots" msgid="4495498157364082591">"{count,plural, =1{آئٹم کو حذف کریں؟}other{آئٹمز حذف کریں؟}}"</string>
+    <string name="delete_confirmation_message_non_local_roots" msgid="2436874284470655082">"{count,plural, =1{‫\"<xliff:g id="NAME">{name}</xliff:g>\" کوڑے دان میں منتقل کر دیا جائے گا یا مستقل طور پر حذف کر دیا جائے گا، اس بات پر منحصر ہے کہ یہ کہاں اسٹور ہے۔}other{‫# آئٹمز کوڑے دان میں منتقل کر دیے جائیں گے یا مستقل طور پر حذف کر دیے جائیں گے، اس بات پر منحصر ہے کہ وہ کہاں اسٹور ہیں۔}}"</string>
+    <string name="committal_deletion_dialog_action_button" msgid="4629291448726548316">"ہمیشہ کے لیے حذف کریں"</string>
+    <string name="non_committal_deletion_dialog_action_button" msgid="7263211436244133340">"حذف کریں"</string>
     <string name="images_shortcut_label" msgid="2545168016070493574">"تصاوير"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"براؤزنگ کیلئے آرکائیو کھولنے سے قاصر ہیں۔  فائل یا تو خراب ہے یا ایک غیر تعاون یافتہ فارمیٹ میں ہے۔"</string>
     <string name="name_conflict" msgid="28407269328862986">"اس نام کی ایک فائل پہلے سے موجود ہے۔"</string>
@@ -420,4 +413,6 @@
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace"</string>
     <string name="dialog_done" msgid="5473319490770279004">"ہو گیا"</string>
+    <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g>‫ کو محفوظ طریقے سے خارج کر دیا گیا"</string>
+    <string name="storage_unmount_failure" msgid="9058420973958042506">"<xliff:g id="NAME">%1$s</xliff:g>‫ کو محفوظ طریقے سے خارج نہیں کیا جا سکا"</string>
 </resources>

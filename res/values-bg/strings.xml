@@ -46,8 +46,7 @@
     <string name="menu_save" msgid="5195367497138965168">"Запазване"</string>
     <string name="menu_share" msgid="4307140947108068356">"Споделяне"</string>
     <string name="menu_delete" msgid="1022254131543256626">"Изтриване"</string>
-    <!-- no translation found for menu_permanently_delete (981952018203371863) -->
-    <skip />
+    <string name="menu_permanently_delete" msgid="981952018203371863">"Изтриване"</string>
     <string name="menu_move_to_trash" msgid="1809017212900920775">"Преместване в кошчето"</string>
     <string name="menu_restore_from_trash" msgid="6335501796145576127">"Възстановяване"</string>
     <string name="menu_select_all" msgid="7600576812185570403">"Избиране на всичко"</string>
@@ -270,11 +269,9 @@
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"Преглед на подробностите"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="CURRENTBYTES">%1$s</xliff:g> от <xliff:g id="TOTALBYTES">%2$s</xliff:g>"</string>
     <string name="copy_completed" msgid="3749037014674785400">"Копирано"</string>
-    <!-- no translation found for copy_completed_with_skipped (2074747401321923428) -->
-    <skip />
+    <string name="copy_completed_with_skipped" msgid="2074747401321923428">"{count,plural, =1{Копирането завърши с 1 пропуснат файл.}other{Копирането завърши с(ъс) # пропуснати файла.}}"</string>
     <string name="move_completed" msgid="3981250605092729273">"Преместено"</string>
-    <!-- no translation found for move_completed_with_skipped (2193540070385616554) -->
-    <skip />
+    <string name="move_completed_with_skipped" msgid="2193540070385616554">"{count,plural, =1{Преместването завърши с 1 пропуснат файл.}other{Преместването завърши с(ъс) # пропуснати файла.}}"</string>
     <string name="delete_completed" msgid="4149401155614626199">"Изтрито"</string>
     <string name="compress_completed" msgid="6522047921428919799">"Компресиран"</string>
     <string name="extract_completed" msgid="8824595789915249972">"Извлечено"</string>
@@ -312,14 +309,10 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"Искате ли да изтриете завинаги?"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{„<xliff:g id="NAME">{name}</xliff:g>“ ще се изтрие завинаги. Това не може да бъде отменено.}other{# елемента ще бъдат изтрити завинаги. Това не може да бъде отменено.}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{„<xliff:g id="NAME">{name}</xliff:g>“ ще се изтрие завинаги. Това не може да бъде отменено.}other{# елемента в кошчето ще бъдат изтрити завинаги. Това не може да бъде отменено.}}"</string>
-    <!-- no translation found for delete_confirmation_title_non_local_roots (4495498157364082591) -->
-    <skip />
-    <!-- no translation found for delete_confirmation_message_non_local_roots (2436874284470655082) -->
-    <skip />
-    <!-- no translation found for committal_deletion_dialog_action_button (4629291448726548316) -->
-    <skip />
-    <!-- no translation found for non_committal_deletion_dialog_action_button (7263211436244133340) -->
-    <skip />
+    <string name="delete_confirmation_title_non_local_roots" msgid="4495498157364082591">"{count,plural, =1{Да се изтрие ли елементът?}other{Да се изтрият ли елементите?}}"</string>
+    <string name="delete_confirmation_message_non_local_roots" msgid="2436874284470655082">"{count,plural, =1{Елементът „<xliff:g id="NAME">{name}</xliff:g>“ ще бъде преместен в кошчето или изтрит за постоянно в зависимост от това къде се съхранява.}other{# елемента ще бъдат преместени в кошчето или изтрити за постоянно в зависимост от това къде се съхраняват.}}"</string>
+    <string name="committal_deletion_dialog_action_button" msgid="4629291448726548316">"Изтриване за постоянно"</string>
+    <string name="non_committal_deletion_dialog_action_button" msgid="7263211436244133340">"Изтриване"</string>
     <string name="images_shortcut_label" msgid="2545168016070493574">"Изображения"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"Архивът не може да се отвори за разглеждане. Файлът е повреден или в неподдържан формат."</string>
     <string name="name_conflict" msgid="28407269328862986">"Вече съществува файл с това име."</string>
@@ -420,4 +413,6 @@
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace"</string>
     <string name="dialog_done" msgid="5473319490770279004">"Готово"</string>
+    <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g>: Безопасното изваждане бе успешно"</string>
+    <string name="storage_unmount_failure" msgid="9058420973958042506">"<xliff:g id="NAME">%1$s</xliff:g>: Не можа да се извади безопасно"</string>
 </resources>

@@ -46,8 +46,7 @@
     <string name="menu_save" msgid="5195367497138965168">"Պահել"</string>
     <string name="menu_share" msgid="4307140947108068356">"Կիսվել"</string>
     <string name="menu_delete" msgid="1022254131543256626">"Ջնջել"</string>
-    <!-- no translation found for menu_permanently_delete (981952018203371863) -->
-    <skip />
+    <string name="menu_permanently_delete" msgid="981952018203371863">"Ջնջել"</string>
     <string name="menu_move_to_trash" msgid="1809017212900920775">"Ուղարկել աղբարկղ"</string>
     <string name="menu_restore_from_trash" msgid="6335501796145576127">"Վերականգնել"</string>
     <string name="menu_select_all" msgid="7600576812185570403">"Ընտրել բոլորը"</string>
@@ -270,11 +269,9 @@
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"Դիտել մանրամասները"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="CURRENTBYTES">%1$s</xliff:g>՝ <xliff:g id="TOTALBYTES">%2$s</xliff:g>-ից"</string>
     <string name="copy_completed" msgid="3749037014674785400">"Պատճենվեց"</string>
-    <!-- no translation found for copy_completed_with_skipped (2074747401321923428) -->
-    <skip />
+    <string name="copy_completed_with_skipped" msgid="2074747401321923428">"{count,plural, =1{Պատճենումն ավարտվել է, 1 ֆայլ բաց է թողնվել։}one{Պատճենումն ավարտվել է, # ֆայլ բաց է թողնվել։}other{Պատճենումն ավարտվել է, # ֆայլ բաց է թողնվել։}}"</string>
     <string name="move_completed" msgid="3981250605092729273">"Տեղափոխվեց"</string>
-    <!-- no translation found for move_completed_with_skipped (2193540070385616554) -->
-    <skip />
+    <string name="move_completed_with_skipped" msgid="2193540070385616554">"{count,plural, =1{Տեղափոխումն ավարտվել է, 1 ֆայլ բաց է թողնվել։}one{Տեղափոխումն ավարտվել է, # ֆայլ բաց է թողնվել։}other{Տեղափոխումն ավարտվել է, # ֆայլ բաց է թողնվել։}}"</string>
     <string name="delete_completed" msgid="4149401155614626199">"Ջնջվեց"</string>
     <string name="compress_completed" msgid="6522047921428919799">"Սեղմվել է"</string>
     <string name="extract_completed" msgid="8824595789915249972">"Արտահանվեց"</string>
@@ -312,14 +309,10 @@
     <string name="delete_forever_dialog_title" msgid="799779565921010957">"Ջնջե՞լ ընդմիշտ"</string>
     <string name="delete_forever_confirmation_message" msgid="514849549688443881">"{count,plural, =1{«<xliff:g id="NAME">{name}</xliff:g>» փաստաթուղթն ընդմիշտ կջնջվի։ Այս գործողությունը չի կարող հետարկվել։}one{# տարր ընդմիշտ կջնջվի։ Այս գործողությունը չի կարող հետարկվել։}other{# տարր ընդմիշտ կջնջվի։ Այս գործողությունը չի կարող հետարկվել։}}"</string>
     <string name="delete_forever_from_trash_confirmation_message" msgid="2152471525710826703">"{count,plural, =1{«<xliff:g id="NAME">{name}</xliff:g>» փաստաթուղթն ընդմիշտ կջնջվի։ Այս գործողությունը չի կարող հետարկվել։}one{Աղբարկղում գտնվող # տարր ընդմիշտ կջնջվի։ Այս գործողությունը չի կարող հետարկվել։}other{Աղբարկղում գտնվող # տարր ընդմիշտ կջնջվի։ Այս գործողությունը չի կարող հետարկվել։}}"</string>
-    <!-- no translation found for delete_confirmation_title_non_local_roots (4495498157364082591) -->
-    <skip />
-    <!-- no translation found for delete_confirmation_message_non_local_roots (2436874284470655082) -->
-    <skip />
-    <!-- no translation found for committal_deletion_dialog_action_button (4629291448726548316) -->
-    <skip />
-    <!-- no translation found for non_committal_deletion_dialog_action_button (7263211436244133340) -->
-    <skip />
+    <string name="delete_confirmation_title_non_local_roots" msgid="4495498157364082591">"{count,plural, =1{Ջնջե՞լ փաստաթուղթը}one{Ջնջե՞լ փաստաթուղթը}other{Ջնջե՞լ փաստաթուղթերը}}"</string>
+    <string name="delete_confirmation_message_non_local_roots" msgid="2436874284470655082">"{count,plural, =1{«<xliff:g id="NAME">{name}</xliff:g>» տարրը կտեղափոխվի աղբարկղ կամ ընդմիշտ կջնջվի՝ կախված նրանից, թե որտեղ է այն պահվում։}one{# տարր կտեղափոխվի աղբարկղ կամ ընդմիշտ կջնջվի՝ կախված նրանից, թե որտեղ է այն պահվում։}other{# տարր կտեղափոխվի աղբարկղ կամ ընդմիշտ կջնջվի՝ կախված նրանից, թե որտեղ են դրանք պահվում։}}"</string>
+    <string name="committal_deletion_dialog_action_button" msgid="4629291448726548316">"Ընդմիշտ ջնջել"</string>
+    <string name="non_committal_deletion_dialog_action_button" msgid="7263211436244133340">"Ջնջել"</string>
     <string name="images_shortcut_label" msgid="2545168016070493574">"Պատկերներ"</string>
     <string name="archive_loading_failed" msgid="7243436722828766996">"Հնարավոր չէ բացել արխիվը՝ այն դիտելու նպատակով։ Ֆայլը վնասված է կամ ունի անհամատեղելի ձևաչափ։"</string>
     <string name="name_conflict" msgid="28407269328862986">"Այս անունով ֆայլ արդեն գոյություն ունի։"</string>
@@ -420,4 +413,6 @@
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace"</string>
     <string name="dialog_done" msgid="5473319490770279004">"Պատրաստ է"</string>
+    <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g> կրիչը հեռացվեց"</string>
+    <string name="storage_unmount_failure" msgid="9058420973958042506">"Չհաջողվեց հեռացնել <xliff:g id="NAME">%1$s</xliff:g> կրիչը"</string>
 </resources>
