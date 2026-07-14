@@ -62,6 +62,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 Flags.FLAG_IN_MEMORY_SORTING,
                 Flags.FLAG_USE_CUSTOM_MENU,
                 Flags.FLAG_HIDE_NON_SEARCH_CHIPS,
+                Flags.FLAG_PICKER_FILTER_SHOWS_GRAYED_OUT,
                 Flags.FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS,
                 Flags.FLAG_HOMESCREEN_FILE_OPERATIONS_CONTENTPROVIDER,
                 Flags.FLAG_USE_FILE_OPERATION_SPEEDOMETER,
@@ -425,6 +426,18 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                     .overrides
                     .getOrDefault(Flags.FLAG_HIDE_NON_SEARCH_CHIPS, Flags.hideNonSearchChips())
             return flag && isSearchV2Enabled()
+        }
+
+        @JvmStatic
+        fun isPickerFilterShowsGrayedOutEnabled(): Boolean {
+            val flag =
+                getInstance()
+                    .overrides
+                    .getOrDefault(
+                        Flags.FLAG_PICKER_FILTER_SHOWS_GRAYED_OUT,
+                        Flags.pickerFilterShowsGrayedOut(),
+                    )
+            return flag && isUseMaterial3FlagEnabled()
         }
 
         @JvmStatic

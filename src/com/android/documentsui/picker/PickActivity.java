@@ -66,6 +66,7 @@ import com.android.documentsui.FocusManager;
 import com.android.documentsui.Injector;
 import com.android.documentsui.MenuManager.DirectoryDetails;
 import com.android.documentsui.Metrics;
+import com.android.documentsui.Model;
 import com.android.documentsui.ProfileTabsController;
 import com.android.documentsui.ProviderExecutor;
 import com.android.documentsui.R;
@@ -104,6 +105,8 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
 
     @VisibleForTesting protected Injector<ActionHandler<PickActivity>> mInjector;
     private SharedInputHandler mSharedInputHandler;
+
+    private Model mModel;
 
     public PickActivity() {
         super(getRes(R.layout.pick_activity), TAG);
@@ -197,6 +200,8 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
         initInjector();
         super.onCreate(icicle);
 
+        mModel = mInjector.getModel();
+
         // The customizations here plus the PickDialogTheme style PickActivity styled as a dialog.
         // * Margins: by default the root view (coordinator_layout) will occupy the whole activity
         //            window, adding additional margins here between the root view and the window
@@ -230,7 +235,7 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
                         mSearchManager,
                         mState,
                         new DirectoryDetails(this),
-                        mInjector.getModel()::getItemCount,
+                        mModel::getItemCount,
                         // When use_custom_menu is ON, we need the activity context to make sure
                         // M3 theme attributes used in the custom menu can be correctly resolved.
                         isUseCustomMenuEnabled() ? this : getApplicationContext(),
@@ -368,7 +373,7 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
             PickDirectoryFragment.show(getSupportFragmentManager());
         } else if (isUseMaterial3FlagEnabled() && (mState.action == ACTION_OPEN
                 || mState.action == ACTION_GET_CONTENT)) {
-            PickFilesFragment.show(getSupportFragmentManager(), mState.action);
+            PickFilesFragment.show(getSupportFragmentManager(), mModel, mState, mState.action);
         } else if (!isUseMaterial3FlagEnabled()) {
             // If PickDirectoryFragment, PickFilesFragment or SaveFragment does not show,
             // Set save container background to transparent for edge to edge nav bar.

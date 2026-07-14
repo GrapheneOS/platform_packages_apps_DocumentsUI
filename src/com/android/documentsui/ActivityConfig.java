@@ -16,6 +16,7 @@
 
 package com.android.documentsui;
 
+import static com.android.documentsui.util.FlagUtils.isPickerFilterShowsGrayedOutEnabled;
 import static com.android.documentsui.util.FlagUtils.isSyncStateEnabled;
 
 import com.android.documentsui.base.DocumentInfo;
@@ -32,8 +33,14 @@ public abstract class ActivityConfig {
      * Subtly different from isDocumentEnabled. The reason may be illuminated as follows. A folder
      * is enabled such that it may be double clicked, even in settings when the folder itself cannot
      * be selected. This may also be true of container types.
+     *
+     * <p>That (above) is the historical semantics. When
+     * FlagUtils.isPickerFilterShowsGrayedOutEnabled, there is no subtle difference.
      */
     public boolean canSelectType(DocumentInfo doc, State state, boolean isOnline) {
+        if (isPickerFilterShowsGrayedOutEnabled()) {
+            return isDocumentEnabled(doc, state, isOnline);
+        }
         return true;
     }
 
