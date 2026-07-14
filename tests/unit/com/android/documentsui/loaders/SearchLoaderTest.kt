@@ -78,6 +78,7 @@ import org.junit.runners.Parameterized
 import org.junit.runners.Parameterized.Parameters
 import org.mockito.Mockito
 import org.mockito.Mockito.`when` as whenever
+import org.mockito.stubbing.Answer
 
 private const val TOTAL_FILE_COUNT = 8
 
@@ -533,6 +534,53 @@ class SearchLoaderTest {
             }
         }
 
+        /**
+         * Mocks [SortModel.sortCursor] so that only the initial loaded cursor ([firstCursor]) uses
+         * [fakeCount] for its row count, allowing tests to fake cursor staleness. Any subsequent
+         * query cursor is returned unmodified, preventing [fakeCount] from polluting new cursors
+         * across synchronous or concurrent test reloads.
+         */
+        private fun mockFirstCursorWithFakeCount(
+            mockSortModel: SortModel,
+            fakeCount: AtomicReference<Int?>,
+        ) {
+            // Records the initial cursor passed to sortCursor so we only override getCount on that
+            // target.
+            var firstCursor: Cursor? = null
+            val answer = Answer { invocation ->
+                val cursor = invocation.getArgument<Cursor>(0)
+                if (firstCursor == null) {
+                    // Record the initial cursor on its first invocation.
+                    firstCursor = cursor
+                }
+                // Wrap cursor so we can fake getCount.
+                object : CursorWrapper(cursor) {
+                    override fun getCount(): Int {
+                        val fake = fakeCount.get()
+                        return if (fake != null && cursor == firstCursor) {
+                            // Only use the fake count on the first cursor, when it exists.
+                            fake
+                        } else {
+                            cursor.count
+                        }
+                    }
+                }
+            }
+            // Mocks the two-argument sortCursor overload when required by tests disabling
+            // in-memory sort.
+            whenever(mockSortModel.sortCursor(Mockito.any(Cursor::class.java), Mockito.any()))
+                .thenAnswer(answer)
+            // Mocks the three-argument sortCursor overload invoked when in-memory sort is enabled.
+            whenever(
+                    mockSortModel.sortCursor(
+                        Mockito.any(Cursor::class.java),
+                        Mockito.any(),
+                        Mockito.anyBoolean(),
+                    )
+                )
+                .thenAnswer(answer)
+        }
+
         private fun createLoader(
             sortModel: SortModel,
             queryDelayMs: Long = 100L,
@@ -830,19 +878,7 @@ class SearchLoaderTest {
             // Mock SortModel to return a cursor with a controllable getCount().
             val mockSortModel = Mockito.mock(SortModel::class.java)
             val fakeCount = AtomicReference<Int?>(null)
-            whenever(
-                    mockSortModel.sortCursor(
-                        Mockito.any(Cursor::class.java),
-                        Mockito.any(),
-                        Mockito.anyBoolean(),
-                    )
-                )
-                .thenAnswer { invocation ->
-                    val cursor = invocation.getArgument<Cursor>(0)
-                    object : CursorWrapper(cursor) {
-                        override fun getCount(): Int = fakeCount.get() ?: cursor.count
-                    }
-                }
+            mockFirstCursorWithFakeCount(mockSortModel, fakeCount)
 
             val loader = createLoader(mockSortModel)
             val listener = TestLoadCompletedOrCanceledListener(1)
@@ -888,19 +924,7 @@ class SearchLoaderTest {
             // Mock SortModel to return a cursor with a controllable getCount().
             val mockSortModel = Mockito.mock(SortModel::class.java)
             val fakeCount = AtomicReference<Int?>(null)
-            whenever(
-                    mockSortModel.sortCursor(
-                        Mockito.any(Cursor::class.java),
-                        Mockito.any(),
-                        Mockito.anyBoolean(),
-                    )
-                )
-                .thenAnswer { invocation ->
-                    val cursor = invocation.getArgument<Cursor>(0)
-                    object : CursorWrapper(cursor) {
-                        override fun getCount(): Int = fakeCount.get() ?: cursor.count
-                    }
-                }
+            mockFirstCursorWithFakeCount(mockSortModel, fakeCount)
 
             val loader = createLoader(mockSortModel)
             val listener = TestLoadCompletedOrCanceledListener(1)
