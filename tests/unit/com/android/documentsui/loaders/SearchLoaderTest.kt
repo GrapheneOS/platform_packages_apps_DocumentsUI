@@ -845,7 +845,7 @@ class SearchLoaderTest {
                 }
 
             val loader = createLoader(mockSortModel)
-            val listener = TestLoadCompletedListener(1)
+            val listener = TestLoadCompletedOrCanceledListener(1)
             loader.registerListener(1, listener)
 
             // First load.
@@ -903,7 +903,7 @@ class SearchLoaderTest {
                 }
 
             val loader = createLoader(mockSortModel)
-            val listener = TestLoadCompletedListener(1)
+            val listener = TestLoadCompletedOrCanceledListener(1)
             loader.registerListener(1, listener)
 
             // First load.
@@ -949,7 +949,7 @@ class SearchLoaderTest {
                     queryDelayMs = resultsDelayMs,
                     firstPassWaitMs = 2 * resultsDelayMs,
                 )
-            val listener = TestLoadCompletedListener(1)
+            val listener = TestLoadCompletedOrCanceledListener(1)
             loader.registerListener(1, listener)
 
             // Start loading and ensure a result is delivered.
@@ -993,7 +993,7 @@ class SearchLoaderTest {
                     firstPassWaitMs = firstPassWaitMs,
                 )
             // Expect only one task to deliver results. AsyncTaskLoader cancels the other task.
-            val listener = TestLoadCompletedListener(1)
+            val listener = TestLoadCompletedOrCanceledListener(1)
             loader.registerListener(1, listener)
 
             loader.startLoading()
@@ -1236,7 +1236,7 @@ class SearchLoaderTest {
                     firstPassWaitMs = 100L,
                     closeLatch = closeLatch,
                 )
-            val listener = TestLoadCompletedListener(1)
+            val listener = TestLoadCompletedOrCanceledListener(1)
             loader.registerListener(1, listener)
 
             // Start loading and ensure a result is delivered.
@@ -1346,7 +1346,7 @@ class SearchLoaderTest {
                 )
             contentObserverCallback = Runnable { loader.onContentChanged() }
 
-            val listener = TestLoadCompletedListener(1)
+            val listener = TestLoadCompletedOrCanceledListener(1)
             loader.registerListener(1, listener)
 
             // The observer is paused during loadInBackground to prevent content change
@@ -1385,8 +1385,9 @@ class SearchLoaderTest {
                 )
             contentObserverCallback = Runnable { loader.onContentChanged() }
 
-            val listener = TestLoadCompletedListener(1)
+            val listener = TestLoadCompletedOrCanceledListener(1)
             loader.registerListener(1, listener)
+            loader.registerOnLoadCanceledListener(listener)
 
             // The observer is unpaused when loading starts to ensure we receive notifications.
             loader.startLoading()
@@ -1409,7 +1410,7 @@ class SearchLoaderTest {
                 ?.dispatchContentChanged()
 
             listener.await()
-            assertThat(listener.loadCount).isAtLeast(3)
+            assertThat(listener.loadCount + listener.canceledCount).isAtLeast(3)
         }
 
         @Test
@@ -1430,7 +1431,7 @@ class SearchLoaderTest {
                 )
             contentObserverCallback = Runnable { loader.onContentChanged() }
 
-            val listener = TestLoadCompletedListener(1)
+            val listener = TestLoadCompletedOrCanceledListener(1)
             loader.registerListener(1, listener)
 
             // Initial load

@@ -833,7 +833,7 @@ class FolderLoaderTest {
                     queryOptions,
                     environment.state,
                 )
-            val listener = TestLoadCompletedListener(1)
+            val listener = TestLoadCompletedOrCanceledListener(1)
             loader.registerListener(1, listener)
             // Must set the loader in the "started" state. This also causes the loader go through
             // the full cycle, including a call to deliverResults.
@@ -925,7 +925,7 @@ class FolderLoaderTest {
                     environment.state,
                 )
 
-            val listener = TestLoadCompletedListener(1)
+            val listener = TestLoadCompletedOrCanceledListener(1)
             loader.registerListener(1, listener)
 
             // Initial load
@@ -965,7 +965,7 @@ class FolderLoaderTest {
                     environment.state,
                 )
 
-            val listener = TestLoadCompletedListener(1)
+            val listener = TestLoadCompletedOrCanceledListener(1)
             loader.registerListener(1, listener)
 
             // Initial load
