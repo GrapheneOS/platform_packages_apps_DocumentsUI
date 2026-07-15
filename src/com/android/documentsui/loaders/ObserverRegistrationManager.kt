@@ -23,7 +23,6 @@ import com.android.documentsui.LockingContentObserver
 import com.android.documentsui.base.ContentResolverWrapper
 import com.android.documentsui.base.SharedMinimal.DEBUG
 import com.android.documentsui.base.UserId
-import com.android.documentsui.util.FlagUtils
 
 /**
  * Encapsulates the state and logic for registering and unregistering a ContentObserver. It supports
@@ -31,8 +30,8 @@ import com.android.documentsui.util.FlagUtils
  * concurrently) to prevent update gaps during reloading, and to ensure observation on the active
  * cursor is never interrupted if a new load is cancelled. All public lifecycle methods are
  * synchronized under an internal lock because different threads invoke them concurrently:
- * [onInFlight] is invoked on a background query worker thread, while [onDelivered], [onCanceled],
- * and [stopObservingAll] are invoked on the main UI thread.
+ * [onInFlight] is invoked on a background query worker thread, while [onDelivered] and
+ * [stopObservingAll] are invoked on the main UI thread.
  */
 open class ObserverRegistrationManager(
     val observer: LockingContentObserver,
@@ -72,21 +71,15 @@ open class ObserverRegistrationManager(
                 return
             }
         synchronized(lock) {
-            val uri =
-                if (FlagUtils.isObserveUriEnabled()) {
-                    extras?.let {
-                        BundleCompat.getParcelable(it, EXTRA_NOTIFICATION_URI, Uri::class.java)
-                    }
-                } else {
-                    null
-                }
+            val uri = extras?.let {
+                BundleCompat.getParcelable(it, EXTRA_NOTIFICATION_URI, Uri::class.java)
+            }
             val proxy = ObserverProxy(observer)
             val target = ObservationTarget(cursor, uri, proxy)
             inFlight = target
 
             if (uri == null) {
-                // By default, no URI is supplied in extras (or the flag is disabled), so observe
-                // the cursor directly.
+                // By default, no URI is supplied in extras, so observe the cursor directly.
                 if (DEBUG) {
                     Log.d(TAG, "Registering observer directly on Cursor")
                 }

@@ -33,11 +33,13 @@ import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.FilteringCursorWrapper
 import com.android.documentsui.base.Lookup
 import com.android.documentsui.base.RootInfo
+import com.android.documentsui.base.UserId
 import com.android.documentsui.prefs.LocalPreferences
 import com.android.documentsui.queries.SearchableLocation
 import com.android.documentsui.roots.RootCursorWrapper
 import com.android.documentsui.sorting.SortModel
 import com.android.documentsui.util.FlagUtils.Companion.isInMemorySortingEnabled
+import com.android.documentsui.util.FlagUtils.Companion.isObserveUriEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isSyncStateEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isUseLocalSearchProviderEnabled
 
@@ -58,7 +60,9 @@ import com.android.documentsui.util.FlagUtils.Companion.isUseLocalSearchProvider
  * Unlike the general SearchLoader, this class does not use parallel execution or synchronization
  * latches, making it significantly more efficient and easier to maintain for single-provider cases.
  */
-class SingleProviderSearchLoader(
+class SingleProviderSearchLoader
+@JvmOverloads
+constructor(
     context: Context,
     private val location: SearchableLocation,
     private val semanticSearchRootInfo: RootInfo?,
@@ -67,6 +71,9 @@ class SingleProviderSearchLoader(
     private val sortModel: SortModel,
     mimeTypeLookup: Lookup<String, String>,
     contentLock: ContentLock,
+    observerManagerFactory:
+        (Context, UserId, LockingContentObserver) -> ObserverRegistrationManager =
+        ::ObserverRegistrationManager,
 ) : BaseFileLoader(context, mimeTypeLookup) {
 
     private val root: RootInfo = location.rootInfo
@@ -76,6 +83,12 @@ class SingleProviderSearchLoader(
      * results (e.g., after an async search completes), this observer triggers a re-load.
      */
     private val observer = LockingContentObserver(contentLock, ::onContentChanged)
+
+    // Manages registering and unregistering [observer] on notification URIs (when available)
+    // or falling back to Cursors. All calls to this manager are guarded behind
+    // [FLAG_OBSERVE_URI] to preserve original Cursor observation behavior when the flag is
+    // disabled.
+    val observerRegistrationManager = observerManagerFactory(context, root.userId, observer)
 
     /** Remembers the current cursor so we can properly unregister the observer during reset. */
     private var currentCursor: Cursor? = null
@@ -113,7 +126,11 @@ class SingleProviderSearchLoader(
                             .getOrNull()
                     } ?: emptyCursor()
 
-            currentCursor = finalCursor.apply { registerContentObserver(observer) }
+            if (isObserveUriEnabled()) {
+                observerRegistrationManager.onInFlight(finalCursor)
+            } else {
+                currentCursor = finalCursor.apply { registerContentObserver(observer) }
+            }
 
             val rejectBeforeTimestamp = options.getRejectBeforeTimestamp()
             val rejectAfterTimestamp = options.getRejectAfterTimestamp()
@@ -163,10 +180,12 @@ class SingleProviderSearchLoader(
     override fun deliverResult(result: DirectoryResult?) {
         super.deliverResult(result)
         debugLog("deliverResult: unpausing content change notifications")
+        if (isObserveUriEnabled()) {
+            observerRegistrationManager.onDelivered()
+        }
         // Resume notifications once the result has been delivered to the UI.
         observer.setPaused(false)
     }
-
     override fun onStartLoading() {
         debugLog("onStartLoading: unpausing content change notifications")
         observer.setPaused(false)
@@ -182,8 +201,18 @@ class SingleProviderSearchLoader(
     override fun onReset() {
         // Ensure the observer is paused and cleaned up when the loader is fully reset.
         observer.setPaused(true)
-        currentCursor?.unregisterContentObserver(observer)
-        currentCursor = null
+        if (isObserveUriEnabled()) {
+            observerRegistrationManager.stopObservingAll()
+        } else {
+            try {
+                currentCursor?.unregisterContentObserver(observer)
+            } catch (_: IllegalStateException) {
+                // Ignore if observer was not registered directly on cursor (e.g. flag reset after
+                // test).
+                Log.d(TAG, "Observer was not registered directly on cursor during reset")
+            }
+            currentCursor = null
+        }
         super.onReset()
     }
 
