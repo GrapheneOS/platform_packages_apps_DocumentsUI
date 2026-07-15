@@ -58,6 +58,7 @@ import androidx.test.uiautomator.Until;
 
 import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.RootInfo;
+import com.android.documentsui.bots.EspressoBotsKt;
 import com.android.documentsui.files.FilesActivity;
 import com.android.documentsui.filters.HugeLongTest;
 import com.android.documentsui.inspector.InspectorActivity;
@@ -133,7 +134,7 @@ public class FilesActivityUiTest extends ActivityTestJunit4<FilesActivity> {
             @Nullable String parentDirName) throws UiObjectNotFoundException {
         switchRoot(primaryRootTitle);
         if (parentDirName != null) {
-            bots.directory.openDocument(parentDirName);
+            bots.navigation.openFolder(parentDirName, mActivityScenario);
         }
 
         bots.directory.selectDocument(fileName, 1);
@@ -179,7 +180,7 @@ public class FilesActivityUiTest extends ActivityTestJunit4<FilesActivity> {
     @DesktopTest(cujs = {"b/434068747"})
     @Test
     public void testNavigate_byBreadcrumb() throws Exception {
-        bots.directory.openDocument(TestFilesRule.DIR_NAME_1);
+        bots.navigation.openFolder(TestFilesRule.DIR_NAME_1, mActivityScenario);
         bots.directory.waitForDocument(TestFilesRule.CHILD_DIR_1);
 
         bots.breadcrumb.clickItem("TEST_ROOT_0");
@@ -288,7 +289,7 @@ public class FilesActivityUiTest extends ActivityTestJunit4<FilesActivity> {
         // Navigate to "Download" and ensure the file exists (this should ensure it also exists in
         // Recent).
         switchRoot(primaryRoot.title);
-        bots.directory.openDocument("Download");
+        bots.navigation.openFolder("Download", mActivityScenario);
         bots.directory.waitForDocument(fileName);
 
         // Open Recent and wait for the document to appear.
@@ -437,6 +438,32 @@ public class FilesActivityUiTest extends ActivityTestJunit4<FilesActivity> {
                 });
         device.wait(Until.hasObject(By.text(downloads[0])), TIMEOUT);
         bots.directory.assertSelection(1); // Selection should be preserved
+    }
+
+    /**
+     * This is the only test for "double click to open a folder in the directory list", in all other
+     * tests we should use `bots.navigation.openFolder` to avoid flakiness.
+     */
+    @Test
+    public void testOpenFolder() {
+        switchRoot(ROOT_0_ID);
+
+        // Open "Dir1" folder and assert "ChildDir1" exists.
+        bots.directory.openDocument(TestFilesRule.DIR_NAME_1);
+        bots.directory.waitForDocument(TestFilesRule.CHILD_DIR_1);
+    }
+
+    /**
+     * This is the only test for "click to open a root in the sidebar", in all other tests we should
+     * use `switchRoot` to avoid flakiness.
+     */
+    @Test
+    public void testOpenRoot() throws UiObjectNotFoundException {
+        switchRoot(ROOT_0_ID);
+
+        // Open Recent root and assert the title.
+        EspressoBotsKt.openRoot(context, "Recent", getActivityLayoutId());
+        bots.main.assertWindowTitle("Recent");
     }
 
     private void dispatchWindowInsets(

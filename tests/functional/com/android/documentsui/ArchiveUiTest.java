@@ -59,7 +59,7 @@ public class ArchiveUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.directory.openDocument("archive.zip");
         bots.directory.waitForDocument("file1.txt");
         bots.directory.waitForDocument("dir2");
-        bots.directory.openDocument("dir1");
+        bots.navigation.openFolder("dir1", mActivityScenario);
         bots.directory.waitForDocument("cherries.txt");
     }
 
@@ -123,7 +123,7 @@ public class ArchiveUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.breadcrumb.assertBreadcrumbHasVisibility(R.id.horizontal_breadcrumb, View.VISIBLE);
         bots.breadcrumb.assertBreadcrumbHasVisibility(R.id.breadcrumb_view_v2, View.GONE);
         bots.directory.waitForDocument("dir2");
-        bots.directory.openDocument("dir1");
+        bots.navigation.openFolder("dir1", mActivityScenario);
         bots.directory.waitForDocument("cherries.txt");
     }
 
@@ -152,7 +152,7 @@ public class ArchiveUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.main.clickActionItem("Browse");
         bots.directory.waitForDocument("file1.txt");
         bots.directory.waitForDocument("dir2");
-        bots.directory.openDocument("dir1");
+        bots.navigation.openFolder("dir1", mActivityScenario);
         bots.directory.waitForDocument("cherries.txt");
     }
 
@@ -169,7 +169,7 @@ public class ArchiveUiTest extends ActivityTestJunit4<FilesActivity> {
         bots.menu.clickMenuItem("Open");
         bots.directory.waitForDocument("file1.txt");
         bots.directory.waitForDocument("dir2");
-        bots.directory.openDocument("dir1");
+        bots.navigation.openFolder("dir1", mActivityScenario);
         bots.directory.waitForDocument("cherries.txt");
     }
 
@@ -221,11 +221,11 @@ public class ArchiveUiTest extends ActivityTestJunit4<FilesActivity> {
     }
 
     private void assertExtractedArchive() throws UiObjectNotFoundException {
-        bots.directory.openDocument("archive");
-        bots.directory.openDocument("hello");
+        bots.navigation.openFolder("archive", mActivityScenario);
+        bots.navigation.openFolder("hello", mActivityScenario);
         bots.directory.waitForDocument("hello.txt");
         bots.directory.waitForDocument("hello2.txt");
-        bots.directory.openDocument("inside_folder");
+        bots.navigation.openFolder("inside_folder", mActivityScenario);
         bots.directory.waitForDocument("hello_insside.txt");
     }
 }

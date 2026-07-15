@@ -309,7 +309,7 @@ class ContinuousSearchLoaderTest {
         fun testOnStartUnpausesObserver() {
             val loader = createTestLoader()
 
-            val listener = TestLoadCompletedListener(1)
+            val listener = TestLoadCompletedOrCanceledListener(1)
             loader.registerListener(1, listener)
 
             // Initial load
@@ -336,7 +336,7 @@ class ContinuousSearchLoaderTest {
         fun testDeliverResultUnpausesMultipleObservers() {
             val loader = createTestLoader()
 
-            val listener = TestLoadCompletedListener(1)
+            val listener = TestLoadCompletedOrCanceledListener(1)
             loader.registerListener(1, listener)
 
             // Initial load

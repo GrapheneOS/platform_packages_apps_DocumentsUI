@@ -85,7 +85,7 @@ public class SidebarUiTest extends ActivityTestJunit4<FilesActivity> {
     @DesktopTest(cujs = {"b/434065338", "b/434066029", "b/434065378"})
     @HugeLongTest
     public void testRootTapped_GoToRootFromChildDir() throws Exception {
-        bots.directory.openDocument(TestFilesRule.DIR_NAME_1);
+        bots.navigation.openFolder(TestFilesRule.DIR_NAME_1, mActivityScenario);
         bots.main.assertWindowTitle(TestFilesRule.DIR_NAME_1);
         switchRoot(ROOT_0_ID);
         bots.main.assertWindowTitle(ROOT_0_ID);

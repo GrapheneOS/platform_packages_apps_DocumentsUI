@@ -428,3 +428,11 @@
 -keep class com.android.documentsui.ui.menu.CustomPopupMenuAdapter {
   public java.util.List getCurrentList();
 }
+# Keep the OnLoadCanceledListener interface as it is implemented by test
+# listeners in DocumentsUIUnitTests. Also keep methods for registering
+# and unregistering it.
+-keep interface androidx.loader.content.Loader$OnLoadCanceledListener { *; }
+-keepclassmembers class androidx.loader.content.Loader {
+    public void registerOnLoadCanceledListener(androidx.loader.content.Loader$OnLoadCanceledListener);
+    public void unregisterOnLoadCanceledListener(androidx.loader.content.Loader$OnLoadCanceledListener);
+}
