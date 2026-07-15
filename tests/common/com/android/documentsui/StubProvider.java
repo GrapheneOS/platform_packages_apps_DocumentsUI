@@ -136,7 +136,11 @@ public class StubProvider extends DocumentsProvider {
                 "com.android.documentsui.stubprovider.preferences", Context.MODE_PRIVATE);
         Collection<String> rootIds = mPrefs.getStringSet("roots", null);
         if (rootIds == null) {
-            rootIds = Arrays.asList(new String[] {ROOT_0_ID, ROOT_1_ID, ROOT_EJECTABLE_ID});
+            rootIds =
+                    Arrays.asList(
+                            new String[] {
+                                ROOT_0_ID, ROOT_1_ID, ROOT_EJECTABLE_ID,
+                            });
         }
 
         mRoots.clear();

@@ -18,6 +18,7 @@ package com.android.documentsui.util
 
 import android.content.flags.Flags.enableContentProviderClientAnrOnCancel
 import android.provider.Flags.enableDocumentsproviderSearchByDocumentApi
+import android.provider.Flags.enableFlagUnmountable as enableFlagUnmountableApi
 import android.util.Log
 import com.android.documentsui.flags.Flags
 import com.android.modules.utils.build.SdkLevel
@@ -66,6 +67,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 Flags.FLAG_ENABLE_DRAG_AND_DROP_MOVE_FROM_RECENTS_AND_SEARCH,
                 Flags.FLAG_NOTIFY_ON_SAFELY_EJECTED,
                 Flags.FLAG_ENABLE_EJECT_CONFIRMATION,
+                Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE,
             )
 
         @JvmStatic
@@ -463,6 +465,23 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                         Flags.enableEjectConfirmation(),
                     )
             return flag && isUseMaterial3FlagEnabled()
+        }
+
+        @JvmStatic
+        fun isEnableFlagUnmountable(): Boolean {
+            // This API will be released in the minor Android C API release. However that hasn't
+            // been finalized just yet. Guard by the nearest known version so we get at least
+            // some test coverage (i.e. HEAD) and follow up later to make this SDK version the
+            // correct one once it finalizes.
+            if (!SdkLevel.isAtLeastC()) {
+                return false
+            }
+
+            val flag =
+                getInstance()
+                    .overrides
+                    .getOrDefault(Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE, Flags.enableFlagUnmountable())
+            return flag && isUseMaterial3FlagEnabled() && enableFlagUnmountableApi()
         }
     }
 

@@ -16,6 +16,8 @@
 
 package com.android.documentsui.files;
 
+import static android.provider.Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE;
+
 import static com.android.documentsui.testing.IntentAsserts.assertHasAction;
 import static com.android.documentsui.testing.IntentAsserts.assertHasExtraIntent;
 import static com.android.documentsui.testing.IntentAsserts.assertHasExtraList;
@@ -45,10 +47,12 @@ import android.os.Looper;
 import android.os.Parcelable;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Path;
+import android.provider.DocumentsContract.Root;
 import android.view.DragEvent;
 
 import androidx.loader.content.Loader;
@@ -239,6 +243,20 @@ public class ActionHandlerTest {
         mHandler.springOpenDirectory(TestEnv.FOLDER_0);
         assertSelectionContainerClosed();
         assertEquals(TestEnv.FOLDER_0, mEnv.state.stack.peek());
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @RequiresFlagsEnabled(FLAG_ENABLE_FLAG_UNMOUNTABLE)
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE})
+    public void testOpenRoot_Unmountable_RedirectsToSettings() {
+        RootInfo unmountable = Roots.create("unmountable-vol");
+        unmountable.flags = Root.FLAG_UNMOUNTABLE | Root.FLAG_HAS_SETTINGS;
+        unmountable.userId = UserId.of(mActivity.currentUserHandle);
+
+        mHandler.openRoot(unmountable);
+
+        mActivity.assertActivityStarted(DocumentsContract.ACTION_DOCUMENT_ROOT_SETTINGS);
     }
 
     @Test

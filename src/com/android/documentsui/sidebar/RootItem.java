@@ -16,6 +16,7 @@
 
 package com.android.documentsui.sidebar;
 
+import static com.android.documentsui.util.FlagUtils.isEnableFlagUnmountable;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.content.Context;
@@ -91,7 +92,9 @@ public class RootItem extends BaseSidebarEntryItem {
         }
         // Show available space if no summary
         String summaryText = root.summary;
-        if (TextUtils.isEmpty(summaryText) && root.availableBytes >= 0) {
+        if (isEnableFlagUnmountable() && root.isUnmountable()) {
+            summaryText = context.getString(getRes(R.string.unmountable_root_summary));
+        } else if (TextUtils.isEmpty(summaryText) && root.availableBytes >= 0) {
             summaryText =
                     context.getString(
                             getRes(R.string.root_available_bytes),

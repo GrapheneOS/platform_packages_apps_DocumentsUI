@@ -51,6 +51,7 @@ import com.android.documentsui.util.FlagUtils.Companion.isContinuousSearchOnlyEn
 import com.android.documentsui.util.FlagUtils.Companion.isDesktopFileHandlingFlagEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isDesktopUxPhase2FlagEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isDocumentsProviderAsyncSequenceNumberEnabled
+import com.android.documentsui.util.FlagUtils.Companion.isEnableFlagUnmountable
 import com.android.documentsui.util.FlagUtils.Companion.isGetInfoDialogEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isHideNonSearchChipsEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isHomeScreenFilesFlagEnabled
@@ -419,6 +420,7 @@ abstract class ActivityTestJunit4<T : Activity?> {
             TAG,
             "Flag isHomescreenFileOperationsContentproviderEnabled() = ${isHomescreenFileOperationsContentproviderEnabled()}",
         )
+        Log.d(TAG, "Flag isEnableFlagUnmountable = ${isEnableFlagUnmountable()}")
     }
 
     private fun logLocales() {
