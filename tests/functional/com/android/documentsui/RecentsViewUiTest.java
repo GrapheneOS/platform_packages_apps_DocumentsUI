@@ -266,7 +266,7 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
         device.waitForIdle();
         bots.main.doMove(
                 () -> {
-                    EspressoBotsKt.openRoot(context, "Downloads", getActivityLayoutId());
+                    switchRoot("Downloads");
                 });
 
         // Check: the random test file is now in Downloads.
@@ -510,13 +510,15 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
     @Test
     @EnableFlags({FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3})
     public void testReSelectingRootClosesSearch() throws Exception {
-        EspressoBotsKt.openRoot(context, "Recent", getActivityLayoutId());
+        switchRoot("Recent");
         bots.search.doSearch("query");
         device.waitForIdle();
         // Dropdown options should be visible when search is active.
         bots.search.findDropdownTrigger(R.id.search_location_trigger).check(matches(isDisplayed()));
 
         // Re-select the Recent view; this should cancel the search.
+        // Explicitly clicking the root (i.e. no `switchRoot`) because we want to test the root
+        // switch actually cancels the search.
         EspressoBotsKt.openRoot(context, "Recent", getActivityLayoutId());
         device.waitForIdle();
         onView(withId(R.id.search_location_trigger)).check(matches(not(isDisplayed())));

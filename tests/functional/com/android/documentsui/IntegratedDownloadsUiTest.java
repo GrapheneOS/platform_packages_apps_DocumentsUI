@@ -58,7 +58,7 @@ public class IntegratedDownloadsUiTest extends ActivityTestJunit4<FilesActivity>
         dm.enqueue(new Request(Uri.parse("http://www.google.com/hamfancy")));
 
         switchRoot("Downloads");
-        bots.directory.openDocument("Unsuccessful");
+        bots.navigation.openFolder("Unsuccessful", mActivityScenario);
 
         assertTrue(bots.main.findDownloadRetryDialog().exists());
 

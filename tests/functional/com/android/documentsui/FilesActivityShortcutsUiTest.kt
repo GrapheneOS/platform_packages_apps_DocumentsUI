@@ -190,13 +190,13 @@ class FilesActivityShortcutsUiTest : ActivityTestJunit4<FilesActivity>() {
         bots.roots.assertItemSelected("Folder 2")
 
         // Open "Folder 3" from directory list, sidebar selection should remain on Folder 2.
-        bots.directory.openDocument("Folder 3")
+        bots.navigation.openFolder("Folder 3", mActivityScenario)
         bots.main.assertWindowTitle("Folder 3")
         bots.breadcrumb.assertItemsPresent("Folder 2", "Folder 3")
         bots.roots.assertItemSelected("Folder 2")
 
         // Open "Folder 4" from directory list, sidebar selection should remain on Folder 2.
-        bots.directory.openDocument("Folder 4")
+        bots.navigation.openFolder("Folder 4", mActivityScenario)
         bots.main.assertWindowTitle("Folder 4")
         bots.breadcrumb.assertItemsPresent("Folder 2", "Folder 3", "Folder 4")
         bots.roots.assertItemSelected("Folder 2")

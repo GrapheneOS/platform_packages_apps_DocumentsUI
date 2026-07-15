@@ -416,7 +416,7 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
         bots.keyboard.pressKey(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON)
         bots.directory.clearSelection()
 
-        bots.directory.openDocument(TestFilesRule.DIR_NAME_1)
+        bots.navigation.openFolder(TestFilesRule.DIR_NAME_1, mActivityScenario)
         bots.keyboard.pressKey(KeyEvent.KEYCODE_V, KeyEvent.META_CTRL_ON)
 
         bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1)

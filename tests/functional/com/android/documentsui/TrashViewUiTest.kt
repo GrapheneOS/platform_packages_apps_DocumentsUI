@@ -168,7 +168,7 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
         switchRoot(trashTitle)
 
         // Open the trashed folder.
-        bots.directory.openDocument(trashedFolderName)
+        bots.navigation.openFolder(trashedFolderName, mActivityScenario)
         device!!.waitForIdle()
 
         val dirDocumentId =
@@ -245,7 +245,7 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
 
         // Go back to the original directory and verify the files are restored.
         switchRoot(ROOT_0_ID)
-        bots.directory.openDocument(TestFilesRule.DIR_NAME_1)
+        bots.navigation.openFolder(TestFilesRule.DIR_NAME_1, mActivityScenario)
         filesToRestore.forEach { bots.directory.waitForDocument(it) }
     }
 
@@ -261,7 +261,7 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
         switchRoot(trashTitle)
 
         // Open the trashed folder.
-        bots.directory.openDocument(trashedFolderName)
+        bots.navigation.openFolder(trashedFolderName, mActivityScenario)
         device!!.waitForIdle()
 
         val dirDocumentId =
@@ -291,7 +291,7 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
 
         // Go back to the original directory and verify the files are restored.
         switchRoot(ROOT_0_ID)
-        bots.directory.openDocument(trashedFolderName)
+        bots.navigation.openFolder(trashedFolderName, mActivityScenario)
         filesToRestore.forEach { bots.directory.waitForDocument(it) }
     }
 
@@ -337,7 +337,7 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
 
         // Verify that the file is now back in its original location.
         switchRoot(ROOT_0_ID)
-        bots.directory.openDocument(TestFilesRule.DIR_NAME_1)
+        bots.navigation.openFolder(TestFilesRule.DIR_NAME_1, mActivityScenario)
         bots.directory.waitForDocument(trashedFileNames.first())
     }
 
@@ -353,7 +353,7 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
         switchRoot(trashTitle)
 
         // Open the trashed folder.
-        bots.directory.openDocument(trashedFolderName)
+        bots.navigation.openFolder(trashedFolderName, mActivityScenario)
         device!!.waitForIdle()
 
         val dirDocumentId =
@@ -399,7 +399,7 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
 
         // Now, check that the restored file is in its original location.
         switchRoot(ROOT_0_ID)
-        bots.directory.openDocument(TestFilesRule.DIR_NAME_1)
+        bots.navigation.openFolder(TestFilesRule.DIR_NAME_1, mActivityScenario)
         bots.directory.waitForDocument(fileToOpen)
     }
 
@@ -422,11 +422,11 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
         device!!.waitForIdle()
         // Enable "Show hidden files" from the overflow menu to reveal hidden folders.
         bots.main.showHiddenFilesIfNeeded()
-        bots.directory.openDocument(".trash-storage")
+        bots.navigation.openFolder(".trash-storage", mActivityScenario)
 
         // Navigate into the subfolder corresponding to the original parent directory.
         // For this test environment, the files are moved from DIR_NAME_1.
-        bots.directory.openDocument(TestFilesRule.DIR_NAME_1)
+        bots.navigation.openFolder(TestFilesRule.DIR_NAME_1, mActivityScenario)
         device!!.waitForIdle()
 
         // Identify the trashed file and verify it is present in the hidden folder.
@@ -443,7 +443,7 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
 
         // Navigate back to the original directory and verify the file is restored.
         switchRoot(ROOT_0_ID)
-        bots.directory.openDocument(TestFilesRule.DIR_NAME_1)
+        bots.navigation.openFolder(TestFilesRule.DIR_NAME_1, mActivityScenario)
         bots.directory.waitForDocument(fileToRestore)
     }
 
@@ -456,8 +456,7 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
         assumeTrue(context.resources.getBoolean(R.bool.force_material3))
 
         // Normal root with content -> Visible
-        bots.roots.openRoot(ROOT_0_ID)
-        device!!.waitForIdle()
+        switchRoot(ROOT_0_ID)
         bots.main.switchToListMode()
         bots.sort.assertHeaderShow()
 
@@ -486,8 +485,7 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
         bots.sort.assertHeaderHide()
 
         // Normal root is still empty -> Still Visible
-        bots.roots.openRoot(ROOT_0_ID)
-        device!!.waitForIdle()
+        switchRoot(ROOT_0_ID)
         bots.main.switchToListMode()
         bots.sort.assertHeaderShow()
     }
@@ -499,8 +497,8 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
      */
     @Throws(Exception::class)
     private fun moveFilesToTrash(): List<String> {
-        switchRoot(StubProvider.ROOT_0_ID)
-        bots.directory.openDocument(TestFilesRule.DIR_NAME_1)
+        switchRoot(ROOT_0_ID)
+        bots.navigation.openFolder(TestFilesRule.DIR_NAME_1, mActivityScenario)
 
         val rootInfo = mDocsHelper!!.getRoot(ROOT_0_ID)
         val dirDocumentId =
