@@ -16,29 +16,51 @@
 
 package com.android.documentsui.roots;
 
+import static android.provider.Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE;
+
 import static com.google.common.collect.Lists.newArrayList;
 import static com.google.common.truth.Truth.assertThat;
 
-import android.provider.DocumentsContract;
-import android.test.AndroidTestCase;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.provider.DocumentsContract.Root;
 
 import androidx.annotation.Nullable;
+import androidx.test.filters.SdkSuppress;
 import androidx.test.filters.SmallTest;
+import androidx.test.runner.AndroidJUnit4;
 
 import com.android.documentsui.base.Providers;
 import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.base.State;
 import com.android.documentsui.base.UserId;
+import com.android.documentsui.rules.OverrideFlagsRule;
 
 import com.google.common.collect.Lists;
 import com.google.common.truth.Correspondence;
+
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
+@RunWith(AndroidJUnit4.class)
 @SmallTest
-public class ProvidersAccessTest extends AndroidTestCase {
+public class ProvidersAccessTest {
+
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
+    @Rule public final OverrideFlagsRule mOverrideFlagsRule = new OverrideFlagsRule();
 
     private static final UserId OTHER_USER = UserId.of(UserId.DEFAULT_USER.getIdentifier() + 1);
     private static final Correspondence<RootInfo, RootInfo> USER_ID_MIME_TYPES_CORRESPONDENCE =
@@ -64,10 +86,8 @@ public class ProvidersAccessTest extends AndroidTestCase {
 
     private State mState;
 
-    @Override
-    protected void setUp() throws Exception {
-        super.setUp();
-
+    @Before
+    public void setUp() throws Exception {
         mRoots = Lists.newArrayList(
                 mNull, mWild, mEmpty, mImages, mAudio, mDocs, mMalformed1, mMalformed2,
                 mImagesOtherUser);
@@ -77,6 +97,7 @@ public class ProvidersAccessTest extends AndroidTestCase {
         mState.localOnly = false;
     }
 
+    @Test
     public void testMatchingRoots_Everything() throws Exception {
         mState.acceptMimes = new String[]{"*/*"};
         assertContainsExactly(
@@ -84,6 +105,7 @@ public class ProvidersAccessTest extends AndroidTestCase {
                 ProvidersAccess.getMatchingRoots(mRoots, mState));
     }
 
+    @Test
     public void testMatchingRoots_PngOrWild() throws Exception {
         mState.acceptMimes = new String[] { "image/png", "*/*" };
         assertContainsExactly(
@@ -91,6 +113,7 @@ public class ProvidersAccessTest extends AndroidTestCase {
                 ProvidersAccess.getMatchingRoots(mRoots, mState));
     }
 
+    @Test
     public void testMatchingRoots_AudioWild() throws Exception {
         mState.acceptMimes = new String[] { "audio/*" };
         assertContainsExactly(
@@ -98,6 +121,7 @@ public class ProvidersAccessTest extends AndroidTestCase {
                 ProvidersAccess.getMatchingRoots(mRoots, mState));
     }
 
+    @Test
     public void testMatchingRoots_AudioWildOrImageWild() throws Exception {
         mState.acceptMimes = new String[] { "audio/*", "image/*" };
         assertContainsExactly(
@@ -105,6 +129,7 @@ public class ProvidersAccessTest extends AndroidTestCase {
                 ProvidersAccess.getMatchingRoots(mRoots, mState));
     }
 
+    @Test
     public void testMatchingRoots_AudioSpecific() throws Exception {
         mState.acceptMimes = new String[] { "audio/mpeg" };
         assertContainsExactly(
@@ -112,6 +137,7 @@ public class ProvidersAccessTest extends AndroidTestCase {
                 ProvidersAccess.getMatchingRoots(mRoots, mState));
     }
 
+    @Test
     public void testMatchingRoots_Document() throws Exception {
         mState.acceptMimes = new String[] { "application/msword" };
         assertContainsExactly(
@@ -119,6 +145,7 @@ public class ProvidersAccessTest extends AndroidTestCase {
                 ProvidersAccess.getMatchingRoots(mRoots, mState));
     }
 
+    @Test
     public void testMatchingRoots_Application() throws Exception {
         mState.acceptMimes = new String[] { "application/*" };
         assertContainsExactly(
@@ -126,6 +153,7 @@ public class ProvidersAccessTest extends AndroidTestCase {
                 ProvidersAccess.getMatchingRoots(mRoots, mState));
     }
 
+    @Test
     public void testMatchingRoots_FlacOrPng() throws Exception {
         mState.acceptMimes = new String[] { "application/x-flac", "image/png" };
         assertContainsExactly(
@@ -133,6 +161,7 @@ public class ProvidersAccessTest extends AndroidTestCase {
                 ProvidersAccess.getMatchingRoots(mRoots, mState));
     }
 
+    @Test
     public void testMatchingRoots_FlacOrPng_crossProfile() throws Exception {
         mState.supportsCrossProfile = true;
         mState.acceptMimes = new String[]{"application/x-flac", "image/png"};
@@ -141,6 +170,24 @@ public class ProvidersAccessTest extends AndroidTestCase {
                 ProvidersAccess.getMatchingRoots(mRoots, mState));
     }
 
+    @Test
+    @SdkSuppress(minSdkVersion = 36, codeName = "C")
+    @RequiresFlagsEnabled(FLAG_ENABLE_FLAG_UNMOUNTABLE)
+    public void testMatchingRoots_ExcludesUnmountable() throws Exception {
+        RootInfo unmountable = new RootInfo();
+        unmountable.userId = UserId.DEFAULT_USER;
+        unmountable.flags = Root.FLAG_UNMOUNTABLE;
+        mRoots.add(unmountable);
+
+        mState.acceptMimes = new String[] {"*/*"};
+        List<RootInfo> matching = ProvidersAccess.getMatchingRoots(mRoots, mState);
+
+        for (RootInfo root : matching) {
+            assertFalse(root.isUnmountable());
+        }
+    }
+
+    @Test
     public void testDefaultRoot() {
         mState.acceptMimes = new String[] { "*/*" };
         assertNull(ProvidersAccess.getDefaultRoot(mRoots, mState));
@@ -152,10 +199,11 @@ public class ProvidersAccessTest extends AndroidTestCase {
         assertEquals(downloads, ProvidersAccess.getDefaultRoot(mRoots, mState));
     }
 
+    @Test
     public void testDefaultRoot_openDocumentTree() {
         RootInfo storage = buildForMimeTypes("*/*");
         storage.authority = Providers.AUTHORITY_STORAGE;
-        storage.flags = DocumentsContract.Root.FLAG_SUPPORTS_IS_CHILD;
+        storage.flags = Root.FLAG_SUPPORTS_IS_CHILD;
         mRoots.add(storage);
 
         mState.action = State.ACTION_OPEN_TREE;
@@ -163,6 +211,7 @@ public class ProvidersAccessTest extends AndroidTestCase {
         assertEquals(storage, ProvidersAccess.getDefaultRoot(mRoots, mState));
     }
 
+    @Test
     public void testExcludedAuthorities() throws Exception {
         final List<RootInfo> roots = newArrayList();
 
