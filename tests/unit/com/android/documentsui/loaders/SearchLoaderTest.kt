@@ -56,7 +56,10 @@ import com.google.common.truth.Truth.assertThat
 import java.time.Duration
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.AbstractExecutorService
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -822,6 +825,100 @@ class SearchLoaderTest {
                     }
                 }
             startLoadingAndAwaitResult(callbacks)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
+        fun testConcurrentTaskCompletion_doesNotCrash() {
+            // This test simulates the exact race condition described in b/527045034.
+            // When multiple background search tasks finish at exactly the same time, they all
+            // try to invoke maybeRefreshContent() -> onContentChanged() concurrently.
+            // Without the main thread handler post fix, this triggers illegal state exceptions
+            // inside AsyncTaskLoader (Cannot execute task: the task is already running).
+
+            val capturedTasks = CopyOnWriteArrayList<Runnable>()
+
+            // Custom executor that just traps the tasks instead of running them immediately.
+            val trappingExecutor =
+                object : AbstractExecutorService() {
+                    override fun execute(command: Runnable) {
+                        capturedTasks.add(command)
+                    }
+
+                    override fun shutdown() {}
+
+                    override fun shutdownNow(): List<Runnable> = emptyList()
+
+                    override fun isShutdown(): Boolean = false
+
+                    override fun isTerminated(): Boolean = false
+
+                    override fun awaitTermination(timeout: Long, unit: TimeUnit): Boolean = true
+                }
+
+            // Setup searchable locations: duplicates of DOWNLOADS to simulate 10 roots.
+            val searchableLocations = List(10) { SearchableLocation(TestProvidersAccess.DOWNLOADS) }
+
+            // We supply our trappingExecutor.
+            val loader =
+                SearchLoader(
+                    activity,
+                    searchableLocations,
+                    null,
+                    TestFileTypeLookup(),
+                    contentObserver,
+                    "file",
+                    QueryOptions(
+                        10,
+                        ALL_RESULTS,
+                        null,
+                        Duration.ofMillis(10), // Small wait time for first pass
+                        false,
+                        null,
+                        Bundle(),
+                    ),
+                    environment.state.sortModel,
+                    trappingExecutor, // Traps tasks
+                )
+
+            val downloads = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
+            downloads.setNextChildDocumentsReturns(environment.model.createFile("file-01.txt"))
+            downloads.setQueryDelay(0L) // Execute immediately when run
+
+            loader.startLoading()
+
+            // Wait for first pass deadline (10ms) to hit so firstPassDone becomes true.
+            // Wait an arbitrary generous amount to guarantee firstPassRun is completely over.
+            Thread.sleep(100)
+
+            val capturedCount = capturedTasks.size
+            val raceThreadPool = Executors.newFixedThreadPool(capturedCount)
+            val barrier = CyclicBarrier(capturedCount)
+            val exceptions = CopyOnWriteArrayList<Throwable>()
+
+            // Now, release all tasks to run concurrently at the exact same microsecond.
+            for (task in capturedTasks) {
+                raceThreadPool.execute {
+                    try {
+                        // Force every single thread to pause indefinitely until all threads have
+                        // successfully arrived at the line.
+                        barrier.await(2, TimeUnit.SECONDS)
+                        task.run()
+                    } catch (t: Throwable) {
+                        exceptions.add(t)
+                    }
+                }
+            }
+
+            // Wait for all the concurrent tasks to complete.
+            raceThreadPool.shutdown()
+            // Set a timeout a bit longer than the CyclicBarrier (2s).
+            raceThreadPool.awaitTermination(3, TimeUnit.SECONDS)
+
+            // If there were any unhandled exceptions like IllegalStateException out of
+            // AsyncTaskLoader during the race condition, they will be captured here!
+            // The handler.post { } fix ensures no exceptions occur.
+            expect.that(exceptions).isEmpty()
         }
 
         @Test

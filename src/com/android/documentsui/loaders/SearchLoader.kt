@@ -20,6 +20,8 @@ import android.content.Context
 import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.Trace
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
@@ -85,6 +87,8 @@ class SearchLoader(
     private val sortModel: SortModel,
     private val executorService: ExecutorService,
 ) : BaseFileLoader(context, mimeTypeLookup) {
+
+    private val handler = Handler(Looper.getMainLooper())
 
     /**
      * Helper class that runs query on a single user for the given parameter, until the first
@@ -183,7 +187,9 @@ class SearchLoader(
     private fun maybeRefreshContent(taskId: String) {
         if (firstPassDone.get()) {
             debugLog("forcing refresh on cursor $taskId completed")
-            onContentChanged()
+            // Run on main thread to enforce sequential execution, concurrent executions mutate
+            // AsyncTaskLoader's internal state, which will cause IllegalStateException.
+            handler.post { onContentChanged() }
         }
     }
 
