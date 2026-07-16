@@ -28,7 +28,7 @@
     <string name="summary_consent_title" msgid="649526095415341516"></string>
     <string name="summary_consent_message" msgid="5608129539202973666"></string>
     <string name="summary_consent_ok_button" msgid="7813177426978382632">"روشن کردن"</string>
-    <string name="summary_consent_cancel_button" msgid="2971058893677958570">"دوباره از من پرسیده نشود"</string>
+    <string name="summary_consent_cancel_button" msgid="2971058893677958570">"دیگر از من نپرسیدن"</string>
     <string name="summary_consent_remind_later_button" msgid="1499532238918418225">"حالا نه"</string>
     <!-- no translation found for launcher_label (799410258349837668) -->
     <skip />

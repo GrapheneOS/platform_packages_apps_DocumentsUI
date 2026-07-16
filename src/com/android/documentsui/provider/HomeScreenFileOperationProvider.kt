@@ -33,6 +33,7 @@ import android.os.Process
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.util.Log
+import android.view.KeyEvent
 import androidx.annotation.Keep
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.IntentCompat
@@ -152,6 +153,7 @@ class HomeScreenFileOperationProvider : ContentProvider() {
             return Bundle().apply { putBoolean(RET_SUCCESS, false) }
         }
 
+        val isCtrlPressed = (extras.getInt(ARG_META_STATE, 0) and KeyEvent.META_CTRL_ON) != 0
         val opType =
             when (method) {
                 METHOD_MOVE_OR_COPY -> {
@@ -166,7 +168,11 @@ class HomeScreenFileOperationProvider : ContentProvider() {
                         Log.d(TAG, "Mixed batch (local and non-local URIs) falling back to copy.")
                         FileOperationService.OPERATION_COPY
                     } else if (localCount > 0) {
-                        FileOperationService.OPERATION_MOVE
+                        if (isCtrlPressed) {
+                            FileOperationService.OPERATION_COPY
+                        } else {
+                            FileOperationService.OPERATION_MOVE
+                        }
                     } else {
                         FileOperationService.OPERATION_COPY
                     }
@@ -445,6 +451,7 @@ class HomeScreenFileOperationProvider : ContentProvider() {
         private const val ARG_URIS = "uris"
         private const val ARG_CALLBACK = "callback"
         private const val ARG_FINAL_DESTINATION = "finalDestination"
+        private const val ARG_META_STATE = "metaState"
         private const val RET_SUCCESS = "success"
         private const val CB_ARG_PROGRESS = "progress"
         private const val CB_ARG_CREATED_SOURCE_URIS = "createdSourceUris"

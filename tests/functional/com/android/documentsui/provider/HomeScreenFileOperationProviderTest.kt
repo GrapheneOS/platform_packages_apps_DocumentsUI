@@ -33,6 +33,7 @@ import android.os.Parcel
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.provider.DocumentsContract
+import android.view.KeyEvent
 import androidx.core.content.IntentCompat
 import androidx.core.os.BundleCompat
 import androidx.test.filters.LargeTest
@@ -265,6 +266,44 @@ class HomeScreenFileOperationProviderTest {
     }
 
     @Test
+    fun testMoveOrCopyToHomeScreen_RemoteToLocal_WithCtrlStaysCopy() {
+        val numFiles = 2
+        val uris = createTestFiles(stubHelper, stubSourceDirUri, "test_file", numFiles)
+
+        val extras =
+            Bundle().apply {
+                putParcelableArrayList(ARG_URIS, uris)
+                putInt(ARG_META_STATE, KeyEvent.META_CTRL_ON)
+            }
+        executeAndAwaitFinish(METHOD_MOVE_OR_COPY, DEST_DIR, extras)
+
+        for (i in 0 until numFiles) {
+            storageHelper.assertHasFile(destDirUri, "test_file_$i.txt")
+        }
+
+        stubHelper.assertChildCount(stubSourceDirUri, numFiles)
+    }
+
+    @Test
+    fun testMoveOrCopyToHomeScreen_LocalToLocal_WithCtrlTogglesToCopy() {
+        val numFiles = 2
+        val uris = createTestFiles(storageHelper, storageSourceDirUri, "test_file", numFiles)
+
+        val extras =
+            Bundle().apply {
+                putParcelableArrayList(ARG_URIS, uris)
+                putInt(ARG_META_STATE, KeyEvent.META_CTRL_ON)
+            }
+        executeAndAwaitFinish(METHOD_MOVE_OR_COPY, DEST_DIR, extras)
+
+        for (i in 0 until numFiles) {
+            storageHelper.assertHasFile(destDirUri, "test_file_$i.txt")
+        }
+
+        storageHelper.assertChildCount(storageSourceDirUri, numFiles)
+    }
+
+    @Test
     fun testMoveToHomeScreen_nullSubdirectory() {
         val uris = createTestFiles(stubHelper, stubSourceDirUri, "test_file", 1)
 
@@ -471,6 +510,7 @@ class HomeScreenFileOperationProviderTest {
         private const val ARG_URIS = "uris"
         private const val ARG_CALLBACK = "callback"
         private const val ARG_FINAL_DESTINATION = "finalDestination"
+        private const val ARG_META_STATE = "metaState"
         private const val RET_SUCCESS = "success"
         private const val CB_ARG_PROGRESS = "progress"
         private const val CB_ARG_CREATED_SOURCE_URIS = "createdSourceUris"
