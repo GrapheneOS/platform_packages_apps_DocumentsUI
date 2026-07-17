@@ -71,12 +71,12 @@ class HomeScreenFileOperationProviderTest {
     private lateinit var context: Context
     private lateinit var provider: HomeScreenFileOperationProvider
     private lateinit var storageHelper: DocumentsProviderHelper
-    private lateinit var stubHelper: DocumentsProviderHelper
+    private lateinit var remoteHelper: DocumentsProviderHelper
     private lateinit var storageRoot: RootInfo
-    private lateinit var stubRoot0: RootInfo
+    private lateinit var remoteRoot: RootInfo
     private lateinit var homeScreenFolderUri: Uri
     private lateinit var homeScreenDocId: String
-    private lateinit var stubSourceDirUri: Uri
+    private lateinit var remoteSourceDirUri: Uri
     private lateinit var storageSourceDirUri: Uri
     private lateinit var destDirUri: Uri
     private lateinit var tempDirUri: Uri
@@ -88,7 +88,7 @@ class HomeScreenFileOperationProviderTest {
         provider.attachInfo(context, null)
 
         storageHelper = DocumentsProviderHelper.setupStorageAuthorityDocsHelper(context)
-        stubHelper =
+        remoteHelper =
             DocumentsProviderHelper(
                 UserId.DEFAULT_USER,
                 StubProvider.DEFAULT_AUTHORITY,
@@ -97,7 +97,7 @@ class HomeScreenFileOperationProviderTest {
             )
 
         storageRoot = storageHelper.getRoot(ROOT_ID_DEVICE)
-        stubRoot0 = stubHelper.getRoot(StubProvider.ROOT_0_ID)
+        remoteRoot = remoteHelper.getRoot(StubProvider.ROOT_0_ID)
 
         val homeScreenDir =
             storageHelper.findDocument(storageRoot.documentId, HOME_SCREEN_SHORTCUT_TITLE)
@@ -106,9 +106,9 @@ class HomeScreenFileOperationProviderTest {
                 ?: storageHelper.createFolder(storageRoot, HOME_SCREEN_SHORTCUT_TITLE)
         homeScreenDocId = DocumentsContract.getDocumentId(homeScreenFolderUri)
 
-        stubSourceDirUri =
-            stubHelper.findDocument(stubRoot0.documentId, SOURCE_DIR)?.derivedUri
-                ?: stubHelper.createFolder(stubRoot0, SOURCE_DIR)
+        remoteSourceDirUri =
+            remoteHelper.findDocument(remoteRoot.documentId, SOURCE_DIR)?.derivedUri
+                ?: remoteHelper.createFolder(remoteRoot, SOURCE_DIR)
         storageSourceDirUri =
             storageHelper.findDocument(homeScreenFolderUri, SOURCE_DIR)?.derivedUri
                 ?: storageHelper.createFolder(homeScreenFolderUri, SOURCE_DIR)
@@ -123,10 +123,10 @@ class HomeScreenFileOperationProviderTest {
     @After
     fun tearDown() {
         // StubProvider doesn't do recursive delete
-        stubHelper.listChildren(stubSourceDirUri).forEach { doc ->
-            stubHelper.deleteDocument(doc.derivedUri)
+        remoteHelper.listChildren(remoteSourceDirUri).forEach { doc ->
+            remoteHelper.deleteDocument(doc.derivedUri)
         }
-        stubHelper.deleteDocument(stubSourceDirUri)
+        remoteHelper.deleteDocument(remoteSourceDirUri)
         storageHelper.deleteDocument(storageSourceDirUri)
         storageHelper.deleteDocument(destDirUri)
         storageHelper.deleteDocument(tempDirUri)
@@ -135,7 +135,7 @@ class HomeScreenFileOperationProviderTest {
     @Test
     fun testCopyToHomeScreen() {
         val numFiles = 5
-        val uris = createTestFiles(stubHelper, stubSourceDirUri, "test_file", numFiles)
+        val uris = createTestFiles(remoteHelper, remoteSourceDirUri, "test_file", numFiles)
 
         val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
         val finishData = executeAndAwaitFinish(METHOD_COPY, DEST_DIR, extras)
@@ -158,7 +158,7 @@ class HomeScreenFileOperationProviderTest {
     @Test
     fun testMoveToHomeScreen() {
         val numFiles = 3
-        val uris = createTestFiles(stubHelper, stubSourceDirUri, "test_file", numFiles)
+        val uris = createTestFiles(remoteHelper, remoteSourceDirUri, "test_file", numFiles)
 
         val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
         val finishData = executeAndAwaitFinish(METHOD_MOVE, DEST_DIR, extras)
@@ -168,7 +168,7 @@ class HomeScreenFileOperationProviderTest {
             storageHelper.assertHasFile(destDirUri, "test_file_$i.txt")
         }
 
-        stubHelper.assertChildCount(stubSourceDirUri, 0)
+        remoteHelper.assertChildCount(remoteSourceDirUri, 0)
 
         assertThat(finishData.getCreatedSourceUris()).hasSize(numFiles)
         assertThat(finishData.getCreatedUris()).hasSize(numFiles)
@@ -177,7 +177,7 @@ class HomeScreenFileOperationProviderTest {
     @Test
     fun testCallbackDeadObjectException_stopsCollection() {
         val numFiles = 5
-        val uris = createTestFiles(stubHelper, stubSourceDirUri, "test_file", numFiles)
+        val uris = createTestFiles(remoteHelper, remoteSourceDirUri, "test_file", numFiles)
 
         // Special case: we need a dead binder, so we don't use executeAndAwaitFinish
         var transactCount = 0
@@ -219,7 +219,7 @@ class HomeScreenFileOperationProviderTest {
     @Test
     fun testMoveOrCopyToHomeScreen_Copy() {
         val numFiles = 2
-        val uris = createTestFiles(stubHelper, stubSourceDirUri, "test_file", numFiles)
+        val uris = createTestFiles(remoteHelper, remoteSourceDirUri, "test_file", numFiles)
 
         val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
         executeAndAwaitFinish(METHOD_MOVE_OR_COPY, DEST_DIR, extras)
@@ -228,7 +228,7 @@ class HomeScreenFileOperationProviderTest {
             storageHelper.assertHasFile(destDirUri, "test_file_$i.txt")
         }
 
-        stubHelper.assertChildCount(stubSourceDirUri, numFiles)
+        remoteHelper.assertChildCount(remoteSourceDirUri, numFiles)
     }
 
     @Test
@@ -250,25 +250,25 @@ class HomeScreenFileOperationProviderTest {
     fun testMoveOrCopyToHomeScreen_Mixed() {
         val uris =
             ArrayList<Uri>().apply {
-                addAll(createTestFiles(stubHelper, stubSourceDirUri, "stub", 1))
+                addAll(createTestFiles(remoteHelper, remoteSourceDirUri, "remote", 1))
                 addAll(createTestFiles(storageHelper, storageSourceDirUri, "storage", 1))
             }
 
         val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
         executeAndAwaitFinish(METHOD_MOVE_OR_COPY, DEST_DIR, extras)
 
-        storageHelper.assertHasFile(destDirUri, "stub_0.txt")
+        storageHelper.assertHasFile(destDirUri, "remote_0.txt")
         storageHelper.assertHasFile(destDirUri, "storage_0.txt")
 
         // Verify that it was a copy, not a move
-        stubHelper.assertChildCount(stubSourceDirUri, 1)
+        remoteHelper.assertChildCount(remoteSourceDirUri, 1)
         storageHelper.assertChildCount(storageSourceDirUri, 1)
     }
 
     @Test
     fun testMoveOrCopyToHomeScreen_RemoteToLocal_WithCtrlStaysCopy() {
         val numFiles = 2
-        val uris = createTestFiles(stubHelper, stubSourceDirUri, "test_file", numFiles)
+        val uris = createTestFiles(remoteHelper, remoteSourceDirUri, "test_file", numFiles)
 
         val extras =
             Bundle().apply {
@@ -281,7 +281,7 @@ class HomeScreenFileOperationProviderTest {
             storageHelper.assertHasFile(destDirUri, "test_file_$i.txt")
         }
 
-        stubHelper.assertChildCount(stubSourceDirUri, numFiles)
+        remoteHelper.assertChildCount(remoteSourceDirUri, numFiles)
     }
 
     @Test
@@ -305,7 +305,7 @@ class HomeScreenFileOperationProviderTest {
 
     @Test
     fun testMoveToHomeScreen_nullSubdirectory() {
-        val uris = createTestFiles(stubHelper, stubSourceDirUri, "test_file", 1)
+        val uris = createTestFiles(remoteHelper, remoteSourceDirUri, "test_file", 1)
 
         try {
             val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
@@ -325,7 +325,7 @@ class HomeScreenFileOperationProviderTest {
     @Test
     fun testCopyToHomeScreen_populatesMappingsOnFinish() {
         val numFiles = 10
-        val uris = createTestFiles(stubHelper, stubSourceDirUri, "test_file", numFiles)
+        val uris = createTestFiles(remoteHelper, remoteSourceDirUri, "test_file", numFiles)
 
         val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
         val progressLatch = CountDownLatch(1)
@@ -352,7 +352,7 @@ class HomeScreenFileOperationProviderTest {
 
     @Test
     fun testCopyToHomeScreen_mappingsContainMediaStoreUris() {
-        val uris = createTestFiles(stubHelper, stubSourceDirUri, "test_file", 1)
+        val uris = createTestFiles(remoteHelper, remoteSourceDirUri, "test_file", 1)
 
         val extras = Bundle().apply { putParcelableArrayList(ARG_URIS, uris) }
         val finishData = executeAndAwaitFinish(METHOD_COPY, DEST_DIR, extras)
@@ -378,7 +378,7 @@ class HomeScreenFileOperationProviderTest {
 
     @Test
     fun testMoveToHomeScreen_ViaTempDir_displaysFinalDestination() {
-        val uris = createTestFiles(stubHelper, stubSourceDirUri, "test_file", 1)
+        val uris = createTestFiles(remoteHelper, remoteSourceDirUri, "test_file", 1)
 
         val progressLatch = CountDownLatch(1)
         var receivedDestination: String? = null
@@ -421,9 +421,9 @@ class HomeScreenFileOperationProviderTest {
 
     @Test
     fun testCopyToHomeScreen_virtualFilesIncreaseSkippedCount() {
-        val testUri = stubHelper.createFolder(stubSourceDirUri, "test_skipped")
-        stubHelper.createVirtualFile(
-            stubRoot0,
+        val testUri = remoteHelper.createFolder(remoteSourceDirUri, "test_skipped")
+        remoteHelper.createVirtualFile(
+            remoteRoot,
             "/$SOURCE_DIR/test_skipped/virtual.sth",
             "virtual/mime-type",
             byteArrayOf(1, 2, 3),
