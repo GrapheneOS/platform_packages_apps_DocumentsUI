@@ -128,9 +128,7 @@ public abstract class MultiRootDocumentsLoader extends AsyncTaskLoader<Directory
     public DirectoryResult loadInBackground() {
         Trace.beginSection("documentsui.searchv1.MultiRootDocumentsLoader#loadInBackground");
         try {
-            synchronized (mTasks) {
-                return loadInBackgroundLocked();
-            }
+            return doLoadInBackground();
         } catch (InterruptedException e) {
             Log.w(TAG, "loadInBackground is interrupted: ", e);
             return null;
@@ -143,25 +141,28 @@ public abstract class MultiRootDocumentsLoader extends AsyncTaskLoader<Directory
         mObserver = observer;
     }
 
-    private DirectoryResult loadInBackgroundLocked() throws InterruptedException {
+    private DirectoryResult doLoadInBackground() throws InterruptedException {
         if (mFirstPassLatch == null) {
             // First time through we kick off all the recent tasks, and wait
             // around to see if everyone finishes quickly.
             Map<String, List<RootInfo>> rootsIndex = indexRoots();
 
-            for (Map.Entry<String, List<RootInfo>> rootEntry : rootsIndex.entrySet()) {
-                mTasks.put(rootEntry.getKey(),
-                        getQueryTask(rootEntry.getKey(), rootEntry.getValue()));
-            }
+            synchronized (mTasks) {
+                for (Map.Entry<String, List<RootInfo>> rootEntry : rootsIndex.entrySet()) {
+                    mTasks.put(
+                            rootEntry.getKey(),
+                            getQueryTask(rootEntry.getKey(), rootEntry.getValue()));
+                }
 
-            if (isLoadInBackgroundCanceled()) {
-                // Loader is cancelled (e.g. about to be reset), preempt loading.
-                throw new InterruptedException("Loading is cancelled!");
-            }
+                if (isLoadInBackgroundCanceled()) {
+                    // Loader is cancelled (e.g. about to be reset), preempt loading.
+                    throw new InterruptedException("Loading is cancelled!");
+                }
 
-            mFirstPassLatch = new CountDownLatch(mTasks.size());
-            for (QueryTask task : mTasks.values()) {
-                mExecutors.lookup(task.authority).execute(task);
+                mFirstPassLatch = new CountDownLatch(mTasks.size());
+                for (QueryTask task : mTasks.values()) {
+                    mExecutors.lookup(task.authority).execute(task);
+                }
             }
 
             try {
@@ -177,8 +178,12 @@ public abstract class MultiRootDocumentsLoader extends AsyncTaskLoader<Directory
         // Collect all finished tasks
         boolean allDone = true;
         int totalQuerySize = 0;
-        List<Cursor> cursors = new ArrayList<>(mTasks.size());
-        for (QueryTask task : mTasks.values()) {
+        List<QueryTask> tasks;
+        synchronized (mTasks) {
+            tasks = new ArrayList<>(mTasks.values());
+        }
+        List<Cursor> cursors = new ArrayList<>(tasks.size());
+        for (QueryTask task : tasks) {
             if (isLoadInBackgroundCanceled()) {
                 // Loader is cancelled (e.g. about to be reset), preempt loading.
                 throw new InterruptedException("Loading is cancelled!");
