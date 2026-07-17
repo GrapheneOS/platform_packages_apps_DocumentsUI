@@ -757,13 +757,13 @@ public class SearchViewManager implements
      */
     @Override
     public void onFocusChange(View v, boolean hasFocus) {
-        // If we have a pending search, we ignore focus change. This is the same as if the current
-        // search query was not null. However, mCurrentSearch may stay null until the pending task
-        // updates it.
+        // Don't close if a search was just typed but hasn't started yet. We only check for pending
+        // searches when no search is active, otherwise clearing the text (which queues an empty
+        // search) would incorrectly prevent the search bar from closing.
         boolean shouldClose;
         synchronized (mSearchLock) {
-            shouldClose =
-                    !(hasFocus || mChipViewManager.hasCheckedItems() || mQueuedSearchTask != null);
+            boolean hasPendingInitially = mCurrentSearch == null && mQueuedSearchTask != null;
+            shouldClose = !(hasFocus || mChipViewManager.hasCheckedItems() || hasPendingInitially);
         }
         if (shouldClose) {
             if (mCurrentSearch == null) {

@@ -237,6 +237,28 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
     }
 
     @Test
+    @DisableFlags(FLAG_USE_MATERIAL3)
+    public void testClickingFolderDuringSearch_ExitsSearchMode() throws Exception {
+        // Start a search that will find the test directory
+        // We use "dir" to match "Dir1" since StubProvider's fake search uses .toLowerCase() on
+        // filenames but not queries.
+        bots.search.doSearch("dir");
+
+        // Wait for the directory to appear in the results
+        bots.directory.waitForDocument(TestFilesRule.DIR_NAME_1);
+
+        // Click the directory to enter it, which will trigger cancelSearch() under the hood
+        bots.directory.openDocument(TestFilesRule.DIR_NAME_1);
+
+        device.waitForIdle();
+
+        // Assert that the search view actually closed.
+        // If the tablet search bug exists, the search view will incorrectly stay expanded
+        // trapping the user inside the search results!
+        bots.search.assertIsExpanded(false);
+    }
+
+    @Test
     public void testSearchView_StateAfterSearch() throws Exception {
         bots.search.doSearch("file1");
         device.waitForIdle();
