@@ -106,12 +106,26 @@ abstract class ActivityTestJunit4<T : Activity?> {
     @JvmField var features: Features? = null
 
     /**
+     * The initial window title after the activity is open, we use this ins [setUp] below to check
+     * if the initial navigation has been finished or not before running actual testing logic. This
+     * is to prevent the race condition that `switchRoot` might run before the initial navigation.
+     *
+     * By default, this will be [initialRoot]'s title, but for some special cases, it can be
+     * different: e.g. the initial root doesn't exist then the app redirect to another root.
+     */
+    protected open var initialWindowTitle: String? = null
+
+    /**
      * Returns the root that will be opened within the activity. By default tests are started with
      * one of the test roots. Override the method if you want to open different root on start.
      *
      * @return Root that will be opened. Return null if you want to open activity's default root.
      */
     protected open var initialRoot: RootInfo? = null
+        set(value) {
+            field = value
+            initialWindowTitle = value?.title
+        }
 
     @JvmField var rootDir0: RootInfo? = null
 
@@ -222,6 +236,9 @@ abstract class ActivityTestJunit4<T : Activity?> {
             // FilesActivity, PickerActivity), other activities don't have a drawer.
             bots.roots!!.closeDrawer()
         }
+        // If there's an initial window title, we assert the title to make sure the initial
+        // navigation has finished before running any actual test logic.
+        initialWindowTitle?.let { title -> bots.main.waitForWindowTitle(title) }
     }
 
     @After
@@ -248,6 +265,15 @@ abstract class ActivityTestJunit4<T : Activity?> {
         testTickDuration = tickDuration
     }
 
+    /**
+     * Construct the intent to launch the activity. Override this method to construct custom intent
+     * to launch different activities.
+     *
+     * Note: when overriding in subclass, if the initial URI launched from the custom intent is
+     * different from the instance variable [initialRoot], subclass must update [initialRoot] or
+     * [initialWindowTitle] accordingly, because [setUp] uses the initial root's window title to
+     * check if the initial navigation has finished or not.
+     */
     protected open fun launchActivity() {
         val intent = Intent(context, FilesActivity::class.java)
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)

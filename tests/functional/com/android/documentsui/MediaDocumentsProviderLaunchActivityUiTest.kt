@@ -43,6 +43,8 @@ class MediaDocumentsProviderLaunchActivityUiTest : ActivityTestJunit4<FilesActiv
     override fun setupTestingRoots() {
         primaryRoot = mDocsHelper!!.getRoot(ROOT_ID_DEVICE)
         initialRoot = TestProvidersAccess.DOCUMENT
+        // Don't assert initial window test because it will be tested in the below test method.
+        initialWindowTitle = null
     }
 
     @Test

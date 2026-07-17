@@ -80,6 +80,7 @@ class SyncStateUiTest : ActivityTestJunit4<BaseActivity>() {
 
     override fun launchActivity() {
         val cloudRoot = cloudProviderDocsHelper.getRoot(TestCloudProvider.ROOT_ID)
+        this.initialRoot = cloudRoot
         if (isInPicker) {
             val getContentIntent = Intent(context, PickActivity::class.java)
             getContentIntent.setAction(Intent.ACTION_GET_CONTENT)
@@ -91,7 +92,6 @@ class SyncStateUiTest : ActivityTestJunit4<BaseActivity>() {
             mActivityScenario = ActivityScenario.launchActivityForResult(getContentIntent)
         } else {
             // Launch browser in the TestCloudProvider root.
-            this.initialRoot = cloudRoot
             super.launchActivity()
         }
     }
