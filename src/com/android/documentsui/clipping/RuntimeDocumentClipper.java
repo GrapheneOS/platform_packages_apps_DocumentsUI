@@ -96,6 +96,9 @@ final class RuntimeDocumentClipper implements DocumentClipper {
     public boolean hasItemsToPaste() {
         if (mClipboard.hasPrimaryClip()) {
             ClipData clipData = mClipboard.getPrimaryClip();
+            if (clipData == null) {
+                return false;
+            }
 
             int count = clipData.getItemCount();
             if (count > 0) {
@@ -339,7 +342,15 @@ final class RuntimeDocumentClipper implements DocumentClipper {
             mBgExecutor.execute(
                     () -> {
                         ClipData newClipData = rewriteClipData(docsAccess, clipData);
-                        if (newClipData == null) {
+                        if (newClipData != null) {
+                            mMainExecutor.execute(
+                                    () ->
+                                            startCopyOperation(
+                                                    dstStack,
+                                                    newClipData,
+                                                    getOpType(newClipData),
+                                                    callback));
+                        } else {
                             mMainExecutor.execute(
                                     () ->
                                             callback.onOperationResult(
@@ -347,14 +358,6 @@ final class RuntimeDocumentClipper implements DocumentClipper {
                                                     FileOperationService.OPERATION_UNKNOWN,
                                                     0));
                         }
-
-                        mMainExecutor.execute(
-                                () ->
-                                        startCopyOperation(
-                                                dstStack,
-                                                newClipData,
-                                                getOpType(newClipData),
-                                                callback));
                     });
             return;
         }

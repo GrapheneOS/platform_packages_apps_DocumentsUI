@@ -32,7 +32,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.documentsui.DocumentsAccess
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.DocumentStack
-import java.util.concurrent.Executor
 import com.android.documentsui.flags.Flags
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.services.FileOperationService
@@ -40,6 +39,8 @@ import com.android.documentsui.services.FileOperations
 import com.android.documentsui.testing.ClipDatas
 import com.android.documentsui.testing.TestEventListener
 import com.android.documentsui.testing.TestProvidersAccess
+import java.util.concurrent.Executor
+import org.junit.Assert
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -236,5 +237,30 @@ class RuntimeDocumentClipperTest {
 
         clipper.copyFromClipData(stack, clipData, docsAccess, callback)
         callbackListener.assertLastArgument(FileOperations.Callback.STATUS_ACCEPTED)
+    }
+
+    @Test
+    fun testHasItemsToPaste_nullPrimaryClip_returnsFalse() {
+        whenever(clipboard.hasPrimaryClip()).thenReturn(true)
+        whenever(clipboard.primaryClip).thenReturn(null)
+
+        Assert.assertFalse(clipper.hasItemsToPaste())
+    }
+
+    @Test
+    fun testCopyFromClipData_rewriteClipDataReturnsNull_rejected() {
+        val stack = DocumentStack()
+
+        val description = ClipDescription("", emptyArray<String>())
+
+        val mockItem = Mockito.mock(ClipData.Item::class.java)
+        val uri = "some-uri".toUri()
+        whenever(mockItem.uri).thenReturn(uri)
+        val clipData = ClipDatas.createTestClipData(description, listOf(mockItem))
+
+        whenever(docsAccess.isDocumentUri(uri)).thenReturn(false)
+
+        clipper.copyFromClipData(stack, clipData, docsAccess, callback)
+        callbackListener.assertLastArgument(FileOperations.Callback.STATUS_REJECTED)
     }
 }
