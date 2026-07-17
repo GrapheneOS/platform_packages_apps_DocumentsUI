@@ -69,9 +69,9 @@ class HomeScreenFileOperationProviderUnitTest {
         provider.addUrisToBundle(jobProgress, out)
 
         val receivedSourceUris =
-            BundleCompat.getParcelableArrayList(out, "createdSourceUris", Uri::class.java)
+            BundleCompat.getParcelableArrayList(out, CB_ARG_CREATED_SOURCE_URIS, Uri::class.java)
         val receivedDestinationUris =
-            BundleCompat.getParcelableArrayList(out, "createdUris", Uri::class.java)
+            BundleCompat.getParcelableArrayList(out, CB_ARG_CREATED_URIS, Uri::class.java)
 
         assertThat(receivedSourceUris).hasSize(2)
         assertThat(receivedDestinationUris).hasSize(2)
@@ -113,12 +113,12 @@ class HomeScreenFileOperationProviderUnitTest {
 
         val extras =
             Bundle().apply {
-                putParcelableArrayList("uris", arrayListOf(testDirUri))
-                putString("finalDestination", "test_self_move")
+                putParcelableArrayList(ARG_URIS, arrayListOf(testDirUri))
+                putString(ARG_FINAL_DESTINATION, "test_self_move")
             }
-        val result = provider.call("moveToHomeScreen", null, extras)
+        val result = provider.call(METHOD_MOVE, null, extras)
 
-        assertThat(result?.getBoolean("success")).isFalse()
+        assertThat(result?.getBoolean(RET_SUCCESS)).isFalse()
     }
 
     @Test
@@ -128,11 +128,63 @@ class HomeScreenFileOperationProviderUnitTest {
 
         val extras =
             Bundle().apply {
-                putParcelableArrayList("uris", arrayListOf(testDirUri))
-                putString("finalDestination", "test_descendant_move/child")
+                putParcelableArrayList(ARG_URIS, arrayListOf(testDirUri))
+                putString(ARG_FINAL_DESTINATION, "test_descendant_move/child")
             }
-        val result = provider.call("moveToHomeScreen", null, extras)
+        val result = provider.call(METHOD_MOVE, null, extras)
 
-        assertThat(result?.getBoolean("success")).isFalse()
+        assertThat(result?.getBoolean(RET_SUCCESS)).isFalse()
+    }
+
+    @Test
+    fun testGetOpType_methodCopy_isAlwaysCopy() {
+        assertThat(provider.getOpType(METHOD_COPY, listOf(remoteUri), false))
+            .isEqualTo(FileOperationService.OPERATION_COPY)
+    }
+
+    @Test
+    fun testGetOpType_methodMove_isAlwaysMove() {
+        assertThat(provider.getOpType(METHOD_MOVE, listOf(remoteUri), false))
+            .isEqualTo(FileOperationService.OPERATION_MOVE)
+    }
+
+    @Test
+    fun testGetOpType_methodMoveOrCopy_nonLocalUri_isAlwaysCopy() {
+        val nonLocalUris = listOf(remoteUri)
+        assertThat(provider.getOpType(METHOD_MOVE_OR_COPY, nonLocalUris, false))
+            .isEqualTo(FileOperationService.OPERATION_COPY)
+        assertThat(provider.getOpType(METHOD_MOVE_OR_COPY, nonLocalUris, true))
+            .isEqualTo(FileOperationService.OPERATION_COPY)
+    }
+
+    @Test
+    fun testGetOpType_methodMoveOrCopy_localUri_isMoveOrCopyDependingOnCtrl() {
+        val localUris = listOf(localUri)
+        assertThat(provider.getOpType(METHOD_MOVE_OR_COPY, localUris, false))
+            .isEqualTo(FileOperationService.OPERATION_MOVE)
+        assertThat(provider.getOpType(METHOD_MOVE_OR_COPY, localUris, true))
+            .isEqualTo(FileOperationService.OPERATION_COPY)
+    }
+
+    @Test
+    fun testGetOpType_methodMoveOrCopy_mixedUris_isAlwaysCopy() {
+        val mixedUris = listOf(remoteUri, localUri)
+        assertThat(provider.getOpType(METHOD_MOVE_OR_COPY, mixedUris, false))
+            .isEqualTo(FileOperationService.OPERATION_COPY)
+        assertThat(provider.getOpType(METHOD_MOVE_OR_COPY, mixedUris, true))
+            .isEqualTo(FileOperationService.OPERATION_COPY)
+    }
+
+    companion object {
+        private const val METHOD_MOVE = "moveToHomeScreen"
+        private const val METHOD_COPY = "copyToHomeScreen"
+        private const val METHOD_MOVE_OR_COPY = "moveOrCopyToHomeScreen"
+        private const val ARG_URIS = "uris"
+        private const val ARG_FINAL_DESTINATION = "finalDestination"
+        private const val RET_SUCCESS = "success"
+        private const val CB_ARG_CREATED_SOURCE_URIS = "createdSourceUris"
+        private const val CB_ARG_CREATED_URIS = "createdUris"
+        private val remoteUri = Uri.parse("content://com.example.provider/document/1")
+        private val localUri = Uri.parse("content://media/external/file/1")
     }
 }

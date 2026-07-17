@@ -154,32 +154,7 @@ class HomeScreenFileOperationProvider : ContentProvider() {
         }
 
         val isCtrlPressed = (extras.getInt(ARG_META_STATE, 0) and KeyEvent.META_CTRL_ON) != 0
-        val opType =
-            when (method) {
-                METHOD_MOVE_OR_COPY -> {
-                    val localCount = uris.count {
-                        isMediaStoreUri(it) ||
-                            isPrimaryStorageUri(it) ||
-                            isMediaDocumentsProviderUri(it)
-                    }
-                    val nonLocalCount = uris.size - localCount
-
-                    if (localCount > 0 && nonLocalCount > 0) {
-                        Log.d(TAG, "Mixed batch (local and non-local URIs) falling back to copy.")
-                        FileOperationService.OPERATION_COPY
-                    } else if (localCount > 0) {
-                        if (isCtrlPressed) {
-                            FileOperationService.OPERATION_COPY
-                        } else {
-                            FileOperationService.OPERATION_MOVE
-                        }
-                    } else {
-                        FileOperationService.OPERATION_COPY
-                    }
-                }
-                METHOD_MOVE -> FileOperationService.OPERATION_MOVE
-                else -> FileOperationService.OPERATION_COPY
-            }
+        val opType = getOpType(method, uris, isCtrlPressed)
 
         try {
             startOperation(opType, uris, destination, finalDestination, callback)
@@ -326,6 +301,36 @@ class HomeScreenFileOperationProvider : ContentProvider() {
         selection: String?,
         selectionArgs: Array<String>?,
     ): Int = throw UnsupportedOperationException("Unsupported operation")
+
+    /** Determine the operation type based on method, URIs and keyboard modifiers. */
+    @VisibleForTesting
+    fun getOpType(method: String, uris: List<Uri>, isCtrlPressed: Boolean): Int {
+        return when (method) {
+            METHOD_MOVE_OR_COPY -> {
+                val localCount = uris.count {
+                    isMediaStoreUri(it) ||
+                        isPrimaryStorageUri(it) ||
+                        isMediaDocumentsProviderUri(it)
+                }
+                val nonLocalCount = uris.size - localCount
+
+                if (localCount > 0 && nonLocalCount > 0) {
+                    Log.d(TAG, "Mixed batch (local and non-local URIs) falling back to copy.")
+                    FileOperationService.OPERATION_COPY
+                } else if (localCount > 0) {
+                    if (isCtrlPressed) {
+                        FileOperationService.OPERATION_COPY
+                    } else {
+                        FileOperationService.OPERATION_MOVE
+                    }
+                } else {
+                    FileOperationService.OPERATION_COPY
+                }
+            }
+            METHOD_MOVE -> FileOperationService.OPERATION_MOVE
+            else -> FileOperationService.OPERATION_COPY
+        }
+    }
 
     /**
      * Add created and failed URIs to the result bundle.
