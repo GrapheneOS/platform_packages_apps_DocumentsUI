@@ -142,19 +142,10 @@ public class FileUtils {
         for (int i = 0; i < filename.length(); i++) {
             final char c = filename.charAt(i);
             switch (c) {
-                case '"':
-                case '*':
-                case '/':
-                case ':':
-                case '<':
-                case '>':
-                case '?':
-                case '\\':
-                case '|':
-                case 0x7F:
+                case '"', '*', '/', ':', '<', '>', '?', '\\', '|', 0x7F -> {
                     return i;
-                default:
-                    continue;
+                }
+                default -> {}
             }
         }
         return -1;
