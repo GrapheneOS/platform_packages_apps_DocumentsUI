@@ -269,9 +269,9 @@
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"Visa information"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="CURRENTBYTES">%1$s</xliff:g> av <xliff:g id="TOTALBYTES">%2$s</xliff:g>"</string>
     <string name="copy_completed" msgid="3749037014674785400">"Kopierad"</string>
-    <string name="copy_completed_with_skipped" msgid="2074747401321923428">"{count,plural, =1{Kopieringen slutfördes. 1 fil hoppades över.}other{Kopieringen slutfördes. # filer hoppades över.}}"</string>
+    <string name="copy_completed_with_skipped" msgid="2074747401321923428">"{count,plural, =1{Kopieringen har slutförts. 1 fil hoppades över.}other{Kopieringen har slutförts. # filer hoppades över.}}"</string>
     <string name="move_completed" msgid="3981250605092729273">"Flyttat"</string>
-    <string name="move_completed_with_skipped" msgid="2193540070385616554">"{count,plural, =1{Flytten har slutförts. 1 fil hoppades över.}other{Flyttningen har slutförts. # filer hoppades över.}}"</string>
+    <string name="move_completed_with_skipped" msgid="2193540070385616554">"{count,plural, =1{Flytten har slutförts. 1 fil hoppades över.}other{Flytten har slutförts. # filer hoppades över.}}"</string>
     <string name="delete_completed" msgid="4149401155614626199">"Raderad"</string>
     <string name="compress_completed" msgid="6522047921428919799">"Komprimerad"</string>
     <string name="extract_completed" msgid="8824595789915249972">"Extraherad"</string>
