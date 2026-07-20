@@ -65,6 +65,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 Flags.FLAG_USE_FILE_OPERATION_SPEEDOMETER,
                 Flags.FLAG_ENABLE_DRAG_AND_DROP_MOVE_FROM_RECENTS_AND_SEARCH,
                 Flags.FLAG_NOTIFY_ON_SAFELY_EJECTED,
+                Flags.FLAG_ENABLE_EJECT_CONFIRMATION,
             )
 
         @JvmStatic
@@ -448,6 +449,18 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                     .getOrDefault(
                         Flags.FLAG_NOTIFY_ON_SAFELY_EJECTED,
                         Flags.notifyOnSafelyEjected(),
+                    )
+            return flag && isUseMaterial3FlagEnabled()
+        }
+
+        @JvmStatic
+        fun isEnableEjectConfirmation(): Boolean {
+            val flag =
+                getInstance()
+                    .overrides
+                    .getOrDefault(
+                        Flags.FLAG_ENABLE_EJECT_CONFIRMATION,
+                        Flags.enableEjectConfirmation(),
                     )
             return flag && isUseMaterial3FlagEnabled()
         }

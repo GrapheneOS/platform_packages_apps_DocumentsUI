@@ -232,6 +232,9 @@ abstract public class Job implements Runnable {
 
     private @State int mState = STATE_CREATED;
 
+    /** Whether this job was cancelled specifically due to a storage device ejection. */
+    private volatile boolean mIsEjectionFailure = false;
+
     /**
      * A simple progressable job, much like an AsyncTask, but with support
      * for providing various related notification, progress and navigation information.
@@ -336,6 +339,7 @@ abstract public class Job implements Runnable {
         progress.createdSourceUrisCount = mCreatedSourceUrisCount;
         progress.createdUrisCount = mCreatedUrisCount;
         progress.skippedFilesCount = mSkippedDocs.size();
+        progress.isEjectionFailure = mIsEjectionFailure;
         return progress;
     }
 
@@ -461,6 +465,24 @@ abstract public class Job implements Runnable {
 
     final synchronized boolean isFinished() {
         return mState == STATE_CANCELED || mState == STATE_COMPLETED;
+    }
+
+    final synchronized boolean isEjectionFailure() {
+        return mIsEjectionFailure;
+    }
+
+    /**
+     * Fails the job because the storage device was disconnected. This transitions the job to a
+     * cancelled state and ensures the UI can distinguish this failure reason.
+     */
+    public final void failDueToEjection() {
+        synchronized (this) {
+            mState = STATE_CANCELED;
+            mIsEjectionFailure = true;
+            failureCount++;
+        }
+        mSignal.cancel();
+        Metrics.logFileOperationCancelled(operationType);
     }
 
     final ContentResolver getContentResolver() {
