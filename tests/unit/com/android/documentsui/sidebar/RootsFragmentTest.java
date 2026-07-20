@@ -112,6 +112,56 @@ public class RootsFragmentTest {
         TestProvidersAccess.PICKLES.title
     };
 
+    private static final String[] EXPECTED_VM_SHORTCUTS_SHOW_MEDIA_TRUE = {
+        TestProvidersAccess.RECENTS.title,
+        TestProvidersAccess.HOME_SCREEN_SHORTCUT.getTitle(),
+        TestProvidersAccess.IMAGE.title,
+        TestProvidersAccess.VIDEO.title,
+        TestProvidersAccess.AUDIO.title,
+        TestProvidersAccess.DOCUMENT.title,
+        TestProvidersAccess.DOWNLOADS.title,
+        TestProvidersAccess.SCREENSHOTS_SHORTCUT.getTitle(),
+        TestProvidersAccess.LIVE_IMAGES_SHORTCUT.getTitle(),
+        TestProvidersAccess.TEST_SHORTCUT.getTitle(),
+        "" /* SpacerItem */,
+        TestProvidersAccess.EXTERNALSTORAGE.title,
+        TestProvidersAccess.HAMMY.title,
+        TestProvidersAccess.LINUX_VM.title,
+        TestProvidersAccess.INSPECTOR.title,
+        TestProvidersAccess.PICKLES.title
+    };
+
+    private static final String[] EXPECTED_VM_FLAGS_DISABLED_SHOW_MEDIA_TRUE = {
+        TestProvidersAccess.RECENTS.title,
+        TestProvidersAccess.IMAGE.title,
+        TestProvidersAccess.VIDEO.title,
+        TestProvidersAccess.AUDIO.title,
+        TestProvidersAccess.DOCUMENT.title,
+        TestProvidersAccess.DOWNLOADS.title,
+        "" /* SpacerItem */,
+        TestProvidersAccess.EXTERNALSTORAGE.title,
+        TestProvidersAccess.HAMMY.title,
+        TestProvidersAccess.LINUX_VM.title,
+        "" /* SpacerItem */,
+        TestProvidersAccess.INSPECTOR.title,
+        TestProvidersAccess.PICKLES.title
+    };
+
+    private static final String[] EXPECTED_VM_SHORTCUTS_SHOW_MEDIA_FALSE = {
+        TestProvidersAccess.RECENTS.title,
+        TestProvidersAccess.HOME_SCREEN_SHORTCUT.getTitle(),
+        TestProvidersAccess.DOWNLOADS.title,
+        TestProvidersAccess.SCREENSHOTS_SHORTCUT.getTitle(),
+        TestProvidersAccess.LIVE_IMAGES_SHORTCUT.getTitle(),
+        TestProvidersAccess.TEST_SHORTCUT.getTitle(),
+        "" /* SpacerItem */,
+        TestProvidersAccess.EXTERNALSTORAGE.title,
+        TestProvidersAccess.HAMMY.title,
+        TestProvidersAccess.LINUX_VM.title,
+        TestProvidersAccess.INSPECTOR.title,
+        TestProvidersAccess.PICKLES.title
+    };
+
     private static final String[] EXPECTED_SORTED_RESULT_SHOW_MEDIA_ROOTS_FALSE = {
         TestProvidersAccess.RECENTS.title,
         TestProvidersAccess.DOWNLOADS.title,
@@ -554,6 +604,93 @@ public class RootsFragmentTest {
         expectedList.add(TestProvidersAccess.TRASH_ROOT.title);
 
         assertTrue(assertSortedResult(items, expectedList.toArray(new String[0])));
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_HOME_SCREEN_FILES_RO})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM, codeName = "V")
+    public void testSortLoadResult_withLinuxVm_inStorageProviders_shortcutsEnabled() {
+        List<RootInfo> roots = createFakeRootInfoList();
+        roots.add(TestProvidersAccess.LINUX_VM);
+
+        List<Item> items =
+                mRootsFragment.sortLoadResult(
+                        mContext,
+                        mEnv.state,
+                        roots,
+                        createFakeShortcutInfoList(),
+                        null /* excludePackage */,
+                        null /* handlerAppIntent */,
+                        new TestProvidersAccess(),
+                        UserId.DEFAULT_USER,
+                        Collections.singletonList(UserId.DEFAULT_USER),
+                        /* maybeShowBadge */ false,
+                        mTestUserManagerState);
+
+        String[] expectedResult;
+        if (mContext.getResources().getBoolean(R.bool.show_media_roots)) {
+            expectedResult = EXPECTED_VM_SHORTCUTS_SHOW_MEDIA_TRUE;
+        } else {
+            expectedResult = EXPECTED_VM_SHORTCUTS_SHOW_MEDIA_FALSE;
+        }
+        assertTrue(assertSortedResult(items, expectedResult));
+    }
+
+    @Test
+    @DisableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_HOME_SCREEN_FILES_RO})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM, codeName = "V")
+    public void testSortLoadResult_withLinuxVm_inStorageProviders_flagsDisabled() {
+        List<RootInfo> roots = createFakeRootInfoList();
+        roots.add(TestProvidersAccess.LINUX_VM);
+
+        List<Item> items =
+                mRootsFragment.sortLoadResult(
+                        mContext,
+                        mEnv.state,
+                        roots,
+                        createFakeShortcutInfoList(),
+                        null /* excludePackage */,
+                        null /* handlerAppIntent */,
+                        new TestProvidersAccess(),
+                        UserId.DEFAULT_USER,
+                        Collections.singletonList(UserId.DEFAULT_USER),
+                        /* maybeShowBadge */ false,
+                        mTestUserManagerState);
+
+        assertTrue(assertSortedResult(items, EXPECTED_VM_FLAGS_DISABLED_SHOW_MEDIA_TRUE));
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_HOME_SCREEN_FILES_RO})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM, codeName = "V")
+    public void testSortLoadResult_withLinuxVm_hiddenInWorkProfile() {
+        List<RootInfo> roots = createFakeRootInfoList();
+        roots.add(TestProvidersAccess.LINUX_VM);
+
+        UserId workProfileUser = TestProvidersAccess.OtherUser.USER_ID;
+        List<UserId> userIds = Arrays.asList(UserId.DEFAULT_USER, workProfileUser);
+
+        List<Item> items =
+                mRootsFragment.sortLoadResult(
+                        mContext,
+                        mEnv.state,
+                        roots,
+                        createFakeShortcutInfoList(),
+                        null /* excludePackage */,
+                        null /* handlerAppIntent */,
+                        new TestProvidersAccess(),
+                        workProfileUser,
+                        userIds,
+                        /* maybeShowBadge */ false,
+                        mTestUserManagerState);
+
+        for (Item item : items) {
+            if (item instanceof SortableItem) {
+                assertTrue(
+                        !TestProvidersAccess.LINUX_VM.title.equals(
+                                ((SortableItem) item).getTitle()));
+            }
+        }
     }
 
     private boolean assertSortedResult(List<? extends Item> items, String[] expectedSortedResult) {

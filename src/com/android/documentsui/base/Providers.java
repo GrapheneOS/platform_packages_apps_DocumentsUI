@@ -49,6 +49,7 @@ public final class Providers {
 
     public static final String AUTHORITY_MTP = "com.android.mtp.documents";
     public static final String AUTHORITY_BUGREPORT = "com.android.shell.documents";
+    public static final String AUTHORITY_VM = "com.android.virtualization.terminal.guestdocuments";
 
     public static final String TRASH_ROOT_ID = "trash_root";
     public static final String HOME_SCREEN_SHORTCUT_TITLE = "Home screen";

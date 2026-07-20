@@ -65,6 +65,7 @@ public class TestProvidersAccess implements ProvidersAccess {
     public static final RootInfo VIDEO;
     public static final RootInfo DOCUMENT;
     public static final RootInfo EXTERNALSTORAGE;
+    public static final RootInfo LINUX_VM;
 
     public static final RootInfo NO_TREE_ROOT;
     public static final RootInfo SD_CARD;
@@ -237,6 +238,14 @@ public class TestProvidersAccess implements ProvidersAccess {
         LOCAL_SEARCH.title = "Local Search";
         LOCAL_SEARCH.derivedType = RootInfo.TYPE_LOCAL;
         LOCAL_SEARCH.flags = Root.FLAG_LOCAL_ONLY | Root.FLAG_SUPPORTS_SEARCH;
+
+        LINUX_VM = new RootInfo();
+        LINUX_VM.userId = userId;
+        LINUX_VM.authority = Providers.AUTHORITY_VM;
+        LINUX_VM.rootId = "guest_root";
+        LINUX_VM.title = "Linux VM";
+        LINUX_VM.derivedType = SidebarEntryItemInfo.TYPE_LINUX_VM;
+        LINUX_VM.flags = Root.FLAG_LOCAL_ONLY | Root.FLAG_SUPPORTS_CREATE;
 
         HOME_SCREEN_SHORTCUT =
                 new ShortcutInfo(
