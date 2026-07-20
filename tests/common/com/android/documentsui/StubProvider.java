@@ -80,6 +80,8 @@ public class StubProvider extends DocumentsProvider {
     public static final String EXTRA_CONTENT = "com.android.documentsui.stubprovider.CONTENT";
     public static final String EXTRA_ENABLE_ROOT_NOTIFICATION
             = "com.android.documentsui.stubprovider.ROOT_NOTIFICATION";
+    public static final String EXTRA_SIMULATE_EJECT_FAILURE =
+            "com.android.documentsui.stubprovider.SIMULATE_EJECT_FAILURE";
 
     public static final String EXTRA_FLAGS = "com.android.documentsui.stubprovider.FLAGS";
     public static final String EXTRA_PARENT_ID = "com.android.documentsui.stubprovider.PARENT";
@@ -108,6 +110,7 @@ public class StubProvider extends DocumentsProvider {
     private long mLoadingDuration = 0;
     private boolean mRootNotification = true;
     private int mMoveDocumentCount = 0;
+    private volatile boolean mSimulateEjectFailure = false;
 
     @Override
     public void attachInfo(Context context, ProviderInfo info) {
@@ -127,6 +130,7 @@ public class StubProvider extends DocumentsProvider {
         removeChildrenRecursively(getContext().getCacheDir());
         mStorage.clear();
         mSimulateReadErrorIds.clear();
+        mSimulateEjectFailure = false;
 
         mPrefs = getContext().getSharedPreferences(
                 "com.android.documentsui.stubprovider.preferences", Context.MODE_PRIVATE);
@@ -181,6 +185,13 @@ public class StubProvider extends DocumentsProvider {
         }
 
         mLoadingDuration = 0;
+        // Mandatory for test synchronization: Forces the UI (RootsFragment) to reload the roots
+        // list. Without this, subsequent tests in a suite might encounter a "stale" sidebar state
+        // (e.g., roots missing from a previous test's ejection), leading to intermittent failures
+        // when trying to interact with expected roots.
+        getContext()
+                .getContentResolver()
+                .notifyChange(DocumentsContract.buildRootsUri(mAuthority), null, false);
     }
 
     /**
@@ -210,7 +221,21 @@ public class StubProvider extends DocumentsProvider {
     }
 
     @Override
-    public void ejectRoot(String rootId) {}
+    public void ejectRoot(String rootId) {
+        if (mSimulateEjectFailure) {
+            Log.d(TAG, "Simulating ejection failure for root: " + rootId);
+            return;
+        }
+        if (mRoots.containsKey(rootId)) {
+            mRoots.remove(rootId);
+            Log.d(TAG, "Ejecting root: " + rootId);
+            // Mandatory for UI consistency: Notifies the system that the roots list has changed,
+            // triggering an immediate reload of the sidebar to reflect the removed root.
+            getContext()
+                    .getContentResolver()
+                    .notifyChange(DocumentsContract.buildRootsUri(mAuthority), null, false);
+        }
+    }
 
     @Override
     public Cursor queryDocument(String documentId, String[] projection)
@@ -959,6 +984,7 @@ public class StubProvider extends DocumentsProvider {
         long rootSize = extras.getLong(EXTRA_SIZE, 100) * 1024 * 1024;
         setSize(rootName, rootSize);
         mRootNotification = extras.getBoolean(EXTRA_ENABLE_ROOT_NOTIFICATION, true);
+        mSimulateEjectFailure = extras.getBoolean(EXTRA_SIMULATE_EJECT_FAILURE, false);
     }
 
     private void notifyParentChanged(String parentId) {

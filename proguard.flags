@@ -437,12 +437,3 @@
     public void registerOnLoadCanceledListener(androidx.loader.content.Loader$OnLoadCanceledListener);
     public void unregisterOnLoadCanceledListener(androidx.loader.content.Loader$OnLoadCanceledListener);
 }
-
-# Keep cancelJobsForRoot as it is required by tests. To be removed in follow up CL.
--keep class com.android.documentsui.services.FileOperations {
-  public static void cancelJobsForRoot(android.content.Context, com.android.documentsui.base.RootInfo, android.os.ResultReceiver);
-}
-# Keep isRootBusy as it is required by tests. To be removed in follow up CL.
--keep class com.android.documentsui.JobPanelViewModel {
-  public boolean isRootBusy(com.android.documentsui.base.RootInfo);
-}
