@@ -390,6 +390,7 @@
 -keep class com.android.documentsui.base.SidebarEntryItemInfo { *; }
 -keep class android.provider.Flags {
   public static boolean enableDocumentsproviderSearchByDocumentApi();
+  public static boolean enableFlagUnmountable();
 }
 -keep class com.android.documentsui.sidebar.BaseSidebarEntryItem { *; }
 -keep class com.android.documentsui.sidebar.ShortcutItem { *; }

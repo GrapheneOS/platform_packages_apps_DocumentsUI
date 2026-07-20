@@ -172,6 +172,12 @@ public interface ProvidersAccess {
                 continue;
             }
 
+            // Never display unmountable roots to the user.
+            if (root.isUnmountable()) {
+                if (VERBOSE) Log.v(tag, "Excluding unmountable root.");
+                continue;
+            }
+
             matching.add(root);
         }
 

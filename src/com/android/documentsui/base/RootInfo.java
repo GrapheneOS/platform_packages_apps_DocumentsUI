@@ -17,6 +17,7 @@
 package com.android.documentsui.base;
 
 import static android.provider.DocumentsContract.QUERY_ARG_MIME_TYPES;
+import static android.provider.Flags.enableFlagUnmountable;
 
 import static com.android.documentsui.base.DocumentInfo.getCursorInt;
 import static com.android.documentsui.base.DocumentInfo.getCursorLong;
@@ -44,6 +45,7 @@ import androidx.annotation.Nullable;
 
 import com.android.documentsui.IconUtils;
 import com.android.documentsui.R;
+import com.android.documentsui.util.VersionUtils;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -487,6 +489,14 @@ public class RootInfo implements Durable, Parcelable, SidebarEntryItemInfo {
 
     public boolean isUsb() {
         return (flags & Root.FLAG_REMOVABLE_USB) != 0;
+    }
+
+    /** Returns true if this root is unmountable. */
+    public boolean isUnmountable() {
+        if (VersionUtils.isAtLeastC() && enableFlagUnmountable()) {
+            return (flags & Root.FLAG_UNMOUNTABLE) != 0;
+        }
+        return false;
     }
 
     /**
