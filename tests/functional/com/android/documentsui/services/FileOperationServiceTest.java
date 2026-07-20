@@ -23,6 +23,10 @@ import static com.android.documentsui.services.FileOperationService.OPERATION_DE
 import static com.android.documentsui.services.FileOperations.createBaseIntent;
 import static com.android.documentsui.services.FileOperations.createJobId;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import android.content.Context;
@@ -30,28 +34,38 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Parcel;
 import android.os.Parcelable;
-import android.test.ServiceTestCase;
 
-import androidx.test.InstrumentationRegistry;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.MediumTest;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.documentsui.R;
 import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.DocumentStack;
 import com.android.documentsui.base.Features;
 import com.android.documentsui.clipping.UrisSupplier;
+import com.android.documentsui.rules.OverrideFlagsRule;
 import com.android.documentsui.services.FileOperationService.OpType;
 import com.android.documentsui.testing.DocsProviders;
 import com.android.documentsui.testing.TestFeatures;
 import com.android.documentsui.testing.TestHandler;
 import com.android.documentsui.testing.TestScheduledExecutorService;
 
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+@RunWith(AndroidJUnit4.class)
 @MediumTest
-public class FileOperationServiceTest extends ServiceTestCase<FileOperationService> {
+public class FileOperationServiceTest {
+
+    @Rule public final OverrideFlagsRule mOverrideFlagsRule = new OverrideFlagsRule();
 
     private static final Uri SRC_PARENT =
             Uri.parse("content://com.android.documentsui.testing/parent");
@@ -63,37 +77,32 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
     private final List<TestJob> mCopyJobs = new ArrayList<>();
     private final List<TestJob> mDeleteJobs = new ArrayList<>();
 
-    private FileOperationService mService;
+    private TestService mService;
     private TestScheduledExecutorService mExecutor;
     private TestScheduledExecutorService mDeletionExecutor;
     private TestHandler mHandler;
     private TestForegroundManager mForegroundManager;
     private TestNotificationManager mTestNotificationManager;
+    private int mLastServiceId = 0;
 
-    public FileOperationServiceTest() {
-        super(FileOperationService.class);
-    }
-
-    @Override
-    protected void setUp() throws Exception {
-        super.setUp();
-        setupService();  // must be called first for our test setup to work correctly.
-
+    @Before
+    public void setUp() throws Exception {
         mExecutor = new TestScheduledExecutorService();
         mDeletionExecutor = new TestScheduledExecutorService();
         mHandler = new TestHandler();
         mTestNotificationManager = new TestNotificationManager();
         mForegroundManager = new TestForegroundManager(mTestNotificationManager);
         TestFeatures features = new TestFeatures();
-        features.notificationChannel = InstrumentationRegistry.getTargetContext()
-                .getResources().getBoolean(R.bool.feature_notification_channel);
+        features.notificationChannel =
+                getContext().getResources().getBoolean(R.bool.feature_notification_channel);
 
         mCopyJobs.clear();
         mDeleteJobs.clear();
 
-        // Install test doubles.
-        mService = getService();
+        mService = new TestService();
+        mService.wrapAttachBaseContext(getContext());
 
+        // Install test doubles.
         assertNull(mService.executor);
         mService.executor = mExecutor;
 
@@ -111,10 +120,12 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
 
         assertNull(mService.features);
         mService.features = features;
+
+        mService.onCreate();
     }
 
-    @Override
-    protected void tearDown() {
+    @After
+    public void tearDown() {
         // Release all possibly held wake lock here
         mExecutor.runAll();
         mDeletionExecutor.runAll();
@@ -122,8 +133,11 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
         // There are lots of progress notifications generated in this test case.
         // Dismiss all of them here.
         mHandler.dispatchAllMessages();
+
+        mService.onDestroy();
     }
 
+    @Test
     public void testRunsCopyJobs() throws Exception {
         startService(createCopyIntent(Arrays.asList(ALPHA_DOC), BETA_DOC));
         startService(createCopyIntent(Arrays.asList(GAMMA_DOC), DELTA_DOC));
@@ -132,6 +146,7 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
         assertAllCopyJobsStarted();
     }
 
+    @Test
     public void testRunsCopyJobs_AfterExceptionInJobCreation() throws Exception {
         try {
             startService(createCopyIntent(new ArrayList<>(), BETA_DOC));
@@ -147,6 +162,7 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
         assertAllCopyJobsStarted();
     }
 
+    @Test
     public void testRunsCopyJobs_AfterFailure() throws Exception {
         startService(createCopyIntent(Arrays.asList(ALPHA_DOC), BETA_DOC));
         startService(createCopyIntent(Arrays.asList(GAMMA_DOC), DELTA_DOC));
@@ -157,6 +173,7 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
         assertAllCopyJobsStarted();
     }
 
+    @Test
     public void testRunsCopyJobs_notRunsDeleteJobs() throws Exception {
         startService(createCopyIntent(Arrays.asList(ALPHA_DOC), BETA_DOC));
         startService(createDeleteIntent(Arrays.asList(GAMMA_DOC)));
@@ -165,6 +182,7 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
         assertNoDeleteJobsStarted();
     }
 
+    @Test
     public void testRunsDeleteJobs() throws Exception {
         startService(createDeleteIntent(Arrays.asList(ALPHA_DOC)));
 
@@ -172,6 +190,7 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
         assertAllDeleteJobsStarted();
     }
 
+    @Test
     public void testRunsDeleteJobs_NotRunsCopyJobs() throws Exception {
         startService(createCopyIntent(Arrays.asList(ALPHA_DOC), BETA_DOC));
         startService(createDeleteIntent(Arrays.asList(GAMMA_DOC)));
@@ -180,6 +199,7 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
         assertNoCopyJobsStarted();
     }
 
+    @Test
     public void testUpdatesNotification() throws Exception {
         startService(createCopyIntent(Arrays.asList(ALPHA_DOC), BETA_DOC));
         mExecutor.runAll();
@@ -190,6 +210,7 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
         assertEquals(2, mCopyJobs.get(0).getNumOfNotifications());
     }
 
+    @Test
     public void testStopsUpdatingNotificationAfterFinished() throws Exception {
         startService(createCopyIntent(Arrays.asList(ALPHA_DOC), BETA_DOC));
         mExecutor.runAll();
@@ -203,12 +224,14 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
 
     }
 
+    @Test
     public void testHoldsWakeLockWhileWorking() throws Exception {
         startService(createCopyIntent(Arrays.asList(ALPHA_DOC), BETA_DOC));
 
         assertTrue(mService.holdsWakeLock());
     }
 
+    @Test
     public void testReleasesWakeLock_AfterSuccess() throws Exception {
         startService(createCopyIntent(Arrays.asList(ALPHA_DOC), BETA_DOC));
 
@@ -217,6 +240,7 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
         assertFalse(mService.holdsWakeLock());
     }
 
+    @Test
     public void testReleasesWakeLock_AfterFailure() throws Exception {
         startService(createCopyIntent(Arrays.asList(ALPHA_DOC), BETA_DOC));
 
@@ -225,6 +249,7 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
         assertFalse(mService.holdsWakeLock());
     }
 
+    @Test
     public void testShutdownStopsExecutor_AfterSuccess() throws Exception {
         startService(createCopyIntent(Arrays.asList(ALPHA_DOC), BETA_DOC));
 
@@ -232,11 +257,12 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
         mDeletionExecutor.assertAlive();
 
         mExecutor.runAll();
-        shutdownService();
+        mService.onDestroy();
 
         assertExecutorsShutdown();
     }
 
+    @Test
     public void testShutdownStopsExecutor_AfterMixedFailures() throws Exception {
         startService(createCopyIntent(Arrays.asList(ALPHA_DOC), BETA_DOC));
         startService(createCopyIntent(Arrays.asList(GAMMA_DOC), DELTA_DOC));
@@ -244,11 +270,12 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
         mCopyJobs.get(0).fail(ALPHA_DOC);
 
         mExecutor.runAll();
-        shutdownService();
+        mService.onDestroy();
 
         assertExecutorsShutdown();
     }
 
+    @Test
     public void testShutdownStopsExecutor_AfterTotalFailure() throws Exception {
         startService(createCopyIntent(Arrays.asList(ALPHA_DOC), BETA_DOC));
         startService(createCopyIntent(Arrays.asList(GAMMA_DOC), DELTA_DOC));
@@ -257,11 +284,12 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
         mCopyJobs.get(1).fail(GAMMA_DOC);
 
         mExecutor.runAll();
-        shutdownService();
+        mService.onDestroy();
 
         assertExecutorsShutdown();
     }
 
+    @Test
     public void testRunsInForeground_MultipleJobs() throws Exception {
         startService(createCopyIntent(Arrays.asList(ALPHA_DOC), BETA_DOC));
         startService(createCopyIntent(Arrays.asList(GAMMA_DOC), DELTA_DOC));
@@ -277,6 +305,7 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
         mForegroundManager.assertInForeground();
     }
 
+    @Test
     public void testFinishesInBackground_MultipleJobs() throws Exception {
         startService(createCopyIntent(Arrays.asList(ALPHA_DOC), BETA_DOC));
         startService(createCopyIntent(Arrays.asList(GAMMA_DOC), DELTA_DOC));
@@ -299,6 +328,7 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
         mForegroundManager.assertInBackground();
     }
 
+    @Test
     public void testAllNotificationsDismissedAfterShutdown() throws Exception {
         startService(createCopyIntent(Arrays.asList(ALPHA_DOC), BETA_DOC));
         startService(createCopyIntent(Arrays.asList(GAMMA_DOC), DELTA_DOC));
@@ -309,6 +339,7 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
         mTestNotificationManager.assertNumberOfNotifications(0);
     }
 
+    @Test
     public void testNotificationUpdateAfterForegroundJobSwitch() throws Exception {
         startService(createCopyIntent(Arrays.asList(ALPHA_DOC), BETA_DOC));
         startService(createCopyIntent(Arrays.asList(GAMMA_DOC), DELTA_DOC));
@@ -335,6 +366,7 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
         mTestNotificationManager.assertNumberOfNotifications(0);
     }
 
+    @Test
     public void testCancelJobWithQueuedJobs() throws Exception {
         startService(createCopyIntent(Arrays.asList(ALPHA_DOC), BETA_DOC));
         startService(createCopyIntent(Arrays.asList(GAMMA_DOC), DELTA_DOC));
@@ -347,6 +379,14 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
 
         startService(createCancelIntent(job2.id));
         mTestNotificationManager.assertNumberOfNotifications(0);
+    }
+
+    private void startService(Intent intent) {
+        mService.onStartCommand(intent, 0, mLastServiceId++);
+    }
+
+    private Context getContext() {
+        return InstrumentationRegistry.getInstrumentation().getTargetContext();
     }
 
     private Intent createCopyIntent(List<DocumentInfo> files, DocumentInfo dest)
@@ -434,6 +474,35 @@ public class FileOperationServiceTest extends ServiceTestCase<FileOperationServi
     private void assertExecutorsShutdown() {
         mExecutor.assertShutdown();
         mDeletionExecutor.assertShutdown();
+    }
+
+    private class TestService extends FileOperationService {
+        private boolean mDestroyed = false;
+
+        public void wrapAttachBaseContext(Context context) {
+            super.attachBaseContext(context);
+        }
+
+        @Override
+        public void onDestroy() {
+            if (!mDestroyed) {
+                super.onDestroy();
+                mDestroyed = true;
+            }
+        }
+
+        @Override
+        public Object getSystemService(String name) {
+            if (Context.NOTIFICATION_SERVICE.equals(name)) {
+                return notificationManager;
+            }
+            return super.getSystemService(name);
+        }
+
+        @Override
+        public String getPackageName() {
+            return getContext().getPackageName();
+        }
     }
 
     private final class TestFileOperation extends FileOperation {
