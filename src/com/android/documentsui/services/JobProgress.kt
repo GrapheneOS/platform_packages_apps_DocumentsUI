@@ -49,7 +49,10 @@ constructor(
     @JvmField val failedPaths: ArrayList<String> = ArrayList(),
     @JvmField val createdSourceUris: List<Uri> = ArrayList(),
     @JvmField val createdUris: List<Uri> = ArrayList(),
-    @JvmField val destination: DocumentStack? = null,
+
+    // destination must be mutable to ensure it is configured in all progress updates regardless of
+    // job type
+    @JvmField var destination: DocumentStack? = null,
     @JvmField val homescreenDestination: DocumentStack? = null,
     @JvmField val currentBytes: Long = -1,
     @JvmField val requiredBytes: Long = -1,
