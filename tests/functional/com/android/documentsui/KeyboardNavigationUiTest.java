@@ -279,4 +279,69 @@ public class KeyboardNavigationUiTest extends ActivityTestJunit4<FilesActivity> 
         bots.directory.assertDocumentHasFocus("files3.png");
         bots.directory.assertDocumentsSelected("files3.png");
     }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
+    public void testKeyboard_tabNavigation_inAndOutOfDirectoryList_configChange() throws Exception {
+        bots.directory.selectDocument("files2.png", 1);
+        bots.directory.assertDocumentHasFocus("files2.png");
+
+        // Simulate a configuration change.
+        mActivityScenario.recreate();
+        bots.directory.assertDocumentsSelected("files2.png");
+
+        // After configuration change, the focus could be back to root container or window bar, move
+        // the focus to the directory list first by keep pressing Shift+Tab.
+        for (int i = 0; !bots.directory.anyDocumentHasFocus(); i++) {
+            if (i > 10) {
+                fail("could not focus a document");
+            }
+            bots.keyboard.pressKey(KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_ON);
+        }
+        // It should focus on the last focused file before configuration change.
+        bots.directory.assertDocumentHasFocus("files2.png");
+
+        // Shift+Tab should move the focus out of the directory list.
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_ON);
+        bots.directory.assertHasNoFocus();
+
+        // Tab should move the focus back into the directory list.
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_TAB);
+        bots.directory.assertDocumentHasFocus("files2.png");
+        bots.directory.assertDocumentsSelected("files2.png");
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3})
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.TIRAMISU)
+    public void testKeyboard_tabNavigation_focusLastFocusedItem_configChange() throws Exception {
+        // Make sure it's in List mode because we are assuming files are laid out vertically when
+        // pressing arrow up/down.
+        bots.main.switchToListMode();
+        bots.sort.sortBy(SortModel.SORT_DIMENSION_ID_TITLE, SortDimension.SORT_DIRECTION_ASCENDING);
+
+        bots.directory.selectDocument("files2.png", 1);
+        bots.directory.assertDocumentHasFocus("files2.png");
+
+        // Simulate a configuration change.
+        mActivityScenario.recreate();
+        bots.directory.assertDocumentsSelected("files2.png");
+
+        // After configuration change, the focus could be back to root container or window bar, move
+        // the focus to the directory list first by keep pressing Arrow down.
+        for (int i = 0; !bots.directory.anyDocumentHasFocus(); i++) {
+            if (i > 3) {
+                fail("could not focus a document after 3 arrow down press");
+            }
+            bots.keyboard.pressKey(KeyEvent.KEYCODE_DPAD_DOWN);
+        }
+        // It should focus on the last focused file before configuration change.
+        bots.directory.assertDocumentHasFocus("files2.png");
+
+        // Arrow down moves the focus/selection to the next file.
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_DPAD_DOWN);
+        bots.directory.assertDocumentHasFocus("files3.png");
+        bots.directory.assertDocumentsSelected("files3.png");
+    }
 }

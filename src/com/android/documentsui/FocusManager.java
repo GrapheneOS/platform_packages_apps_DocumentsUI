@@ -26,6 +26,7 @@ import static com.android.documentsui.util.Material3Config.getRes;
 import android.annotation.SuppressLint;
 import android.content.res.ColorStateList;
 import android.database.Cursor;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -43,6 +44,7 @@ import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.annotation.ColorRes;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.selection.FocusDelegate;
 import androidx.recyclerview.selection.ItemDetailsLookup.ItemDetails;
@@ -73,6 +75,9 @@ import java.util.TimerTask;
  */
 public final class FocusManager extends FocusDelegate<String> implements FocusHandler {
     private static final String TAG = "FocusManager";
+    private static final String EXTRA_FOCUS_MANGER_PREFIX = "com.android.documentsui.FocusManager";
+    private static final String EXTRA_LAST_FOCUS_KEY =
+            EXTRA_FOCUS_MANGER_PREFIX + ":lastFocusPosition";
 
     private final ContentScope mScope = new ContentScope();
 
@@ -350,6 +355,29 @@ public final class FocusManager extends FocusDelegate<String> implements FocusHa
             return RecyclerView.NO_POSITION;
         }
         return mScope.lastFocusPosition;
+    }
+
+    /**
+     * Preserves the internal state (e.g. `mScope.lastFocusPosition`) before configuration change.
+     * `mScope.lastFocusPosition` is crucial for keyboard navigation, we save the selection state
+     * for configuration change, we should also save the last focused position accordingly.
+     */
+    public void onSaveInstanceState(@NonNull Bundle state) {
+        // Do not use Int here because even if the key doesn't exist in the bundle, getInt() returns
+        // 0 by default and 0 is meaningful for "last focused position".
+        state.putString(EXTRA_LAST_FOCUS_KEY, String.valueOf(mScope.lastFocusPosition));
+    }
+
+    /** Restores the internal state after configuration change. */
+    public void onRestoreInstanceState(@Nullable Bundle state) {
+        if (state == null) {
+            return;
+        }
+        String lastFocusPositionStr = state.getString(EXTRA_LAST_FOCUS_KEY);
+        if (lastFocusPositionStr == null) {
+            return;
+        }
+        mScope.lastFocusPosition = Integer.parseInt(lastFocusPositionStr);
     }
 
     @Override
