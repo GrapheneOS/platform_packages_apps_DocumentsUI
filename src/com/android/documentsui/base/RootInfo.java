@@ -237,6 +237,9 @@ public class RootInfo implements Durable, Parcelable, SidebarEntryItemInfo {
         } else if (isDownloads()) {
             derivedType = TYPE_DOWNLOADS;
             derivedIcon = getRes(R.drawable.ic_root_download);
+        } else if (isLinuxVm()) {
+            derivedType = TYPE_LINUX_VM;
+            derivedIcon = 0; // 0 means load the icon from its package (GuestDocumentsProvider)
         } else if (isImages()) {
             derivedType = TYPE_IMAGES;
             derivedIcon = LOAD_FROM_CONTENT_RESOLVER;
@@ -338,6 +341,10 @@ public class RootInfo implements Durable, Parcelable, SidebarEntryItemInfo {
 
     public boolean isDownloads() {
         return Providers.AUTHORITY_DOWNLOADS.equals(authority);
+    }
+
+    public boolean isLinuxVm() {
+        return Providers.AUTHORITY_VM.equals(authority);
     }
 
     public boolean isImages() {
