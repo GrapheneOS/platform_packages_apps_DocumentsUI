@@ -26,10 +26,12 @@ import static com.android.documentsui.util.FlagUtils.isHomescreenFileOperationsC
 
 import android.content.Context;
 import android.content.Intent;
+import android.os.ResultReceiver;
 import android.util.Log;
 
 import androidx.annotation.IntDef;
 
+import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.services.FileOperationService.OpType;
 
 import java.lang.annotation.Retention;
@@ -92,6 +94,28 @@ public final class FileOperations {
         Intent intent = new Intent(context, FileOperationService.class);
         intent.putExtra(EXTRA_CANCEL, true);
         intent.putExtra(EXTRA_JOB_ID, jobId);
+
+        context.startService(intent);
+    }
+
+    /**
+     * Tries to cancel all operations targeting a specific root. This is typically used when a user
+     * confirms the ejection of a removable storage device.
+     *
+     * @param context The calling context.
+     * @param root The root to cancel jobs for.
+     * @param receiver optional receiver to notify when cancellation is complete.
+     */
+    public static void cancelJobsForRoot(
+            Context context, RootInfo root, @Nullable ResultReceiver receiver) {
+        if (DEBUG) {
+            Log.d(TAG, "Attempting to cancel operations for root: " + root);
+        }
+
+        Intent intent = new Intent(context, FileOperationService.class);
+        intent.putExtra(FileOperationService.EXTRA_CANCEL, true);
+        intent.putExtra(FileOperationService.EXTRA_ROOT, root);
+        intent.putExtra(FileOperationService.EXTRA_RESULT_RECEIVER, receiver);
 
         context.startService(intent);
     }

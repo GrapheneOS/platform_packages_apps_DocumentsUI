@@ -39,24 +39,26 @@ data class MutableJobProgress(
     var currentBytes: Long = -1,
     var requiredBytes: Long = -1,
     var msRemaining: Long = -1,
+    var isEjectionFailure: Boolean = false,
 ) {
     fun toJobProgress() =
         JobProgress(
-            id,
-            operationType,
-            state,
-            filename,
-            numFiles,
-            hasFailures,
-            failedDocs,
-            failedUris,
-            failedPaths,
-            createdSourceUris,
-            createdUris,
-            destination,
-            homescreenDestination,
-            currentBytes,
-            requiredBytes,
-            msRemaining,
-        )
+                id,
+                operationType,
+                state,
+                filename,
+                numFiles,
+                hasFailures,
+                failedDocs,
+                failedUris,
+                failedPaths,
+                createdSourceUris,
+                createdUris,
+                destination,
+                homescreenDestination,
+                currentBytes,
+                requiredBytes,
+                msRemaining,
+            )
+            .apply { isEjectionFailure = this@MutableJobProgress.isEjectionFailure }
 }

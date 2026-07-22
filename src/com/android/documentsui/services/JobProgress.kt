@@ -62,6 +62,7 @@ constructor(
     @JvmField var createdSourceUrisCount: Int = createdSourceUris.size
     @JvmField var createdUrisCount: Int = createdUris.size
     @JvmField var skippedFilesCount: Int = 0
+    @JvmField var isEjectionFailure: Boolean = false
 
     val destinationForJump: DocumentStack?
         get() =
@@ -175,6 +176,7 @@ constructor(
             writeInt(createdSourceUrisCount)
             writeInt(createdUrisCount)
             writeInt(skippedFilesCount)
+            writeBoolean(isEjectionFailure)
         }
     }
 
@@ -213,6 +215,7 @@ constructor(
                     createdSourceUrisCount = parcel.readInt()
                     createdUrisCount = parcel.readInt()
                     skippedFilesCount = parcel.readInt()
+                    isEjectionFailure = parcel.readBoolean()
                 }
         }
 
