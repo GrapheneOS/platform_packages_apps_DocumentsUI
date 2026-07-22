@@ -735,6 +735,8 @@
     <string name="job_progress_panel_dismiss_all">Dismiss all</string>
     <!-- Status message shown when a file operation is completed. -->
     <string name="job_progress_item_completed">Completed</string>
+    <!-- Status message shown when a file operation failed. [SCREENSHOT=screen/c8iAMfhKgCHFEUr] -->
+    <string name="job_progress_item_failed">Failed</string>
     <!-- Status message shown when a file operation is canceled by the user. -->
     <string name="job_progress_item_canceled">Canceled</string>
     <!-- Label prompting the user to interact to view more details about errors/warnings encountered during a file operation. -->
@@ -1182,4 +1184,7 @@
     <string name="storage_unmount_success"><xliff:g id="name" example="SD card">%1$s</xliff:g> is safely ejected</string>
     <!-- Toast informing that storage unmount operation failed. [CHAR LIMIT=64] [SCREENSHOT=C4AZdwxHN4Qakbb]-->
     <string name="storage_unmount_failure">Couldn\u2019t safely eject <xliff:g id="name" example="SD card">%1$s</xliff:g></string>
+
+    <!-- String shown to users when a file operation fails because removable storage device was ejected. [CHAR LIMIT=64] [SCREENSHOT=screen/8XyNep54eZEqrER]-->
+    <string name="storage_device_disconnected">Storage device disconnected</string>
 </resources>

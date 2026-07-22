@@ -227,7 +227,16 @@ class JobPanelController(
         private fun setStatusText(jobProgress: JobProgress, expanded: Boolean) {
             primaryStatusView.isGone = false
             secondaryStatusView.isGone = false
-            if (jobProgress.state == Job.STATE_COMPLETED) {
+            if (FlagUtils.isEnableEjectConfirmation() && jobProgress.isEjectionFailure) {
+                primaryStatusView.setTextAppearance(
+                    getRes(R.style.JobProgressItemStatusText_Failure)
+                )
+                primaryStatusView.text =
+                    context.getString(getRes(R.string.job_progress_item_failed))
+                secondaryStatusView.text =
+                    context.getString(getRes(R.string.storage_device_disconnected))
+                secondaryStatusView.isGone = false
+            } else if (jobProgress.state == Job.STATE_COMPLETED) {
                 if (jobProgress.hasFailures) {
                     primaryStatusView.setTextAppearance(
                         getRes(R.style.JobProgressItemStatusText_Failure)

@@ -776,11 +776,18 @@ public class FileOperationService extends Service implements Job.Listener {
             synchronized (mJobs) {
                 for (JobRecord rec : mJobs.values()) {
                     var job = rec.job;
+                    JobProgress jobSnapshot;
                     if (isUseMaterial3FlagEnabled()) {
-                        progress.add(job.getJobProgressWithCounts());
+                        jobSnapshot = job.getJobProgressWithCounts();
                     } else {
-                        progress.add(job.getJobProgress());
+                        jobSnapshot = job.getJobProgress();
                     }
+                    if (isEnableEjectConfirmation()
+                            && jobSnapshot.destination == null
+                            && job.stack != null) {
+                        jobSnapshot.destination = job.stack;
+                    }
+                    progress.add(jobSnapshot);
 
                     // Only job in set up state has progress bar
                     if (job.getState() == Job.STATE_SET_UP) {
