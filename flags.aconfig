@@ -52,8 +52,8 @@ flag {
 flag {
     name: "use_peek_preview_ro"
     namespace: "documentsui"
-    description: "Enables the Peek previewing capability as a substitute for the Inspector."
-    bug: "411269618"
+    description: "Enables the Peek previewing capability and provides more specific metadata."
+    bug: "537498072"
     is_fixed_read_only: true
 }
 
