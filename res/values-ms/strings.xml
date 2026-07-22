@@ -414,5 +414,5 @@
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Undur ruang"</string>
     <string name="dialog_done" msgid="5473319490770279004">"Selesai"</string>
     <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g> dikeluarkan dengan selamat"</string>
-    <string name="storage_unmount_failure" msgid="9058420973958042506">"Tidak dapat mengeluarkan <xliff:g id="NAME">%1$s</xliff:g>"</string>
+    <string name="storage_unmount_failure" msgid="9058420973958042506">"Tidak dapat mengeluarkan <xliff:g id="NAME">%1$s</xliff:g> dengan selamat"</string>
 </resources>
