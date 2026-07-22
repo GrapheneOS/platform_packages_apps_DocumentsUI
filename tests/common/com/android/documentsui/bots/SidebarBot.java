@@ -180,6 +180,13 @@ public class SidebarBot extends Bots.BaseBot {
             return;
         }
 
+        // If the roots list is already visible, the drawer is open.
+        UiObject rootsList =
+                mDevice.findObject(getRootsContainerSelector(RootListContainerType.FORCE_DRAWER));
+        if (rootsList.exists()) {
+            return;
+        }
+
         final UiSelector hamburgerSelector =
                 new UiSelector()
                         .resourceId(mTargetPackage + ":id/toolbar")
@@ -267,5 +274,11 @@ public class SidebarBot extends Bots.BaseBot {
         }
         assertFalse(sidebarItem.isSelected());
         closeDrawer();
+    }
+
+    /** Triggers ejection for the root with the given label. */
+    public void triggerEject(String label) {
+        EspressoBotsKt.rightClickRootAndClickMenuOption(
+                mContext, label, mContext.getString(R.string.menu_eject_root), mLayoutId);
     }
 }

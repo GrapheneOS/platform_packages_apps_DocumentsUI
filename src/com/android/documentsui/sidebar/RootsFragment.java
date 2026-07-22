@@ -19,6 +19,7 @@ package com.android.documentsui.sidebar;
 import static com.android.documentsui.base.Shared.compareToIgnoreCaseNullable;
 import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.base.SharedMinimal.VERBOSE;
+import static com.android.documentsui.util.FlagUtils.isEnableEjectConfirmation;
 import static com.android.documentsui.util.FlagUtils.isHomeScreenFilesFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isNotifyOnSafelyEjected;
 import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
@@ -28,7 +29,6 @@ import static com.android.documentsui.util.Material3Config.getRes;
 
 import static java.util.Objects.requireNonNull;
 
-import android.app.Activity;
 import android.app.admin.DevicePolicyManager;
 import android.content.Context;
 import android.content.Intent;
@@ -62,6 +62,7 @@ import androidx.annotation.VisibleForTesting;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.loader.app.LoaderManager;
 import androidx.loader.app.LoaderManager.LoaderCallbacks;
 import androidx.loader.content.Loader;
@@ -69,11 +70,13 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.documentsui.ActionHandler;
 import com.android.documentsui.BaseActivity;
+import com.android.documentsui.ConfirmEjectionDialogFragment;
 import com.android.documentsui.DocumentsApplication;
 import com.android.documentsui.DragHoverListener;
 import com.android.documentsui.Injector;
 import com.android.documentsui.Injector.Injected;
 import com.android.documentsui.ItemDragListener;
+import com.android.documentsui.JobPanelViewModel;
 import com.android.documentsui.R;
 import com.android.documentsui.TimeoutTask;
 import com.android.documentsui.UserManagerState;
@@ -1160,9 +1163,41 @@ public class RootsFragment extends Fragment {
     }
 
     static void ejectClicked(View ejectIcon, RootInfo root, ActionHandler actionHandler) {
-        assert (ejectIcon != null);
-        assert (!root.ejecting);
-        ejectIcon.setEnabled(false);
+        if (root.ejecting) {
+            return;
+        }
+
+        Context context = ejectIcon != null ? ejectIcon.getContext() : null;
+        BaseActivity activity = (BaseActivity) Shared.activityFromContext(context);
+        if (activity != null
+                && isEnableEjectConfirmation()
+                && new ViewModelProvider(activity).get(JobPanelViewModel.class).isRootBusy(root)) {
+            ConfirmEjectionDialogFragment.show(
+                    activity.getSupportFragmentManager(),
+                    root,
+                    () -> performEjection(activity, root, actionHandler, ejectIcon));
+        } else {
+            performEjection(activity, root, actionHandler, ejectIcon);
+        }
+    }
+
+    /**
+     * Initiates the hardware ejection process for a root. This disables the UI icon and triggers
+     * the unmount task.
+     *
+     * @param activity The host activity.
+     * @param root The root to be ejected.
+     * @param actionHandler The handler for unmount actions.
+     * @param ejectIcon (Optional) The physical icon view to be disabled.
+     */
+    public static void performEjection(
+            BaseActivity activity,
+            RootInfo root,
+            ActionHandler actionHandler,
+            @Nullable View ejectIcon) {
+        if (ejectIcon != null) {
+            ejectIcon.setEnabled(false);
+        }
         root.ejecting = true;
 
         // store information about root to conditionally be displayed to user
@@ -1174,8 +1209,6 @@ public class RootsFragment extends Fragment {
                 new BooleanConsumer() {
                     @Override
                     public void accept(boolean ejected) {
-                        Activity activity = Shared.activityFromContext(ejectIcon.getContext());
-
                         if (activity == null || activity.isDestroyed()) {
                             return;
                         }
@@ -1193,7 +1226,7 @@ public class RootsFragment extends Fragment {
                         }
 
                         // If the view is still visible, we update its state.
-                        if (ejectIcon.getVisibility() == View.VISIBLE) {
+                        if (ejectIcon != null && ejectIcon.getVisibility() == View.VISIBLE) {
                             ejectIcon.setEnabled(!ejected);
                         }
                     }

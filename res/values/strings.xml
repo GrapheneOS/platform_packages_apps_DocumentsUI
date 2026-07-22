@@ -1185,6 +1185,10 @@
     <!-- Toast informing that storage unmount operation failed. [CHAR LIMIT=64] [SCREENSHOT=C4AZdwxHN4Qakbb]-->
     <string name="storage_unmount_failure">Couldn\u2019t safely eject <xliff:g id="name" example="SD card">%1$s</xliff:g></string>
 
+    <!-- Title shown to users to confirm that they wish to proceed and eject a removable storage device. [CHAR LIMIT=64] [SCREENSHOT=screen/8sbQeoBrapCjXfd]-->
+    <string name="confirm_eject_title">Eject storage device?</string>
+    <!-- Message shown to users to confirm that they wish to proceed and eject a removable storage device. [CHAR LIMIT=64] [SCREENSHOT=screen/3Jh7FeHc6CUfPtX]-->
+    <string name="confirm_eject_body">This device is in use. Ejecting it may cause data loss.</string>
     <!-- String shown to users when a file operation fails because removable storage device was ejected. [CHAR LIMIT=64] [SCREENSHOT=screen/8XyNep54eZEqrER]-->
     <string name="storage_device_disconnected">Storage device disconnected</string>
 </resources>
