@@ -20,6 +20,7 @@ import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.android.documentsui.base.RootInfo
 import com.android.documentsui.base.SharedMinimal.DEBUG
 import com.android.documentsui.services.JobProgress
 import kotlinx.coroutines.CoroutineScope
@@ -177,6 +178,21 @@ class JobPanelViewModel(scopeOverride: CoroutineScope? = null) : ViewModel() {
 
         _menuIconState.value = getMenuState()
         _jobUpdateEvent.tryEmit(Unit)
+    }
+
+    /**
+     * Checks if there are any active file operations currently targeting the provided root.
+     *
+     * @param root The root to check for activity.
+     * @return True if there are non-finalized jobs targeting this root, false otherwise.
+     */
+    fun isRootBusy(root: RootInfo): Boolean {
+        return currentJobs.values.any { jobViewModel ->
+            val progress = jobViewModel.jobProgress
+
+            // Busy if job is not in final state and equals target
+            !progress.isFinal && root.equals(progress.destination?.root)
+        }
     }
 
     /**

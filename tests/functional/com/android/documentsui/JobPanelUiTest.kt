@@ -55,6 +55,7 @@ import com.android.documentsui.base.DocumentStack
 import com.android.documentsui.base.RootInfo
 import com.android.documentsui.files.FilesActivity
 import com.android.documentsui.flags.Flags
+import com.android.documentsui.flags.Flags.FLAG_ENABLE_EJECT_CONFIRMATION
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_VISUAL_SIGNALS_RO
 import com.android.documentsui.rules.DisableAnimationsRule
@@ -355,6 +356,63 @@ class JobPanelUiTest : ActivityTestJunit4<FilesActivity>() {
         Espresso.pressBack()
         onView(withIdInOptionsMenu(R.id.job_progress_toolbar_indicator))
             .check(matches(withProgress(100)))
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_EJECT_CONFIRMATION)
+    fun testEjectionFailure_ShowsDisconnectedMessage() {
+        val progress1 =
+            MutableJobProgress(
+                id = "jobId1",
+                operationType = FileOperationService.OPERATION_COPY,
+                state = Job.STATE_STARTED,
+                filename = "file1.txt",
+                numFiles = 1,
+                hasFailures = false,
+                isEjectionFailure = false,
+            )
+        val progress2 =
+            MutableJobProgress(
+                id = "jobId2",
+                operationType = FileOperationService.OPERATION_MOVE,
+                state = Job.STATE_STARTED,
+                filename = "file2.txt",
+                numFiles = 1,
+                hasFailures = false,
+            )
+        sendProgress(arrayListOf(progress1.toJobProgress(), progress2.toJobProgress()))
+
+        // Ensure the UI sees it as active first
+        assertTrue(bots.main.waitForJobProgressToolbarIconToAppear())
+
+        // Transition job 1 to ejection failure
+        progress1.apply {
+            state = Job.STATE_CANCELED
+            hasFailures = true
+            isEjectionFailure = true
+        }
+        sendProgress(arrayListOf(progress1.toJobProgress(), progress2.toJobProgress()))
+
+        openPanel()
+
+        // Verify job 1 primary status is "Failed"
+        onView(allOf(withText(R.string.job_progress_item_failed), insideItem(progress1)))
+            .check(matches(isDisplayed()))
+
+        // Verify job 1 secondary status is "Storage device disconnected"
+        onView(
+                allOf(
+                    withId(R.id.job_progress_item_secondary_status),
+                    withText(R.string.storage_device_disconnected),
+                    insideItem(progress1),
+                )
+            )
+            .check(matches(isDisplayed()))
+
+        // Verify job 2 remains active and unaffected
+        onView(allOf(withText(R.string.job_progress_item_failed), insideItem(progress2)))
+            .check(doesNotExist())
+        onView(withText(containsString(progress2.filename))).check(matches(isDisplayed()))
     }
 
     @Test

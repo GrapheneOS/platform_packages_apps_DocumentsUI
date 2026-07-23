@@ -16,6 +16,8 @@
 
 package com.android.documentsui.services;
 
+import static com.android.documentsui.flags.Flags.FLAG_ENABLE_EJECT_CONFIRMATION;
+import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 import static com.android.documentsui.services.FileOperationService.EXTRA_CANCEL;
 import static com.android.documentsui.services.FileOperationService.EXTRA_JOB_ID;
 import static com.android.documentsui.services.FileOperationService.OPERATION_COPY;
@@ -32,8 +34,13 @@ import static org.junit.Assert.fail;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.os.ResultReceiver;
+import android.platform.test.annotations.EnableFlags;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.MediumTest;
@@ -43,10 +50,12 @@ import com.android.documentsui.R;
 import com.android.documentsui.base.DocumentInfo;
 import com.android.documentsui.base.DocumentStack;
 import com.android.documentsui.base.Features;
+import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.clipping.UrisSupplier;
 import com.android.documentsui.rules.OverrideFlagsRule;
 import com.android.documentsui.services.FileOperationService.OpType;
 import com.android.documentsui.testing.DocsProviders;
+import com.android.documentsui.testing.Roots;
 import com.android.documentsui.testing.TestFeatures;
 import com.android.documentsui.testing.TestHandler;
 import com.android.documentsui.testing.TestScheduledExecutorService;
@@ -60,6 +69,8 @@ import org.junit.runner.RunWith;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 @RunWith(AndroidJUnit4.class)
 @MediumTest
@@ -80,6 +91,7 @@ public class FileOperationServiceTest {
     private TestService mService;
     private TestScheduledExecutorService mExecutor;
     private TestScheduledExecutorService mDeletionExecutor;
+    private TestScheduledExecutorService mSyncExecutor;
     private TestHandler mHandler;
     private TestForegroundManager mForegroundManager;
     private TestNotificationManager mTestNotificationManager;
@@ -89,6 +101,7 @@ public class FileOperationServiceTest {
     public void setUp() throws Exception {
         mExecutor = new TestScheduledExecutorService();
         mDeletionExecutor = new TestScheduledExecutorService();
+        mSyncExecutor = new TestScheduledExecutorService();
         mHandler = new TestHandler();
         mTestNotificationManager = new TestNotificationManager();
         mForegroundManager = new TestForegroundManager(mTestNotificationManager);
@@ -108,6 +121,9 @@ public class FileOperationServiceTest {
 
         assertNull(mService.deletionExecutor);
         mService.deletionExecutor = mDeletionExecutor;
+
+        assertNull(mService.mSyncExecutor);
+        mService.mSyncExecutor = mSyncExecutor;
 
         assertNull(mService.handler);
         mService.handler = mHandler;
@@ -129,6 +145,7 @@ public class FileOperationServiceTest {
         // Release all possibly held wake lock here
         mExecutor.runAll();
         mDeletionExecutor.runAll();
+        mSyncExecutor.runAll();
 
         // There are lots of progress notifications generated in this test case.
         // Dismiss all of them here.
@@ -381,12 +398,117 @@ public class FileOperationServiceTest {
         mTestNotificationManager.assertNumberOfNotifications(0);
     }
 
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_ENABLE_EJECT_CONFIRMATION})
+    public void testCancelJobsForRoot() throws Exception {
+        RootInfo root1 = Roots.create("root1");
+        RootInfo root2 = Roots.create("root2");
+
+        startService(createCopyIntent(root1, Arrays.asList(ALPHA_DOC), BETA_DOC));
+        startService(createCopyIntent(root1, Arrays.asList(GAMMA_DOC), DELTA_DOC));
+        startService(createCopyIntent(root2, Arrays.asList(ALPHA_DOC), BETA_DOC));
+
+        assertJobsCreated(3);
+        TestJob job1 = mCopyJobs.get(0);
+        TestJob job2 = mCopyJobs.get(1);
+        TestJob job3 = mCopyJobs.get(2);
+
+        // Signal start for these jobs so they are in the active map and have notifications
+        mService.onStart(job1);
+        mService.onStart(job2);
+        mService.onStart(job3);
+
+        // Cancel jobs for root1
+        startService(createCancelJobsForRootIntent(root1));
+
+        // Verify jobs on root1 are canceled
+        assertTrue(job1.isCanceled());
+        assertTrue(job1.getJobProgressWithCounts().isEjectionFailure);
+        assertTrue(job2.isCanceled());
+        assertTrue(job2.getJobProgressWithCounts().isEjectionFailure);
+        // Verify job on root2 is NOT canceled
+        assertFalse(job3.isCanceled());
+        assertFalse(job3.getJobProgressWithCounts().isEjectionFailure);
+
+        // Verify notifications for canceled jobs are dismissed
+        mTestNotificationManager.assertNoNotification(
+                FileOperationService.NOTIFICATION_ID_PROGRESS, job1.id);
+        mTestNotificationManager.assertNoNotification(
+                FileOperationService.NOTIFICATION_ID_PROGRESS, job2.id);
+
+        // Verify no failure notification is shown for ejection failures
+        mTestNotificationManager.assertNoNotification(
+                FileOperationService.NOTIFICATION_ID_FAILURE, job1.id);
+        mTestNotificationManager.assertNoNotification(
+                FileOperationService.NOTIFICATION_ID_FAILURE, job2.id);
+
+        // Verify notification for active job is still there.
+        // Since job3 is now the foreground job, its tag is null.
+        mTestNotificationManager.assertHasNotification(
+                FileOperationService.NOTIFICATION_ID_PROGRESS, null);
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_MATERIAL3, FLAG_ENABLE_EJECT_CONFIRMATION})
+    public void testCancelJobsForRoot_Synchronized() throws Exception {
+        RootInfo root1 = Roots.create("root1");
+        startService(createCopyIntent(root1, Arrays.asList(ALPHA_DOC), BETA_DOC));
+
+        assertJobsCreated(1);
+        TestJob job1 = mCopyJobs.get(0);
+        mService.onStart(job1);
+
+        CountDownLatch latch = new CountDownLatch(1);
+        ResultReceiver receiver =
+                new ResultReceiver(new Handler(Looper.getMainLooper())) {
+                    @Override
+                    protected void onReceiveResult(int resultCode, Bundle resultData) {
+                        latch.countDown();
+                    }
+                };
+
+        // Trigger synchronized cancellation
+        Intent intent = createCancelJobsForRootIntent(root1);
+        intent.putExtra(FileOperationService.EXTRA_RESULT_RECEIVER, receiver);
+        startService(intent);
+
+        // Verify it's canceled but NOT yet "finished" (latch not released)
+        // because the executor hasn't run the task yet.
+        assertTrue(job1.isCanceled());
+        assertEquals(1, latch.getCount());
+
+        // Now run the background task to completion
+        mSyncExecutor.runAll();
+
+        // The background task in FileOperationService will call future.get() (which returns
+        // immediately in tests) and then post a cleanup task to the handler.
+        mHandler.dispatchAllMessages();
+
+        // Verify the latch is released (synchronized completion)
+        assertTrue("Timed out waiting for ResultReceiver", latch.await(1, TimeUnit.SECONDS));
+    }
+
     private void startService(Intent intent) {
         mService.onStartCommand(intent, 0, mLastServiceId++);
     }
 
     private Context getContext() {
         return InstrumentationRegistry.getInstrumentation().getTargetContext();
+    }
+
+    private Intent createCopyIntent(RootInfo root, List<DocumentInfo> files, DocumentInfo dest)
+            throws Exception {
+        DocumentStack stack = new DocumentStack(root, dest);
+
+        List<Uri> uris = new ArrayList<>(files.size());
+        for (DocumentInfo file : files) {
+            uris.add(file.derivedUri);
+        }
+
+        UrisSupplier urisSupplier = DocsProviders.createDocsProvider(uris);
+        TestFileOperation operation = new TestFileOperation(OPERATION_COPY, urisSupplier, stack);
+
+        return createBaseIntent(getContext(), createJobId(), operation);
     }
 
     private Intent createCopyIntent(List<DocumentInfo> files, DocumentInfo dest)
@@ -423,6 +545,13 @@ public class FileOperationServiceTest {
         Intent intent = new Intent(getContext(), FileOperationService.class);
         intent.putExtra(EXTRA_CANCEL, true);
         intent.putExtra(EXTRA_JOB_ID, jobId);
+        return intent;
+    }
+
+    private Intent createCancelJobsForRootIntent(RootInfo root) {
+        Intent intent = new Intent(getContext(), FileOperationService.class);
+        intent.putExtra(EXTRA_CANCEL, true);
+        intent.putExtra(FileOperationService.EXTRA_ROOT, root);
         return intent;
     }
 

@@ -52,8 +52,8 @@ flag {
 flag {
     name: "use_peek_preview_ro"
     namespace: "documentsui"
-    description: "Enables the Peek previewing capability as a substitute for the Inspector."
-    bug: "411269618"
+    description: "Enables the Peek previewing capability and provides more specific metadata."
+    bug: "537498072"
     is_fixed_read_only: true
 }
 
@@ -278,14 +278,6 @@ flag {
     namespace: "documentsui"
     description: "Enable displaying an ejection confirmation dialog to the user."
     bug: "522075975"
-    is_fixed_read_only: true
-}
-
-flag {
-    name: "user_defined_shortcuts_ro"
-    namespace: "documentsui"
-    description: "Enables user defined shortcuts to show up on the DocumentsUI sidebar."
-    bug: "522094755"
     is_fixed_read_only: true
 }
 

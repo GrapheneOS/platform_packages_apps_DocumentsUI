@@ -280,7 +280,7 @@
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"Skatīt detalizētu informāciju"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="CURRENTBYTES">%1$s</xliff:g>. no <xliff:g id="TOTALBYTES">%2$s</xliff:g>"</string>
     <string name="copy_completed" msgid="3749037014674785400">"Nokopēts"</string>
-    <string name="copy_completed_with_skipped" msgid="2074747401321923428">"{count,plural, =1{Kopēšana ir pabeigta, bet 1 fails tika izlaists.}zero{Kopēšana ir pabeigta, bet # faili tika izlaisti.}one{Kopēšana ir pabeigta, bet # fails tika izlaisti.}other{Kopēšana ir pabeigta, bet # faili tika izlaisti.}}"</string>
+    <string name="copy_completed_with_skipped" msgid="2074747401321923428">"{count,plural, =1{Kopēšana ir pabeigta, bet 1 fails tika izlaists.}zero{Kopēšana ir pabeigta, bet # faili tika izlaisti.}one{Kopēšana ir pabeigta, bet # fails tika izlaists.}other{Kopēšana ir pabeigta, bet # faili tika izlaisti.}}"</string>
     <string name="move_completed" msgid="3981250605092729273">"Pārvietots"</string>
     <string name="move_completed_with_skipped" msgid="2193540070385616554">"{count,plural, =1{Pārvietošana ir pabeigta, bet 1 fails tika izlaists.}zero{Pārvietošana ir pabeigta, bet # faili tika izlaisti.}one{Pārvietošana ir pabeigta, bet # fails tika izlaists.}other{Pārvietošana ir pabeigta, bet # faili tika izlaisti.}}"</string>
     <string name="delete_completed" msgid="4149401155614626199">"Dzēsts"</string>

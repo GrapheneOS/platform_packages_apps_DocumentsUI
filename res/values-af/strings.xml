@@ -413,6 +413,6 @@
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace"</string>
     <string name="dialog_done" msgid="5473319490770279004">"Klaar"</string>
-    <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g> is veilig uitgegooi"</string>
-    <string name="storage_unmount_failure" msgid="9058420973958042506">"Kon <xliff:g id="NAME">%1$s</xliff:g> nie veilig uitgooi nie"</string>
+    <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g> is veilig losmaak nie"</string>
+    <string name="storage_unmount_failure" msgid="9058420973958042506">"Kon <xliff:g id="NAME">%1$s</xliff:g> nie veilig losmaak nie"</string>
 </resources>

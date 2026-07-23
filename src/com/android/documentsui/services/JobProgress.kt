@@ -49,7 +49,10 @@ constructor(
     @JvmField val failedPaths: ArrayList<String> = ArrayList(),
     @JvmField val createdSourceUris: List<Uri> = ArrayList(),
     @JvmField val createdUris: List<Uri> = ArrayList(),
-    @JvmField val destination: DocumentStack? = null,
+
+    // destination must be mutable to ensure it is configured in all progress updates regardless of
+    // job type
+    @JvmField var destination: DocumentStack? = null,
     @JvmField val homescreenDestination: DocumentStack? = null,
     @JvmField val currentBytes: Long = -1,
     @JvmField val requiredBytes: Long = -1,
@@ -62,6 +65,7 @@ constructor(
     @JvmField var createdSourceUrisCount: Int = createdSourceUris.size
     @JvmField var createdUrisCount: Int = createdUris.size
     @JvmField var skippedFilesCount: Int = 0
+    @JvmField var isEjectionFailure: Boolean = false
 
     val destinationForJump: DocumentStack?
         get() =
@@ -175,6 +179,7 @@ constructor(
             writeInt(createdSourceUrisCount)
             writeInt(createdUrisCount)
             writeInt(skippedFilesCount)
+            writeBoolean(isEjectionFailure)
         }
     }
 
@@ -213,6 +218,7 @@ constructor(
                     createdSourceUrisCount = parcel.readInt()
                     createdUrisCount = parcel.readInt()
                     skippedFilesCount = parcel.readInt()
+                    isEjectionFailure = parcel.readBoolean()
                 }
         }
 
