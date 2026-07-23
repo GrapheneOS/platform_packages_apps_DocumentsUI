@@ -265,6 +265,7 @@
     <string name="job_progress_panel_title" msgid="1640388840961608168">"File Progress"</string>
     <string name="job_progress_panel_dismiss_all" msgid="5858398094668912463">"Dismiss all"</string>
     <string name="job_progress_item_completed" msgid="3933347715328014840">"Completed"</string>
+    <string name="job_progress_item_failed" msgid="9045663083185427837">"Failed"</string>
     <string name="job_progress_item_canceled" msgid="8915289522101993231">"Canceled"</string>
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"See details"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="CURRENTBYTES">%1$s</xliff:g> of <xliff:g id="TOTALBYTES">%2$s</xliff:g>"</string>
@@ -415,4 +416,7 @@
     <string name="dialog_done" msgid="5473319490770279004">"Done"</string>
     <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g> is safely ejected"</string>
     <string name="storage_unmount_failure" msgid="9058420973958042506">"Couldn’t safely eject <xliff:g id="NAME">%1$s</xliff:g>"</string>
+    <string name="confirm_eject_title" msgid="8230219073325113862">"Eject storage device?"</string>
+    <string name="confirm_eject_body" msgid="7827598289578799833">"This device is in use. Ejecting it may cause data loss."</string>
+    <string name="storage_device_disconnected" msgid="537489103119188771">"Storage device disconnected"</string>
 </resources>
