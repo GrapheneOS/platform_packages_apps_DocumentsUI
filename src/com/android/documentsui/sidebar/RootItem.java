@@ -106,7 +106,8 @@ public class RootItem extends BaseSidebarEntryItem {
     }
 
     protected void onActionClick(View view) {
-        RootsFragment.ejectClicked(view, root, getActionHandler());
+        final Context context = view.getContext();
+        RootsFragment.ejectClicked(context, view, root, getActionHandler());
     }
 
     @Override
