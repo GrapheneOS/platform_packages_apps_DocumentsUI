@@ -92,7 +92,6 @@ import com.android.documentsui.dirlist.AppsRowManager;
 import com.android.documentsui.dirlist.DirectoryFragment;
 import com.android.documentsui.dirlist.SummaryProviderManager;
 import com.android.documentsui.peek.PeekViewManager;
-import com.android.documentsui.peek.PeekViewModel;
 import com.android.documentsui.prefs.LocalPreferences;
 import com.android.documentsui.prefs.PreferencesMonitor;
 import com.android.documentsui.queries.CommandInterceptor;
@@ -591,14 +590,7 @@ public abstract class BaseActivity
         // `isUsePeekPreviewFlagEnabled`.
         if (usePeekPreviewRo()) {
             if (isUsePeekPreviewFlagEnabled()) {
-                ViewModelProvider viewModelProvider = new ViewModelProvider(this);
-                PeekViewModel viewModel = viewModelProvider.get(PeekViewModel.class);
-                mPeekViewManager =
-                        new PeekViewManager(
-                                viewModel,
-                                findViewById(getRes(R.id.peek_overlay)),
-                                getSupportFragmentManager());
-                viewModel.getOverlayActive().observe(this, mPeekViewManager);
+                mPeekViewManager = new PeekViewManager(getSupportFragmentManager());
             }
         }
 
