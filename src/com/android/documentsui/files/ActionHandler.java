@@ -350,7 +350,9 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
         mClipper.clipDocumentsForCut(
                 mModel::getItemUri,
                 selection,
-                mState.stack.peek(),
+                (isUseMaterial3FlagEnabled() && mSearchMgr.isSearching())
+                        ? null
+                        : mState.stack.peek(),
                 mState.stack.isRecents(),
                 supportedDestinationAuthority);
 

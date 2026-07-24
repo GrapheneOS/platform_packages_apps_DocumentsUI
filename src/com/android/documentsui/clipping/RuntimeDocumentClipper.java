@@ -238,18 +238,19 @@ final class RuntimeDocumentClipper implements DocumentClipper {
     public void clipDocumentsForCut(
             Function<String, Uri> uriBuilder,
             Selection<String> selection,
-            DocumentInfo parent,
+            @Nullable DocumentInfo parent,
             boolean isFromRecents,
             String supportedDestinationAuthority) {
         assert(!selection.isEmpty());
-        assert(parent.derivedUri != null);
 
         ClipData data = getClipDataForDocuments(uriBuilder, selection,
                 FileOperationService.OPERATION_MOVE);
         assert(data != null);
 
         PersistableBundle bundle = data.getDescription().getExtras();
-        bundle.putString(SRC_PARENT_KEY, parent.derivedUri.toString());
+        if (parent != null && parent.derivedUri != null) {
+            bundle.putString(SRC_PARENT_KEY, parent.derivedUri.toString());
+        }
         // If search_v2 is enabled we need to know if the file is cut from Recents view to do
         // special handling (check copyFromClipData() below) to support the Cut/Paste flow.
         if (isSearchV2Enabled()) {

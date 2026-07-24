@@ -850,7 +850,8 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
                                 mRecView::findChildViewUnder,
                                 mAdapterEnv::isContentAvailable,
                                 DocumentsApplication.getDragAndDropManager(mActivity),
-                                mActivity.getDocumentsAccess())
+                                mActivity.getDocumentsAccess(),
+                                mActivity::isSearching)
                         : DragStartListener.STUB;
 
         {
