@@ -60,7 +60,6 @@ import com.android.documentsui.files.FilesActivity;
 import com.android.documentsui.queries.SearchViewManager;
 import com.android.documentsui.rules.ExternalStorageProviderTestFilesRule;
 import com.android.documentsui.rules.OverrideFlagsRule;
-import com.android.documentsui.rules.TestFilesRule;
 
 import junit.framework.AssertionFailedError;
 
@@ -79,9 +78,38 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
     public final CheckFlagsRule mCheckFlagsRule =
             DeviceFlagsValueProvider.createCheckFlagsRule();
 
+    private String mFileImagePng;
+    private String mFileDocumentPdf;
+    private String mFileAudioMp3;
+    private String mFileVideoMp4;
+    private String mFileOctetStream;
+    private String mFileZip;
+
     @Rule
     public final ExternalStorageProviderTestFilesRule mTestFilesRule =
-            new ExternalStorageProviderTestFilesRule();
+            new ExternalStorageProviderTestFilesRule()
+                    .createTestFilesWithRule(
+                            rule -> {
+                                final String tempDir =
+                                        ExternalStorageProviderTestFilesRule
+                                                .TEMPORARY_FILES_DIR_NAME;
+                                mFileImagePng =
+                                        rule.createRandomFile("image/png", tempDir, "png", "photo");
+                                mFileDocumentPdf =
+                                        rule.createRandomFile(
+                                                "text/plain", tempDir, "txt", "document");
+                                mFileAudioMp3 =
+                                        rule.createRandomFile(
+                                                "audio/mpeg", tempDir, "mp3", "audio");
+                                mFileVideoMp4 =
+                                        rule.createRandomFile("video/mp4", tempDir, "mp4", "video");
+                                mFileOctetStream =
+                                        rule.createRandomFile(
+                                                "application/octet-stream", tempDir, "bin", "data");
+                                mFileZip =
+                                        rule.createRandomFile(
+                                                "application/zip", tempDir, "zip", "archive");
+                            });
 
     private DocumentsProviderHelper mCloudDocsHelper;
 
@@ -111,12 +139,12 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
     public void testRecentsContainsAllFileTypes() throws Exception {
         switchRoot("Recent");
 
-        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_2);
-        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_4);
-        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_5);
-        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_6);
-        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_7);
-        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_8);
+        bots.directory.waitForDocument(mFileImagePng);
+        bots.directory.waitForDocument(mFileDocumentPdf);
+        bots.directory.waitForDocument(mFileAudioMp3);
+        bots.directory.waitForDocument(mFileVideoMp4);
+        bots.directory.waitForDocument(mFileOctetStream);
+        bots.directory.waitForDocument(mFileZip);
     }
 
     @Test
@@ -127,12 +155,12 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
         // When the flag is disabled, DocumentsUI Recents should continue using the old combination
         // of multiple MediaDocumentsProvider and DownloadStorageProvider roots, which means that
         // some file types will not be available.
-        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_2);
-        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_4);
-        bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.FILE_NAME_5);
-        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_6);
-        bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.FILE_NAME_7);
-        bots.directory.waitUntilDocumentDoesNotExist(TestFilesRule.FILE_NAME_8);
+        bots.directory.waitForDocument(mFileImagePng);
+        bots.directory.waitForDocument(mFileDocumentPdf);
+        bots.directory.waitUntilDocumentDoesNotExist(mFileAudioMp3);
+        bots.directory.waitForDocument(mFileVideoMp4);
+        bots.directory.waitUntilDocumentDoesNotExist(mFileOctetStream);
+        bots.directory.waitUntilDocumentDoesNotExist(mFileZip);
     }
 
     @Test
@@ -144,10 +172,7 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
         // anything from the new "all files" root if it's enabled in MediaProvider. If they were,
         // we could see two copies of each file.
         onView(withId(R.id.dir_list))
-                .check(
-                        matches(
-                                DirectoryListBot.withDisplayedFilenameCount(
-                                        TestFilesRule.FILE_NAME_2, 1)));
+                .check(matches(DirectoryListBot.withDisplayedFilenameCount(mFileImagePng, 1)));
     }
 
     /**
@@ -162,7 +187,7 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
     })
     public void testRecentFilesShowRenameOptions() {
         switchRoot("Recent");
-        bots.directory.rightClickDocument(TestFilesRule.FILE_NAME_2);
+        bots.directory.rightClickDocument(mFileImagePng);
         bots.menu.assertListMenuItemsVisibleAndEnabled(R.string.menu_rename);
     }
 
@@ -175,7 +200,7 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
     @DisableFlags({FLAG_USE_ALLFILES_ROOT_FOR_RECENTS})
     public void testRecentFilesDoNotShowRenameOptions() {
         switchRoot("Recent");
-        bots.directory.rightClickDocument(TestFilesRule.FILE_NAME_2);
+        bots.directory.rightClickDocument(mFileImagePng);
         bots.menu.assertListMenuItemsGone(R.string.menu_rename);
     }
 
@@ -529,7 +554,7 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
     @EnableFlags({FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3})
     public void testSelectionBeRestoredAfterConfigurationChange() throws Exception {
         switchRoot("Recent");
-        bots.directory.selectDocument(TestFilesRule.FILE_NAME_2, 1);
+        bots.directory.selectDocument(mFileImagePng, 1);
 
         // Recreate activity scenario to simulate configuration changes.
         mActivityScenario.recreate();
@@ -547,7 +572,7 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
     @EnableFlags({FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3})
     public void testSelectionBeRestoredAfterConfigurationChange_allFilesRoot() throws Exception {
         switchRoot("Recent");
-        bots.directory.selectDocument(TestFilesRule.FILE_NAME_2, 1);
+        bots.directory.selectDocument(mFileImagePng, 1);
 
         // Recreate activity scenario to simulate configuration changes.
         mActivityScenario.recreate();
@@ -564,7 +589,7 @@ public class RecentsViewUiTest extends ActivityTestJunit4<FilesActivity> {
                                 // "Virtual SD Card" (on emulator with SD cards).
                                 ".*",
                                 ExternalStorageProviderTestFilesRule.TEMPORARY_FILES_DIR_NAME,
-                                TestFilesRule.FILE_NAME_2));
+                                mFileImagePng));
         if (bots.main.inDrawerLayout()) {
             onView(withId(R.id.breadcrumb_top_divider)).check(matches(isDisplayed()));
         }

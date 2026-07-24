@@ -276,6 +276,8 @@
     <string name="job_progress_panel_title" msgid="1640388840961608168">"Faila darbības norise"</string>
     <string name="job_progress_panel_dismiss_all" msgid="5858398094668912463">"Noraidīt visus"</string>
     <string name="job_progress_item_completed" msgid="3933347715328014840">"Pabeigts"</string>
+    <!-- no translation found for job_progress_item_failed (9045663083185427837) -->
+    <skip />
     <string name="job_progress_item_canceled" msgid="8915289522101993231">"Atcelta"</string>
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"Skatīt detalizētu informāciju"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="CURRENTBYTES">%1$s</xliff:g>. no <xliff:g id="TOTALBYTES">%2$s</xliff:g>"</string>
@@ -429,4 +431,10 @@
     <string name="dialog_done" msgid="5473319490770279004">"Gatavs"</string>
     <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g> tika droši noņemts"</string>
     <string name="storage_unmount_failure" msgid="9058420973958042506">"Nevarēja droši noņemt: <xliff:g id="NAME">%1$s</xliff:g>"</string>
+    <!-- no translation found for confirm_eject_title (8230219073325113862) -->
+    <skip />
+    <!-- no translation found for confirm_eject_body (7827598289578799833) -->
+    <skip />
+    <!-- no translation found for storage_device_disconnected (537489103119188771) -->
+    <skip />
 </resources>
