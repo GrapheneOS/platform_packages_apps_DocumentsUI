@@ -417,10 +417,9 @@ open class SummaryProviderManager(
             message,
             ConsentCallbacks(
                 onEnable = { userSwitchSummaryEnabled() },
-                // The "Don't ask me again" button is only displayed if the dialog is shown
-                // proactively.
-                onCancel = null,
-                onRemindLater = {
+                // The "Ask me later" button is only displayed if the dialog is shown
+                // proactively at startup.
+                onCancel = {
                     // When going via menu, we set timestamp to 0 so it's stale immediately.
                     LocalPreferences.setSummaryConsent(
                         context,
@@ -428,6 +427,7 @@ open class SummaryProviderManager(
                         0,
                     )
                 },
+                onRemindLater = null,
             ),
         )
     }

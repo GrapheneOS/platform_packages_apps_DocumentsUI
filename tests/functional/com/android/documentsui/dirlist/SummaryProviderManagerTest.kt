@@ -305,8 +305,8 @@ class SummaryProviderManagerTest {
                 context,
                 backgroundScope,
                 Uri.parse(TEST_SUMMARY_PROVIDER),
-                // Fake the dialog launcher to simulate negative click, aka answering "Not now".
-                { _, _, _, callbacks -> callbacks.onRemindLater() },
+                // Fake the dialog launcher to simulate negative click, aka answering "No thanks".
+                { _, _, _, callbacks -> callbacks.onCancel() },
             )
         manager.start()
         manager.state.first { it is SummaryProviderState.Available }
