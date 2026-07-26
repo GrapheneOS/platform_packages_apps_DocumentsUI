@@ -1191,4 +1191,8 @@
     <string name="confirm_eject_body">This device is in use. Ejecting it may cause data loss.</string>
     <!-- String shown to users when a file operation fails because removable storage device was ejected. [CHAR LIMIT=64] [SCREENSHOT=screen/8XyNep54eZEqrER]-->
     <string name="storage_device_disconnected">Storage device disconnected</string>
+
+    <!-- String shown as a summary beneath a root that is not mountable. [SCREENSHOT=screen/8SjFpkX4FfVj2yK] -->
+    <string name="unmountable_root_summary">This device is unsupported</string>
+
 </resources>

@@ -24,11 +24,15 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
+import android.os.Build;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
-import android.provider.DocumentsContract.Root;
+import android.provider.DocumentsContract;
 
 import androidx.annotation.Nullable;
 import androidx.test.filters.SdkSuppress;
@@ -39,6 +43,7 @@ import com.android.documentsui.base.Providers;
 import com.android.documentsui.base.RootInfo;
 import com.android.documentsui.base.State;
 import com.android.documentsui.base.UserId;
+import com.android.documentsui.flags.Flags;
 import com.android.documentsui.rules.OverrideFlagsRule;
 
 import com.google.common.collect.Lists;
@@ -171,14 +176,62 @@ public class ProvidersAccessTest {
     }
 
     @Test
-    @SdkSuppress(minSdkVersion = 36, codeName = "C")
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
     @RequiresFlagsEnabled(FLAG_ENABLE_FLAG_UNMOUNTABLE)
-    public void testMatchingRoots_ExcludesUnmountable() throws Exception {
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE})
+    public void testMatchingRoots_ExcludesUnmountableFromPickers() throws Exception {
         RootInfo unmountable = new RootInfo();
         unmountable.userId = UserId.DEFAULT_USER;
-        unmountable.flags = Root.FLAG_UNMOUNTABLE;
+        unmountable.flags = DocumentsContract.Root.FLAG_UNMOUNTABLE;
+        unmountable.derivedMimeTypes = new String[] {"*/*"};
         mRoots.add(unmountable);
 
+        mState.action = State.ACTION_OPEN; // Picker mode
+        mState.acceptMimes = new String[] {"*/*"};
+        List<RootInfo> matching = ProvidersAccess.getMatchingRoots(mRoots, mState);
+
+        for (RootInfo root : matching) {
+            assertFalse(root.isUnmountable());
+        }
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @RequiresFlagsEnabled(FLAG_ENABLE_FLAG_UNMOUNTABLE)
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE})
+    public void testMatchingRoots_IncludesUnmountableInBrowse() throws Exception {
+        RootInfo unmountable = new RootInfo();
+        unmountable.userId = UserId.DEFAULT_USER;
+        unmountable.flags = DocumentsContract.Root.FLAG_UNMOUNTABLE;
+        unmountable.derivedMimeTypes = new String[] {"*/*"};
+        mRoots.add(unmountable);
+
+        mState.action = State.ACTION_BROWSE; // Files app mode
+        mState.acceptMimes = new String[] {"*/*"};
+        List<RootInfo> matching = ProvidersAccess.getMatchingRoots(mRoots, mState);
+
+        boolean found = false;
+        for (RootInfo root : matching) {
+            if (root.isUnmountable()) {
+                found = true;
+                break;
+            }
+        }
+        assertTrue("Unmountable root should be visible in ACTION_BROWSE", found);
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @RequiresFlagsEnabled(FLAG_ENABLE_FLAG_UNMOUNTABLE)
+    @DisableFlags(Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE)
+    public void testMatchingRoots_ExcludesUnmountableWhenFlagDisabled() throws Exception {
+        RootInfo unmountable = new RootInfo();
+        unmountable.userId = UserId.DEFAULT_USER;
+        unmountable.flags = DocumentsContract.Root.FLAG_UNMOUNTABLE;
+        unmountable.derivedMimeTypes = new String[] {"*/*"};
+        mRoots.add(unmountable);
+
+        mState.action = State.ACTION_BROWSE;
         mState.acceptMimes = new String[] {"*/*"};
         List<RootInfo> matching = ProvidersAccess.getMatchingRoots(mRoots, mState);
 
@@ -203,7 +256,7 @@ public class ProvidersAccessTest {
     public void testDefaultRoot_openDocumentTree() {
         RootInfo storage = buildForMimeTypes("*/*");
         storage.authority = Providers.AUTHORITY_STORAGE;
-        storage.flags = Root.FLAG_SUPPORTS_IS_CHILD;
+        storage.flags = DocumentsContract.Root.FLAG_SUPPORTS_IS_CHILD;
         mRoots.add(storage);
 
         mState.action = State.ACTION_OPEN_TREE;
