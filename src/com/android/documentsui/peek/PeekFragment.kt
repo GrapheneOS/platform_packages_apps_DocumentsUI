@@ -15,7 +15,9 @@
  */
 package com.android.documentsui.peek
 
+import android.os.Build
 import android.os.Bundle
+import android.os.ext.SdkExtensions
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -201,6 +203,10 @@ class PeekFragment : Fragment() {
                 docInfo.mimeType.startsWith("image/") -> ImageTypeHandler(previewFrame!!)
                 docInfo.mimeType.startsWith("audio/") or docInfo.mimeType.startsWith("video/") ->
                     AudioAndVideoTypeHandler(previewFrame!!)
+                docInfo.mimeType.startsWith("application/pdf") &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13 ->
+                    PdfTypeHandler(previewFrame!!, childFragmentManager)
                 else -> UnsupportedFileTypeHandler(previewFrame!!)
             }.apply { renderFile(docInfo) }
         metadataSheetController?.accept(docInfo)

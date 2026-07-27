@@ -18,12 +18,17 @@ package com.android.documentsui.peek
 
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.view.ContextThemeWrapper
 import android.widget.FrameLayout
 import android.widget.ImageView
+import androidx.annotation.RequiresExtension
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
+import androidx.fragment.app.FragmentTransaction
 import androidx.media3.ui.PlayerView
 import androidx.test.annotation.UiThreadTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -34,6 +39,7 @@ import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_USE_PEEK_PREVIEW_RO
 import com.android.documentsui.rules.OverrideFlagsRule
+import com.android.documentsui.testing.TestEventListener
 import com.android.documentsui.util.Material3Config.Companion.getRes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -41,6 +47,12 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.any
+import org.mockito.Mockito.anyInt
+import org.mockito.Mockito.eq
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when`
 
 @SmallTest
 @EnableFlags(FLAG_USE_MATERIAL3)
@@ -68,7 +80,7 @@ class FileTypeHandlerTest {
 
     @Test
     @UiThreadTest
-    fun testUnsupportedFileTypeHandler_initialState() {
+    fun testUnsupportedFileTypeHandler_renderAndClear() {
         val handler = UnsupportedFileTypeHandler(parentFrame)
         // Render the "No preview" view
         handler.renderFile(/* doc= */ null)
@@ -123,5 +135,54 @@ class FileTypeHandlerTest {
         // Clear Peek
         handler.clear()
         assertEquals(0, parentFrame.childCount)
+    }
+
+    @Test
+    @RequiresExtension(extension = Build.VERSION_CODES.S, version = 13)
+    fun testPdfTypeHandler_renderAndClear() {
+        val docInfo =
+            DocumentInfo().apply {
+                displayName = "test.pdf"
+                mimeType = "application/pdf"
+                derivedUri = Uri.parse("content://com.android.documentsui/document/test")
+            }
+        val mockFm = mock(FragmentManager::class.java)
+        val mockFt = mock(FragmentTransaction::class.java)
+        `when`(mockFm.beginTransaction()).thenReturn(mockFt)
+        `when`(mockFt.replace(anyInt(), any(Fragment::class.java))).thenReturn(mockFt)
+        `when`(mockFt.remove(any(Fragment::class.java))).thenReturn(mockFt)
+
+        val handler =
+            object : PdfTypeHandler(parentFrame, mockFm) {
+                val pdfUri = TestEventListener<Uri?>()
+
+                override fun setPdfUri(uri: Uri?) {
+                    pdfUri.accept(uri)
+                }
+            }
+
+        // Render the file
+        handler.renderFile(docInfo)
+
+        // Verify content description is set for accessibility
+        assertEquals(
+            context.getString(R.string.a11y_peek_pdf_preview, docInfo.displayName),
+            parentFrame.contentDescription,
+        )
+
+        handler.pdfUri.assertCalled()
+        handler.pdfUri.assertLastArgument(docInfo.documentUri)
+
+        // Verify that replace transaction was committed
+        verify(mockFt).replace(eq(parentFrame.id), any(Fragment::class.java))
+        verify(mockFt).commitNow()
+
+        // Clear Peek
+        handler.clear()
+        assertEquals(null, parentFrame.contentDescription)
+
+        // Verify fragment removal was committed
+        verify(mockFt).remove(any(Fragment::class.java))
+        verify(mockFt).commitAllowingStateLoss()
     }
 }
