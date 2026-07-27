@@ -26,6 +26,14 @@ flag {
 }
 
 flag {
+    name: "observe_uri"
+    namespace: "documentsui"
+    description: "Enables observing the notification URI from Cursor extras"
+    bug: "521634160"
+    is_fixed_read_only: true
+}
+
+flag {
     name: "zip_ng_ro"
     namespace: "documentsui"
     description: "Enables the next generation ZIP functionality."
