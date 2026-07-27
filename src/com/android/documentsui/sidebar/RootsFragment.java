@@ -1083,7 +1083,9 @@ public class RootsFragment extends Fragment {
                 return false;
             }
             final View ejectIcon = itemView.findViewById(getRes(R.id.action_icon));
-            ejectClicked(ejectIcon, sidebarItem.getItemInfo().getRoot(), mActionHandler);
+            // BaseSidebarEntryItem.itemInfo and SidebarEntryItemInfo.root are both NonNull.
+            final RootInfo rootInfo = sidebarItem.getItemInfo().getRoot();
+            ejectClicked(getContext(), ejectIcon, rootInfo, mActionHandler);
             return true;
         } else if (id == getRes(R.id.root_menu_open_in_new_window)) {
             Runnable openInNewWindowRunnable =
@@ -1162,12 +1164,15 @@ public class RootsFragment extends Fragment {
         return mListHandler.getItem(pos);
     }
 
-    static void ejectClicked(View ejectIcon, RootInfo root, ActionHandler actionHandler) {
+    static void ejectClicked(
+            @NonNull Context context,
+            @Nullable View ejectIcon,
+            @NonNull RootInfo root,
+            @NonNull ActionHandler actionHandler) {
         if (root.ejecting) {
             return;
         }
 
-        Context context = ejectIcon != null ? ejectIcon.getContext() : null;
         BaseActivity activity = (BaseActivity) Shared.activityFromContext(context);
         if (activity != null
                 && isEnableEjectConfirmation()

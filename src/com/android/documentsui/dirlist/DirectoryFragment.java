@@ -1180,7 +1180,7 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
                                 if (DEBUG) {
                                     Log.d(TAG, "Failed to get stack for " + info, e);
                                 }
-                                setSearchResultBreadcrumbHidden(controller);
+                                mHandler.post(() -> setSearchResultBreadcrumbHidden(controller));
                             }
                         });
     }

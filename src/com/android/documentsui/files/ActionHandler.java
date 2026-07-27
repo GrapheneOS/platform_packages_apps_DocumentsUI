@@ -18,6 +18,7 @@ package com.android.documentsui.files;
 
 import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.util.FlagUtils.isDesktopFileHandlingFlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isEnableFlagUnmountable;
 import static com.android.documentsui.util.FlagUtils.isHomeScreenFilesFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isSyncStateEnabled;
 import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
@@ -230,6 +231,11 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
 
     @Override
     public void openRoot(RootInfo root) {
+        // Attempting to open an unmountable root will redirect to the Storage Format Wizard.
+        if (isEnableFlagUnmountable() && root.isUnmountable()) {
+            openSettings(root);
+            return;
+        }
         Metrics.logRootVisited(MetricConsts.FILES_SCOPE, root);
         mActivity.onRootPicked(root);
     }
