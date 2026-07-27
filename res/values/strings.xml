@@ -47,9 +47,9 @@
     <!-- Label for the confirmation button for the summary consent dialog. -->
     <string name="summary_consent_ok_button">Turn on</string>
     <!-- Label for the cancel button for the summary consent dialog. -->
-    <string name="summary_consent_cancel_button">Don\u2019t ask me again</string>
+    <string name="summary_consent_cancel_button">No thanks</string>
     <!-- Label for the remind me later button for the summary consent dialog. -->
-    <string name="summary_consent_remind_later_button">Not now</string>
+    <string name="summary_consent_remind_later_button">Ask again later</string>
 
     <!-- Title of the documents application [CHAR LIMIT=32] -->
     <string name="launcher_label">@string/files_label</string>
