@@ -42,6 +42,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 // Tests need to use RequiresFlagsEnabled and CheckFlagsRule until then.
                 // Flags.FLAG_USE_PEEK_PREVIEW_RO,
                 Flags.FLAG_USE_SEARCH_V2_READ_ONLY,
+                Flags.FLAG_OBSERVE_URI,
                 Flags.FLAG_VISUAL_SIGNALS_RO,
                 Flags.FLAG_ZIP_NG_RO,
                 Flags.FLAG_HOME_SCREEN_FILES_RO,
@@ -98,6 +99,11 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                     .overrides
                     .getOrDefault(Flags.FLAG_USE_SEARCH_V2_READ_ONLY, Flags.useSearchV2ReadOnly())
             return flag && isUseMaterial3FlagEnabled()
+        }
+
+        @JvmStatic
+        fun isObserveUriEnabled(): Boolean {
+            return getInstance().overrides.getOrDefault(Flags.FLAG_OBSERVE_URI, Flags.observeUri())
         }
 
         @JvmStatic

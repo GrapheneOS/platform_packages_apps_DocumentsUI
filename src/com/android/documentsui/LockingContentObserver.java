@@ -25,10 +25,11 @@ import android.os.Looper;
 import android.util.Log;
 
 /**
- * A custom {@link ContentObserver} which constructed by a {@link ContentLock}
- * and a {@link Runnable} callback. It will callback when it's onChange and ContentLock is unlock.
+ * A custom {@link ContentObserver} which constructed by a {@link ContentLock} and a {@link
+ * Runnable} callback. It will callback when it's onChange and ContentLock is unlock.
  */
-public final class LockingContentObserver extends ContentObserver {
+public class LockingContentObserver extends ContentObserver {
+    private final Handler mHandler;
     private final ContentLock mLock;
     private final Runnable mContentChangedCallback;
 
@@ -51,8 +52,13 @@ public final class LockingContentObserver extends ContentObserver {
     public LockingContentObserver(
             Handler handler, ContentLock lock, Runnable contentChangedCallback) {
         super(handler);
+        mHandler = handler;
         mLock = lock;
         mContentChangedCallback = contentChangedCallback;
+    }
+
+    public Handler getHandler() {
+        return mHandler;
     }
 
     /**
