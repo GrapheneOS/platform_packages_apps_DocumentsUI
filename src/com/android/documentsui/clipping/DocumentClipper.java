@@ -21,6 +21,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.net.Uri;
 
+import androidx.annotation.Nullable;
 import androidx.recyclerview.selection.Selection;
 
 import com.android.documentsui.DocumentsAccess;
@@ -85,7 +86,7 @@ public interface DocumentClipper {
     void clipDocumentsForCut(
             Function<String, Uri> uriBuilder,
             Selection<String> selection,
-            DocumentInfo parent,
+            @Nullable DocumentInfo parent,
             boolean isFromRecents,
             String supportedDestinationAuthority);
 

@@ -83,6 +83,7 @@ public class DragStartListenerTest {
     private DocumentInfo mDoc;
     private DocumentsAccess mDocsAccess;
     private State mState;
+    private Boolean mIsSearching = false;
 
     @Before
     public void setUp() throws Exception {
@@ -126,7 +127,8 @@ public class DragStartListenerTest {
                             return fakeIsContentAvailable;
                         },
                         mManager,
-                        mDocsAccess);
+                        mDocsAccess,
+                        () -> mIsSearching);
 
         mViewModelId = "1234";
 
@@ -166,6 +168,23 @@ public class DragStartListenerTest {
 
         mManager.startDragHandler.assertCalled();
         mManager.startDragHandler.assertLastArgument(mSrcs);
+        mManager.dragParentHandler.assertCalled();
+        mManager.dragParentHandler.assertLastArgument(mDoc);
+        assertTrue(mManager.mLastCanDragAndDrop);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    public void testDragStarted_NullParentWhileSearching() {
+        mIsSearching = true;
+        mSrcs.add(mDoc);
+
+        assertTrue(mListener.onDragEvent(mEvent.build()));
+
+        mManager.startDragHandler.assertCalled();
+        mManager.startDragHandler.assertLastArgument(mSrcs);
+        mManager.dragParentHandler.assertCalled();
+        mManager.dragParentHandler.assertLastArgument(null);
         assertTrue(mManager.mLastCanDragAndDrop);
     }
 
@@ -337,7 +356,8 @@ public class DragStartListenerTest {
                         (Selection<String> selection) -> mSrcs,
                         (DocumentInfo docInfo) -> true,
                         mManager,
-                        mDocsAccess);
+                        mDocsAccess,
+                        () -> mIsSearching);
         mSrcs.add(mDoc);
 
         assertTrue(mListener.onDragEvent(mEvent.build()));

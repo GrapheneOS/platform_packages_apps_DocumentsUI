@@ -83,6 +83,7 @@ import com.android.documentsui.services.JobProgress
 import com.android.documentsui.sorting.SortDimension
 import com.android.documentsui.sorting.SortModel
 import com.android.documentsui.testing.SortModels
+import com.android.documentsui.testing.TestActivityConfig
 import com.android.documentsui.testing.TestEnv
 import com.android.documentsui.testing.TestEvents
 import com.android.documentsui.testing.TestProvidersAccess
@@ -135,6 +136,7 @@ class DirectoryFragmentTest {
 
         // Mock injector.
         injector = spy(env.injector)
+        (injector.config as TestActivityConfig).nextDragAndDropEnabled = true
         networkMonitor = spy(injector.networkMonitor)
         injector.networkMonitor = networkMonitor
         injector.profileTabsController = mock(ProfileTabsController::class.java)
