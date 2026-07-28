@@ -20,6 +20,7 @@ import android.content.ClipData;
 import android.net.Uri;
 import android.util.Pair;
 
+import androidx.annotation.Nullable;
 import androidx.recyclerview.selection.Selection;
 
 import com.android.documentsui.DocumentsAccess;
@@ -40,6 +41,7 @@ public class TestDocumentClipper implements DocumentClipper {
     public ClipData primaryClip;
 
     public final TestEventHandler<List<Uri>> clipForCut = new TestEventHandler<>();
+    public final TestEventHandler<DocumentInfo> clipForCutParent = new TestEventHandler<>();
     public final TestEventHandler<List<Uri>> clipForCopy = new TestEventHandler<>();
 
     public final TestEventListener<Pair<DocumentStack, ClipData>> copyFromClip =
@@ -92,7 +94,7 @@ public class TestDocumentClipper implements DocumentClipper {
     public void clipDocumentsForCut(
             Function<String, Uri> uriBuilder,
             Selection<String> selection,
-            DocumentInfo parent,
+            @Nullable DocumentInfo parent,
             boolean isFromRecents,
             String supportedDestinationAuthority) {
         List<Uri> uris = new ArrayList<>(selection.size());
@@ -101,6 +103,7 @@ public class TestDocumentClipper implements DocumentClipper {
         }
 
         clipForCut.accept(uris);
+        clipForCutParent.accept(parent);
     }
 
     @Override

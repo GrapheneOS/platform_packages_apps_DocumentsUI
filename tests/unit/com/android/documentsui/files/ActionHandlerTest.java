@@ -267,6 +267,8 @@ public class ActionHandlerTest {
         mHandler.cutToClipboard();
         mDialogs.assertOperationUnsupportedNotShown();
         mClipper.clipForCut.assertCalled();
+        mClipper.clipForCutParent.assertCalled();
+        mClipper.clipForCutParent.assertLastArgument(TestEnv.FOLDER_0);
     }
 
     @Test
@@ -335,6 +337,20 @@ public class ActionHandlerTest {
         mHandler.cutToClipboard();
         mDialogs.assertOperationUnsupportedNotShown();
         mClipper.clipForCut.assertCalled();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    public void testCutSelectedDocuments_NoParentWhenSearching() {
+        mEnv.populateStack();
+        mEnv.selectDocument(TestEnv.FILE_PDF);
+        mEnv.searchViewManager.isSearching = true;
+
+        mHandler.cutToClipboard();
+        mDialogs.assertOperationUnsupportedNotShown();
+        mClipper.clipForCut.assertCalled();
+        mClipper.clipForCutParent.assertCalled();
+        mClipper.clipForCutParent.assertLastArgument(null);
     }
 
     @Test

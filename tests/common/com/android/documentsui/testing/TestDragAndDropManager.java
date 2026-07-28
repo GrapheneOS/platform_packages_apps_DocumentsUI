@@ -46,6 +46,7 @@ public class TestDragAndDropManager implements DragAndDropManager {
     public List<Uri> mInvalidDest = new ArrayList<>();
 
     public final TestEventListener<List<DocumentInfo>> startDragHandler = new TestEventListener<>();
+    public final TestEventListener<DocumentInfo> dragParentHandler = new TestEventListener<>();
     public final TestEventHandler<Triple<Permissions, ClipData, SidebarEntryItemInfo>>
             dropOnRootHandler = new TestEventHandler<>();
     public final TestEventHandler<Triple<Permissions, ClipData, DocumentStack>>
@@ -71,6 +72,7 @@ public class TestDragAndDropManager implements DragAndDropManager {
             boolean canDragAndDrop,
             DocumentsAccess docsAccess) {
         startDragHandler.accept(srcs);
+        dragParentHandler.accept(parent);
         mLastCanDragAndDrop = canDragAndDrop;
         mInvalidDest = invalidDest;
     }
