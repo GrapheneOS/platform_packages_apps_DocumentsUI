@@ -259,8 +259,8 @@ class JobPanelViewModel(scopeOverride: CoroutineScope? = null) : ViewModel() {
 
     /** Toggles the expanded state of a specific progress item. */
     fun toggleExpanded(id: String) {
-        _currentJobs.computeIfPresent(id) { _, (jobProgress, expanded) ->
-            ProgressViewModel(jobProgress, !expanded)
+        _currentJobs.computeIfPresent(id) { _, oldModel ->
+            oldModel.copy(expanded = !oldModel.expanded)
         }
 
         _jobUpdateEvent.tryEmit(Unit)
