@@ -481,6 +481,9 @@ class TrashViewUiTest : ActivityTestJunit4<FilesActivity>() {
         bots.main.clickDialogOkButton(false)
         device!!.waitForIdle()
 
+        // Wait for the directory list to reload
+        bots.main.waitForTrashIsEmptyMessage()
+
         // Trash root is empty again -> Hidden
         bots.sort.assertHeaderHide()
 

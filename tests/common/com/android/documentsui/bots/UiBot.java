@@ -22,6 +22,7 @@ import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.RootMatchers.isPlatformPopup;
+import static androidx.test.espresso.matcher.ViewMatchers.hasDescendant;
 import static androidx.test.espresso.matcher.ViewMatchers.hasFocus;
 import static androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
@@ -561,7 +562,7 @@ public class UiBot extends Bots.BaseBot {
                         withText(
                                 mContext.getString(
                                         getRes(R.string.you_are_offline_banner_message))));
-        return allOf(ViewMatchers.withId(R.id.item_root), ViewMatchers.hasDescendant(textMessage));
+        return allOf(withId(R.id.item_root), hasDescendant(textMessage));
     }
 
     /**
@@ -600,6 +601,16 @@ public class UiBot extends Bots.BaseBot {
     public void assertEmptyTrashBannerDoesNotExist() {
         onView(withText(mContext.getString(R.string.empty_trash_banner_message)))
                 .check(doesNotExist());
+    }
+
+    /** Waits for the "Trash is empty" message to appear in the directory list. */
+    public void waitForTrashIsEmptyMessage() {
+        Matcher<View> trashIsEmptyMessage =
+                withText(mContext.getString(R.string.trash_page_empty_title));
+        onView(withId(R.id.dir_list))
+                .perform(
+                        new WaitUntilExistsInRecyclerView(
+                                hasDescendant(trashIsEmptyMessage), mTimeout));
     }
 
     /**
