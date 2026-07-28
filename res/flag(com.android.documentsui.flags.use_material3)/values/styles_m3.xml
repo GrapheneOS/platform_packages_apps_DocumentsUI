@@ -295,6 +295,7 @@
         <item name="android:layout_marginBottom">4dp</item>
         <item name="strokeWidth">0dp</item>
         <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
+        <item name="cardCornerRadius">@dimen/banner_corner_radius_m3</item>
     </style>
 
     <style name="PickDialogAnimation">
