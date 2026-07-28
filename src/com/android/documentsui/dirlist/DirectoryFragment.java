@@ -167,6 +167,7 @@ import com.android.modules.utils.build.SdkLevel;
 
 import com.google.common.base.Objects;
 
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -174,6 +175,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -1345,24 +1347,29 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
         final DocumentInfo doc = mModel.getDocument(key);
         if (doc == null || !doc.isArchive()) return false;
 
-        final DocumentStack stack = getParentFolderStack(doc);
-        final DocumentInfo dir = stack.peek();
+        try {
+            final DocumentStack stack = getParentFolderStack(doc);
+            final DocumentInfo dir = stack.peek();
 
-        if (!dir.isCreateSupported()) {
-            Log.e(TAG, "Cannot extract archive in read-only folder " + redact(dir));
-            Snackbars.showError(mActivity, R.string.cannot_extract_in_read_only_folder);
+            if (!dir.isCreateSupported()) {
+                Log.e(TAG, "Cannot extract archive in read-only folder " + redact(dir));
+                Snackbars.showError(mActivity, R.string.cannot_extract_in_read_only_folder);
+                return true;
+            }
+
+            final MutableSelection<String> selected = new MutableSelection<>();
+            selected.add(key);
+            transferDocuments(selected, stack, OPERATION_UNPACK);
+        } catch (FileNotFoundException | NoSuchElementException e) {
+            Log.e(TAG, "Cannot find parent folder stack to extract " + redact(doc), e);
             return true;
         }
-
-        final MutableSelection<String> selected = new MutableSelection<>();
-        selected.add(key);
-        transferDocuments(selected, stack, OPERATION_UNPACK);
         return true;
     }
 
     /** Gets the DocumentStack of the parent folder of the given document. */
     @VisibleForTesting
-    protected DocumentStack getParentFolderStack(DocumentInfo doc) {
+    protected DocumentStack getParentFolderStack(DocumentInfo doc) throws FileNotFoundException {
         DocumentStack stack = mState.stack;
         if ((mActivity.isSearching() || mActivity.isInRecents()) && mPathExtractor != null) {
             // Get the stack of the folder containing the archive to extract.
