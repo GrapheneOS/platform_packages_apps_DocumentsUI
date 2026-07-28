@@ -1080,6 +1080,9 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
         if (selection.size() <= MAX_SAVED_SELECTION_SIZE) {
             mSelectionMgr.onSaveInstanceState(outState);
         }
+        if (isUseMaterial3FlagEnabled()) {
+            mFocusManager.onSaveInstanceState(outState);
+        }
     }
 
     @Override
@@ -2373,6 +2376,9 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
             }
             if (shouldRestoreSelection) {
                 mSelectionMgr.onRestoreInstanceState(mRestoredState);
+                if (isUseMaterial3FlagEnabled()) {
+                    mFocusManager.onRestoreInstanceState(mRestoredState);
+                }
                 mRestoredState = null;
             }
 
