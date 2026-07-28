@@ -43,6 +43,7 @@ import androidx.test.espresso.matcher.ViewMatchers;
 import androidx.test.uiautomator.UiDevice;
 
 import com.android.documentsui.R;
+import com.android.documentsui.actions.WaitForRecyclerViewAnimation;
 import com.android.documentsui.actions.WaitUntilExists;
 import com.android.documentsui.actions.WaitUntilGone;
 import com.android.documentsui.actions.WaitUntilVisible;
@@ -228,6 +229,21 @@ public class BreadBot extends Bots.BaseBot {
     }
 
     private ViewInteraction getHorizontalEntry(String label) {
-        return onView(allOf(withText(label), isDescendantOfA(withId(R.id.horizontal_breadcrumb))));
+        waitForBreadcrumbAnimation();
+        return onView(
+                allOf(
+                        withText(label),
+                        isDisplayed(),
+                        isDescendantOfA(withId(R.id.horizontal_breadcrumb))));
+    }
+
+    /**
+     * Waits for any active RecyclerView ItemAnimator change animations on the horizontal breadcrumb
+     * to finish. This avoids AmbiguousViewMatcherException when item updates create duplicate
+     * ViewHolders during cross-fade animations.
+     */
+    public void waitForBreadcrumbAnimation() {
+        onView(withId(R.id.horizontal_breadcrumb))
+                .perform(new WaitForRecyclerViewAnimation(mTimeout));
     }
 }
