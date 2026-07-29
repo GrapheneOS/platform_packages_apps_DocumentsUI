@@ -136,7 +136,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         createFile("images/sample.svg", "image/svg+xml", "image.svg")
         createFile("videos/sample.webm", "video/webm", "sample.webm")
         createFile("videos/invalid.mp4", "video/mp4", "invalid.mp4")
-        createFile("documents/sample.log", "text/plain", "file0.log")
+        createFile("documents/sample.log", "application/octet-stream", "file0.bin")
     }
 
     private fun createFile(sourcePath: String, mimeType: String, fileName: String) {
@@ -164,7 +164,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
     fun testSequentialFilePreview() {
         showAndCheckPreview("image.jpg")
         peekBot.hide()
-        showAndCheckPreview("file0.log")
+        showAndCheckPreview("file0.bin")
     }
 
     @DesktopTest(cujs = ["b/434068614"])
@@ -172,13 +172,13 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
     @Throws(Exception::class)
     fun testFileCantBeSelectedDuringFilePreview() {
         // Selecting a document should show the "1 selected" label.
-        bots.directory.selectDocument("file0.log", 1)
+        bots.directory.selectDocument("file0.bin", 1)
         // Show preview.
         bots.main.clickActionItem("Get info")
-        checkPreviewActive("file0.log")
+        checkPreviewActive("file0.bin")
         // When the preview is shown, the selection is still technically possible, but the scrim
         // intercepts click events. The "1 selected" label shouldn't show.
-        val selectionHotspot: UiObject2 = bots.directory.findSelectionHotspot("file0.log")
+        val selectionHotspot: UiObject2 = bots.directory.findSelectionHotspot("file0.bin")
         assertNotNull(selectionHotspot)
         selectionHotspot.click()
         bots.directory.assertNoSelection()
@@ -200,18 +200,18 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         mActivityScenario!!.recreate()
         peekBot.assertPeekHidden()
 
-        bots.directory.selectDocument("file0.log", 1)
+        bots.directory.selectDocument("file0.bin", 1)
         bots.main.clickActionItem("Get info")
-        checkPreviewActive("file0.log")
+        checkPreviewActive("file0.bin")
         // Check Peek's contents when restoring a different preview.
         mActivityScenario!!.recreate()
-        checkPreviewActive("file0.log")
+        checkPreviewActive("file0.bin")
     }
 
     @Test
     @Throws(Exception::class)
     fun testNoPreview() {
-        showAndCheckPreview("file0.log")
+        showAndCheckPreview("file0.bin")
 
         // Use the "No preview available" content description to ensure that the "No preview" shape
         // is showing.
@@ -226,12 +226,6 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         onView(withContentDescription("No preview available")).check(doesNotExist())
         onView(withContentDescription("Image preview of image.jpg")).check(matches(isDisplayed()))
         peekBot.hide()
-
-        // SVG files are not handled by ImageViews, check that the "no preview" fallback screen
-        // shows instead.
-        showAndCheckPreview("image.svg")
-        onView(withContentDescription("No preview available")).check(matches(isDisplayed()))
-        onView(withContentDescription("Image preview of image.svg")).check(doesNotExist())
     }
 
     @Test
@@ -259,7 +253,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
     @Test
     @Throws(Exception::class)
     fun testLargeScreenMetadataSheet() {
-        showAndCheckPreview("file0.log")
+        showAndCheckPreview("file0.bin")
 
         // The metadata sheet is expanded by default. Check the metadata sheet state before and
         // after recreating the activity.
@@ -293,7 +287,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
 
         // Check the large layout version of the metadata sheet.
         relaunchActivityWithBounds(largeWindowWidth, windowHeight)
-        showAndCheckPreview("file0.log")
+        showAndCheckPreview("file0.bin")
         peekBot.validateCoplanarMetadataSheetState(true)
         mActivityScenario!!.close()
 

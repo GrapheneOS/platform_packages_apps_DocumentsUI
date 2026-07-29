@@ -1,0 +1,156 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.documentsui.peek
+
+import android.graphics.Color
+import android.util.Log
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.FrameLayout.LayoutParams
+import androidx.core.text.htmlEncode
+import com.android.documentsui.base.DocumentInfo
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** File type handler for Web and Text files that can be rendered inside a WebView. */
+class WebViewTypeHandler(previewFrame: FrameLayout, private val coroutineScope: CoroutineScope) :
+    FileTypeHandler(previewFrame) {
+
+    companion object {
+        private const val TAG = "WebViewTypeHandler"
+    }
+
+    private var webView: WebView? = null
+    private var job: Job? = null
+
+    override fun renderFile(doc: DocumentInfo?) {
+        if (doc == null) {
+            Log.i(TAG, "No document provided to render file.")
+            onRenderFailed()
+            return
+        }
+
+        webView = createWebView()
+        previewFrame.addView(webView)
+
+        if (isDirectLoad(doc.mimeType)) {
+            webView?.loadUrl(doc.derivedUri.toString())
+        } else {
+            loadAsyncTextDocument(doc)
+        }
+    }
+
+    override fun clear() {
+        job?.cancel()
+        job = null
+        webView?.let {
+            previewFrame.removeView(it)
+            it.destroy()
+            webView = null
+        }
+        super.clear()
+    }
+
+    private fun createWebView(): WebView {
+        return WebView(previewFrame.context).apply {
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+            setBackgroundColor(Color.TRANSPARENT)
+            settings.allowContentAccess = true // Allow files with content:// URIs to be loaded.
+            settings.builtInZoomControls = true
+            settings.displayZoomControls = false
+            settings.javaScriptEnabled = false
+            webViewClient =
+                object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(
+                        view: WebView?,
+                        request: WebResourceRequest?,
+                    ): Boolean {
+                        return true // Always block navigation to other URLs
+                    }
+
+                    override fun onPageFinished(view: WebView?, url: String?) {
+                        super.onPageFinished(view, url)
+                        setBackgroundColor(Color.WHITE)
+                    }
+                }
+        }
+    }
+
+    private fun isDirectLoad(mimeType: String?): Boolean {
+        return mimeType == "text/html" ||
+            mimeType == "image/svg+xml" ||
+            mimeType == "multipart/related" ||
+            mimeType == "message/rfc822" ||
+            mimeType == "application/x-mimearchive"
+    }
+
+    private fun loadAsyncTextDocument(doc: DocumentInfo) {
+        job?.cancel()
+
+        job = coroutineScope.launch {
+            val content =
+                withContext(Dispatchers.IO) {
+                    try {
+                        previewFrame.context.contentResolver.openInputStream(doc.derivedUri)?.use {
+                            // TODO: (b/541979077) - Optimise for large files by capping out read
+                            //  limit for preview and add fade-out if there's more content.
+                            stream ->
+                            stream.bufferedReader().readText()
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error reading text document: ${e.message}", e)
+                        null
+                    }
+                }
+
+            if (content != null) {
+                val escapedContent = content.htmlEncode()
+                val htmlTemplate =
+                    """
+                        <html>
+                        <head>
+                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                            <style>
+                                body {
+                                    margin: 16px;
+                                    color: black;
+                                    background-color: white;
+                                }
+                            </style>
+                        </head>
+                        <body><pre>$escapedContent</pre></body>
+                        </html>
+                    """
+                        .trimIndent()
+                webView?.loadDataWithBaseURL(null, htmlTemplate, "text/html", "utf-8", null)
+            } else {
+                webView?.let {
+                    previewFrame.removeView(it)
+                    it.destroy()
+                    webView = null
+                }
+                onRenderFailed()
+            }
+        }
+    }
+}
