@@ -27,6 +27,7 @@ import static com.android.documentsui.util.FlagUtils.isDesktopUxPhase2FlagEnable
 import static com.android.documentsui.util.FlagUtils.isMovingContentIntoPrivateSpaceEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseCustomMenuEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isUsePeekPreviewFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.Manifest;
@@ -645,6 +646,15 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
     @CallSuper
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (isUsePeekPreviewFlagEnabled()) {
+            if (mPeekViewManager != null && mPeekViewManager.isPeekActive()) {
+                if (mPeekViewManager.onKeyDown(
+                        keyCode, event, mInjector.getModel(), mInjector.selectionMgr)) {
+                    return true;
+                }
+            }
+        }
+
         return mSharedInputHandler.onKeyDown(keyCode, event)
                 || super.onKeyDown(keyCode, event);
     }

@@ -602,6 +602,10 @@ public abstract class BaseActivity
         mCurrentLocale = getResources().getConfiguration().getLocales().get(0);
     }
 
+    public @Nullable PeekViewManager getPeekViewManager() {
+        return mPeekViewManager;
+    }
+
     private NavigationViewManager getNavigationViewManager(
             BreadcrumbController breadcrumbController, View profileTabsContainer) {
         if (mConfigStore.isPrivateSpaceInDocsUIEnabled()) {

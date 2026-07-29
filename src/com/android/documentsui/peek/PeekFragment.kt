@@ -37,7 +37,7 @@ import com.google.android.material.appbar.MaterialToolbar
 import java.io.FileNotFoundException
 
 /** Manages the Peek UI. */
-class PeekFragment : Fragment() {
+open class PeekFragment : Fragment() {
     companion object {
         private const val TAG = "PeekFragment"
 
@@ -61,6 +61,9 @@ class PeekFragment : Fragment() {
 
     // Metadata view.
     private var metadataSheetController: MetadataSheetController? = null
+
+    open val isOverlayHidden: Boolean
+        get() = isHidden
 
     @Suppress("ktlint:standard:comment-wrapping")
     override fun onCreateView(
@@ -260,5 +263,20 @@ class PeekFragment : Fragment() {
 
     fun updateDocument(doc: DocumentInfo) {
         viewModel.setDocInfoAndActivateOverlay(doc)
+    }
+
+    open fun show(doc: DocumentInfo) {
+        updateDocument(doc)
+        val ft = parentFragmentManager.beginTransaction()
+        if (isHidden) {
+            ft.show(this)
+        }
+        ft.commitAllowingStateLoss()
+    }
+
+    open fun hide() {
+        if (!isHidden) {
+            parentFragmentManager.beginTransaction().hide(this).commitAllowingStateLoss()
+        }
     }
 }
