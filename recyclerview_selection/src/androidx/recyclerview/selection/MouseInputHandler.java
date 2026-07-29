@@ -95,7 +95,8 @@ final class MouseInputHandler<K> extends MotionInputHandler<K> {
         switch (item.classifySelectionHotspot(e)) {
             case ItemDetails.SELECTION_HOTSPOT_OUTSIDE:
                 if (!mSelectionTracker.isSelected(key)) {
-                    focusItemQuietly(item);
+                    clearSelection(false);
+                    mFocusDelegate.focusItem(item);
                 } else if (mSelectionTracker.deselect(key)) {
                     mFocusDelegate.clearFocus();
                 }
@@ -164,16 +165,12 @@ final class MouseInputHandler<K> extends MotionInputHandler<K> {
             mSelectionTracker.startRange(mFocusDelegate.getFocusedPosition());
             mSelectionTracker.extendRange(item.getPosition());
         } else if (item.classifySelectionHotspot(e) == ItemDetails.SELECTION_HOTSPOT_OUTSIDE) {
-            focusItemQuietly(item);
+            clearSelection(false);
+            mFocusDelegate.focusItem(item);
         } else {
             selectItem(item);
         }
         return true;
-    }
-
-    private void focusItemQuietly(@NonNull ItemDetails<K> item) {
-        clearSelection(true);
-        mFocusDelegate.focusItem(item);
     }
 
     private void clearSelection(boolean quietly) {
