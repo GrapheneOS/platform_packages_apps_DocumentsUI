@@ -45,7 +45,7 @@ class PeekFragment : Fragment() {
 
     // Rendering view.
     private var previewFrame: FrameLayout? = null
-    private var previewHandler: PreviewHandler? = null
+    private var fileTypeHandler: FileTypeHandler? = null
 
     // Metadata view.
     private var metadataSheetController: MetadataSheetController? = null
@@ -54,7 +54,7 @@ class PeekFragment : Fragment() {
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
-        savedInstanceState: Bundle?
+        savedInstanceState: Bundle?,
     ): View? {
         val view =
             inflater.inflate(getRes(R.layout.peek_layout), container, /* attachToRoot= */ false)
@@ -76,26 +76,25 @@ class PeekFragment : Fragment() {
         previewFrame = view.findViewById(getRes(R.id.peek_preview_frame))
 
         // The side sheet container is only defined in the large screen layout (w >= 900dp).
-        val sideSheetContainer = view.findViewById<FrameLayout>(
-            R.id.peek_coplanar_metadata_sheet_container
-        )
+        val sideSheetContainer =
+            view.findViewById<FrameLayout>(R.id.peek_coplanar_metadata_sheet_container)
         if (sideSheetContainer != null) {
-            metadataSheetController = MetadataSideSheetController(
-                requireContext(), viewModel,
-                sideSheetContainer
-            )
+            metadataSheetController =
+                MetadataSideSheetController(requireContext(), viewModel, sideSheetContainer)
         }
         // The bottom sheet container is only defined in the medium screen layout (w < 600dp).
-        val bottomSheetContainer = view.findViewById<FrameLayout>(
-            R.id.peek_bottom_metadata_sheet_container
-        )
+        val bottomSheetContainer =
+            view.findViewById<FrameLayout>(R.id.peek_bottom_metadata_sheet_container)
         if (bottomSheetContainer != null) {
-            val previewContainer = view.findViewById<FrameLayout>(
-                getRes(R.id.peek_preview_container)
-            )
-            metadataSheetController = MetadataBottomSheetController(requireContext(),
-                viewModel,
-                bottomSheetContainer, previewContainer!!)
+            val previewContainer =
+                view.findViewById<FrameLayout>(getRes(R.id.peek_preview_container))
+            metadataSheetController =
+                MetadataBottomSheetController(
+                    requireContext(),
+                    viewModel,
+                    bottomSheetContainer,
+                    previewContainer!!,
+                )
         }
         // Display the modal side sheet by default, if the metadataSheetController hasn't been set.
         if (metadataSheetController == null) {
@@ -107,7 +106,7 @@ class PeekFragment : Fragment() {
             try {
                 savedDocInfo.updateSelf(
                     savedDocInfo.userId.getContentResolver(context),
-                    savedDocInfo.userId
+                    savedDocInfo.userId,
                 )
             } catch (e: FileNotFoundException) {
                 Log.e(TAG, "Stale document info: $e")
@@ -161,12 +160,12 @@ class PeekFragment : Fragment() {
                         metadataSheetController?.hide()
                     }
                 }
-            }
+            },
         )
     }
 
     override fun onDestroyView() {
-        previewHandler?.clear()
+        fileTypeHandler?.clear()
         metadataSheetController?.onDestroyView()
         super.onDestroyView()
     }
@@ -181,30 +180,30 @@ class PeekFragment : Fragment() {
         }
         // `Expand` needs to be called after the view is visible and fully drawn (see b/419446581).
         // Given the check above, onCreateView has been called called.
-        if (viewModel.overlayActive.value == true &&
-            viewModel.metadataSheetExpanded.value == true) {
+        if (
+            viewModel.overlayActive.value == true && viewModel.metadataSheetExpanded.value == true
+        ) {
             // The `post` task will execute after the current layout pass, ensuring that we can see
             // the "expand" animation.
             view?.post { metadataSheetController?.show() }
         }
         toolbar!!.title = docInfo.displayName
-        previewHandler?.clear()
-        previewHandler =
+        fileTypeHandler?.clear()
+        fileTypeHandler =
             when {
-                docInfo.mimeType.startsWith("image/") ->
-                    ImagePreviewHandler(previewFrame!!, docInfo)
+                docInfo.mimeType.startsWith("image/") -> ImageTypeHandler(previewFrame!!)
                 docInfo.mimeType.startsWith("audio/") or docInfo.mimeType.startsWith("video/") ->
-                    AudioAndVideoPreviewHandler(previewFrame!!, docInfo)
-                else -> UnsupportedPreviewHandler(previewFrame!!)
-            }
+                    AudioAndVideoTypeHandler(previewFrame!!)
+                else -> UnsupportedFileTypeHandler(previewFrame!!)
+            }.apply { renderFile(docInfo) }
         metadataSheetController?.accept(docInfo)
     }
 
     private fun clearAndHide() {
         viewModel.clear()
         toolbar?.title = ""
-        previewHandler?.clear()
-        previewHandler = null
+        fileTypeHandler?.clear()
+        fileTypeHandler = null
         metadataSheetController?.clear()
     }
 }
