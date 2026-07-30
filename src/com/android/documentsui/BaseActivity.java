@@ -1175,6 +1175,7 @@ public abstract class BaseActivity
             return true;
         } else if (id == getRes(R.id.option_menu_inspect)) {
             mInjector.actions.showPreview(getCurrentDirectory());
+            return true;
         }
         final boolean showCopyToMoveTo =
                 getResources().getBoolean(R.bool.show_copy_to_move_to_menus);
