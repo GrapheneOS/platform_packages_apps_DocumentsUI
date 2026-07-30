@@ -163,6 +163,7 @@
             android:label="@string/launcher_label"
             android:icon="@drawable/launcher_icon"
             android:taskAffinity=""
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:theme="@android:style/Theme.NoDisplay">
         </activity>
 
