@@ -28,8 +28,10 @@
     <string name="summary_consent_title" msgid="649526095415341516"></string>
     <string name="summary_consent_message" msgid="5608129539202973666"></string>
     <string name="summary_consent_ok_button" msgid="7813177426978382632">"ဖွင့်ရန်"</string>
-    <string name="summary_consent_cancel_button" msgid="2971058893677958570">"ထပ်မမေးပါနှင့်"</string>
-    <string name="summary_consent_remind_later_button" msgid="1499532238918418225">"ယခုမလုပ်ပါ"</string>
+    <!-- no translation found for summary_consent_cancel_button (2040886337024654711) -->
+    <skip />
+    <!-- no translation found for summary_consent_remind_later_button (696862535537336103) -->
+    <skip />
     <!-- no translation found for launcher_label (799410258349837668) -->
     <skip />
     <string name="title_open" msgid="3165686459158020921">"အောက်ပါနေရာမှ ဖွင့်ပါ"</string>
@@ -265,8 +267,7 @@
     <string name="job_progress_panel_title" msgid="1640388840961608168">"ဖိုင် အခြေအနေ"</string>
     <string name="job_progress_panel_dismiss_all" msgid="5858398094668912463">"အားလုံးကို ပယ်ရန်"</string>
     <string name="job_progress_item_completed" msgid="3933347715328014840">"ပြီးပြီ"</string>
-    <!-- no translation found for job_progress_item_failed (9045663083185427837) -->
-    <skip />
+    <string name="job_progress_item_failed" msgid="9045663083185427837">"မအောင်မြင်ပါ"</string>
     <string name="job_progress_item_canceled" msgid="8915289522101993231">"ပယ်ဖျက်လိုက်သည်"</string>
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"အသေးစိတ် ကြည့်ရန်"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="TOTALBYTES">%2$s</xliff:g> အနက် <xliff:g id="CURRENTBYTES">%1$s</xliff:g>"</string>
@@ -417,10 +418,9 @@
     <string name="dialog_done" msgid="5473319490770279004">"ပြီးပြီ"</string>
     <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g> ကို လုံခြုံစွာ ထုတ်လိုက်ပြီ"</string>
     <string name="storage_unmount_failure" msgid="9058420973958042506">"<xliff:g id="NAME">%1$s</xliff:g> ကို လုံခြုံစွာ ထုတ်၍မရလိုက်ပါ"</string>
-    <!-- no translation found for confirm_eject_title (8230219073325113862) -->
-    <skip />
-    <!-- no translation found for confirm_eject_body (7827598289578799833) -->
-    <skip />
-    <!-- no translation found for storage_device_disconnected (537489103119188771) -->
+    <string name="confirm_eject_title" msgid="8230219073325113862">"သိုလှောင်ကိရိယာကို ထုတ်မလား"</string>
+    <string name="confirm_eject_body" msgid="7827598289578799833">"ဤစက်ကို သုံးနေသည်။ ၎င်းကို ထုတ်လိုက်ပါက ဒေတာဆုံးရှုံးနိုင်သည်။"</string>
+    <string name="storage_device_disconnected" msgid="537489103119188771">"သိုလှောင်ကိရိယာ ချိတ်ဆက်မှုပြုတ်သွားသည်"</string>
+    <!-- no translation found for unmountable_root_summary (3357638365463568646) -->
     <skip />
 </resources>

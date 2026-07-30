@@ -28,8 +28,10 @@
     <string name="summary_consent_title" msgid="649526095415341516"></string>
     <string name="summary_consent_message" msgid="5608129539202973666"></string>
     <string name="summary_consent_ok_button" msgid="7813177426978382632">"Ativar"</string>
-    <string name="summary_consent_cancel_button" msgid="2971058893677958570">"Não perguntar de novo"</string>
-    <string name="summary_consent_remind_later_button" msgid="1499532238918418225">"Agora não"</string>
+    <!-- no translation found for summary_consent_cancel_button (2040886337024654711) -->
+    <skip />
+    <!-- no translation found for summary_consent_remind_later_button (696862535537336103) -->
+    <skip />
     <!-- no translation found for launcher_label (799410258349837668) -->
     <skip />
     <string name="title_open" msgid="3165686459158020921">"Abrir de"</string>
@@ -276,8 +278,7 @@
     <string name="job_progress_panel_title" msgid="1640388840961608168">"Progresso do arquivo"</string>
     <string name="job_progress_panel_dismiss_all" msgid="5858398094668912463">"Dispensar tudo"</string>
     <string name="job_progress_item_completed" msgid="3933347715328014840">"Concluída"</string>
-    <!-- no translation found for job_progress_item_failed (9045663083185427837) -->
-    <skip />
+    <string name="job_progress_item_failed" msgid="9045663083185427837">"Falha"</string>
     <string name="job_progress_item_canceled" msgid="8915289522101993231">"Cancelada"</string>
     <string name="job_progress_item_see_details" msgid="2069387639574541325">"Ver detalhes"</string>
     <string name="job_progress_item_byte_progress" msgid="5457665342067136443">"<xliff:g id="CURRENTBYTES">%1$s</xliff:g> de <xliff:g id="TOTALBYTES">%2$s</xliff:g>"</string>
@@ -431,10 +432,9 @@
     <string name="dialog_done" msgid="5473319490770279004">"Concluído"</string>
     <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g> removido com segurança"</string>
     <string name="storage_unmount_failure" msgid="9058420973958042506">"Não foi possível remover <xliff:g id="NAME">%1$s</xliff:g> com segurança"</string>
-    <!-- no translation found for confirm_eject_title (8230219073325113862) -->
-    <skip />
-    <!-- no translation found for confirm_eject_body (7827598289578799833) -->
-    <skip />
-    <!-- no translation found for storage_device_disconnected (537489103119188771) -->
+    <string name="confirm_eject_title" msgid="8230219073325113862">"Remover dispositivo de armazenamento?"</string>
+    <string name="confirm_eject_body" msgid="7827598289578799833">"Este dispositivo está em uso. A remoção dele pode causar perda de dados."</string>
+    <string name="storage_device_disconnected" msgid="537489103119188771">"Dispositivo de armazenamento desconectado"</string>
+    <!-- no translation found for unmountable_root_summary (3357638365463568646) -->
     <skip />
 </resources>

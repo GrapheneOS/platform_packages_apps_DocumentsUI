@@ -28,8 +28,8 @@
     <string name="summary_consent_title" msgid="649526095415341516"></string>
     <string name="summary_consent_message" msgid="5608129539202973666"></string>
     <string name="summary_consent_ok_button" msgid="7813177426978382632">"Turn on"</string>
-    <string name="summary_consent_cancel_button" msgid="2971058893677958570">"Don’t ask me again"</string>
-    <string name="summary_consent_remind_later_button" msgid="1499532238918418225">"Not now"</string>
+    <string name="summary_consent_cancel_button" msgid="2040886337024654711">"No thanks"</string>
+    <string name="summary_consent_remind_later_button" msgid="696862535537336103">"Ask again later"</string>
     <!-- no translation found for launcher_label (799410258349837668) -->
     <skip />
     <string name="title_open" msgid="3165686459158020921">"Open from"</string>
@@ -419,4 +419,5 @@
     <string name="confirm_eject_title" msgid="8230219073325113862">"Eject storage device?"</string>
     <string name="confirm_eject_body" msgid="7827598289578799833">"This device is in use. Ejecting it may cause data loss."</string>
     <string name="storage_device_disconnected" msgid="537489103119188771">"Storage device disconnected"</string>
+    <string name="unmountable_root_summary" msgid="3357638365463568646">"This device is unsupported"</string>
 </resources>
