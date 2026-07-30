@@ -164,7 +164,11 @@ public class DocumentsApplication extends Application {
     }
 
     public static Lookup<String, String> getFileTypeLookup(Context context) {
-        return ((DocumentsApplication) context.getApplicationContext()).mFileTypeLookup;
+        Context appContext = context.getApplicationContext();
+        if (appContext instanceof DocumentsApplication) {
+            return ((DocumentsApplication) appContext).mFileTypeLookup;
+        }
+        return new FileTypeMap(context);
     }
 
     /**
