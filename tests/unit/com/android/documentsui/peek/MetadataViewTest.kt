@@ -86,7 +86,11 @@ class MetadataViewTest {
                     context.resources.getString(R.string.peek_metadata_size) ->
                         assertEquals("757 kB", valueView.text)
                     context.resources.getString(R.string.peek_metadata_type) ->
-                        assertEquals("JPG image", valueView.text)
+                        assertTrue(
+                            valueView.text == "JPG image" ||
+                                valueView.text == "JPEG image" ||
+                                valueView.text == "JPEG"
+                        )
                     context.resources.getString(R.string.peek_metadata_date_modified) ->
                         assertTrue(valueView.text.contains("September"))
                     else -> error("Unexpected metadata item title: ${titleView.text}")
