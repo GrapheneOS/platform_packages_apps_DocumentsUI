@@ -66,6 +66,7 @@
   int ic_menu_copy;
   int ic_root_download;
   int ic_root_homescreen;
+  int ic_root_screenshots;
   int ic_sd_storage;
   int root_list_selector;
   int work_off;
