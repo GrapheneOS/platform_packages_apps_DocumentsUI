@@ -426,8 +426,9 @@
 # Keep Speedometer for unit tests.
 -keep class com.android.documentsui.services.Speedometer { *; }
 
-# Keep ObserverRegistrationManager and inner classes for unit tests.
+# Keep ObserverRegistrationManager, ObserverProxy, and inner classes for unit tests.
 -keep class com.android.documentsui.loaders.ObserverRegistrationManager** { *; }
+-keep class com.android.documentsui.loaders.ObserverProxy { *; }
 
 # Keep ListAdapter.getCurrentList() for unit test.
 -keep class com.android.documentsui.ui.menu.CustomPopupMenuAdapter {

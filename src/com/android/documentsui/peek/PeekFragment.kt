@@ -22,11 +22,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.appcompat.content.res.AppCompatResources.getDrawable
+import androidx.core.os.BundleCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import com.android.documentsui.R
 import com.android.documentsui.base.DocumentInfo
+import com.android.documentsui.base.Shared
 import com.android.documentsui.util.Material3Config.Companion.getRes
 import com.google.android.material.appbar.MaterialToolbar
 import java.io.FileNotFoundException
@@ -35,6 +37,13 @@ import java.io.FileNotFoundException
 class PeekFragment : Fragment() {
     companion object {
         private const val TAG = "PeekFragment"
+
+        fun create(doc: DocumentInfo): PeekFragment {
+            val fragment = PeekFragment()
+            val args = Bundle().apply { putParcelable(Shared.EXTRA_DOC, doc) }
+            fragment.arguments = args
+            return fragment
+        }
     }
 
     // ViewModel holding the UI state of Peek, scoped to DocumentsUI's activity.
@@ -58,9 +67,11 @@ class PeekFragment : Fragment() {
     ): View? {
         val view =
             inflater.inflate(getRes(R.layout.peek_layout), container, /* attachToRoot= */ false)
-        viewModel = ViewModelProvider(requireActivity())[PeekViewModel::class.java]
+        viewModel = ViewModelProvider(this)[PeekViewModel::class.java]
         toolbar = view.findViewById(getRes(R.id.peek_toolbar))
-        toolbar!!.setNavigationOnClickListener { clearAndHide() }
+        toolbar!!.setNavigationOnClickListener {
+            parentFragmentManager.beginTransaction().hide(this).commitAllowingStateLoss()
+        }
         toolbar!!.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
                 R.id.peek_info -> {
@@ -101,16 +112,20 @@ class PeekFragment : Fragment() {
             metadataSheetController = MetadataModalSheetController(requireContext(), viewModel)
         }
 
-        val savedDocInfo = viewModel.docInfo.value
-        if (savedDocInfo != null) {
+        // Receive the stored document from the view model first if available. This is to restore
+        // the current document from cases like layout changes when the Peek fragment is showing.
+        val savedDoc =
+            viewModel.docInfo.value
+                ?: arguments?.let {
+                    BundleCompat.getParcelable(it, Shared.EXTRA_DOC, DocumentInfo::class.java)
+                }
+        if (savedDoc != null) {
             try {
-                savedDocInfo.updateSelf(
-                    savedDocInfo.userId.getContentResolver(context),
-                    savedDocInfo.userId,
-                )
+                savedDoc.updateSelf(savedDoc.userId.getContentResolver(context), savedDoc.userId)
+                viewModel.setDocInfoAndActivateOverlay(savedDoc)
             } catch (e: FileNotFoundException) {
                 Log.e(TAG, "Stale document info: $e")
-                clearAndHide()
+                parentFragmentManager.beginTransaction().hide(this).commitAllowingStateLoss()
             }
         }
         return view
@@ -133,9 +148,9 @@ class PeekFragment : Fragment() {
         // The observer's `onChanged` method is called immediately after the observer is set, if
         // docInfo has a value. Set the observer after `viewModel.docInfo.value` is updated in
         // `onCreateView`.
-        viewModel.docInfo.observe(requireActivity(), Observer { docInfo -> updateView(docInfo) })
+        viewModel.docInfo.observe(viewLifecycleOwner, Observer { docInfo -> updateView(docInfo) })
         viewModel.metadataSheetExpanded.observe(
-            requireActivity(),
+            viewLifecycleOwner,
             Observer { expanded ->
                 toolbar!!.menu?.findItem(R.id.peek_info)?.let {
                     if (expanded) {
@@ -148,10 +163,10 @@ class PeekFragment : Fragment() {
                         it.contentDescription = getString(R.string.a11y_peek_show_info_button)
                     }
                 }
-                // Only update the metadataSheetBehavior state if the overlay is shown. If not,
+                // Only update the metadataSheet state if the fragment is shown. If not,
                 // the metadata sheet is hidden, and its expanded state is restored in `updateView`
-                // once the overlay gets shown.
-                if (viewModel.overlayActive.value == true) {
+                // once the fragment gets shown.
+                if (!isHidden) {
                     if (expanded) {
                         // Expand the metadata sheet in a post task to ensure that if the fragment
                         // is being recreated, it triggers the expand animation.
@@ -164,12 +179,6 @@ class PeekFragment : Fragment() {
         )
     }
 
-    override fun onDestroyView() {
-        fileTypeHandler?.clear()
-        metadataSheetController?.onDestroyView()
-        super.onDestroyView()
-    }
-
     private fun updateView(docInfo: DocumentInfo?) {
         if (docInfo == null) {
             return
@@ -179,10 +188,8 @@ class PeekFragment : Fragment() {
             return
         }
         // `Expand` needs to be called after the view is visible and fully drawn (see b/419446581).
-        // Given the check above, onCreateView has been called called.
-        if (
-            viewModel.overlayActive.value == true && viewModel.metadataSheetExpanded.value == true
-        ) {
+        // Given the check above, onCreateView has been called.
+        if (!isHidden && viewModel.metadataSheetExpanded.value == true) {
             // The `post` task will execute after the current layout pass, ensuring that we can see
             // the "expand" animation.
             view?.post { metadataSheetController?.show() }
@@ -199,11 +206,39 @@ class PeekFragment : Fragment() {
         metadataSheetController?.accept(docInfo)
     }
 
-    private fun clearAndHide() {
-        viewModel.clear()
-        toolbar?.title = ""
+    override fun onStart() {
+        super.onStart()
+        updateParentVisibility()
+    }
+
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        updateParentVisibility()
+        if (hidden) {
+            viewModel.clear()
+            toolbar?.title = ""
+            fileTypeHandler?.clear()
+            fileTypeHandler = null
+            metadataSheetController?.clear()
+        }
+    }
+
+    override fun onDestroyView() {
+        (view?.parent as? ViewGroup)?.visibility = View.GONE
         fileTypeHandler?.clear()
         fileTypeHandler = null
-        metadataSheetController?.clear()
+        metadataSheetController?.onDestroyView()
+        metadataSheetController = null
+        toolbar = null
+        previewFrame = null
+        super.onDestroyView()
+    }
+
+    private fun updateParentVisibility() {
+        (view?.parent as? ViewGroup)?.visibility = if (isHidden) View.GONE else View.VISIBLE
+    }
+
+    fun updateDocument(doc: DocumentInfo) {
+        viewModel.setDocInfoAndActivateOverlay(doc)
     }
 }

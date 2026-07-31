@@ -27,7 +27,8 @@ import java.util.concurrent.TimeUnit
  * results with which the loader has been called.
  */
 class TestLoadCompletedOrCanceledListener(private val count: Int) :
-    Loader.OnLoadCompleteListener<DirectoryResult>, Loader.OnLoadCanceledListener<DirectoryResult> {
+    Loader.OnLoadCompleteListener<DirectoryResult?>,
+    Loader.OnLoadCanceledListener<DirectoryResult> {
 
     companion object {
         private const val TAG = "TestLoadCompletedOrCanceledListener"
