@@ -23,10 +23,6 @@ import com.android.documentsui.base.DocumentInfo
 
 /** Manages the UI state for Peek. */
 class PeekViewModel : ViewModel() {
-    // Whether the Peek overlay is active or not.
-    private val _overlayActive: MutableLiveData<Boolean> = MutableLiveData(false)
-    val overlayActive: LiveData<Boolean> = _overlayActive.distinctUntilChanged()
-
     // Peek fragment's state.
     private val _docInfo: MutableLiveData<DocumentInfo> = MutableLiveData(null)
     val docInfo: LiveData<DocumentInfo> = _docInfo.distinctUntilChanged()
@@ -34,18 +30,11 @@ class PeekViewModel : ViewModel() {
     val metadataSheetExpanded: LiveData<Boolean> = _metadataSheetExpanded.distinctUntilChanged()
 
     fun clear() {
-        _overlayActive.value = false
         _docInfo.value = null
     }
 
-    /**
-     * A DocumentInfo is set when a new file has been selected for preview. Doing so is always
-     * associated with the overlay being active.
-     */
+    /** A DocumentInfo is set when a new file has been selected for preview. */
     fun setDocInfoAndActivateOverlay(docInfo: DocumentInfo) {
-        // OverlayActive has to be set first, since its value is relevant for the listener of
-        // docInfo.
-        _overlayActive.value = true
         _docInfo.value = docInfo
     }
 

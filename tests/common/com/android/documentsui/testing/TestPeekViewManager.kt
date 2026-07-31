@@ -15,23 +15,14 @@
  */
 package com.android.documentsui.testing
 
-import android.widget.FrameLayout
 import androidx.fragment.app.FragmentManager
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.peek.PeekViewManager
-import com.android.documentsui.peek.PeekViewModel
-import org.mockito.Mockito.mock
+import org.mockito.kotlin.mock
 
-class TestPeekViewManager() :
-    PeekViewManager(
-        PeekViewModel(),
-        mock(FrameLayout::class.java),
-        mock(FragmentManager::class.java)
-    ) {
+class TestPeekViewManager : PeekViewManager(mock<FragmentManager>()) {
 
     val peekDocument = TestEventListener<DocumentInfo>()
-
-    override fun initialize() {}
 
     override fun peekDocument(doc: DocumentInfo) {
         peekDocument.accept(doc)

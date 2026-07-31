@@ -28,6 +28,7 @@ import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.provider.DocumentsContract
 import android.view.Display
+import androidx.lifecycle.ViewModelProvider
 import androidx.media3.ui.R as ExoPlayerR
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
@@ -54,6 +55,7 @@ import java.io.IOException
 import junit.framework.Assert.assertNotNull
 import kotlin.math.roundToInt
 import org.hamcrest.CoreMatchers.allOf
+import org.junit.Assert.assertNotEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -307,5 +309,22 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         peekBot.validateBottomMetadataSheetStateExpanded(true)
         peekBot.toggleMetadataSheet()
         peekBot.validateBottomMetadataSheetStateExpanded(false)
+    }
+
+    @Test
+    @Throws(Exception::class)
+    fun testViewModelScoping() {
+        showAndCheckPreview("image.jpg")
+
+        mActivityScenario!!.onActivity { activity ->
+            val fragment =
+                activity!!.supportFragmentManager.findFragmentById(R.id.peek_overlay)
+                    as? PeekFragment
+            assertNotNull(fragment)
+
+            val activityViewModel = ViewModelProvider(activity!!)[PeekViewModel::class.java]
+            val fragmentViewModel = ViewModelProvider(fragment!!)[PeekViewModel::class.java]
+            assertNotEquals(activityViewModel, fragmentViewModel)
+        }
     }
 }
