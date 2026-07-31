@@ -18,10 +18,10 @@ import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
 import android.util.Log
-import androidx.annotation.VisibleForTesting
 import androidx.core.os.BundleCompat
 import com.android.documentsui.LockingContentObserver
 import com.android.documentsui.base.ContentResolverWrapper
+import com.android.documentsui.base.SharedMinimal.DEBUG
 import com.android.documentsui.base.UserId
 import com.android.documentsui.util.FlagUtils
 
@@ -87,10 +87,14 @@ open class ObserverRegistrationManager(
             if (uri == null) {
                 // By default, no URI is supplied in extras (or the flag is disabled), so observe
                 // the cursor directly.
-                Log.d(TAG, "Registering observer directly on Cursor")
+                if (DEBUG) {
+                    Log.d(TAG, "Registering observer directly on Cursor")
+                }
                 cursor.registerContentObserver(proxy)
             } else {
-                Log.d(TAG, "Registering observer on ContentResolver")
+                if (DEBUG) {
+                    Log.d(TAG, "Registering observer on ContentResolver")
+                }
                 resolverWrapper.registerContentObserver(uri, true, proxy)
             }
         }
@@ -103,7 +107,9 @@ open class ObserverRegistrationManager(
     open fun onDelivered() {
         synchronized(lock) {
             if (inFlight == null) return
-            Log.d(TAG, "Unobserving previous delivered cursor")
+            if (DEBUG) {
+                Log.d(TAG, "Unobserving previous delivered cursor")
+            }
             unobserve(delivered)
 
             delivered = inFlight
@@ -111,17 +117,11 @@ open class ObserverRegistrationManager(
         }
     }
 
-    /**
-     * Called on the main UI thread in onCanceled if the load is cancelled. Stops observing the
-     * in-flight cursor while leaving the delivered cursor observed.
-     */
-    open fun onCanceled() {
+    /** Returns true if [cursor] is currently being observed. */
+    open fun isObserving(cursor: Cursor?): Boolean {
+        if (cursor == null) return false
         synchronized(lock) {
-            if (inFlight == null) return
-            Log.d(TAG, "Unobserving cancelled in-flight cursor")
-            unobserve(inFlight)
-
-            inFlight = null
+            return delivered?.cursor == cursor || inFlight?.cursor == cursor
         }
     }
 
@@ -138,12 +138,13 @@ open class ObserverRegistrationManager(
 
     /** Unobserves [targetToUnobserve] if active. */
     private fun unobserve(targetToUnobserve: ObservationTarget?) {
-        if (targetToUnobserve == null) return
-        if (targetToUnobserve.uri == null) {
-            // Unregister observer directly from Cursor if no notification URI was present.
-            targetToUnobserve.cursor.tryUnregisterContentObserver(targetToUnobserve.proxy)
-        } else {
-            resolverWrapper.unregisterContentObserver(targetToUnobserve.proxy)
+        targetToUnobserve?.let {
+            if (it.uri == null) {
+                // Unregister observer directly from Cursor if no notification URI was present.
+                it.cursor.tryUnregisterContentObserver(it.proxy)
+            } else {
+                resolverWrapper.unregisterContentObserver(it.proxy)
+            }
         }
     }
 
@@ -161,23 +162,6 @@ open class ObserverRegistrationManager(
             unregisterContentObserver(observer)
         } catch (_: IllegalStateException) {
             // Expected during Loader.onReset().
-        }
-    }
-
-    /**
-     * A proxy [ContentObserver] that wraps [target] and forwards [onChange] calls to it.
-     *
-     * In Android, `ContentResolver.unregisterContentObserver` unregisters the passed
-     * [ContentObserver] instance across all URIs it is registered to. If [delivered] and [inFlight]
-     * shared the exact same [LockingContentObserver] instance while registered on different URIs,
-     * unregistering the delivered cursor would also strip the observer from the active in-flight
-     * URI. By wrapping each target in a unique [ObserverProxy] instance, we can unregister one
-     * target without affecting any others.
-     */
-    @VisibleForTesting
-    class ObserverProxy(val target: ContentObserver) : ContentObserver(null) {
-        override fun onChange(selfChange: Boolean, uri: Uri?) {
-            target.onChange(selfChange, uri)
         }
     }
 
