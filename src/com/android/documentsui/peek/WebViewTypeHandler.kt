@@ -18,7 +18,12 @@ package com.android.documentsui.peek
 
 import android.graphics.Color
 import android.util.Log
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.PointerIcon
+import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -72,28 +77,62 @@ class WebViewTypeHandler(previewFrame: FrameLayout, private val coroutineScope: 
     }
 
     private fun createWebView(): WebView {
-        return WebView(previewFrame.context).apply {
-            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
-            setBackgroundColor(Color.TRANSPARENT)
-            settings.allowContentAccess = true // Allow files with content:// URIs to be loaded.
-            settings.builtInZoomControls = true
-            settings.displayZoomControls = false
-            settings.javaScriptEnabled = false
-            webViewClient =
-                object : WebViewClient() {
-                    override fun shouldOverrideUrlLoading(
-                        view: WebView?,
-                        request: WebResourceRequest?,
-                    ): Boolean {
-                        return true // Always block navigation to other URLs
+        return object : WebView(previewFrame.context) {
+                override fun dispatchKeyEvent(event: KeyEvent?): Boolean {
+                    if (
+                        event != null &&
+                            (event.keyCode == KeyEvent.KEYCODE_DPAD_UP ||
+                                event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN ||
+                                event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT ||
+                                event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)
+                    ) {
+                        return false
                     }
-
-                    override fun onPageFinished(view: WebView?, url: String?) {
-                        super.onPageFinished(view, url)
-                        setBackgroundColor(Color.WHITE)
-                    }
+                    return super.dispatchKeyEvent(event)
                 }
-        }
+
+                override fun onResolvePointerIcon(
+                    event: MotionEvent,
+                    pointerIndex: Int,
+                ): PointerIcon {
+                    return PointerIcon.getSystemIcon(context, PointerIcon.TYPE_DEFAULT)
+                }
+            }
+            .apply {
+                layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+                setBackgroundColor(Color.TRANSPARENT)
+                settings.allowContentAccess = true // Allow content:// URI loads.
+                settings.allowFileAccess = false // Disallow file:// URI access.
+                settings.allowFileAccessFromFileURLs = false // Block file-to-file URI cross-access.
+                settings.allowUniversalAccessFromFileURLs = false // Block file cross-origin access.
+                settings.blockNetworkLoads = true
+                settings.saveFormData = false // Disable form data saving.
+                settings.builtInZoomControls = true
+                settings.displayZoomControls = false
+                settings.javaScriptEnabled = false
+                settings.cacheMode = WebSettings.LOAD_CACHE_ELSE_NETWORK // Prefer cache.
+
+                CookieManager.getInstance().let {
+                    // Disable cookies entirely to prevent state tracking.
+                    it.setAcceptCookie(false)
+                    it.setAcceptThirdPartyCookies(this, false)
+                }
+
+                webViewClient =
+                    object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView?,
+                            request: WebResourceRequest?,
+                        ): Boolean {
+                            return true // Always block navigation to other URLs
+                        }
+
+                        override fun onPageFinished(view: WebView?, url: String?) {
+                            super.onPageFinished(view, url)
+                            setBackgroundColor(Color.WHITE)
+                        }
+                    }
+            }
     }
 
     private fun isDirectLoad(mimeType: String?): Boolean {

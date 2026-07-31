@@ -23,6 +23,9 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.view.ContextThemeWrapper
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.PointerIcon
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
@@ -51,6 +54,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import org.hamcrest.Matcher
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -304,5 +308,50 @@ class FileTypeHandlerTest {
             }
         }
         return null
+    }
+
+    @Test
+    @UiThreadTest
+    fun testWebViewTypeHandler_webViewSettingsAndOverrides() {
+        val docInfo =
+            DocumentInfo().apply {
+                displayName = "test.html"
+                mimeType = "text/html"
+                derivedUri = Uri.parse("content://com.android.documentsui/document/test")
+            }
+
+        val handler = WebViewTypeHandler(parentFrame, CoroutineScope(Dispatchers.Main + Job()))
+
+        // Render the file
+        handler.renderFile(docInfo)
+
+        // Verify WebView was instantiated and added
+        assertEquals(1, parentFrame.childCount)
+        val webView = parentFrame.getChildAt(0) as WebView
+
+        // Verify custom settings
+        val settings = webView.settings
+        assertFalse(settings.allowFileAccess)
+        assertFalse(settings.allowFileAccessFromFileURLs)
+        assertFalse(settings.allowUniversalAccessFromFileURLs)
+        assertTrue(settings.blockNetworkLoads)
+        assertFalse(settings.saveFormData)
+        assertFalse(settings.javaScriptEnabled)
+
+        // Verify key dispatching overrides: DPAD navigation keys are NOT consumed (return false)
+        val dpadDown = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        val dpadUp = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_UP)
+        val dpadLeft = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT)
+        val dpadRight = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
+
+        assertFalse(webView.dispatchKeyEvent(dpadDown))
+        assertFalse(webView.dispatchKeyEvent(dpadUp))
+        assertFalse(webView.dispatchKeyEvent(dpadLeft))
+        assertFalse(webView.dispatchKeyEvent(dpadRight))
+
+        // Verify pointer icon resolution: always returns default type icon
+        val motionEvent = MotionEvent.obtain(0, 0, MotionEvent.ACTION_HOVER_MOVE, 0f, 0f, 0)
+        val defaultIcon = PointerIcon.getSystemIcon(context, PointerIcon.TYPE_DEFAULT)
+        assertEquals(defaultIcon, webView.onResolvePointerIcon(motionEvent, 0))
     }
 }
