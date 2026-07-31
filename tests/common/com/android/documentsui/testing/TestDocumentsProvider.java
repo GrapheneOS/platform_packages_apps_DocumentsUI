@@ -33,6 +33,7 @@ import android.provider.DocumentsProvider;
 import android.util.Log;
 
 import com.android.documentsui.base.DocumentInfo;
+import com.android.documentsui.loaders.ObserverRegistrationManager;
 
 import java.io.FileNotFoundException;
 import java.util.HashMap;
@@ -76,6 +77,12 @@ public class TestDocumentsProvider extends DocumentsProvider {
 
     /** Artificial delay added before this provider returns its results, 0 means no delay. */
     private long mQueryDelayMs = 0;
+
+    /** The notification URI to set on returned cursors, or null if unset. */
+    private @Nullable Uri mNotificationUri = null;
+
+    /** Optional fake content resolver wrapper used for dispatching URI notifications. */
+    private @Nullable TestContentResolverWrapper mResolverWrapper = null;
 
     /**
      * A Semaphore is used here as a signaling mechanism to allow the main test thread to signal
@@ -265,16 +272,35 @@ public class TestDocumentsProvider extends DocumentsProvider {
         return queryChildDocuments(parentDocumentId, projection, (String) null);
     }
 
-    /** Manually triggers a content change notification on the last returned cursor. */
+    /**
+     * Enables notification URI on returned cursors and couples it with the provided fake resolver
+     * wrapper.
+     */
+    public void enableNotificationUriOnCursors(TestContentResolverWrapper resolverWrapper) {
+        mNotificationUri = Uri.parse(String.format("content://%s/notification", mAuthority));
+        mResolverWrapper = resolverWrapper;
+    }
+
+    /** Disables notification URI on returned cursors and uncouples the fake resolver wrapper. */
+    public void disableNotificationUriOnCursors() {
+        mNotificationUri = null;
+        mResolverWrapper = null;
+    }
+
+    /** Manually triggers a content change notification on the last returned cursor or URI. */
     public void dispatchContentChanged() {
-        if (mLastChildDocumentsCursor instanceof TestCursor) {
-            ((TestCursor) mLastChildDocumentsCursor).mockOnChange();
-        }
-        if (mLastRecentDocumentsCursor instanceof TestCursor) {
-            ((TestCursor) mLastRecentDocumentsCursor).mockOnChange();
-        }
-        if (mLastSearchDocumentsCursor instanceof TestCursor) {
-            ((TestCursor) mLastSearchDocumentsCursor).mockOnChange();
+        if (mNotificationUri != null && mResolverWrapper != null) {
+            mResolverWrapper.notifyObservers(mNotificationUri);
+        } else {
+            if (mLastChildDocumentsCursor instanceof TestCursor) {
+                ((TestCursor) mLastChildDocumentsCursor).mockOnChange();
+            }
+            if (mLastRecentDocumentsCursor instanceof TestCursor) {
+                ((TestCursor) mLastRecentDocumentsCursor).mockOnChange();
+            }
+            if (mLastSearchDocumentsCursor instanceof TestCursor) {
+                ((TestCursor) mLastSearchDocumentsCursor).mockOnChange();
+            }
         }
     }
 
@@ -350,6 +376,12 @@ public class TestDocumentsProvider extends DocumentsProvider {
         }
 
         TestCursor cursor = new TestCursor(DOCUMENTS_PROJECTION);
+        if (mNotificationUri != null) {
+            Bundle extras = new Bundle();
+            extras.putParcelable(
+                    ObserverRegistrationManager.EXTRA_NOTIFICATION_URI, mNotificationUri);
+            cursor.setExtras(extras);
+        }
 
         int maxResults = -1;
         if (mSupportsSearchResultLimit) {
@@ -590,6 +622,12 @@ public class TestDocumentsProvider extends DocumentsProvider {
         }
 
         cursor.setCloseLatch(mCloseLatch);
+        if (mNotificationUri != null) {
+            Bundle extras = new Bundle();
+            extras.putParcelable(
+                    ObserverRegistrationManager.EXTRA_NOTIFICATION_URI, mNotificationUri);
+            cursor.setExtras(extras);
+        }
 
         return cursor;
     }
@@ -600,6 +638,12 @@ public class TestDocumentsProvider extends DocumentsProvider {
 
         final TestCursor resultCursor = new TestCursor(columnNames);
         resultCursor.setCloseLatch(mCloseLatch);
+        if (mNotificationUri != null) {
+            Bundle extras = new Bundle();
+            extras.putParcelable(
+                    ObserverRegistrationManager.EXTRA_NOTIFICATION_URI, mNotificationUri);
+            resultCursor.setExtras(extras);
+        }
         cursor.moveToPosition(-1);
         for (int i = 0; i < count; i++) {
             cursor.moveToNext();
