@@ -303,6 +303,11 @@
   public void onItemRangeChanged(int, int, Object);
 }
 
+# Keep RecyclerView.isAnimating() for UI tests.
+-keepclassmembers class androidx.recyclerview.widget.RecyclerView {
+    public boolean isAnimating();
+}
+
 # Temporarily add this here because the class is not used in the source code yet, will remove it
 # after adopting the class in the follow-up CL.
 -keep class com.android.documentsui.sidebar.RecyclerRootsAdapter { *; }
