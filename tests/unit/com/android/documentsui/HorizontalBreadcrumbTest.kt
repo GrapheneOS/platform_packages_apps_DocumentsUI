@@ -25,6 +25,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import com.android.documentsui.base.DocumentInfo
+import com.android.documentsui.base.RootInfo
+import com.android.documentsui.base.State
 import com.android.documentsui.util.Material3Config.Companion.getRes
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
@@ -89,5 +92,48 @@ class HorizontalBreadcrumbTest {
         holder.updateTooltipInternal()
         UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).waitForIdle()
         assertThat(textView.tooltipText).isNull()
+    }
+
+    @Test
+    fun testShow_rapidToggle_doesNotCrash() {
+        val state = State()
+        val env =
+            object : NavigationViewManager.Environment {
+                @Deprecated("Deprecated in Java")
+                override fun getCurrentRoot(): RootInfo = RootInfo().apply { title = "Root" }
+
+                override fun getDrawerTitle(): String = "Title"
+
+                @Deprecated("Deprecated in Java")
+                override fun refreshCurrentRootAndDirectory(animation: Int) {}
+
+                override fun isSearchExpanded(): Boolean = false
+            }
+
+        val breadcrumb = HorizontalBreadcrumb(context)
+        breadcrumb.setup(env, state) {}
+
+        val doc1 = DocumentInfo().apply { displayName = "Folder 1" }
+        val doc2 = DocumentInfo().apply { displayName = "Folder 2" }
+        state.stack.push(doc1)
+
+        // Perform rapid toggle of show(true) / show(false) with layout passes and stack changes
+        for (i in 0..50) {
+            breadcrumb.show(true)
+            breadcrumb.measure(
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.EXACTLY),
+            )
+            breadcrumb.layout(0, 0, 1000, 100)
+            breadcrumb.show(false)
+
+            state.stack.push(doc2)
+            breadcrumb.show(true)
+            breadcrumb.show(false)
+            state.stack.pop()
+        }
+
+        breadcrumb.show(true)
+        assertThat(breadcrumb.visibility).isEqualTo(View.VISIBLE)
     }
 }
