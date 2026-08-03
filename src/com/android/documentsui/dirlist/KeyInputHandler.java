@@ -122,20 +122,15 @@ public final class KeyInputHandler extends KeyboardEventListener<ItemDetails<Str
             return true;
         }
 
-        // we don't yet have a mechanism to handle opening/previewing multiple documents at once
-        //
-        // For UseMaterial3, the intention is to activate what's focused, not what's selected. At
-        // most one document can be focused - that's what in the "details" argument - and so we can
-        // skip this check.
-        //
+        if (mSelectionHelper.getSelection().size() <= 1) {
+            return mCallbacks.onItemActivated(details, event);
+        } else if (isUseMaterial3FlagEnabled()) {
+            return mCallbacks.onMultipleItemsActivated(mSelectionHelper.getSelection(), event);
+        }
         // For !UseMaterial3, the mCallbacks.onItemActivated(details, etc) call still activates
         // what's focused, not what's selected. That may or may not be a bug, but we leave the
-        // !UseMaterial3 behavior unchanged for now, returning early if the selection size is > 1.
-        if (!isUseMaterial3FlagEnabled() && (mSelectionHelper.getSelection().size() > 1)) {
-            return false;
-        }
-
-        return mCallbacks.onItemActivated(details, event);
+        // !UseMaterial3 behavior unchanged for now, returning false if the selection size is > 1.
+        return false;
     }
 
     private boolean shouldExtendSelection(ItemDetails<String> item, KeyEvent event) {
@@ -146,8 +141,12 @@ public final class KeyInputHandler extends KeyboardEventListener<ItemDetails<Str
         return mSelectionPredicate.canSetStateForKey(item.getSelectionKey(), true);
     }
 
-    public static abstract class Callbacks<T extends ItemDetails<?>> {
+    public abstract static class Callbacks<T extends ItemDetails<String>> {
         public abstract boolean onItemActivated(T item, KeyEvent e);
+
+        /** Like onItemActivated but for multiple items. */
+        public abstract boolean onMultipleItemsActivated(Iterable<String> items, KeyEvent e);
+
         public abstract boolean onFocusItem(T details, int keyCode, KeyEvent event);
     }
 }

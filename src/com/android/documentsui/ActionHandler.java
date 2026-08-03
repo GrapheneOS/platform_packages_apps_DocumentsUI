@@ -164,6 +164,10 @@ public interface ActionHandler {
      */
     boolean openItem(ItemDetails<String> doc, @ViewType int type, @ViewType int fallback);
 
+    /** Like openItem but for multiple items. */
+    boolean openMultipleItems(
+            Iterable<String> selectionKeys, @ViewType int type, @ViewType int fallback);
+
     /**
      * Similar to openItem but takes DocumentInfo instead of DocumentItemDetails and uses
      * VIEW_TYPE_VIEW with no fallback.

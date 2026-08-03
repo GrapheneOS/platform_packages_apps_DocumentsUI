@@ -136,6 +136,11 @@ public final class KeyInputHandlerTest {
             return false;
         }
 
+        @Override
+        public boolean onMultipleItemsActivated(Iterable<String> items, KeyEvent e) {
+            return false;
+        }
+
         private void assertActivated(ItemDetails<String> expected) {
             assertEquals(expected, mActivated);
         }
