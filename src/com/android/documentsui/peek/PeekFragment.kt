@@ -128,7 +128,7 @@ open class PeekFragment : Fragment() {
         if (savedDoc != null) {
             try {
                 savedDoc.updateSelf(savedDoc.userId.getContentResolver(context), savedDoc.userId)
-                viewModel.setDocInfoAndActivateOverlay(savedDoc)
+                viewModel.setDocInfo(savedDoc)
             } catch (e: FileNotFoundException) {
                 Log.e(TAG, "Stale document info: $e")
                 parentFragmentManager.beginTransaction().hide(this).commitAllowingStateLoss()
@@ -261,8 +261,8 @@ open class PeekFragment : Fragment() {
         (view?.parent as? ViewGroup)?.visibility = if (isHidden) View.GONE else View.VISIBLE
     }
 
-    fun updateDocument(doc: DocumentInfo) {
-        viewModel.setDocInfoAndActivateOverlay(doc)
+    open fun updateDocument(doc: DocumentInfo) {
+        viewModel.setDocInfo(doc)
     }
 
     open fun show(doc: DocumentInfo) {
