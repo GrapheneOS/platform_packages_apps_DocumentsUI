@@ -35,11 +35,13 @@ import com.android.documentsui.base.FilteringCursorWrapper
 import com.android.documentsui.base.Lookup
 import com.android.documentsui.base.RootInfo
 import com.android.documentsui.base.SharedMinimal
+import com.android.documentsui.base.UserId
 import com.android.documentsui.prefs.LocalPreferences
 import com.android.documentsui.queries.SearchableLocation
 import com.android.documentsui.roots.RootCursorWrapper
 import com.android.documentsui.sorting.SortModel
 import com.android.documentsui.util.FlagUtils.Companion.isInMemorySortingEnabled
+import com.android.documentsui.util.FlagUtils.Companion.isObserveUriEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isSyncStateEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isUseLocalSearchProviderEnabled
 import java.util.Collections
@@ -59,7 +61,9 @@ import kotlin.time.measureTimedValue
  * ContinuousSearchLoader is an evolution of the SearchLoader that handles cursor content change
  * notifications internally.
  */
-class ContinuousSearchLoader(
+class ContinuousSearchLoader
+@JvmOverloads
+constructor(
     context: Context,
     searchableLocations: Collection<SearchableLocation>,
     private val semanticSearchRootInfo: RootInfo?,
@@ -68,6 +72,9 @@ class ContinuousSearchLoader(
     private val query: String?,
     private val options: QueryOptions,
     private val sortModel: SortModel,
+    private val observerManagerFactory:
+        (Context, UserId, LockingContentObserver) -> ObserverRegistrationManager =
+        ::ObserverRegistrationManager,
 ) : BaseFileLoader(context, mimeTypeLookup) {
 
     companion object {
@@ -99,13 +106,14 @@ class ContinuousSearchLoader(
      * queried URI is successful.
      */
     inner class SearchTask(
+        private val context: Context,
         internal val rootInfo: RootInfo,
         internal val searchUris: List<Uri>,
         private val queryArgs: Bundle,
     ) : Supplier<Cursor?> {
         private val cursor = AtomicReference<Cursor?>()
         private var observedCursor: Cursor? = null
-        private val taskOpenCursors = Collections.synchronizedList(mutableListOf<Cursor>())
+        private val supersededCursors = Collections.synchronizedList(mutableListOf<Cursor>())
         internal val taskId: String
             get() = searchUris.joinToString()
 
@@ -114,15 +122,24 @@ class ContinuousSearchLoader(
 
         private val observer: LockingContentObserver =
             LockingContentObserver(handler, lock) {
-                // Once a content change notification has been received, stop observing the cursor
-                // registered as being observed. It soon is going to be replaced with a new cursor,
-                // created due to this task being re-run. To ensure that the task is re-run, reset
-                // its state to PENDING, which clobbers whatever state the task had.
-                stopObserving()
+                if (!isObserveUriEnabled()) {
+                    // Once a content change notification has been received, stop observing the
+                    // cursor registered as being observed. It soon is going to be replaced with
+                    // a new cursor, created due to this task being re-run. To ensure that the
+                    // task is re-run, reset its state to PENDING, which clobbers whatever state
+                    // the task had.
+                    stopObserving()
+                }
                 taskFuture.getAndSet(null)?.cancel(true)
                 state.set(SearchTaskState.PENDING)
                 handler.post { onContentChanged() }
             }
+
+        // Manages registering and unregistering [observer] on notification URIs (when available)
+        // or falling back to Cursors. All calls to this manager are guarded behind
+        // [FLAG_OBSERVE_URI] to preserve original Cursor observation behavior when the flag is
+        // disabled.
+        val observerRegistrationManager = observerManagerFactory(context, rootInfo.userId, observer)
 
         private fun tryQuery(searchUri: Uri): Cursor? {
             val timedValue =
@@ -143,7 +160,7 @@ class ContinuousSearchLoader(
                     Trace.beginSection("documentsui.searchv2.ContinuousSearchLoader.SearchTask#run")
                     val previousCursor = cursor.getAndSet(null)
                     if (previousCursor != null) {
-                        taskOpenCursors.add(previousCursor)
+                        supersededCursors.add(previousCursor)
                     }
 
                     for (searchUri in searchUris) {
@@ -151,7 +168,11 @@ class ContinuousSearchLoader(
                         if (result != null) {
                             cursor.set(result)
                             observer.setPaused(true)
-                            startObserving(result)
+                            if (isObserveUriEnabled()) {
+                                observerRegistrationManager.onInFlight(result)
+                            } else {
+                                startObserving(result)
+                            }
                             break
                         }
                     }
@@ -195,23 +216,42 @@ class ContinuousSearchLoader(
         fun reset(): List<Cursor> {
             taskFuture.getAndSet(null)?.cancel(true)
             state.set(SearchTaskState.PENDING)
-            stopObserving()
+            if (isObserveUriEnabled()) {
+                observerRegistrationManager.stopObservingAll()
+            } else {
+                try {
+                    stopObserving()
+                } catch (_: IllegalStateException) {
+                    // Ignore if observer was not registered directly on cursor (e.g. flag reset
+                    // after test).
+                    Log.d(TAG, "Observer was not registered directly on cursor during reset")
+                }
+            }
             val toClose = mutableListOf<Cursor>()
             cursor.getAndSet(null)?.let { toClose.add(it) }
-            synchronized(taskOpenCursors) {
-                toClose.addAll(taskOpenCursors)
-                taskOpenCursors.clear()
+            synchronized(supersededCursors) {
+                toClose.addAll(supersededCursors)
+                supersededCursors.clear()
             }
             return toClose
         }
 
-        /** Closes cursors that were opened but not used by the current pass. */
-        fun closeOpenedCursors() {
-            synchronized(taskOpenCursors) {
-                for (cursor in taskOpenCursors) {
+        /**
+         * Closes cursors from prior query passes that were superseded when a new pass started. Make
+         * sure observers are unregistered on these cursors before closing.
+         */
+        fun closeSupersededCursors() {
+            synchronized(supersededCursors) {
+                for (cursor in supersededCursors) {
+                    if (isObserveUriEnabled() && observerRegistrationManager.isObserving(cursor)) {
+                        Log.e(
+                            TAG,
+                            "Attempting to close superseded cursor while observers are still registered.",
+                        )
+                    }
                     cursor.close()
                 }
-                taskOpenCursors.clear()
+                supersededCursors.clear()
             }
         }
 
@@ -221,7 +261,7 @@ class ContinuousSearchLoader(
             observedCursor?.registerContentObserver(observer)
         }
 
-        private fun stopObserving() {
+        internal fun stopObserving() {
             observedCursor?.unregisterContentObserver(observer)
             observedCursor = null
         }
@@ -261,7 +301,7 @@ class ContinuousSearchLoader(
             val queryArgs = createQueryArgs(location, rejectBeforeTimestamp)
             sortModel.addQuerySortArgs(queryArgs)
             debugLog("querying ${searchUris.map { it.authority }}")
-            searchTaskList[index] = SearchTask(location.rootInfo, searchUris, queryArgs)
+            searchTaskList[index] = SearchTask(context, location.rootInfo, searchUris, queryArgs)
         }
     }
 
@@ -535,8 +575,14 @@ class ContinuousSearchLoader(
         debugLog("deliverResult: unpausing content change notifications")
         for (i in 0 until searchTaskList.length()) {
             searchTaskList[i]?.apply {
+                // Observers should be unregistered before closing old cursors. When the manager is
+                // being used, unregistration occurs on delivery. Otherwise, unregistration occurs
+                // earlier, on each change notification.
+                if (isObserveUriEnabled()) {
+                    observerRegistrationManager.onDelivered()
+                }
                 setObserverPaused(false)
-                closeOpenedCursors()
+                closeSupersededCursors()
             }
         }
     }

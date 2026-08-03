@@ -303,6 +303,11 @@
   public void onItemRangeChanged(int, int, Object);
 }
 
+# Keep RecyclerView.isAnimating() for UI tests.
+-keepclassmembers class androidx.recyclerview.widget.RecyclerView {
+    public boolean isAnimating();
+}
+
 # Temporarily add this here because the class is not used in the source code yet, will remove it
 # after adopting the class in the follow-up CL.
 -keep class com.android.documentsui.sidebar.RecyclerRootsAdapter { *; }
@@ -426,9 +431,13 @@
 # Keep Speedometer for unit tests.
 -keep class com.android.documentsui.services.Speedometer { *; }
 
-# Keep ObserverRegistrationManager, ObserverProxy, and inner classes for unit tests.
+# Keep loaders, ObserverRegistrationManager, ObserverProxy, and inner classes for unit tests.
 -keep class com.android.documentsui.loaders.ObserverRegistrationManager** { *; }
 -keep class com.android.documentsui.loaders.ObserverProxy { *; }
+-keep class com.android.documentsui.loaders.SingleProviderSearchLoader { *; }
+-keep class com.android.documentsui.loaders.SearchLoader { *; }
+-keep class com.android.documentsui.loaders.FolderLoader { *; }
+-keep class com.android.documentsui.loaders.ContinuousSearchLoader { *; }
 
 # Keep ListAdapter.getCurrentList() for unit test.
 -keep class com.android.documentsui.ui.menu.CustomPopupMenuAdapter {

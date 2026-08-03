@@ -20,19 +20,14 @@ import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.documentsui.ContentLock
 import com.android.documentsui.LockingContentObserver
 import com.android.documentsui.base.ContentResolverWrapper
-import com.android.documentsui.flags.Flags.FLAG_OBSERVE_URI
-import com.android.documentsui.rules.OverrideFlagsRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyBoolean
@@ -48,8 +43,6 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 @SmallTest
 class ObserverRegistrationManagerTest {
-
-    @get:Rule val setFlags = OverrideFlagsRule()
 
     private val testUri1 = Uri.parse("content://com.android.test/folder1")
     private val testUri2 = Uri.parse("content://com.android.test/folder2")
@@ -112,7 +105,6 @@ class ObserverRegistrationManagerTest {
     }
 
     @Test
-    @EnableFlags(FLAG_OBSERVE_URI)
     fun onInFlight_withNotificationUri_registersOnContentResolver() =
         withObserverManager { manager, mockResolver, observer ->
             val mockCursor = createMockCursor(testUri1)
@@ -121,18 +113,6 @@ class ObserverRegistrationManagerTest {
 
             verifyResolverRegistration(mockResolver, observer, testUri1)
             verify(mockCursor, never()).registerContentObserver(any())
-        }
-
-    @Test
-    @DisableFlags(FLAG_OBSERVE_URI)
-    fun onInFlight_flagDisabled_withNotificationUri_registersOnCursor() =
-        withObserverManager { manager, mockResolver, observer ->
-            val mockCursor = createMockCursor(testUri1)
-
-            manager.onInFlight(mockCursor)
-
-            verifyCursorRegistration(mockCursor, observer)
-            verify(mockResolver, never()).registerContentObserver(any(), any(), any())
         }
 
     @Test
@@ -168,7 +148,6 @@ class ObserverRegistrationManagerTest {
         }
 
     @Test
-    @EnableFlags(FLAG_OBSERVE_URI)
     fun onInFlight_sameCursor_createsDistinctProxyObservers() =
         withObserverManager { manager, mockResolver, observer ->
             val mockCursor = createMockCursor(testUri1)
@@ -187,7 +166,6 @@ class ObserverRegistrationManagerTest {
         }
 
     @Test
-    @EnableFlags(FLAG_OBSERVE_URI)
     fun onDelivered_unregistersPreviousObserver() =
         withObserverManager { manager, mockResolver, observer ->
             val mockCursor1 = createMockCursor(testUri1)
@@ -211,29 +189,8 @@ class ObserverRegistrationManagerTest {
         }
 
     @Test
-    @DisableFlags(FLAG_OBSERVE_URI)
-    fun onDelivered_flagDisabled_withNotificationUri_unregistersPreviousObserver() =
-        withObserverManager { manager, mockResolver, observer ->
-            val mockCursor1 = createMockCursor(testUri1)
-            val mockCursor2 = createMockCursor(testUri2)
-
-            // Deliver cursor 1 when flag is disabled.
-            manager.onInFlight(mockCursor1)
-            val proxyObserver1 = verifyCursorRegistration(mockCursor1, observer)
-            manager.onDelivered()
-
-            // Deliver cursor 2 when flag is disabled.
-            manager.onInFlight(mockCursor2)
-            manager.onDelivered()
-
-            // Unregisters cursor 1 directly from the cursor, never from ContentResolver.
-            verify(mockCursor1).unregisterContentObserver(proxyObserver1)
-            verify(mockResolver, never()).unregisterContentObserver(any())
-        }
-
-    @Test
     fun onDelivered_withoutNotificationUri_unregistersPreviousObserver() =
-        withObserverManager { manager, mockResolver, observer ->
+        withObserverManager { manager, _, observer ->
             val mockCursor1 = createMockCursor(null)
             val mockCursor2 = createMockCursor(testUri1)
 
@@ -268,7 +225,6 @@ class ObserverRegistrationManagerTest {
         }
 
     @Test
-    @EnableFlags(FLAG_OBSERVE_URI)
     fun stopObservingAll_clearsAllRegistrations() =
         withObserverManager { manager, mockResolver, observer ->
             val mockUriCursor = createMockCursor(testUri1)

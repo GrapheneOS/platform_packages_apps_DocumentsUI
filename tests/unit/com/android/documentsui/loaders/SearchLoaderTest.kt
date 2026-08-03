@@ -38,6 +38,7 @@ import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.RootInfo
 import com.android.documentsui.flags.Flags.FLAG_CLOUD_FEATURES
 import com.android.documentsui.flags.Flags.FLAG_IN_MEMORY_SORTING
+import com.android.documentsui.flags.Flags.FLAG_OBSERVE_URI
 import com.android.documentsui.flags.Flags.FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API
 import com.android.documentsui.flags.Flags.FLAG_USE_LOCAL_SEARCH_PROVIDER
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
@@ -47,6 +48,7 @@ import com.android.documentsui.queries.LastModifiedOption
 import com.android.documentsui.queries.SearchableLocation
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.sorting.SortModel
+import com.android.documentsui.testing.TestContentResolverWrapper
 import com.android.documentsui.testing.TestFeatures
 import com.android.documentsui.testing.TestFileTypeLookup
 import com.android.documentsui.testing.TestProvidersAccess
@@ -525,6 +527,8 @@ class SearchLoaderTest {
          */
         protected open fun getExpectedCount(maxPerRoot: Int, rootCount: Int) = maxPerRoot
 
+        val fakeResolver = TestContentResolverWrapper()
+
         fun generateDocuments(
             count: Int,
             suffixOffset: Int,
@@ -617,6 +621,11 @@ class SearchLoaderTest {
                     ),
                     sortModel,
                     Executors.newFixedThreadPool(3),
+                    observerManagerFactory = { ctx, userId, observer ->
+                        ObserverRegistrationManager(ctx, userId, observer).apply {
+                            resolverWrapper = fakeResolver
+                        }
+                    },
                 )
             contentObserverCallback = Runnable { loader.onContentChanged() }
             return loader
@@ -927,6 +936,11 @@ class SearchLoaderTest {
                     ),
                     environment.state.sortModel,
                     trappingExecutor, // Traps tasks
+                    observerManagerFactory = { ctx, userId, observer ->
+                        ObserverRegistrationManager(ctx, userId, observer).apply {
+                            resolverWrapper = fakeResolver
+                        }
+                    },
                 )
 
             val downloads = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
@@ -1453,19 +1467,9 @@ class SearchLoaderTest {
         @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
         fun testDeliverResultUnpausesObserver() {
             val searchableLocations = listOf(SearchableLocation(TestProvidersAccess.DOWNLOADS))
-            val loader =
-                SearchLoader(
-                    activity,
-                    searchableLocations,
-                    null,
-                    TestFileTypeLookup(),
-                    contentObserver,
-                    "query",
-                    QueryOptions(10, ALL_RESULTS, null, null, true, null, Bundle()),
-                    environment.state.sortModel,
-                    executorService,
-                )
+            lateinit var loader: SearchLoader
             contentObserverCallback = Runnable { loader.onContentChanged() }
+            loader = createTestSearchLoader(contentObserverCallback, searchableLocations)
 
             val listener = TestLoadCompletedOrCanceledListener(1)
             loader.registerListener(1, listener)
@@ -1492,19 +1496,9 @@ class SearchLoaderTest {
         @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
         fun testOnStartLoadingUnpausesObserver() {
             val searchableLocations = listOf(SearchableLocation(TestProvidersAccess.DOWNLOADS))
-            val loader =
-                SearchLoader(
-                    activity,
-                    searchableLocations,
-                    null,
-                    TestFileTypeLookup(),
-                    contentObserver,
-                    "query",
-                    QueryOptions(10, ALL_RESULTS, null, null, true, null, Bundle()),
-                    environment.state.sortModel,
-                    executorService,
-                )
+            lateinit var loader: SearchLoader
             contentObserverCallback = Runnable { loader.onContentChanged() }
+            loader = createTestSearchLoader(contentObserverCallback, searchableLocations)
 
             val listener = TestLoadCompletedOrCanceledListener(1)
             loader.registerListener(1, listener)
@@ -1538,19 +1532,9 @@ class SearchLoaderTest {
         @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
         fun testChangeWhileStoppedIsProcessedOnStart() {
             val searchableLocations = listOf(SearchableLocation(TestProvidersAccess.DOWNLOADS))
-            val loader =
-                SearchLoader(
-                    activity,
-                    searchableLocations,
-                    null,
-                    TestFileTypeLookup(),
-                    contentObserver,
-                    "query",
-                    QueryOptions(10, ALL_RESULTS, null, null, true, null, Bundle()),
-                    environment.state.sortModel,
-                    executorService,
-                )
+            lateinit var loader: SearchLoader
             contentObserverCallback = Runnable { loader.onContentChanged() }
+            loader = createTestSearchLoader(contentObserverCallback, searchableLocations)
 
             val listener = TestLoadCompletedOrCanceledListener(1)
             loader.registerListener(1, listener)
@@ -1578,6 +1562,312 @@ class SearchLoaderTest {
             // Wait for the triggered load to complete.
             listener.await()
             assertThat(listener.loadCount).isAtLeast(2)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
+        open fun testObservesAfterLoadFinished_withNotificationUri() {
+            val provider = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
+            provider.enableNotificationUriOnCursors(fakeResolver)
+            lateinit var loader: SearchLoader
+            loader = createTestSearchLoader({ loader.onContentChanged() })
+
+            val listener = TestLoadCompletedOrCanceledListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load registers the observer.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            provider.dispatchContentChanged()
+
+            // Verify that content changes after load finished trigger a reload.
+            listener.await()
+            assertThat(listener.loadCount).isEqualTo(2)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
+        open fun testObservesAfterLoadFinished_withoutNotificationUri() {
+            val provider = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
+            provider.disableNotificationUriOnCursors()
+            lateinit var loader: SearchLoader
+            loader = createTestSearchLoader({ loader.onContentChanged() })
+
+            val listener = TestLoadCompletedOrCanceledListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load registers the observer.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            provider.dispatchContentChanged()
+
+            // Verify that content changes after load finished trigger a reload.
+            listener.await()
+            assertThat(listener.loadCount).isEqualTo(2)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
+        open fun testObserves_afterCancellationAndStartLoading_withNotificationUri() {
+            val provider = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
+            provider.enableNotificationUriOnCursors(fakeResolver)
+            val loader = createTestSearchLoader({})
+
+            val listener = TestLoadCompletedOrCanceledListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load registers the observer.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Start a second load and cancel it before delivery.
+            val cancelledResult = loader.loadInBackground()
+            loader.onCanceled(cancelledResult)
+            // Start the loader again.
+            loader.startLoading()
+
+            provider.dispatchContentChanged()
+
+            // Verify that content changes trigger a reload.
+            listener.await()
+            assertThat(listener.loadCount).isEqualTo(2)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
+        open fun testObserves_afterCancellationAndStartLoading_withoutNotificationUri() {
+            val provider = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
+            provider.disableNotificationUriOnCursors()
+            val loader = createTestSearchLoader({})
+
+            val listener = TestLoadCompletedOrCanceledListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load registers the observer.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Start a second load and cancel it before delivery.
+            val cancelledResult = loader.loadInBackground()
+            loader.onCanceled(cancelledResult)
+            // Start the loader again.
+            loader.startLoading()
+
+            provider.dispatchContentChanged()
+
+            // Verify that content changes trigger a reload.
+            listener.await()
+            assertThat(listener.loadCount).isEqualTo(2)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
+        open fun testObserves_afterCancellation_withNotificationUri() {
+            val provider = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
+            provider.enableNotificationUriOnCursors(fakeResolver)
+            val loader = createTestSearchLoader({})
+
+            val listener = TestLoadCompletedOrCanceledListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load registers the observer.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Verify that the loader still observes after getting cancelled.
+            val cancelledResult = loader.loadInBackground()
+            loader.onCanceled(cancelledResult)
+            // Start a load without re-starting the loader.
+            val refreshedResult = loader.loadInBackground()
+            loader.deliverResult(refreshedResult)
+
+            provider.dispatchContentChanged()
+
+            // Verify that content changes trigger a reload.
+            listener.await()
+            assertThat(listener.loadCount).isEqualTo(2)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
+        open fun testObserves_afterCancellation_withoutNotificationUri() {
+            val provider = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
+            provider.disableNotificationUriOnCursors()
+            val loader = createTestSearchLoader({})
+
+            val listener = TestLoadCompletedOrCanceledListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load registers the observer.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Verify that the loader still observes after getting cancelled.
+            val cancelledResult = loader.loadInBackground()
+            loader.onCanceled(cancelledResult)
+            // Start a load without re-starting the loader.
+            val refreshedResult = loader.loadInBackground()
+            loader.deliverResult(refreshedResult)
+
+            provider.dispatchContentChanged()
+
+            // Verify that content changes trigger a reload.
+            listener.await()
+            assertThat(listener.loadCount).isEqualTo(2)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
+        open fun testStopsObservingAfterReset_withNotificationUri() {
+            val provider = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
+            provider.enableNotificationUriOnCursors(fakeResolver)
+            lateinit var loader: SearchLoader
+            loader = createTestSearchLoader({ loader.onContentChanged() })
+            val listener = TestLoadCompletedOrCanceledListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load registers the observer.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Calling reset unregisters the observer.
+            loader.reset()
+            provider.dispatchContentChanged()
+
+            // Verify that content changes after reset do not trigger a reload.
+            assertThat(listener.loadCount).isEqualTo(1)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
+        open fun testStopsObservingAfterReset_withoutNotificationUri() {
+            val provider = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
+            provider.disableNotificationUriOnCursors()
+            lateinit var loader: SearchLoader
+            loader = createTestSearchLoader({ loader.onContentChanged() })
+            val listener = TestLoadCompletedOrCanceledListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load registers the observer.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Calling reset unregisters the observer.
+            loader.reset()
+            provider.dispatchContentChanged()
+
+            // Verify that content changes after reset do not trigger a reload.
+            assertThat(listener.loadCount).isEqualTo(1)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
+        open fun testObservesMultipleSearchLocations_withNotificationUri() {
+            val searchableLocations =
+                listOf(
+                    SearchableLocation(TestProvidersAccess.DOWNLOADS),
+                    SearchableLocation(TestProvidersAccess.HOME),
+                )
+            lateinit var loader: SearchLoader
+            loader = createTestSearchLoader({ loader.onContentChanged() }, searchableLocations)
+
+            val listener = TestLoadCompletedOrCanceledListener(1)
+            loader.registerListener(1, listener)
+
+            val downloadsProvider =
+                environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
+            val homeProvider = environment.mockProviders[TestProvidersAccess.HOME.authority]!!
+            downloadsProvider.enableNotificationUriOnCursors(fakeResolver)
+            homeProvider.enableNotificationUriOnCursors(fakeResolver)
+
+            // Initial load registers an observer on each provider's cursor.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Both observers should receive notifications and trigger reloads.
+            downloadsProvider.dispatchContentChanged()
+
+            listener.await()
+            assertThat(listener.loadCount).isAtLeast(1)
+            listener.reset()
+
+            homeProvider.dispatchContentChanged()
+
+            listener.await()
+            assertThat(listener.loadCount).isAtLeast(1)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
+        open fun testObservesMultipleSearchLocations_withoutNotificationUri() {
+            val searchableLocations =
+                listOf(
+                    SearchableLocation(TestProvidersAccess.DOWNLOADS),
+                    SearchableLocation(TestProvidersAccess.HOME),
+                )
+            lateinit var loader: SearchLoader
+            loader = createTestSearchLoader({ loader.onContentChanged() }, searchableLocations)
+
+            val listener = TestLoadCompletedOrCanceledListener(1)
+            loader.registerListener(1, listener)
+
+            val downloadsProvider =
+                environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
+            val homeProvider = environment.mockProviders[TestProvidersAccess.HOME.authority]!!
+            downloadsProvider.disableNotificationUriOnCursors()
+            homeProvider.disableNotificationUriOnCursors()
+
+            // Initial load registers an observer on each provider's cursor.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Both observers should receive notifications and trigger reloads.
+            downloadsProvider.dispatchContentChanged()
+
+            listener.await()
+            assertThat(listener.loadCount).isAtLeast(1)
+            listener.reset()
+
+            homeProvider.dispatchContentChanged()
+
+            listener.await()
+            assertThat(listener.loadCount).isAtLeast(1)
+        }
+
+        private fun createTestSearchLoader(
+            callback: Runnable,
+            searchLocations: Collection<SearchableLocation> =
+                listOf(SearchableLocation(TestProvidersAccess.DOWNLOADS)),
+        ): SearchLoader {
+            contentObserverCallback = callback
+            return SearchLoader(
+                activity,
+                searchLocations,
+                null,
+                TestFileTypeLookup(),
+                contentObserver,
+                "query",
+                QueryOptions(10, ALL_RESULTS, null, null, true, null, Bundle()),
+                environment.state.sortModel,
+                executorService,
+                observerManagerFactory = { ctx, userId, observer ->
+                    ObserverRegistrationManager(ctx, userId, observer).apply {
+                        resolverWrapper = fakeResolver
+                    }
+                },
+            )
         }
     }
 }

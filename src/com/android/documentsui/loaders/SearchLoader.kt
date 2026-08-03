@@ -33,11 +33,13 @@ import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.FilteringCursorWrapper
 import com.android.documentsui.base.Lookup
 import com.android.documentsui.base.RootInfo
+import com.android.documentsui.base.UserId
 import com.android.documentsui.prefs.LocalPreferences
 import com.android.documentsui.queries.SearchableLocation
 import com.android.documentsui.roots.RootCursorWrapper
 import com.android.documentsui.sorting.SortModel
 import com.android.documentsui.util.FlagUtils.Companion.isInMemorySortingEnabled
+import com.android.documentsui.util.FlagUtils.Companion.isObserveUriEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isSyncStateEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isUseLocalSearchProviderEnabled
 import java.util.concurrent.CountDownLatch
@@ -76,7 +78,9 @@ internal data class QueryResult(var rootInfo: RootInfo, var cursor: Cursor? = nu
  * a last modified time restriction. This is to prevent searching for every file across every
  * specified root.
  */
-class SearchLoader(
+class SearchLoader
+@JvmOverloads
+constructor(
     context: Context,
     private val searchableLocations: Collection<SearchableLocation>,
     private val semanticSearchRootInfo: RootInfo?,
@@ -86,6 +90,9 @@ class SearchLoader(
     private val options: QueryOptions,
     private val sortModel: SortModel,
     private val executorService: ExecutorService,
+    private val observerManagerFactory:
+        (Context, UserId, LockingContentObserver) -> ObserverRegistrationManager =
+        ::ObserverRegistrationManager,
 ) : BaseFileLoader(context, mimeTypeLookup) {
 
     private val handler = Handler(Looper.getMainLooper())
@@ -131,7 +138,13 @@ class SearchLoader(
             // Content observer must be set only once. This is why we are setting it
             // on each retrieved cursor, rather than on the merged cursor.
             // TODO(b:388130971): Content change should only force requery (#comment3).
-            cursor?.registerContentObserver(observer)
+            cursor?.let {
+                if (isObserveUriEnabled()) {
+                    observerRegistrationManagers[index].onInFlight(it)
+                } else {
+                    it.registerContentObserver(observer)
+                }
+            }
             onTaskCompleted(this)
             latch.countDown()
             Trace.endSection()
@@ -159,6 +172,18 @@ class SearchLoader(
 
     // The results cursors, set by search task as they become available.
     private val queryResults = Array<QueryResult?>(searchableLocations.size) { null }
+    // Manages registering and unregistering [observer] on notification URIs (when available)
+    // or falling back to Cursors. All calls to this manager are guarded behind
+    // [FLAG_OBSERVE_URI] to preserve original Cursor observation behavior when the flag is
+    // disabled.
+    val observerRegistrationManagers =
+        Array(searchableLocations.size) { i ->
+            observerManagerFactory(
+                context,
+                searchableLocations.elementAt(i).rootInfo.userId,
+                observer,
+            )
+        }
 
     // Indicates if the first pass for results is done. This is used to prevent tasks
     // that completed before the deadline from forcing content change calls.
@@ -451,6 +476,11 @@ class SearchLoader(
     override fun deliverResult(result: DirectoryResult?) {
         super.deliverResult(result)
         debugLog("deliverResult: unpausing content change notifications")
+        if (isObserveUriEnabled()) {
+            for (manager in observerRegistrationManagers) {
+                manager.onDelivered()
+            }
+        }
         observer.setPaused(false)
     }
 
@@ -479,11 +509,23 @@ class SearchLoader(
         val previousQueryResults = queryResults.copyOf()
         queryResults.fill(null)
         executorService.execute {
-            for (data in previousQueryResults) {
-                val cursor = data?.cursor
-                if (cursor != null) {
-                    cursor.unregisterContentObserver(observer)
-                    cursor.close()
+            previousQueryResults.forEachIndexed { i, data ->
+                data?.let {
+                    if (isObserveUriEnabled()) {
+                        observerRegistrationManagers[i].stopObservingAll()
+                    } else {
+                        try {
+                            it.cursor?.unregisterContentObserver(observer)
+                        } catch (_: IllegalStateException) {
+                            // Ignore if observer was not registered directly on cursor (e.g. flag
+                            // reset after test).
+                            Log.d(
+                                TAG,
+                                "Observer was not registered directly on cursor during reset",
+                            )
+                        }
+                    }
+                    it.cursor?.close()
                 }
             }
         }

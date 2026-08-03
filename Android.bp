@@ -58,6 +58,8 @@ java_defaults {
         "android.provider.flags-aconfig-java-export",
         "androidx.appcompat_appcompat",
         "androidx.fragment_fragment-ktx",
+        "androidx.pdf_pdf-viewer-fragment",
+        "androidx.pdf_pdf-viewer",
         "androidx.legacy_legacy-support-core-ui",
         "androidx.legacy_legacy-support-v13",
         "androidx.legacy_legacy-support-v4",
