@@ -29,6 +29,7 @@ import static com.android.documentsui.util.FlagUtils.isDocumentsProviderAsyncSeq
 import static com.android.documentsui.util.FlagUtils.isGetInfoDialogEnabled;
 import static com.android.documentsui.util.FlagUtils.isHomeScreenFilesFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isMovingContentIntoPrivateSpaceEnabled;
+import static com.android.documentsui.util.FlagUtils.isPickerFilterShowsGrayedOutEnabled;
 import static com.android.documentsui.util.FlagUtils.isSearchV2Enabled;
 import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
@@ -1633,6 +1634,10 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                 acceptMimes = new String[]{
                         DocumentsContract.Document.MIME_TYPE_DIR, MimeTypes.IMAGE_MIME,
                 };
+            } else if (isPickerFilterShowsGrayedOutEnabled()
+                    && (mState.action != State.ACTION_BROWSE)) {
+                // No-op. For the picker (not ACTION_BROWSE), leave acceptMimes as empty and we
+                // will show-but-disable, instead of hide, filtered-out items.
             } else if (mState.acceptMimes != null) {
                 acceptMimes = getAcceptMimesFilter();
                 if (acceptMimes != null) {

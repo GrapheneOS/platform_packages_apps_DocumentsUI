@@ -266,6 +266,14 @@ flag {
 }
 
 flag {
+    name: "picker_filter_shows_grayed_out"
+    namespace: "documentsui"
+    description: "Picker's filtered-out items are shown (but disabled), not hidden."
+    bug: "525155276"
+    is_fixed_read_only: true
+}
+
+flag {
     name: "notify_on_safely_ejected"
     namespace: "documentsui"
     description: "Notify user that the root has been safely ejected."

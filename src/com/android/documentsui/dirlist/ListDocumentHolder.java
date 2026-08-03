@@ -291,7 +291,9 @@ final class ListDocumentHolder extends DocumentHolder {
     public int classifySelectionHotspot(MotionEvent event) {
         boolean showSelectionCheckmark = mIconCheck != null;
 
-        if (mDoc.isDirectory() && (mAction != State.ACTION_BROWSE)) {
+        boolean skipBecauseDisabled = !itemView.isEnabled() && isUseMaterial3FlagEnabled();
+
+        if (skipBecauseDisabled || (mDoc.isDirectory() && (mAction != State.ACTION_BROWSE))) {
             // No-op.
 
         } else if (showSelectionCheckmark
