@@ -17,6 +17,7 @@
 package com.android.documentsui;
 
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
+import static com.android.documentsui.flags.Flags.FLAG_USE_PEEK_PREVIEW_RO;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import static org.junit.Assert.assertEquals;
@@ -34,6 +35,9 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.Button;
@@ -72,6 +76,9 @@ public class FocusManagerTest {
 
     @Rule public final OverrideFlagsRule mOverrideFlagsRule = new OverrideFlagsRule();
 
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
     private static final String TEST_AUTHORITY = "test_authority";
 
     private static final List<String> ITEMS = TestData.create(10);
@@ -108,6 +115,16 @@ public class FocusManagerTest {
        mManager.onLayoutCompleted();
        // Should only be called once
        mView.assertItemViewFocused(10);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_USE_PEEK_PREVIEW_RO)
+    public void testUpdateFocusPosition() {
+        mManager.updateFocusPosition(Integer.toString(3));
+        assertEquals(3, mManager.getFocusedPosition());
+        assertEquals(3, mView.scrollPos);
+        View itemView = mView.findViewHolderForAdapterPosition(3).itemView;
+        verify(itemView, never()).requestFocus();
     }
 
     @Test

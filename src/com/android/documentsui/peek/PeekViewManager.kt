@@ -22,6 +22,7 @@ import androidx.recyclerview.selection.SelectionTracker
 import com.android.documentsui.Model
 import com.android.documentsui.R
 import com.android.documentsui.base.DocumentInfo
+import com.android.documentsui.dirlist.FocusHandler
 import com.android.documentsui.util.Material3Config.Companion.getRes
 
 /** Manager that controls the Peek UI. */
@@ -60,12 +61,13 @@ open class PeekViewManager(val fm: FragmentManager) {
     open fun getOrCreateInputHandler(
         model: Model,
         selectionHelper: SelectionTracker<String>,
+        focusHandler: FocusHandler,
     ): PeekInputHandler {
         var handler = peekInputHandler
         if (
             handler == null || handler.model != model || handler.selectionHelper != selectionHelper
         ) {
-            handler = PeekInputHandler(fm, model, selectionHelper)
+            handler = PeekInputHandler(fm, model, selectionHelper, focusHandler)
             peekInputHandler = handler
         }
         return handler
@@ -76,8 +78,10 @@ open class PeekViewManager(val fm: FragmentManager) {
         event: KeyEvent,
         model: Model,
         selectionHelper: SelectionTracker<String>,
+        focusHandler: FocusHandler,
     ): Boolean {
         if (!isPeekActive) return false
-        return getOrCreateInputHandler(model, selectionHelper).onKeyDown(keyCode, event)
+        return getOrCreateInputHandler(model, selectionHelper, focusHandler)
+            .onKeyDown(keyCode, event)
     }
 }

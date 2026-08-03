@@ -22,6 +22,7 @@ import androidx.recyclerview.selection.ItemDetailsLookup.ItemDetails
 import androidx.recyclerview.selection.SelectionTracker
 import com.android.documentsui.Model
 import com.android.documentsui.R
+import com.android.documentsui.dirlist.FocusHandler
 import com.android.documentsui.dirlist.KeyboardEventListener
 
 /** Handles keyboard events in the scope of Peek. */
@@ -29,6 +30,7 @@ class PeekInputHandler(
     private val fm: FragmentManager,
     val model: Model,
     val selectionHelper: SelectionTracker<String>,
+    private val focusHandler: FocusHandler,
     var delegate: KeyboardEventListener<ItemDetails<String>>? = null,
 ) : KeyboardEventListener<ItemDetails<String>>() {
 
@@ -69,6 +71,7 @@ class PeekInputHandler(
             KeyEvent.KEYCODE_ESCAPE -> {
                 val fragment = fm.findFragmentById(R.id.peek_overlay) as? PeekFragment
                 fragment?.hide()
+                focusHandler.focusDirectoryList()
                 return true
             }
             KeyEvent.KEYCODE_DPAD_UP,
@@ -90,6 +93,7 @@ class PeekInputHandler(
         if (isActive) {
             val fragment = fm.findFragmentById(R.id.peek_overlay) as? PeekFragment
             fragment!!.hide()
+            focusHandler.focusDirectoryList()
         } else {
             val selection = selectionHelper.selection
             // TODO: (b/541953273) - Deal with multi-file selection. Current implementation should
@@ -132,6 +136,7 @@ class PeekInputHandler(
             if (targetDoc != null) {
                 selectionHelper.clearSelection()
                 selectionHelper.select(targetModelId)
+                focusHandler.updateFocusPosition(targetModelId)
                 val fragment = fm.findFragmentById(R.id.peek_overlay) as? PeekFragment
                 fragment!!.updateDocument(targetDoc)
             }
