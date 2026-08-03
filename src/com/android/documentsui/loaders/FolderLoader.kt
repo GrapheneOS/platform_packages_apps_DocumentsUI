@@ -39,7 +39,9 @@ import com.android.documentsui.base.Lookup
 import com.android.documentsui.base.RootInfo
 import com.android.documentsui.base.SharedMinimal.redact
 import com.android.documentsui.base.State
+import com.android.documentsui.base.UserId
 import com.android.documentsui.util.FlagUtils.Companion.isInMemorySortingEnabled
+import com.android.documentsui.util.FlagUtils.Companion.isObserveUriEnabled
 import com.android.documentsui.util.FlagUtils.Companion.isSyncStateEnabled
 
 /**
@@ -58,7 +60,9 @@ import com.android.documentsui.util.FlagUtils.Companion.isSyncStateEnabled
  * listing directory is null. If this is the case, we assume that we should be listing the location
  * specified by the mRoot.
  */
-class FolderLoader(
+class FolderLoader
+@JvmOverloads
+constructor(
     context: Context,
     mimeTypeLookup: Lookup<String, String>,
     contentLock: ContentLock,
@@ -66,10 +70,19 @@ class FolderLoader(
     private val listedDir: DocumentInfo?,
     private val options: QueryOptions,
     private val state: State,
+    observerManagerFactory:
+        (Context, UserId, LockingContentObserver) -> ObserverRegistrationManager =
+        ::ObserverRegistrationManager,
 ) : BaseFileLoader(context, mimeTypeLookup) {
 
     // An observer registered on the cursor to force a reload if the cursor reports a change.
     private val observer = LockingContentObserver(contentLock, this::onContentChanged)
+
+    // Manages registering and unregistering [observer] on notification URIs (when available)
+    // or falling back to Cursors. All calls to this manager are guarded behind
+    // [FLAG_OBSERVE_URI] to preserve original Cursor observation behavior when the flag is
+    // disabled.
+    val observerRegistrationManager = observerManagerFactory(context, root.userId, observer)
 
     // Creates a directory result object corresponding to the current parameters of the loader.
     override fun loadInBackground(): DirectoryResult? {
@@ -128,7 +141,11 @@ class FolderLoader(
             result.setClient(null)
         }
         observer.setPaused(true)
-        cursor.registerContentObserver(observer)
+        if (isObserveUriEnabled()) {
+            observerRegistrationManager.onInFlight(cursor)
+        } else {
+            cursor.registerContentObserver(observer)
+        }
 
         val filteredCursor = FilteringCursorWrapper(cursor)
         filteredCursor.filterHiddenFiles(options.showHidden)
@@ -195,6 +212,9 @@ class FolderLoader(
     override fun deliverResult(result: DirectoryResult?) {
         debugLog("deliverResult: unpausing content change notifications")
         super.deliverResult(result)
+        if (isObserveUriEnabled()) {
+            observerRegistrationManager.onDelivered()
+        }
         observer.setPaused(false)
     }
 
@@ -218,5 +238,12 @@ class FolderLoader(
             client?.close()
         }
         return client
+    }
+
+    override fun onReset() {
+        super.onReset()
+        if (isObserveUriEnabled()) {
+            observerRegistrationManager.stopObservingAll()
+        }
     }
 }

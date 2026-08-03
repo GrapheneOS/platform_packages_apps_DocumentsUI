@@ -35,15 +35,18 @@ import com.android.documentsui.CrossProfileNoPermissionException
 import com.android.documentsui.DirectoryResult
 import com.android.documentsui.archives.ArchivesProvider
 import com.android.documentsui.base.DocumentInfo
+import com.android.documentsui.base.RootInfo
 import com.android.documentsui.base.Shared
 import com.android.documentsui.flags.Flags.FLAG_CLOUD_FEATURES
 import com.android.documentsui.flags.Flags.FLAG_DOCUMENTSPROVIDER_ASYNC_SEQUENCE_NUMBER
 import com.android.documentsui.flags.Flags.FLAG_IN_MEMORY_SORTING
+import com.android.documentsui.flags.Flags.FLAG_OBSERVE_URI
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.sorting.SortDimension
 import com.android.documentsui.sorting.SortModel
+import com.android.documentsui.testing.TestContentResolverWrapper
 import com.android.documentsui.testing.TestCursor
 import com.android.documentsui.testing.TestDocumentsProvider
 import com.android.documentsui.testing.TestFileTypeLookup
@@ -123,6 +126,7 @@ class FolderLoaderTest {
         val contentLock = ContentLock()
         lateinit var mockProvider: TestDocumentsProvider
         lateinit var queryOptions: QueryOptions
+        val fakeResolver = TestContentResolverWrapper()
 
         @Before
         fun setUpTest() {
@@ -150,16 +154,7 @@ class FolderLoaderTest {
             rootFolderInfo.authority = TestProvidersAccess.DOWNLOADS.authority
             rootFolderInfo.userId = TestProvidersAccess.DOWNLOADS.userId
 
-            val loader =
-                FolderLoader(
-                    activity,
-                    TestFileTypeLookup(),
-                    contentLock,
-                    TestProvidersAccess.DOWNLOADS,
-                    rootFolderInfo,
-                    queryOptions,
-                    environment.state,
-                )
+            val loader = createTestLoader(rootFolderInfo)
             val directoryResult = loader.loadInBackground()
             assertEquals(testParams.expectedCount, getFileCount(directoryResult))
         }
@@ -167,18 +162,29 @@ class FolderLoaderTest {
         @Test
         @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3)
         fun testListRootIfNullFolder() {
-            val loader =
-                FolderLoader(
-                    activity,
-                    TestFileTypeLookup(),
-                    contentLock,
-                    TestProvidersAccess.DOWNLOADS,
-                    null,
-                    queryOptions,
-                    environment.state,
-                )
+            val loader = createTestLoader()
             val directoryResult = loader.loadInBackground()
             assertEquals(testParams.expectedCount, getFileCount(directoryResult))
+        }
+
+        private fun createTestLoader(
+            listedDir: DocumentInfo? = null,
+            root: RootInfo = TestProvidersAccess.DOWNLOADS,
+        ): FolderLoader {
+            return FolderLoader(
+                activity,
+                TestFileTypeLookup(),
+                contentLock,
+                root,
+                listedDir,
+                queryOptions,
+                environment.state,
+                observerManagerFactory = { ctx, userId, observer ->
+                    ObserverRegistrationManager(ctx, userId, observer).apply {
+                        resolverWrapper = fakeResolver
+                    }
+                },
+            )
         }
     }
 
@@ -191,6 +197,7 @@ class FolderLoaderTest {
         lateinit var mockProvider: TestDocumentsProvider
         lateinit var queryOptions: QueryOptions
         lateinit var context: Context
+        val fakeResolver = TestContentResolverWrapper()
 
         @Before
         fun setUpTest() {
@@ -217,16 +224,7 @@ class FolderLoaderTest {
             val message = "Testing exception throwing"
             mockProvider.setThrownRuntimeMessage(message)
 
-            val loader =
-                FolderLoader(
-                    activity,
-                    TestFileTypeLookup(),
-                    contentLock,
-                    TestProvidersAccess.DOWNLOADS,
-                    null,
-                    queryOptions,
-                    environment.state,
-                )
+            val loader = createTestLoader()
             val result = loader.loadInBackground()
             assertEquals(0, result?.cursor?.count)
             assertEquals(message, result?.exception?.message)
@@ -259,6 +257,144 @@ class FolderLoaderTest {
 
             val document = getDocuments(result)[0]
             assertEquals(ArchivesProvider.AUTHORITY, document.authority)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
+        fun testObservesAfterLoadFinished_withNotificationUri() {
+            mockProvider.enableNotificationUriOnCursors(fakeResolver)
+            mockProvider.setNextChildDocumentsReturns(DocumentInfo())
+            val loader = createTestLoader()
+            val listener = TestLoadCompletedOrCanceledListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load registers the observer.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            mockProvider.dispatchContentChanged()
+
+            // Verify that content changes after load finished trigger a reload.
+            listener.await()
+            assertThat(listener.loadCount).isEqualTo(2)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
+        fun testObservesAfterLoadFinished_withoutNotificationUri() {
+            mockProvider.disableNotificationUriOnCursors()
+            mockProvider.setNextChildDocumentsReturns(DocumentInfo())
+            val loader = createTestLoader()
+            val listener = TestLoadCompletedOrCanceledListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load registers the observer.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            mockProvider.dispatchContentChanged()
+
+            // Verify that content changes after load finished trigger a reload.
+            listener.await()
+            assertThat(listener.loadCount).isEqualTo(2)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
+        fun testObserves_afterCancellationAndStartLoading_withNotificationUri() {
+            mockProvider.enableNotificationUriOnCursors(fakeResolver)
+            mockProvider.setNextChildDocumentsReturns(DocumentInfo())
+            val loader = createTestLoader()
+            val listener = TestLoadCompletedOrCanceledListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load registers the observer.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Start a second load and cancel it before delivery.
+            val cancelledResult = loader.loadInBackground()
+            loader.onCanceled(cancelledResult)
+            // Start the loader again.
+            loader.startLoading()
+
+            mockProvider.dispatchContentChanged()
+
+            // Verify that content changes trigger a reload.
+            listener.await()
+            assertThat(listener.loadCount).isEqualTo(2)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
+        fun testObserves_afterCancellationAndStartLoading_withoutNotificationUri() {
+            mockProvider.disableNotificationUriOnCursors()
+            mockProvider.setNextChildDocumentsReturns(DocumentInfo())
+            val loader = createTestLoader()
+            val listener = TestLoadCompletedOrCanceledListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load registers the observer.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Start a second load and cancel it before delivery.
+            val cancelledResult = loader.loadInBackground()
+            loader.onCanceled(cancelledResult)
+            // Start the loader again.
+            loader.startLoading()
+
+            mockProvider.dispatchContentChanged()
+
+            // Verify that content changes trigger a reload.
+            listener.await()
+            assertThat(listener.loadCount).isEqualTo(2)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
+        fun testStopsObservingAfterReset_withNotificationUri() {
+            mockProvider.enableNotificationUriOnCursors(fakeResolver)
+            val loader = createTestLoader()
+            val listener = TestLoadCompletedOrCanceledListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load registers the observer.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Calling reset unregisters the observer.
+            loader.reset()
+            mockProvider.dispatchContentChanged()
+
+            // Verify that content changes after reset do not trigger a reload.
+            assertThat(listener.loadCount).isEqualTo(1)
+        }
+
+        @Test
+        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
+        fun testStopsObservingAfterReset_withoutNotificationUri() {
+            mockProvider.disableNotificationUriOnCursors()
+            val loader = createTestLoader()
+            val listener = TestLoadCompletedOrCanceledListener(1)
+            loader.registerListener(1, listener)
+
+            // Initial load registers the observer.
+            loader.startLoading()
+            listener.await()
+            listener.reset()
+
+            // Calling reset unregisters the observer.
+            loader.reset()
+            mockProvider.dispatchContentChanged()
+
+            // Verify that content changes after reset do not trigger a reload.
+            assertThat(listener.loadCount).isEqualTo(1)
         }
 
         @Test
@@ -914,16 +1050,7 @@ class FolderLoaderTest {
             rootFolderInfo.authority = TestProvidersAccess.DOWNLOADS.authority
             rootFolderInfo.userId = TestProvidersAccess.DOWNLOADS.userId
 
-            val loader =
-                FolderLoader(
-                    activity,
-                    TestFileTypeLookup(),
-                    contentLock,
-                    TestProvidersAccess.DOWNLOADS,
-                    rootFolderInfo,
-                    queryOptions,
-                    environment.state,
-                )
+            val loader = createTestLoader(rootFolderInfo)
 
             val listener = TestLoadCompletedOrCanceledListener(1)
             loader.registerListener(1, listener)
@@ -954,16 +1081,7 @@ class FolderLoaderTest {
             rootFolderInfo.authority = TestProvidersAccess.DOWNLOADS.authority
             rootFolderInfo.userId = TestProvidersAccess.DOWNLOADS.userId
 
-            val loader =
-                FolderLoader(
-                    activity,
-                    TestFileTypeLookup(),
-                    contentLock,
-                    TestProvidersAccess.DOWNLOADS,
-                    rootFolderInfo,
-                    queryOptions,
-                    environment.state,
-                )
+            val loader = createTestLoader(rootFolderInfo)
 
             val listener = TestLoadCompletedOrCanceledListener(1)
             loader.registerListener(1, listener)
@@ -989,16 +1107,7 @@ class FolderLoaderTest {
             // No support for cross profile to guarantee that canInteractWith returns false.
             environment.state.canShareAcrossProfile = false
 
-            val loader =
-                FolderLoader(
-                    activity,
-                    TestFileTypeLookup(),
-                    contentLock,
-                    TestProvidersAccess.OtherUser.DOWNLOADS,
-                    null,
-                    queryOptions,
-                    environment.state,
-                )
+            val loader = createTestLoader(root = TestProvidersAccess.OtherUser.DOWNLOADS)
 
             val result = loader.loadInBackground()
 
@@ -1013,21 +1122,32 @@ class FolderLoaderTest {
             // Supports cross profile to guarantee that canInteractWith returns true.
             environment.state.canShareAcrossProfile = true
 
-            val loader =
-                FolderLoader(
-                    activity,
-                    TestFileTypeLookup(),
-                    contentLock,
-                    TestProvidersAccess.OtherUser.DOWNLOADS,
-                    null,
-                    queryOptions,
-                    environment.state,
-                )
+            val loader = createTestLoader(root = TestProvidersAccess.OtherUser.DOWNLOADS)
 
             val result = loader.loadInBackground()
 
             assertNotNull(result)
             assertNull(result?.exception)
+        }
+
+        private fun createTestLoader(
+            listedDir: DocumentInfo? = null,
+            root: RootInfo = TestProvidersAccess.DOWNLOADS,
+        ): FolderLoader {
+            return FolderLoader(
+                activity,
+                TestFileTypeLookup(),
+                contentLock,
+                root,
+                listedDir,
+                queryOptions,
+                environment.state,
+                observerManagerFactory = { ctx, userId, observer ->
+                    ObserverRegistrationManager(ctx, userId, observer).apply {
+                        resolverWrapper = fakeResolver
+                    }
+                },
+            )
         }
     }
 }
