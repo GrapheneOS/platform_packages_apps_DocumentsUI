@@ -206,14 +206,15 @@ open class PeekFragment : Fragment() {
             when {
                 isWebViewSupported(docInfo.mimeType) ->
                     WebViewTypeHandler(previewFrame!!, lifecycleScope)
-                docInfo.mimeType.startsWith("image/") -> ImageTypeHandler(previewFrame!!)
+                docInfo.mimeType.startsWith("image/") ->
+                    ImageTypeHandler(previewFrame!!, lifecycleScope)
                 docInfo.mimeType.startsWith("audio/") or docInfo.mimeType.startsWith("video/") ->
-                    AudioAndVideoTypeHandler(previewFrame!!)
+                    AudioAndVideoTypeHandler(previewFrame!!, lifecycleScope)
                 docInfo.mimeType.startsWith("application/pdf") &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                     SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13 ->
-                    PdfTypeHandler(previewFrame!!, childFragmentManager)
-                else -> UnsupportedFileTypeHandler(previewFrame!!)
+                    PdfTypeHandler(previewFrame!!, childFragmentManager, lifecycleScope)
+                else -> UnsupportedFileTypeHandler(previewFrame!!, lifecycleScope)
             }.apply { renderFile(docInfo) }
         metadataSheetController?.accept(docInfo)
     }

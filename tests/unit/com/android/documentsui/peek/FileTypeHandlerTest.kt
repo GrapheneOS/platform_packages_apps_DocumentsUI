@@ -16,12 +16,16 @@
 
 package com.android.documentsui.peek
 
+import android.content.ContentResolver
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
+import android.provider.DocumentsContract
+import android.util.Size
 import android.view.ContextThemeWrapper
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -52,7 +56,9 @@ import com.android.documentsui.util.Material3Config.Companion.getRes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import org.hamcrest.Matcher
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -81,6 +87,7 @@ class FileTypeHandlerTest {
 
     private lateinit var context: Context
     private lateinit var parentFrame: FrameLayout
+    private lateinit var scope: CoroutineScope
 
     @Before
     fun setUp() {
@@ -90,12 +97,18 @@ class FileTypeHandlerTest {
                 getRes(R.style.DocumentsDefaultTheme),
             )
         parentFrame = FrameLayout(context)
+        scope = CoroutineScope(Dispatchers.Main + Job())
+    }
+
+    @After
+    fun tearDown() {
+        scope.cancel()
     }
 
     @Test
     @UiThreadTest
     fun testUnsupportedFileTypeHandler_renderAndClear() {
-        val handler = UnsupportedFileTypeHandler(parentFrame)
+        val handler = UnsupportedFileTypeHandler(parentFrame, scope)
         // Render the "No preview" view
         handler.renderFile(/* doc= */ null)
         assertEquals(1, parentFrame.childCount)
@@ -116,7 +129,7 @@ class FileTypeHandlerTest {
                 mimeType = "image/jpeg"
                 derivedUri = Uri.parse("content://com.android.documentsui/document/test")
             }
-        val handler = ImageTypeHandler(parentFrame)
+        val handler = ImageTypeHandler(parentFrame, scope)
 
         // Render the file
         handler.renderFile(docInfo)
@@ -138,7 +151,7 @@ class FileTypeHandlerTest {
                 mimeType = "video/mp4"
                 derivedUri = Uri.parse("content://com.android.documentsui/document/test")
             }
-        val handler = AudioAndVideoTypeHandler(parentFrame)
+        val handler = AudioAndVideoTypeHandler(parentFrame, scope)
 
         // Render the file
         handler.renderFile(docInfo)
@@ -167,7 +180,7 @@ class FileTypeHandlerTest {
         `when`(mockFt.remove(any(Fragment::class.java))).thenReturn(mockFt)
 
         val handler =
-            object : PdfTypeHandler(parentFrame, mockFm) {
+            object : PdfTypeHandler(parentFrame, mockFm, scope) {
                 val pdfUri = TestEventListener<Uri?>()
 
                 override fun setPdfUri(uri: Uri?) {
@@ -210,7 +223,7 @@ class FileTypeHandlerTest {
                 derivedUri = Uri.parse("content://com.android.documentsui/document/test")
             }
 
-        val handler = WebViewTypeHandler(parentFrame, CoroutineScope(Dispatchers.Main + Job()))
+        val handler = WebViewTypeHandler(parentFrame, scope)
 
         // Render the file
         handler.renderFile(docInfo)
@@ -235,7 +248,7 @@ class FileTypeHandlerTest {
                 derivedUri = Uri.parse("content://com.android.documentsui/document/test")
             }
 
-        val handler = WebViewTypeHandler(parentFrame, CoroutineScope(Dispatchers.Main + Job()))
+        val handler = WebViewTypeHandler(parentFrame, scope)
 
         // Render the file
         handler.renderFile(docInfo)
@@ -262,7 +275,7 @@ class FileTypeHandlerTest {
                 derivedUri = Uri.parse("content://com.android.documentsui/document/test")
             }
 
-        val handler = WebViewTypeHandler(parentFrame, CoroutineScope(Dispatchers.Main + Job()))
+        val handler = WebViewTypeHandler(parentFrame, scope)
 
         // Render the file on the UI thread
         InstrumentationRegistry.getInstrumentation().runOnMainSync { handler.renderFile(docInfo) }
@@ -320,7 +333,7 @@ class FileTypeHandlerTest {
                 derivedUri = Uri.parse("content://com.android.documentsui/document/test")
             }
 
-        val handler = WebViewTypeHandler(parentFrame, CoroutineScope(Dispatchers.Main + Job()))
+        val handler = WebViewTypeHandler(parentFrame, scope)
 
         // Render the file
         handler.renderFile(docInfo)
@@ -353,5 +366,85 @@ class FileTypeHandlerTest {
         val motionEvent = MotionEvent.obtain(0, 0, MotionEvent.ACTION_HOVER_MOVE, 0f, 0f, 0)
         val defaultIcon = PointerIcon.getSystemIcon(context, PointerIcon.TYPE_DEFAULT)
         assertEquals(defaultIcon, webView.onResolvePointerIcon(motionEvent, 0))
+    }
+
+    @Test
+    fun testUnsupportedFileTypeHandler_thumbnailFallbackSuccess() {
+        val mockResolver = mock(ContentResolver::class.java)
+        val testContext =
+            object :
+                ContextThemeWrapper(
+                    InstrumentationRegistry.getInstrumentation().targetContext,
+                    getRes(R.style.DocumentsDefaultTheme),
+                ) {
+                override fun getContentResolver(): ContentResolver {
+                    return mockResolver
+                }
+            }
+
+        val docInfo =
+            DocumentInfo().apply {
+                displayName = "Google Doc"
+                mimeType = "application/vnd.google-apps.document"
+                derivedUri = Uri.parse("content://com.android.documentsui/document/test")
+                flags = DocumentsContract.Document.FLAG_SUPPORTS_THUMBNAIL
+            }
+
+        val bitmap = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+        `when`(mockResolver.loadThumbnail(eq(docInfo.derivedUri!!), any(Size::class.java), any()))
+            .thenReturn(bitmap)
+
+        val localParentFrame = FrameLayout(testContext)
+        val handler = UnsupportedFileTypeHandler(localParentFrame, scope)
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { handler.renderFile(docInfo) }
+
+        // Wait up to 2 seconds for the ImageView with correct contentDescription to exist
+        waitUntilExists(
+            localParentFrame,
+            hasDescendant(
+                withContentDescription(
+                    testContext.getString(R.string.a11y_peek_image_preview, docInfo.displayName)
+                )
+            ),
+        )
+    }
+
+    @Test
+    fun testUnsupportedFileTypeHandler_thumbnailFallbackFailure() {
+        val mockResolver = mock(ContentResolver::class.java)
+        val testContext =
+            object :
+                ContextThemeWrapper(
+                    InstrumentationRegistry.getInstrumentation().targetContext,
+                    getRes(R.style.DocumentsDefaultTheme),
+                ) {
+                override fun getContentResolver(): ContentResolver {
+                    return mockResolver
+                }
+            }
+
+        val docInfo =
+            DocumentInfo().apply {
+                displayName = "Google Doc"
+                mimeType = "application/vnd.google-apps.document"
+                derivedUri = Uri.parse("content://com.android.documentsui/document/test")
+                flags = DocumentsContract.Document.FLAG_SUPPORTS_THUMBNAIL
+            }
+
+        // Stub to throw exception on thumbnail load
+        `when`(mockResolver.loadThumbnail(eq(docInfo.derivedUri!!), any(Size::class.java), any()))
+            .thenThrow(RuntimeException("Thumbnail load failure"))
+
+        val localParentFrame = FrameLayout(testContext)
+        val handler = UnsupportedFileTypeHandler(localParentFrame, scope)
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { handler.renderFile(docInfo) }
+
+        // Wait for it to fall back to the "No preview" screen
+        waitUntilExists(
+            localParentFrame,
+            hasDescendant(withContentDescription(testContext.getString(R.string.peek_no_preview))),
+        )
     }
 }

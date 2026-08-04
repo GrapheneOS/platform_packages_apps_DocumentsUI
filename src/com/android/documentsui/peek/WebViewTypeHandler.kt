@@ -38,8 +38,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** File type handler for Web and Text files that can be rendered inside a WebView. */
-class WebViewTypeHandler(previewFrame: FrameLayout, private val coroutineScope: CoroutineScope) :
-    FileTypeHandler(previewFrame) {
+class WebViewTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineScope) :
+    FileTypeHandler(previewFrame, coroutineScope) {
 
     companion object {
         private const val TAG = "WebViewTypeHandler"
@@ -51,7 +51,7 @@ class WebViewTypeHandler(previewFrame: FrameLayout, private val coroutineScope: 
     override fun renderFile(doc: DocumentInfo?) {
         if (doc == null) {
             Log.i(TAG, "No document provided to render file.")
-            onRenderFailed()
+            onRenderFailed(null)
             return
         }
 
@@ -188,7 +188,7 @@ class WebViewTypeHandler(previewFrame: FrameLayout, private val coroutineScope: 
                     it.destroy()
                     webView = null
                 }
-                onRenderFailed()
+                onRenderFailed(doc)
             }
         }
     }

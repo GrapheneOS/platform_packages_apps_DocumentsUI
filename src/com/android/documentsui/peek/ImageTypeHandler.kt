@@ -29,15 +29,18 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.load.engine.GlideException
 import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
+import kotlinx.coroutines.CoroutineScope
 
 /** File type handler for images. */
-class ImageTypeHandler(previewFrame: FrameLayout) : FileTypeHandler(previewFrame) {
+class ImageTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineScope) :
+    FileTypeHandler(previewFrame, coroutineScope) {
     companion object {
         private const val TAG = "ImageTypeHandler"
     }
 
     // Keep a reference to the displayed ImageView, for cleanup purpose.
     private var imageView: ImageView? = null
+    private var docInfo: DocumentInfo? = null
 
     private val glideRequestListener =
         object : RequestListener<Drawable> {
@@ -52,7 +55,7 @@ class ImageTypeHandler(previewFrame: FrameLayout) : FileTypeHandler(previewFrame
                 imageView = null
                 previewFrame.removeAllViews()
                 // Display default "No preview available" screen.
-                onRenderFailed()
+                onRenderFailed(docInfo)
                 // Return false to indicate the target hasn't been modified by the listener.
                 return false
             }
@@ -72,9 +75,10 @@ class ImageTypeHandler(previewFrame: FrameLayout) : FileTypeHandler(previewFrame
     override fun renderFile(doc: DocumentInfo?) {
         if (doc == null) {
             Log.i(TAG, "No document provided to render file for ImageTypeHandler.")
-            onRenderFailed()
+            onRenderFailed(null)
             return
         }
+        docInfo = doc
         imageView =
             ImageView(previewFrame.context).apply {
                 layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
