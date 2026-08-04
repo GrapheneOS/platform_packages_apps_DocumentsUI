@@ -104,7 +104,9 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
 
         @JvmStatic
         fun isObserveUriEnabled(): Boolean {
-            return getInstance().overrides.getOrDefault(Flags.FLAG_OBSERVE_URI, Flags.observeUri())
+            val flag =
+                getInstance().overrides.getOrDefault(Flags.FLAG_OBSERVE_URI, Flags.observeUri())
+            return flag && isSearchV2Enabled()
         }
 
         @JvmStatic
