@@ -598,7 +598,7 @@ class SingleProviderSearchLoaderTest : BaseLoaderTest() {
     }
 
     @Test
-    @EnableFlags(FLAG_OBSERVE_URI)
+    @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
     fun testObservesAfterLoadFinished_withNotificationUri() {
         environment.mockProviders[root.authority]?.enableNotificationUriOnCursors(fakeResolver)
         val loader = createTestLoader()
@@ -639,7 +639,7 @@ class SingleProviderSearchLoaderTest : BaseLoaderTest() {
     }
 
     @Test
-    @EnableFlags(FLAG_OBSERVE_URI)
+    @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
     fun testObserves_afterCancellationAndStartLoading_withNotificationUri() {
         environment.mockProviders[root.authority]?.enableNotificationUriOnCursors(fakeResolver)
         val loader = createTestLoader()
@@ -692,7 +692,7 @@ class SingleProviderSearchLoaderTest : BaseLoaderTest() {
     }
 
     @Test
-    @EnableFlags(FLAG_OBSERVE_URI)
+    @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
     fun testStopsObservingAfterReset_withNotificationUri() {
         environment.mockProviders[root.authority]?.enableNotificationUriOnCursors(fakeResolver)
         val loader = createTestLoader()
