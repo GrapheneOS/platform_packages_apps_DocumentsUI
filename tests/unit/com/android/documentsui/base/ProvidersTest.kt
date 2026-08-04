@@ -93,4 +93,12 @@ class ProvidersTest {
         assertFalse(isSameProvider(null, "scheme://authority/1".toUri()))
         assertFalse(isSameProvider(null, null))
     }
+
+    @Test
+    fun testIsSystemProvider() {
+        assertTrue(Providers.isSystemProvider(null)) // Recents / Bin
+        assertTrue(Providers.isSystemProvider(Providers.AUTHORITY_STORAGE))
+        assertTrue(Providers.isSystemProvider("com.android.documentsui.testprovider"))
+        assertFalse(Providers.isSystemProvider("com.thirdparty.provider"))
+    }
 }

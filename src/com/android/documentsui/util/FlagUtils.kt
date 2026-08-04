@@ -18,7 +18,6 @@ package com.android.documentsui.util
 
 import android.content.flags.Flags.enableContentProviderClientAnrOnCancel
 import android.provider.Flags.enableDocumentsproviderSearchByDocumentApi
-import android.provider.Flags.enableFlagUnmountable
 import android.util.Log
 import com.android.documentsui.flags.Flags
 import com.android.modules.utils.build.SdkLevel
@@ -502,7 +501,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 getInstance()
                     .overrides
                     .getOrDefault(Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE, Flags.enableFlagUnmountable())
-            return flag && isUseMaterial3FlagEnabled() && enableFlagUnmountable()
+            return flag && isUseMaterial3FlagEnabled()
         }
     }
 

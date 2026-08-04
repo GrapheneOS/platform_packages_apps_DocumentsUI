@@ -27,8 +27,8 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.os.Build;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
@@ -182,6 +182,7 @@ public class ProvidersAccessTest {
     public void testMatchingRoots_ExcludesUnmountableFromPickers() throws Exception {
         RootInfo unmountable = new RootInfo();
         unmountable.userId = UserId.DEFAULT_USER;
+        unmountable.authority = Providers.AUTHORITY_STORAGE;
         unmountable.flags = DocumentsContract.Root.FLAG_UNMOUNTABLE;
         unmountable.derivedMimeTypes = new String[] {"*/*"};
         mRoots.add(unmountable);
@@ -202,6 +203,7 @@ public class ProvidersAccessTest {
     public void testMatchingRoots_IncludesUnmountableInBrowse() throws Exception {
         RootInfo unmountable = new RootInfo();
         unmountable.userId = UserId.DEFAULT_USER;
+        unmountable.authority = Providers.AUTHORITY_STORAGE;
         unmountable.flags = DocumentsContract.Root.FLAG_UNMOUNTABLE;
         unmountable.derivedMimeTypes = new String[] {"*/*"};
         mRoots.add(unmountable);
@@ -222,16 +224,92 @@ public class ProvidersAccessTest {
 
     @Test
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
-    @RequiresFlagsEnabled(FLAG_ENABLE_FLAG_UNMOUNTABLE)
-    @DisableFlags(Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE)
-    public void testMatchingRoots_ExcludesUnmountableWhenFlagDisabled() throws Exception {
+    @RequiresFlagsDisabled(FLAG_ENABLE_FLAG_UNMOUNTABLE)
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE})
+    public void testMatchingRoots_ExcludesUnmountableFromPickersWhenApiFlagDisabled()
+            throws Exception {
         RootInfo unmountable = new RootInfo();
         unmountable.userId = UserId.DEFAULT_USER;
+        unmountable.authority = Providers.AUTHORITY_STORAGE;
+        unmountable.flags = RootInfo.FLAG_UNMOUNTABLE;
+        unmountable.derivedMimeTypes = new String[] {"*/*"};
+        mRoots.add(unmountable);
+
+        mState.action = State.ACTION_OPEN; // Picker mode
+        mState.acceptMimes = new String[] {"*/*"};
+        List<RootInfo> matching = ProvidersAccess.getMatchingRoots(mRoots, mState);
+
+        for (RootInfo root : matching) {
+            assertFalse(root.isUnmountable());
+        }
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @RequiresFlagsDisabled(FLAG_ENABLE_FLAG_UNMOUNTABLE)
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE})
+    public void testMatchingRoots_IncludesUnmountableInBrowseWhenApiFlagDisabled()
+            throws Exception {
+        RootInfo unmountable = new RootInfo();
+        unmountable.userId = UserId.DEFAULT_USER;
+        unmountable.authority = Providers.AUTHORITY_STORAGE;
+        unmountable.flags = RootInfo.FLAG_UNMOUNTABLE;
+        unmountable.derivedMimeTypes = new String[] {"*/*"};
+        mRoots.add(unmountable);
+
+        mState.action = State.ACTION_BROWSE; // Files app mode
+        mState.acceptMimes = new String[] {"*/*"};
+        List<RootInfo> matching = ProvidersAccess.getMatchingRoots(mRoots, mState);
+
+        boolean found = false;
+        for (RootInfo root : matching) {
+            if (root.isUnmountable()) {
+                found = true;
+                break;
+            }
+        }
+        assertTrue("Unmountable root should be visible in ACTION_BROWSE", found);
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @RequiresFlagsDisabled(FLAG_ENABLE_FLAG_UNMOUNTABLE)
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE})
+    public void testMatchingRoots_IncludesUnmountableForNonSystemProviderWhenApiFlagDisabled()
+            throws Exception {
+        RootInfo unmountable = new RootInfo();
+        unmountable.userId = UserId.DEFAULT_USER;
+        unmountable.authority = "com.thirdparty.provider";
+        unmountable.flags = RootInfo.FLAG_UNMOUNTABLE;
+        unmountable.derivedMimeTypes = new String[] {"*/*"};
+        mRoots.add(unmountable);
+
+        mState.action = State.ACTION_OPEN; // Picker mode
+        mState.acceptMimes = new String[] {"*/*"};
+        List<RootInfo> matching = ProvidersAccess.getMatchingRoots(mRoots, mState);
+
+        assertTrue(
+                "Non-system unmountable root should NOT be excluded when API flag is disabled",
+                matching.contains(unmountable));
+        assertFalse(
+                "Non-system root should not be treated as unmountable when API flag is disabled",
+                unmountable.isUnmountable());
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.CINNAMON_BUN, codeName = "C")
+    @RequiresFlagsEnabled(FLAG_ENABLE_FLAG_UNMOUNTABLE)
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE})
+    public void testMatchingRoots_ExcludesUnmountableForNonSystemProviderWhenApiFlagEnabled()
+            throws Exception {
+        RootInfo unmountable = new RootInfo();
+        unmountable.userId = UserId.DEFAULT_USER;
+        unmountable.authority = "com.thirdparty.provider";
         unmountable.flags = DocumentsContract.Root.FLAG_UNMOUNTABLE;
         unmountable.derivedMimeTypes = new String[] {"*/*"};
         mRoots.add(unmountable);
 
-        mState.action = State.ACTION_BROWSE;
+        mState.action = State.ACTION_OPEN; // Picker mode
         mState.acceptMimes = new String[] {"*/*"};
         List<RootInfo> matching = ProvidersAccess.getMatchingRoots(mRoots, mState);
 
