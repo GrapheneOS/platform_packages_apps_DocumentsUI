@@ -246,6 +246,15 @@ class SearchOptionsController(private val container: View?) {
         return bundle
     }
 
+    private fun computeChipTextForLocation(context: Context): String {
+        return when (locationOption) {
+            SearchLocationOption.ROOT_FOLDER -> getRootFolderTextOrFallback(context)
+            SearchLocationOption.THIS_FOLDER -> getThisFolderTextOrFallback(context)
+            SearchLocationOption.EVERYWHERE ->
+                context.getString(R.string.search_location_everywhere)
+        }
+    }
+
     /**
      * Shows the search dropdown options bar. Before the dropdowns are made visible, their state and
      * text is adjusted based on the root set in the #setRoot() method (which must be called before
@@ -257,13 +266,7 @@ class SearchOptionsController(private val container: View?) {
         }
         // If the locationOption is the top folder, update the location trigger text.
         val chip = container.findViewById<Chip>(getRes(R.id.search_location_trigger))
-        if (chip != null) {
-            if (locationOption == SearchLocationOption.ROOT_FOLDER) {
-                chip.text = getRootFolderTextOrFallback(container.context)
-            } else if (locationOption == SearchLocationOption.THIS_FOLDER) {
-                chip.text = getThisFolderTextOrFallback(container.context)
-            }
-        }
+        chip?.text = computeChipTextForLocation(container.context)
         updateLastModifiedChip()
         val typeChip = container.findViewById<Chip>(getRes(R.id.search_file_type_trigger))
         if (typeChip != null) {

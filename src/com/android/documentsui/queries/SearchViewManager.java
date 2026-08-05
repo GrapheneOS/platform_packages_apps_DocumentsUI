@@ -17,10 +17,12 @@
 package com.android.documentsui.queries;
 
 import static com.android.documentsui.base.SharedMinimal.DEBUG;
+import static com.android.documentsui.base.State.ACTION_BROWSE;
 import static com.android.documentsui.base.State.ACTION_GET_CONTENT;
 import static com.android.documentsui.base.State.ACTION_OPEN;
 import static com.android.documentsui.base.State.ActionType;
 import static com.android.documentsui.util.FlagUtils.isIncludeRemoteRootsInRecentsEnabled;
+import static com.android.documentsui.util.FlagUtils.isLaunchSearchFromIntentEnabled;
 import static com.android.documentsui.util.FlagUtils.isSearchV2Enabled;
 import static com.android.documentsui.util.FlagUtils.isUseAllfilesRootForRecentsEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
@@ -187,15 +189,21 @@ public class SearchViewManager implements
     }
 
     /**
-     * Parse the query content from Intent. If the action is not {@link State#ACTION_GET_CONTENT} or
-     * {@link State#ACTION_OPEN}, don't perform search.
+     * Parse the query content from Intent. Only do this when: action is {@link
+     * State#ACTION_GET_CONTENT} or action is {@link State#ACTION_OPEN}, or action is {@link
+     * State#ACTION_BROWSE} and intent action is {@link Intent#ACTION_VIEW} (when everywhere search
+     * intent launch is enabled).
      *
      * @param intent the intent to parse.
      * @param action the action to check.
      * @return True, if get the query content from the intent. Otherwise, false.
      */
     public boolean parseQueryContentFromIntent(Intent intent, @ActionType int action) {
-        if (action == ACTION_OPEN || action == ACTION_GET_CONTENT) {
+        final boolean searchFromLauncher =
+                (isLaunchSearchFromIntentEnabled()
+                        && action == ACTION_BROWSE
+                        && Intent.ACTION_VIEW.equals(intent.getAction()));
+        if (action == ACTION_OPEN || action == ACTION_GET_CONTENT || searchFromLauncher) {
             final String queryString = intent.getStringExtra(Intent.EXTRA_CONTENT_QUERY);
             if (!TextUtils.isEmpty(queryString)) {
                 mQueryContentFromIntent = queryString;
@@ -203,6 +211,23 @@ public class SearchViewManager implements
             }
         }
         return false;
+    }
+
+    /** Initialize search options when launching search from intent. */
+    public void initializeSearchFromIntent() {
+        // Use setCurrentSearchInternal() so we don't trigger onSearchChanged() (which calls
+        // loadDocumentsForCurrentStack() to start the loader) prematurely before DirectoryFragment
+        // has initialized `mContentLock`, which is required by the loader. This essentially only
+        // set the search args and delay the actual search until DirectoryFragment is initialized.
+        setCurrentSearchInternal(mQueryContentFromIntent);
+        if (isSearching()) { // indicate if the search string is valid or not
+            if (mSearchOptionsController != null) {
+                mSearchOptionsController.onLocationSelected(
+                        SearchLocationOption.EVERYWHERE.getValue());
+                mSearchOptionsController.onLastModifiedSelected(
+                        LastModifiedOption.ANY_TIME.getValue());
+            }
+        }
     }
 
     /**
