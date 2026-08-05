@@ -24,6 +24,7 @@ import static android.provider.DocumentsContract.Root.FLAG_SUPPORTS_SEARCH;
 import static android.provider.Flags.FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API;
 
 import static com.android.documentsui.base.State.ACTION_GET_CONTENT;
+import static com.android.documentsui.flags.Flags.FLAG_LAUNCH_SEARCH_FROM_INTENT;
 import static com.android.documentsui.flags.Flags.FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 import static com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY;
@@ -32,6 +33,7 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static junit.framework.Assert.assertEquals;
 import static junit.framework.Assert.assertFalse;
+import static junit.framework.Assert.assertNull;
 import static junit.framework.Assert.assertTrue;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -75,6 +77,7 @@ import com.android.documentsui.base.DocumentStack;
 import com.android.documentsui.base.EventHandler;
 import com.android.documentsui.base.Providers;
 import com.android.documentsui.base.RootInfo;
+import com.android.documentsui.base.State;
 import com.android.documentsui.flags.Flags;
 import com.android.documentsui.queries.SearchViewManager.SearchManagerListener;
 import com.android.documentsui.rules.OverrideFlagsRule;
@@ -290,6 +293,49 @@ public final class SearchViewManagerTest {
 
         mSearchViewManager.parseQueryContentFromIntent(intent, ACTION_GET_CONTENT);
         assertEquals(queryString, mSearchViewManager.getQueryContentFromIntent());
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_LAUNCH_SEARCH_FROM_INTENT})
+    public void testParseQueryContent_parseSearchIntentFromLauncher() {
+        final String queryString = "query";
+        Intent intent = new Intent();
+        intent.setAction(Intent.ACTION_VIEW);
+        intent.putExtra(Intent.EXTRA_CONTENT_QUERY, queryString);
+
+        mSearchViewManager.parseQueryContentFromIntent(intent, State.ACTION_BROWSE);
+        assertEquals(queryString, mSearchViewManager.getQueryContentFromIntent());
+    }
+
+    @Test
+    @DisableFlags({FLAG_LAUNCH_SEARCH_FROM_INTENT})
+    public void testParseQueryContent_ignoreSearchIntentFromLauncher() {
+        final String queryString = "query";
+        Intent intent = new Intent();
+        intent.setAction(Intent.ACTION_VIEW);
+        intent.putExtra(Intent.EXTRA_CONTENT_QUERY, queryString);
+
+        mSearchViewManager.parseQueryContentFromIntent(intent, State.ACTION_BROWSE);
+        assertNull(mSearchViewManager.getQueryContentFromIntent());
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_LAUNCH_SEARCH_FROM_INTENT})
+    public void testInitializeSearchFromIntent() {
+        final String queryString = "query";
+        Intent intent = new Intent();
+        intent.setAction(Intent.ACTION_VIEW);
+        intent.putExtra(Intent.EXTRA_CONTENT_QUERY, queryString);
+        mSearchViewManager.parseQueryContentFromIntent(intent, State.ACTION_BROWSE);
+
+        mSearchViewManager.initializeSearchFromIntent();
+        assertEquals(queryString, mSearchViewManager.getCurrentSearch());
+
+        // Make sure SearchV2 dropdown options are visible so buildQueryArgs() uses them.
+        mSearchOptionsController.show();
+        final Bundle queryArgs = mSearchViewManager.buildQueryArgs();
+        // With ANY_TIME set, QUERY_ARG_LAST_MODIFIED_AFTER must be ABSENT.
+        assertFalse(queryArgs.containsKey(QUERY_ARG_LAST_MODIFIED_AFTER));
     }
 
     @Test

@@ -36,6 +36,7 @@ import static com.android.documentsui.conditions.HasChildCountCondition.hasNoChi
 import static com.android.documentsui.conditions.HasChildCountCondition.hasOneChild;
 import static com.android.documentsui.flags.Flags.FLAG_DESKTOP_UX_PHASE_2_RO;
 import static com.android.documentsui.flags.Flags.FLAG_HIDE_NON_SEARCH_CHIPS;
+import static com.android.documentsui.flags.Flags.FLAG_LAUNCH_SEARCH_FROM_INTENT;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 import static com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY;
 import static com.android.documentsui.flags.Flags.FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS;
@@ -49,6 +50,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import android.content.Intent;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
@@ -61,6 +63,7 @@ import android.provider.Settings;
 import android.view.KeyEvent;
 import android.view.View;
 
+import androidx.test.core.app.ActivityScenario;
 import androidx.test.espresso.Espresso;
 import androidx.test.espresso.matcher.ViewMatchers;
 import androidx.test.filters.LargeTest;
@@ -490,6 +493,51 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
                                 allOf(
                                         isDisplayed(),
                                         withText(R.string.search_last_modified_any_time))));
+    }
+
+    @Test
+    @EnableFlags({FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_LAUNCH_SEARCH_FROM_INTENT})
+    public void testSearchEverywhereIntentLaunch() throws Exception {
+        // Close the default activity launched by setUp().
+        if (mActivityScenario != null) {
+            mActivityScenario.close();
+        }
+
+        // Create custom Everywhere search intent.
+        final String searchQuery = "file1";
+        Intent intent = new Intent(context, FilesActivity.class);
+        // FilesActivity sets action to ACTION_BROWSE internally in includeState(State).
+        intent.setAction(Intent.ACTION_VIEW);
+        intent.putExtra(Intent.EXTRA_CONTENT_QUERY, searchQuery);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK);
+
+        // Relaunch the Activity with the custom intent.
+        mActivityScenario = ActivityScenario.launch(intent);
+
+        // There's no title showing during search when not with docked search bar (due to the
+        // expanded search bar).
+        if (bots.search.showsDockedSearch()) {
+            bots.main.waitForWindowTitle(context.getString(R.string.search_results));
+        }
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1);
+
+        // Verify that the search query is pre-filled in the search input box.
+        bots.search.assertInputEquals(searchQuery);
+
+        // Verify that the Search V2 location trigger shows "Everywhere".
+        bots.search
+                .findDropdownTrigger(R.id.search_location_trigger)
+                .check(matches(withText(R.string.search_location_everywhere)));
+
+        // Verify that the Last Modified trigger shows "Any time".
+        bots.search
+                .findDropdownTrigger(R.id.search_last_modified_trigger)
+                .check(matches(withText(R.string.search_last_modified_any_time)));
+
+        // Verify that the search results are actually displayed in the list.
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_1);
+        bots.directory.waitForDocument(TestFilesRule.FILE_NAME_2);
+        bots.directory.assertDocumentsCountOnList(true, 2);
     }
 
     @Test

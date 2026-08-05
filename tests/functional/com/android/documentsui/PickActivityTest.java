@@ -352,7 +352,20 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
     @DesktopTest(cujs = {"b/434068578"})
     @Test
     @EnableFlags({Flags.FLAG_USE_MATERIAL3})
-    public void testPickFilesFragment_ActionGetContent_MultiFiles() throws Exception {
+    public void testPickFilesFragment_ActionGetContent_MultiFiles_ConfirmByMouse()
+            throws Exception {
+        doTestPickFilesFragment_ActionGetContent_MultiFiles(false);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3})
+    public void testPickFilesFragment_ActionGetContent_MultiFiles_ConfirmByKeyboard()
+            throws Exception {
+        doTestPickFilesFragment_ActionGetContent_MultiFiles(true);
+    }
+
+    private void doTestPickFilesFragment_ActionGetContent_MultiFiles(boolean confirmByKeyboard)
+            throws Exception {
         // Close the existing activity first because we need a different intent.
         mActivityScenario.close();
         // Wait some time before launching the new activity to make it more stable.
@@ -390,8 +403,12 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
         // Select the files again and click the Select button to pick the selected files.
         bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
         bots.directory.selectDocument(TestFilesRule.FILE_NAME_2, 2);
-        bots.picker.checkPickButtonEnabled();
-        bots.picker.clickPickButton();
+        if (confirmByKeyboard) {
+            bots.keyboard.pressKey(KeyEvent.KEYCODE_ENTER);
+        } else {
+            bots.picker.checkPickButtonEnabled();
+            bots.picker.clickPickButton();
+        }
         SystemClock.sleep(3000);
 
         // Check that the files were picked.

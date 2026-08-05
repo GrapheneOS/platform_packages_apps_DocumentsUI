@@ -231,6 +231,12 @@ public class AbstractActionHandlerTest {
             }
 
             @Override
+            public boolean openMultipleItems(
+                    Iterable<String> selectionKeys, @ViewType int type, @ViewType int fallback) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
             public void initLocation(Intent intent) {
                 throw new UnsupportedOperationException();
             }

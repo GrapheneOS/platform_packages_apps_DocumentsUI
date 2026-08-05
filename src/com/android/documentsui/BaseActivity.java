@@ -25,6 +25,7 @@ import static com.android.documentsui.flags.Flags.usePeekPreviewRo;
 import static com.android.documentsui.util.FlagUtils.isDesktopUxPhase2FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isGetInfoDialogEnabled;
 import static com.android.documentsui.util.FlagUtils.isHomeScreenFilesFlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isLaunchSearchFromIntentEnabled;
 import static com.android.documentsui.util.FlagUtils.isSearchV2Enabled;
 import static com.android.documentsui.util.FlagUtils.isUseCustomMenuEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseFileSummaryEnabled;
@@ -1249,7 +1250,18 @@ public abstract class BaseActivity
         // only set the query content in the first launch
         if (mHasQueryContentFromIntent) {
             mHasQueryContentFromIntent = false;
-            mSearchManager.setCurrentSearch(mSearchManager.getQueryContentFromIntent());
+            if (isLaunchSearchFromIntentEnabled()) {
+                // Normally setCurrentRoot() is called when the loader starts, which resets the
+                // search location and last modified option (via setSearchableLocation()). Given we
+                // set these 2 options inside the below initializeSearchFromIntent(), we don't want
+                // setCurrentRoot() to override them. Once we set the current root here, when the
+                // loader starts and try to set root again, it will be skipped because current root
+                // is already set, preventing the search options from being overridden unexpectedly.
+                mSearchManager.setCurrentRoot(mState.stack);
+                mSearchManager.initializeSearchFromIntent();
+            } else {
+                mSearchManager.setCurrentSearch(mSearchManager.getQueryContentFromIntent());
+            }
         }
         refreshCurrentRootAndDirectoryWithoutSearch(anim);
     }

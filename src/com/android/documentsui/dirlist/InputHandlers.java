@@ -92,6 +92,7 @@ final class InputHandlers {
                                     return true;
                                 }
 
+                                int fallback = VIEW_TYPE_PREVIEW;
                                 // This was reverted as desktop file handling was rolling out until
                                 // we have default file opening apps out-of-the box.
                                 // Since the default file opening app uses a build flag, we're using
@@ -99,11 +100,32 @@ final class InputHandlers {
                                 // the revert^2.
                                 if (isDesktopFileHandlingFlagEnabled()
                                         && isUseNewOpenWithEnabled()) {
-                                    return mActions.openItem(
-                                            item, VIEW_TYPE_REGULAR, VIEW_TYPE_NONE);
+                                    fallback = VIEW_TYPE_NONE;
                                 }
-                                return mActions.openItem(
-                                        item, VIEW_TYPE_REGULAR, VIEW_TYPE_PREVIEW);
+
+                                return mActions.openItem(item, VIEW_TYPE_REGULAR, fallback);
+                        }
+
+                        return false;
+                    }
+
+                    public boolean onMultipleItemsActivated(Iterable<String> items, KeyEvent e) {
+                        if (isUseMaterial3FlagEnabled() && !e.hasNoModifiers()) {
+                            return false;
+                        }
+
+                        switch (e.getKeyCode()) {
+                            case KeyEvent.KEYCODE_ENTER:
+                            case KeyEvent.KEYCODE_DPAD_CENTER:
+                            case KeyEvent.KEYCODE_BUTTON_A:
+                                int fallback = VIEW_TYPE_PREVIEW;
+                                if (isDesktopFileHandlingFlagEnabled()
+                                        && isUseNewOpenWithEnabled()) {
+                                    fallback = VIEW_TYPE_NONE;
+                                }
+
+                                return mActions.openMultipleItems(
+                                        items, VIEW_TYPE_REGULAR, fallback);
                         }
 
                         return false;
