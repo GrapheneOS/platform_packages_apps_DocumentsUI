@@ -38,15 +38,16 @@ abstract class FileTypeHandler(
     companion object {
         private const val TAG = "FileTypeHandler"
         private const val THUMBNAIL_MAX_SIDE_PX = 1024
+        private const val TRASH_DIRECTORY_NAME = ".trash-storage"
     }
 
-    private var job: Job? = null
+    private var thumbnailJob: Job? = null
 
     abstract fun renderFile(doc: DocumentInfo?)
 
     open fun clear() {
-        job?.cancel()
-        job = null
+        thumbnailJob?.cancel()
+        thumbnailJob = null
         previewFrame.removeAllViews()
     }
 
@@ -59,9 +60,8 @@ abstract class FileTypeHandler(
     }
 
     private fun loadThumbnailFallback(doc: DocumentInfo) {
-        job?.cancel()
-
-        job = coroutineScope.launch {
+        thumbnailJob?.cancel()
+        thumbnailJob = coroutineScope.launch {
             val size = Size(THUMBNAIL_MAX_SIDE_PX, THUMBNAIL_MAX_SIDE_PX)
             val bitmap =
                 withContext(Dispatchers.IO) {
@@ -77,6 +77,7 @@ abstract class FileTypeHandler(
                     }
                 }
             if (bitmap != null) {
+                // Use ImageView to load the thumbnail of the document.
                 val view =
                     ImageView(previewFrame.context).apply {
                         layoutParams =

@@ -26,14 +26,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.documentsui.R
-import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_USE_PEEK_PREVIEW_RO
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.util.Material3Config.Companion.getRes
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -45,12 +42,10 @@ import org.junit.runner.RunWith
 @RequiresFlagsEnabled(FLAG_USE_PEEK_PREVIEW_RO)
 @RunWith(AndroidJUnit4::class)
 class MetadataViewTest {
-    @get:Rule
-    val setFlags = OverrideFlagsRule()
+    @get:Rule val setFlags = OverrideFlagsRule()
 
     // TODO(b/433858983): Remove CheckFlagsRule once peek is overridable in FlagUtils.
-    @get:Rule
-    val checkFlags = DeviceFlagsValueProvider.createCheckFlagsRule()
+    @get:Rule val checkFlags = DeviceFlagsValueProvider.createCheckFlagsRule()
 
     private lateinit var context: Context
 
@@ -60,22 +55,24 @@ class MetadataViewTest {
         context =
             ContextThemeWrapper(
                 InstrumentationRegistry.getInstrumentation().targetContext,
-                getRes(R.style.DocumentsDefaultTheme))
+                getRes(R.style.DocumentsDefaultTheme),
+            )
     }
 
     @Test
     fun testAcceptValidMetadata() {
         val metadataView = MetadataView(context, PeekViewModel())
-        val docInfo = DocumentInfo()
-        docInfo.displayName = "IMG_1234.jpg"
-        docInfo.mimeType = "image/jpeg"
-        docInfo.size = 757 * 1000L // 757 KB
-        docInfo.lastModified = 1726359000000L // UTC: September 15, 2024, 12:10:00 AM
+        val baseMetadata =
+            mapOf(
+                context.getString(R.string.peek_metadata_type) to "JPEG image",
+                context.getString(R.string.peek_metadata_size) to "757 kB",
+                context.getString(R.string.peek_metadata_date_modified) to "September 15, 2024",
+            )
         var metadataItemCount = 0
         val metadataContentView =
             metadataView.findViewById<LinearLayout>(R.id.peek_metadata_content)
 
-        metadataView.accept(docInfo)
+        metadataView.accept(baseMetadata, emptyMap())
         for (i in 0 until metadataContentView.childCount) {
             val child = metadataContentView.getChildAt(i)
             if (child is MetadataItemView) {
@@ -86,84 +83,131 @@ class MetadataViewTest {
                     context.resources.getString(R.string.peek_metadata_size) ->
                         assertEquals("757 kB", valueView.text)
                     context.resources.getString(R.string.peek_metadata_type) ->
-                        assertTrue(
-                            valueView.text == "JPG image" ||
-                                valueView.text == "JPEG image" ||
-                                valueView.text == "JPEG"
-                        )
+                        assertEquals("JPEG image", valueView.text)
                     context.resources.getString(R.string.peek_metadata_date_modified) ->
-                        assertTrue(valueView.text.contains("September"))
+                        assertEquals("September 15, 2024", valueView.text)
                     else -> error("Unexpected metadata item title: ${titleView.text}")
                 }
             }
         }
-        assertEquals(metadataItemCount, 3)
-    }
-
-    @Test
-    fun testAcceptInvalidMetadata() {
-        val metadataView = MetadataView(context, PeekViewModel())
-        val docInfo = DocumentInfo()
-        docInfo.displayName = ""
-        docInfo.mimeType = "application/jpeg"
-        docInfo.size = -1L
-        docInfo.lastModified = -1L
-        var metadataItemCount = 0
-        val metadataContentView =
-            metadataView.findViewById<LinearLayout>(R.id.peek_metadata_content)
-
-        metadataView.accept(docInfo)
-        for (i in 0 until metadataContentView.childCount) {
-            val child = metadataContentView.getChildAt(i)
-            if (child is MetadataItemView) {
-                ++metadataItemCount
-                val titleView = child.findViewById<TextView>(R.id.peek_item_title)
-                val valueView = child.findViewById<TextView>(R.id.peek_item_value)
-                when (titleView.text) {
-                    context.resources.getString(R.string.peek_metadata_size) ->
-                        assertEquals("-1 B", valueView.text)
-                    context.resources.getString(R.string.peek_metadata_type) ->
-                        assertEquals("File", valueView.text)
-                    context.resources.getString(R.string.peek_metadata_date_modified) ->
-                        assertFalse(valueView.text.isEmpty()) // Interpreted as 1ms before 1970.
-                    else -> error("Unexpected metadata item title: ${titleView.text}")
-                }
-            }
-        }
-        assertEquals(metadataItemCount, 3)
+        assertEquals(3, metadataItemCount)
     }
 
     @Test
     fun testClearMetadata() {
         val metadataView = MetadataView(context, PeekViewModel())
-        val docInfo = DocumentInfo()
-        docInfo.displayName = "IMG_1234.jpg"
-        docInfo.mimeType = "image/jpeg"
-        docInfo.size = 757 * 1000L
-        docInfo.lastModified = 1726359000000L
+        val baseMetadata = mapOf(context.getString(R.string.peek_metadata_type) to "JPEG image")
         var metadataItemCount = 0
         val metadataContentView =
             metadataView.findViewById<LinearLayout>(R.id.peek_metadata_content)
 
-        metadataView.accept(docInfo)
+        metadataView.accept(baseMetadata, emptyMap())
         metadataView.clear()
+        for (i in 0 until metadataContentView.childCount) {
+            val child = metadataContentView.getChildAt(i)
+            if (child is MetadataItemView) {
+                ++metadataItemCount
+            }
+        }
+        assertEquals(0, metadataItemCount)
+    }
+
+    @Test
+    fun testAcceptWithSummary() {
+        val metadataView = MetadataView(context, PeekViewModel())
+        val baseMetadata =
+            mapOf(
+                context.getString(R.string.peek_metadata_description) to
+                    "This is a test file summary."
+            )
+
+        val metadataContentView =
+            metadataView.findViewById<LinearLayout>(R.id.peek_metadata_content)
+
+        metadataView.accept(baseMetadata, emptyMap())
+
+        var metadataItemCount = 0
+        val itemsMap = mutableMapOf<String, String>()
         for (i in 0 until metadataContentView.childCount) {
             val child = metadataContentView.getChildAt(i)
             if (child is MetadataItemView) {
                 ++metadataItemCount
                 val titleView = child.findViewById<TextView>(R.id.peek_item_title)
                 val valueView = child.findViewById<TextView>(R.id.peek_item_value)
-                when (titleView.text) {
-                    context.resources.getString(R.string.peek_metadata_size) ->
-                        assertTrue(valueView.text.isEmpty())
-                    context.resources.getString(R.string.peek_metadata_type) ->
-                        assertTrue(valueView.text.isEmpty())
-                    context.resources.getString(R.string.peek_metadata_date_modified) ->
-                        assertTrue(valueView.text.isEmpty())
-                    else -> error("Unexpected metadata item title: ${titleView.text}")
+                itemsMap[titleView.text.toString()] = valueView.text.toString()
+            }
+        }
+        assertEquals(1, metadataItemCount)
+        assertEquals(
+            "This is a test file summary.",
+            itemsMap[context.resources.getString(R.string.peek_metadata_description)],
+        )
+    }
+
+    @Test
+    fun testAcceptWithDebugMetadata() {
+        val metadataView = MetadataView(context, PeekViewModel())
+        val generalMetadata = mapOf(context.getString(R.string.peek_metadata_type) to "JPEG image")
+        val debugMetadata = mapOf(context.getString(R.string.debug_document_id) to "doc_123")
+        val metadataContentView =
+            metadataView.findViewById<LinearLayout>(R.id.peek_metadata_content)
+
+        metadataView.accept(generalMetadata, debugMetadata)
+
+        var metadataItemCount = 0
+        var generalHeaderCount = 0
+        var debugHeaderCount = 0
+        val itemsMap = mutableMapOf<String, String>()
+
+        for (i in 0 until metadataContentView.childCount) {
+            val child = metadataContentView.getChildAt(i)
+            if (child is MetadataItemView) {
+                ++metadataItemCount
+                val titleView = child.findViewById<TextView>(R.id.peek_item_title)
+                val valueView = child.findViewById<TextView>(R.id.peek_item_value)
+                itemsMap[titleView.text.toString()] = valueView.text.toString()
+            } else if (child is TextView) {
+                if (child.text == context.getString(R.string.peek_metadata_general_info_title)) {
+                    ++generalHeaderCount
+                } else if (child.text == context.getString(R.string.inspector_debug_section)) {
+                    ++debugHeaderCount
                 }
             }
         }
-        assertEquals(metadataItemCount, 3)
+        assertEquals(2, metadataItemCount)
+        assertEquals(1, generalHeaderCount)
+        assertEquals(1, debugHeaderCount)
+        assertEquals("JPEG image", itemsMap[context.getString(R.string.peek_metadata_type)])
+        assertEquals("doc_123", itemsMap[context.getString(R.string.debug_document_id)])
+    }
+
+    @Test
+    fun testAcceptWithoutDebugMetadata() {
+        val metadataView = MetadataView(context, PeekViewModel())
+        val generalMetadata = mapOf(context.getString(R.string.peek_metadata_type) to "JPEG image")
+        val metadataContentView =
+            metadataView.findViewById<LinearLayout>(R.id.peek_metadata_content)
+
+        metadataView.accept(generalMetadata, emptyMap())
+
+        var metadataItemCount = 0
+        var generalHeaderCount = 0
+        var debugHeaderCount = 0
+
+        for (i in 0 until metadataContentView.childCount) {
+            val child = metadataContentView.getChildAt(i)
+            if (child is MetadataItemView) {
+                ++metadataItemCount
+            } else if (child is TextView) {
+                if (child.text == context.getString(R.string.peek_metadata_general_info_title)) {
+                    ++generalHeaderCount
+                } else if (child.text == context.getString(R.string.inspector_debug_section)) {
+                    ++debugHeaderCount
+                }
+            }
+        }
+        assertEquals(1, metadataItemCount)
+        assertEquals(1, generalHeaderCount)
+        assertEquals(0, debugHeaderCount)
     }
 }

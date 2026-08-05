@@ -135,4 +135,8 @@
     <!-- String label for developer/debug file details, specifying that a file is writable. -->
     <string name="debug_supports_write" translatable="false">Supports write</string>
 
+    <!-- Metadata label for the location where the file is stored. -->
+    <string name="metadata_file_location">File location</string>
+    <!-- Metadata label for the original location of a file that is in the trash. -->
+    <string name="metadata_original_location">Original location</string>
 </resources>
