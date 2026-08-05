@@ -264,6 +264,12 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
         return result;
     }
 
+    @Override
+    public boolean openMultipleItems(
+            Iterable<String> selectionKeys, @ViewType int type, @ViewType int fallback) {
+        return false;
+    }
+
     // TODO: Make this private and make tests call openDocument(DocumentDetails, int, int) instead.
     @VisibleForTesting
     public boolean openDocument(DocumentInfo doc, @ViewType int type, @ViewType int fallback) {

@@ -76,6 +76,7 @@ import com.android.documentsui.util.FileUtils;
 import com.android.documentsui.util.FlagUtils;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -452,6 +453,36 @@ public class ActionHandler<T extends FragmentActivity & Addons> extends Abstract
             return !doc.isDirectory();
         }
         return false;
+    }
+
+    @Override
+    public boolean openMultipleItems(
+            Iterable<String> selectionKeys, @ViewType int type, @ViewType int fallback) {
+        mInjector.pickResult.increaseActionCount();
+
+        ArrayList<DocumentInfo> docs = new ArrayList<DocumentInfo>();
+        for (String selectionKey : selectionKeys) {
+            DocumentInfo doc = mModel.getDocument(selectionKey);
+            if (doc == null) {
+                Log.w(TAG, "Can't view item. No Document available for modeId: " + selectionKey);
+                return false;
+            }
+
+            if (!mConfig.isDocumentEnabled(doc, mState, mInjector.networkMonitor.isOnline())) {
+                return false;
+            } else if (doc.isDirectory()) {
+                continue;
+            }
+            docs.add(doc);
+        }
+
+        if (docs.isEmpty()) {
+            return false;
+        }
+
+        mActivity.onDocumentsPicked(docs);
+        mSelectionMgr.clearSelection();
+        return true;
     }
 
     @Override

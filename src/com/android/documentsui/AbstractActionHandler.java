@@ -408,6 +408,12 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
     }
 
     @Override
+    public boolean openMultipleItems(
+            Iterable<String> docs, @ViewType int type, @ViewType int fallback) {
+        throw new UnsupportedOperationException("Can't open documents.");
+    }
+
+    @Override
     public void openDocumentViewOnly(DocumentInfo doc) {
         throw new UnsupportedOperationException("Open doc not supported!");
     }
