@@ -23,6 +23,12 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.view.ContextThemeWrapper
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.PointerIcon
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.annotation.RequiresExtension
@@ -31,6 +37,8 @@ import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
 import androidx.media3.ui.PlayerView
 import androidx.test.annotation.UiThreadTest
+import androidx.test.espresso.matcher.ViewMatchers.hasDescendant
+import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
@@ -41,7 +49,13 @@ import com.android.documentsui.flags.Flags.FLAG_USE_PEEK_PREVIEW_RO
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.testing.TestEventListener
 import com.android.documentsui.util.Material3Config.Companion.getRes
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import org.hamcrest.Matcher
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -184,5 +198,160 @@ class FileTypeHandlerTest {
         // Verify fragment removal was committed
         verify(mockFt).remove(any(Fragment::class.java))
         verify(mockFt).commitAllowingStateLoss()
+    }
+
+    @Test
+    @UiThreadTest
+    fun testWebViewTypeHandler_renderAndClear_direct() {
+        val docInfo =
+            DocumentInfo().apply {
+                displayName = "test.html"
+                mimeType = "text/html"
+                derivedUri = Uri.parse("content://com.android.documentsui/document/test")
+            }
+
+        val handler = WebViewTypeHandler(parentFrame, CoroutineScope(Dispatchers.Main + Job()))
+
+        // Render the file
+        handler.renderFile(docInfo)
+
+        // Verify WebView was instantiated and added
+        assertEquals(1, parentFrame.childCount)
+        val child = parentFrame.getChildAt(0)
+        assertTrue(child is WebView)
+
+        // Clear
+        handler.clear()
+        assertEquals(0, parentFrame.childCount)
+    }
+
+    @Test
+    @UiThreadTest
+    fun testWebViewTypeHandler_renderSvg_direct() {
+        val docInfo =
+            DocumentInfo().apply {
+                displayName = "test.svg"
+                mimeType = "image/svg+xml"
+                derivedUri = Uri.parse("content://com.android.documentsui/document/test")
+            }
+
+        val handler = WebViewTypeHandler(parentFrame, CoroutineScope(Dispatchers.Main + Job()))
+
+        // Render the file
+        handler.renderFile(docInfo)
+
+        // Verify WebView was instantiated and added
+        assertEquals(1, parentFrame.childCount)
+        val child = parentFrame.getChildAt(0)
+        assertTrue(child is WebView)
+
+        // Clear
+        handler.clear()
+        assertEquals(0, parentFrame.childCount)
+    }
+
+    @Test
+    fun testWebViewTypeHandler_renderAndClear_asyncFailure() {
+        // Use a dummy content URI that cannot be resolved in the unit test context.
+        // This causes openInputStream() in loadAsyncTextDocument() to throw an exception,
+        // triggering the catch block and leading to a load failure.
+        val docInfo =
+            DocumentInfo().apply {
+                displayName = "test.txt"
+                mimeType = "text/plain"
+                derivedUri = Uri.parse("content://com.android.documentsui/document/test")
+            }
+
+        val handler = WebViewTypeHandler(parentFrame, CoroutineScope(Dispatchers.Main + Job()))
+
+        // Render the file on the UI thread
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { handler.renderFile(docInfo) }
+
+        // Wait up to 2 seconds for the background task to fail and inflate the "No preview" screen
+        waitUntilExists(
+            parentFrame,
+            hasDescendant(withContentDescription(context.getString(R.string.peek_no_preview))),
+        )
+    }
+
+    private fun waitUntilExists(
+        parent: ViewGroup,
+        matcher: Matcher<View>,
+        timeoutMs: Long = 2000,
+    ): View {
+        val startTime = System.currentTimeMillis()
+        var view: View? = null
+        while (view == null && System.currentTimeMillis() - startTime < timeoutMs) {
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                view = findView(parent, matcher)
+            }
+            if (view == null) {
+                Thread.sleep(50)
+            }
+        }
+        assertNotNull("Timed out waiting for view matching $matcher to exist", view)
+        return view!!
+    }
+
+    private fun findView(view: View, matcher: Matcher<View>): View? {
+        if (matcher.matches(view)) {
+            return view
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                val child = view.getChildAt(i)
+                val found = findView(child, matcher)
+                if (found != null) {
+                    return found
+                }
+            }
+        }
+        return null
+    }
+
+    @Test
+    @UiThreadTest
+    fun testWebViewTypeHandler_webViewSettingsAndOverrides() {
+        val docInfo =
+            DocumentInfo().apply {
+                displayName = "test.html"
+                mimeType = "text/html"
+                derivedUri = Uri.parse("content://com.android.documentsui/document/test")
+            }
+
+        val handler = WebViewTypeHandler(parentFrame, CoroutineScope(Dispatchers.Main + Job()))
+
+        // Render the file
+        handler.renderFile(docInfo)
+
+        // Verify WebView was instantiated and added
+        assertEquals(1, parentFrame.childCount)
+        val webView = parentFrame.getChildAt(0) as WebView
+
+        // Verify custom settings
+        val settings = webView.settings
+        assertFalse(settings.allowFileAccess)
+        assertFalse(settings.allowFileAccessFromFileURLs)
+        assertFalse(settings.allowUniversalAccessFromFileURLs)
+        assertTrue(settings.blockNetworkLoads)
+        assertFalse(settings.saveFormData)
+        assertFalse(settings.javaScriptEnabled)
+
+        // Verify key dispatching overrides: DPAD navigation keys are NOT consumed (return false)
+        val dpadDown = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        val dpadUp = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_UP)
+        val dpadLeft = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT)
+        val dpadRight = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
+
+        assertFalse(webView.dispatchKeyEvent(dpadDown))
+        assertFalse(webView.dispatchKeyEvent(dpadUp))
+        assertFalse(webView.dispatchKeyEvent(dpadLeft))
+        assertFalse(webView.dispatchKeyEvent(dpadRight))
+
+        // Verify pointer icon resolution: always returns default type icon
+        val motionEvent = MotionEvent.obtain(0, 0, MotionEvent.ACTION_HOVER_MOVE, 0f, 0f, 0)
+        val defaultIcon = PointerIcon.getSystemIcon(context, PointerIcon.TYPE_DEFAULT)
+        assertEquals(defaultIcon, webView.onResolvePointerIcon(motionEvent, 0))
     }
 }
