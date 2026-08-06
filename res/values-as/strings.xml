@@ -28,10 +28,8 @@
     <string name="summary_consent_title" msgid="649526095415341516"></string>
     <string name="summary_consent_message" msgid="5608129539202973666"></string>
     <string name="summary_consent_ok_button" msgid="7813177426978382632">"অন কৰক"</string>
-    <!-- no translation found for summary_consent_cancel_button (2040886337024654711) -->
-    <skip />
-    <!-- no translation found for summary_consent_remind_later_button (696862535537336103) -->
-    <skip />
+    <string name="summary_consent_cancel_button" msgid="2040886337024654711">"নালাগে, ধন্যবাদ"</string>
+    <string name="summary_consent_remind_later_button" msgid="696862535537336103">"পাছত পুনৰ সোধক"</string>
     <!-- no translation found for launcher_label (799410258349837668) -->
     <skip />
     <string name="title_open" msgid="3165686459158020921">"ইয়াৰ পৰা খোলক"</string>
@@ -401,6 +399,8 @@
     <string name="get_info_unknown_file_type" msgid="7976646447316381912">"অজ্ঞাত"</string>
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"এপৰ পূৰ্বদৰ্শন লুকুৱাওক"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"<xliff:g id="FILENAME">%s</xliff:g>ৰ প্ৰতিচ্ছবি পূৰ্বদৰ্শন"</string>
+    <!-- no translation found for a11y_peek_pdf_preview (8053711864075442979) -->
+    <skip />
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"তথ্যৰ পেনেল লুকুৱাওক"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"তথ্যৰ পেনেল দেখুৱাওক"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"ট্ৰেশ্ব খালী আছে"</string>
@@ -421,6 +421,5 @@
     <string name="confirm_eject_title" msgid="8230219073325113862">"ষ্ট’ৰেজ ডিভাইচ এৰুৱাবনে?"</string>
     <string name="confirm_eject_body" msgid="7827598289578799833">"এই ডিভাইচটো ব্যৱহাৰ কৰি থকা হৈছে। এইটো বাহিৰ কৰিলে ডেটা হেৰুৱাব পাৰে।"</string>
     <string name="storage_device_disconnected" msgid="537489103119188771">"ষ্ট’ৰেজ ডিভাইচৰ সংযোগ বিচ্ছিন্ন কৰা হৈছে"</string>
-    <!-- no translation found for unmountable_root_summary (3357638365463568646) -->
-    <skip />
+    <string name="unmountable_root_summary" msgid="3357638365463568646">"এই ডিভাইচটো অসমৰ্থিত"</string>
 </resources>

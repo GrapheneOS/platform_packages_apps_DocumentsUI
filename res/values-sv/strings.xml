@@ -28,10 +28,8 @@
     <string name="summary_consent_title" msgid="649526095415341516"></string>
     <string name="summary_consent_message" msgid="5608129539202973666"></string>
     <string name="summary_consent_ok_button" msgid="7813177426978382632">"Aktivera"</string>
-    <!-- no translation found for summary_consent_cancel_button (2040886337024654711) -->
-    <skip />
-    <!-- no translation found for summary_consent_remind_later_button (696862535537336103) -->
-    <skip />
+    <string name="summary_consent_cancel_button" msgid="2040886337024654711">"Nej tack"</string>
+    <string name="summary_consent_remind_later_button" msgid="696862535537336103">"Fråga igen senare"</string>
     <!-- no translation found for launcher_label (799410258349837668) -->
     <skip />
     <string name="title_open" msgid="3165686459158020921">"Öppna från"</string>
@@ -401,6 +399,8 @@
     <string name="get_info_unknown_file_type" msgid="7976646447316381912">"Okänd"</string>
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"Dölj förhandsgranskning av fil"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"Förhandsgranskning av bild från <xliff:g id="FILENAME">%s</xliff:g>"</string>
+    <!-- no translation found for a11y_peek_pdf_preview (8053711864075442979) -->
+    <skip />
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"Dölj informationspanelen"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"Visa informationspanelen"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"Papperskorgen är tom"</string>
@@ -421,6 +421,5 @@
     <string name="confirm_eject_title" msgid="8230219073325113862">"Vill du mata ut lagringsenheten?"</string>
     <string name="confirm_eject_body" msgid="7827598289578799833">"Enheten används. Om du matar ut den kan data gå förlorad."</string>
     <string name="storage_device_disconnected" msgid="537489103119188771">"Lagringsenheten har kopplats från"</string>
-    <!-- no translation found for unmountable_root_summary (3357638365463568646) -->
-    <skip />
+    <string name="unmountable_root_summary" msgid="3357638365463568646">"Den här enheten stöds inte"</string>
 </resources>

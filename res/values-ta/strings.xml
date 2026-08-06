@@ -28,10 +28,8 @@
     <string name="summary_consent_title" msgid="649526095415341516"></string>
     <string name="summary_consent_message" msgid="5608129539202973666"></string>
     <string name="summary_consent_ok_button" msgid="7813177426978382632">"ஆன் செய்"</string>
-    <!-- no translation found for summary_consent_cancel_button (2040886337024654711) -->
-    <skip />
-    <!-- no translation found for summary_consent_remind_later_button (696862535537336103) -->
-    <skip />
+    <string name="summary_consent_cancel_button" msgid="2040886337024654711">"வேண்டாம்"</string>
+    <string name="summary_consent_remind_later_button" msgid="696862535537336103">"பிறகு மீண்டும் கேள்"</string>
     <!-- no translation found for launcher_label (799410258349837668) -->
     <skip />
     <string name="title_open" msgid="3165686459158020921">"இதிலிருந்து திற:"</string>
@@ -401,6 +399,8 @@
     <string name="get_info_unknown_file_type" msgid="7976646447316381912">"தெரியவில்லை"</string>
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"ஃபைலின் மாதிரிக்காட்சியை மறைக்கும்"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"<xliff:g id="FILENAME">%s</xliff:g> படத்தின் மாதிரிக்காட்சி"</string>
+    <!-- no translation found for a11y_peek_pdf_preview (8053711864075442979) -->
+    <skip />
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"தகவல் பேனலை மறைக்கும்"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"தகவல் பேனலை காட்டும்"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"நீக்கியவையில் எதுவுமில்லை"</string>
@@ -421,6 +421,5 @@
     <string name="confirm_eject_title" msgid="8230219073325113862">"சேமிப்பக சாதனத்தை வெளியேற்றவா?"</string>
     <string name="confirm_eject_body" msgid="7827598289578799833">"உபயோகத்திலுள்ள இச்சாதனத்தை வெளியேற்றினால், தரவை இழக்க நேரிடலாம்."</string>
     <string name="storage_device_disconnected" msgid="537489103119188771">"சேமிப்பக சாதனம் இணைப்பு நீக்கப்பட்டது"</string>
-    <!-- no translation found for unmountable_root_summary (3357638365463568646) -->
-    <skip />
+    <string name="unmountable_root_summary" msgid="3357638365463568646">"இந்தச் சாதனம் ஆதரிக்கப்படவில்லை"</string>
 </resources>
