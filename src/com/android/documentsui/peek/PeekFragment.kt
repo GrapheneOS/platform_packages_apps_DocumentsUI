@@ -28,6 +28,7 @@ import androidx.core.os.BundleCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import com.android.documentsui.R
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.Shared
@@ -200,6 +201,8 @@ class PeekFragment : Fragment() {
         fileTypeHandler?.clear()
         fileTypeHandler =
             when {
+                isWebViewSupported(docInfo.mimeType) ->
+                    WebViewTypeHandler(previewFrame!!, lifecycleScope)
                 docInfo.mimeType.startsWith("image/") -> ImageTypeHandler(previewFrame!!)
                 docInfo.mimeType.startsWith("audio/") or docInfo.mimeType.startsWith("video/") ->
                     AudioAndVideoTypeHandler(previewFrame!!)
@@ -210,6 +213,17 @@ class PeekFragment : Fragment() {
                 else -> UnsupportedFileTypeHandler(previewFrame!!)
             }.apply { renderFile(docInfo) }
         metadataSheetController?.accept(docInfo)
+    }
+
+    private fun isWebViewSupported(mimeType: String?): Boolean {
+        if (mimeType == null) return false
+        return mimeType.startsWith("text/") ||
+            mimeType == "application/json" ||
+            mimeType == "application/xml" ||
+            mimeType == "image/svg+xml" ||
+            mimeType == "multipart/related" || // For .mht files
+            mimeType == "message/rfc822" || // For .eml files
+            mimeType == "application/x-mimearchive"
     }
 
     override fun onStart() {
