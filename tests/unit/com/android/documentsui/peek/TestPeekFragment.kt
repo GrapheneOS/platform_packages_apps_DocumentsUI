@@ -33,4 +33,8 @@ class TestPeekFragment : PeekFragment() {
         isOverlayHidden = true
         currentDoc.accept(null)
     }
+
+    override fun updateDocument(doc: DocumentInfo) {
+        currentDoc.accept(doc)
+    }
 }

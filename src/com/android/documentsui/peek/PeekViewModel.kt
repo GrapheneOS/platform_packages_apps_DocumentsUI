@@ -34,7 +34,7 @@ class PeekViewModel : ViewModel() {
     }
 
     /** A DocumentInfo is set when a new file has been selected for preview. */
-    fun setDocInfoAndActivateOverlay(docInfo: DocumentInfo) {
+    fun setDocInfo(docInfo: DocumentInfo) {
         _docInfo.value = docInfo
     }
 

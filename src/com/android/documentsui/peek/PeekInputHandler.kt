@@ -61,6 +61,28 @@ class PeekInputHandler(
             return true
         }
 
+        if (!isActive) {
+            return false
+        }
+
+        when (keyCode) {
+            KeyEvent.KEYCODE_ESCAPE -> {
+                val fragment = fm.findFragmentById(R.id.peek_overlay) as? PeekFragment
+                fragment?.hide()
+                return true
+            }
+            KeyEvent.KEYCODE_DPAD_UP,
+            KeyEvent.KEYCODE_DPAD_LEFT -> {
+                navigateToAdjacentDocument(-1)
+                return true
+            }
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                navigateToAdjacentDocument(1)
+                return true
+            }
+        }
+
         return false
     }
 
@@ -89,6 +111,29 @@ class PeekInputHandler(
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private fun navigateToAdjacentDocument(direction: Int) {
+        if (!isActive) return
+        val selection = selectionHelper.selection
+        if (selection == null || selection.size() != 1) return
+        val currentModelId = selection.firstOrNull() ?: return
+        val modelIds = model.modelIds ?: return
+
+        val currentIndex = modelIds.indexOf(currentModelId)
+        if (currentIndex == -1) return
+
+        val targetIndex = currentIndex + direction
+        if (targetIndex in modelIds.indices) {
+            val targetModelId = modelIds[targetIndex]
+            val targetDoc = model.getDocument(targetModelId)
+            if (targetDoc != null) {
+                selectionHelper.clearSelection()
+                selectionHelper.select(targetModelId)
+                val fragment = fm.findFragmentById(R.id.peek_overlay) as? PeekFragment
+                fragment!!.updateDocument(targetDoc)
             }
         }
     }
