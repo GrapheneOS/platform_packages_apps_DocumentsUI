@@ -345,6 +345,21 @@ public final class FocusManager extends FocusDelegate<String> implements FocusHa
     }
 
     @Override
+    public void updateFocusPosition(String modelId) {
+        if (!mScope.isValid()) {
+            if (DEBUG) {
+                Log.v(TAG, "Invalid mScope. No focus position update will be done.");
+            }
+            return;
+        }
+        int pos = mScope.adapter.getAdapterPosition(modelId);
+        if (pos != -1) {
+            mScope.lastFocusPosition = pos;
+            mScope.view.scrollToPosition(pos);
+        }
+    }
+
+    @Override
     public void focusItem(ItemDetails<String> item) {
         focusDocument(item.getSelectionKey());
     }

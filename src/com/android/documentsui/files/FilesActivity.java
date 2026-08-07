@@ -562,7 +562,11 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
         if (isUsePeekPreviewFlagEnabled()) {
             if (mPeekViewManager != null && mPeekViewManager.isPeekActive()) {
                 if (mPeekViewManager.onKeyDown(
-                        keyCode, event, mInjector.getModel(), mInjector.selectionMgr)) {
+                        keyCode,
+                        event,
+                        mInjector.getModel(),
+                        mInjector.selectionMgr,
+                        mInjector.focusManager)) {
                     return true;
                 }
             }

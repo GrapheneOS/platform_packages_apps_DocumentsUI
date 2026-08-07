@@ -31,6 +31,7 @@ import com.android.documentsui.ModelId
 import com.android.documentsui.R
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.UserId
+import com.android.documentsui.dirlist.FocusHandler
 import com.android.documentsui.dirlist.KeyboardEventListener
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_USE_PEEK_PREVIEW_RO
@@ -65,6 +66,7 @@ class PeekInputHandlerTest {
     private lateinit var model: Model
     private lateinit var selectionHelper: SelectionTracker<String>
     private lateinit var selection: Selection<String>
+    private lateinit var focusHandler: FocusHandler
     private lateinit var handler: PeekInputHandler
     private lateinit var peekFragment: TestPeekFragment
 
@@ -93,6 +95,7 @@ class PeekInputHandlerTest {
         fm = mock()
         model = mock()
         selectionHelper = mock()
+        focusHandler = mock()
         peekFragment = TestPeekFragment()
 
         delegateReturn.reset()
@@ -132,7 +135,7 @@ class PeekInputHandlerTest {
         whenever(model.getDocument(modelId1)).thenReturn(doc1)
         whenever(model.getDocument(modelId2)).thenReturn(doc2)
 
-        handler = PeekInputHandler(fm, model, selectionHelper, delegate)
+        handler = PeekInputHandler(fm, model, selectionHelper, focusHandler, delegate)
     }
 
     @Test
@@ -150,6 +153,7 @@ class PeekInputHandlerTest {
         peekFragment.currentDoc.assertCalled()
         peekFragment.currentDoc.assertLastArgument(doc0)
         delegateReturn.assertNotCalled()
+        verify(focusHandler, never()).focusDirectoryList()
     }
 
     @Test
@@ -165,6 +169,7 @@ class PeekInputHandlerTest {
         peekFragment.currentDoc.assertCalled()
         peekFragment.currentDoc.assertLastArgument(null)
         delegateReturn.assertNotCalled()
+        verify(focusHandler).focusDirectoryList()
     }
 
     @Test
@@ -199,6 +204,7 @@ class PeekInputHandlerTest {
 
         val event = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK)
         assertFalse(handler.onKeyDown(event.keyCode, event))
+        verify(focusHandler, never()).focusDirectoryList()
     }
 
     @Test
@@ -212,6 +218,7 @@ class PeekInputHandlerTest {
         assertTrue(peekFragment.isOverlayHidden)
         peekFragment.currentDoc.assertCalled()
         peekFragment.currentDoc.assertLastArgument(null)
+        verify(focusHandler).focusDirectoryList()
     }
 
     @Test
@@ -226,6 +233,7 @@ class PeekInputHandlerTest {
 
         verify(selectionHelper).clearSelection()
         verify(selectionHelper).select(modelId1)
+        verify(focusHandler).updateFocusPosition(modelId1)
         peekFragment.currentDoc.assertCalled()
         peekFragment.currentDoc.assertLastArgument(doc1)
     }
@@ -243,6 +251,7 @@ class PeekInputHandlerTest {
         // Verify no op since this is the final file in the directory list.
         verify(selectionHelper, never()).clearSelection()
         verify(selectionHelper, never()).select(any())
+        verify(focusHandler, never()).updateFocusPosition(any())
         peekFragment.currentDoc.assertNotCalled()
     }
 
@@ -258,6 +267,7 @@ class PeekInputHandlerTest {
 
         verify(selectionHelper).clearSelection()
         verify(selectionHelper).select(modelId0)
+        verify(focusHandler).updateFocusPosition(modelId0)
         peekFragment.currentDoc.assertCalled()
         peekFragment.currentDoc.assertLastArgument(doc0)
     }
@@ -275,6 +285,7 @@ class PeekInputHandlerTest {
         // Verify no op since this is the first file in the directory list.
         verify(selectionHelper, never()).clearSelection()
         verify(selectionHelper, never()).select(any())
+        verify(focusHandler, never()).updateFocusPosition(any())
         peekFragment.currentDoc.assertNotCalled()
     }
 
@@ -290,6 +301,7 @@ class PeekInputHandlerTest {
 
         verify(selectionHelper, never()).clearSelection()
         verify(selectionHelper, never()).select(any())
+        verify(focusHandler, never()).updateFocusPosition(any())
         peekFragment.currentDoc.assertNotCalled()
     }
 }

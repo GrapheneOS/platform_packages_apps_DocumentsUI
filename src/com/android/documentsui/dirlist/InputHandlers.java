@@ -157,7 +157,7 @@ final class InputHandlers {
                         mSelectionHelper, mSelectionPredicate, mFocusHandler, callbacks);
         if (isUsePeekPreviewFlagEnabled() && peekViewManager != null && model != null) {
             PeekInputHandler peekHandler =
-                    peekViewManager.getOrCreateInputHandler(model, mSelectionHelper);
+                    peekViewManager.getOrCreateInputHandler(model, mSelectionHelper, mFocusHandler);
             peekHandler.setDelegate(keyHandler);
             return peekHandler;
         }
