@@ -28,10 +28,8 @@
     <string name="summary_consent_title" msgid="649526095415341516"></string>
     <string name="summary_consent_message" msgid="5608129539202973666"></string>
     <string name="summary_consent_ok_button" msgid="7813177426978382632">"ఆన్ చేయండి"</string>
-    <!-- no translation found for summary_consent_cancel_button (2040886337024654711) -->
-    <skip />
-    <!-- no translation found for summary_consent_remind_later_button (696862535537336103) -->
-    <skip />
+    <string name="summary_consent_cancel_button" msgid="2040886337024654711">"వద్దు, థ్యాంక్స్"</string>
+    <string name="summary_consent_remind_later_button" msgid="696862535537336103">"తర్వాత మళ్లీ అడగండి"</string>
     <!-- no translation found for launcher_label (799410258349837668) -->
     <skip />
     <string name="title_open" msgid="3165686459158020921">"ఫోల్డర్ లొకేషన్‌ను ఎంచుకోండి"</string>
@@ -401,6 +399,8 @@
     <string name="get_info_unknown_file_type" msgid="7976646447316381912">"తెలియని ఫైల్ రకం"</string>
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"ఫైల్ ప్రివ్యూను దాచండి"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"<xliff:g id="FILENAME">%s</xliff:g>‌కు సంబంధించిన ఇమేజ్ ప్రివ్యూ"</string>
+    <!-- no translation found for a11y_peek_pdf_preview (8053711864075442979) -->
+    <skip />
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"సమాచారాన్ని దాచండి ప్యానెల్"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"సమాచారాన్ని చూపించండి ప్యానెల్"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"ట్రాష్ ఖాళీగా ఉంది"</string>
@@ -421,6 +421,5 @@
     <string name="confirm_eject_title" msgid="8230219073325113862">"స్టోరేజ్ డివైజ్‌ను తీసివేయాలా?"</string>
     <string name="confirm_eject_body" msgid="7827598289578799833">"ఈ డివైజ్ ఉపయోగంలో ఉంది. దీన్ని తీసివేస్తే డేటా నష్టం జరగవచ్చు."</string>
     <string name="storage_device_disconnected" msgid="537489103119188771">"స్టోరేజ్ డివైజ్ డిస్‌కనెక్ట్ అయింది"</string>
-    <!-- no translation found for unmountable_root_summary (3357638365463568646) -->
-    <skip />
+    <string name="unmountable_root_summary" msgid="3357638365463568646">"ఈ డివైజ్‌కు సపోర్ట్ లేదు"</string>
 </resources>

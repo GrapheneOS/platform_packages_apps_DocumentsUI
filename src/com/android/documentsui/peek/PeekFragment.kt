@@ -37,7 +37,7 @@ import com.google.android.material.appbar.MaterialToolbar
 import java.io.FileNotFoundException
 
 /** Manages the Peek UI. */
-class PeekFragment : Fragment() {
+open class PeekFragment : Fragment() {
     companion object {
         private const val TAG = "PeekFragment"
 
@@ -61,6 +61,9 @@ class PeekFragment : Fragment() {
 
     // Metadata view.
     private var metadataSheetController: MetadataSheetController? = null
+
+    open val isOverlayHidden: Boolean
+        get() = isHidden
 
     @Suppress("ktlint:standard:comment-wrapping")
     override fun onCreateView(
@@ -125,7 +128,7 @@ class PeekFragment : Fragment() {
         if (savedDoc != null) {
             try {
                 savedDoc.updateSelf(savedDoc.userId.getContentResolver(context), savedDoc.userId)
-                viewModel.setDocInfoAndActivateOverlay(savedDoc)
+                viewModel.setDocInfo(savedDoc)
             } catch (e: FileNotFoundException) {
                 Log.e(TAG, "Stale document info: $e")
                 parentFragmentManager.beginTransaction().hide(this).commitAllowingStateLoss()
@@ -258,7 +261,22 @@ class PeekFragment : Fragment() {
         (view?.parent as? ViewGroup)?.visibility = if (isHidden) View.GONE else View.VISIBLE
     }
 
-    fun updateDocument(doc: DocumentInfo) {
-        viewModel.setDocInfoAndActivateOverlay(doc)
+    open fun updateDocument(doc: DocumentInfo) {
+        viewModel.setDocInfo(doc)
+    }
+
+    open fun show(doc: DocumentInfo) {
+        updateDocument(doc)
+        val ft = parentFragmentManager.beginTransaction()
+        if (isHidden) {
+            ft.show(this)
+        }
+        ft.commitAllowingStateLoss()
+    }
+
+    open fun hide() {
+        if (!isHidden) {
+            parentFragmentManager.beginTransaction().hide(this).commitAllowingStateLoss()
+        }
     }
 }

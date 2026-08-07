@@ -23,6 +23,7 @@ import static com.android.documentsui.ActionHandler.VIEW_TYPE_REGULAR;
 import static com.android.documentsui.util.FlagUtils.isDesktopFileHandlingFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseNewOpenWithEnabled;
+import static com.android.documentsui.util.FlagUtils.isUsePeekPreviewFlagEnabled;
 
 import android.view.KeyEvent;
 
@@ -34,6 +35,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.RecyclerView.ViewHolder;
 
 import com.android.documentsui.ActionHandler;
+import com.android.documentsui.Model;
+import com.android.documentsui.peek.PeekInputHandler;
+import com.android.documentsui.peek.PeekViewManager;
 
 import java.util.function.Predicate;
 
@@ -74,7 +78,12 @@ final class InputHandlers {
         mUnpackArchiveHandler = unpackArchiveHandler;
     }
 
-    KeyInputHandler createKeyHandler() {
+    KeyboardEventListener<ItemDetails<String>> createKeyHandler() {
+        return createKeyHandler(null, null);
+    }
+
+    KeyboardEventListener<ItemDetails<String>> createKeyHandler(
+            @Nullable PeekViewManager peekViewManager, @Nullable Model model) {
         KeyInputHandler.Callbacks<ItemDetails<String>> callbacks =
                 new KeyInputHandler.Callbacks<ItemDetails<String>>() {
                     @Override
@@ -143,6 +152,15 @@ final class InputHandlers {
                     }
                 };
 
-        return new KeyInputHandler(mSelectionHelper, mSelectionPredicate, mFocusHandler, callbacks);
+        KeyInputHandler keyHandler =
+                new KeyInputHandler(
+                        mSelectionHelper, mSelectionPredicate, mFocusHandler, callbacks);
+        if (isUsePeekPreviewFlagEnabled() && peekViewManager != null && model != null) {
+            PeekInputHandler peekHandler =
+                    peekViewManager.getOrCreateInputHandler(model, mSelectionHelper, mFocusHandler);
+            peekHandler.setDelegate(keyHandler);
+            return peekHandler;
+        }
+        return keyHandler;
     }
 }

@@ -45,6 +45,12 @@ public interface FocusHandler extends View.OnFocusChangeListener {
     void focusDocument(String modelId);
 
     /**
+     * Updates the underlying focus position without requesting focus on the document view itself.
+     * Scrolls the directory list to keep the updated item visible.
+     */
+    void updateFocusPosition(String modelId);
+
+    /**
      * Requests focus on the the directory list. Will specifically
      * attempt to focus the item in the directory list that last had focus.
      * Scrolls to that item if necessary.

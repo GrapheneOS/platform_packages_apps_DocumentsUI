@@ -23,6 +23,7 @@ import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.util.FlagUtils.isUseApprovedDocumentHandlerEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseCustomMenuEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isUsePeekPreviewFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isVisualSignalsFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
@@ -556,6 +557,19 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
             final DirectoryFragment dir = getDirectoryFragment();
             if (dir != null) dir.onRefresh();
             return true;
+        }
+
+        if (isUsePeekPreviewFlagEnabled()) {
+            if (mPeekViewManager != null && mPeekViewManager.isPeekActive()) {
+                if (mPeekViewManager.onKeyDown(
+                        keyCode,
+                        event,
+                        mInjector.getModel(),
+                        mInjector.selectionMgr,
+                        mInjector.focusManager)) {
+                    return true;
+                }
+            }
         }
 
         return mActivityInputHandler.onKeyDown(keyCode, event)

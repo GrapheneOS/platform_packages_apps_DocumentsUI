@@ -15,10 +15,14 @@
  */
 package com.android.documentsui.peek
 
+import android.view.KeyEvent
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
+import androidx.recyclerview.selection.SelectionTracker
+import com.android.documentsui.Model
 import com.android.documentsui.R
 import com.android.documentsui.base.DocumentInfo
+import com.android.documentsui.dirlist.FocusHandler
 import com.android.documentsui.util.Material3Config.Companion.getRes
 
 /** Manager that controls the Peek UI. */
@@ -26,6 +30,14 @@ open class PeekViewManager(val fm: FragmentManager) {
     companion object {
         private const val TAG = "PeekViewManager"
     }
+
+    private var peekInputHandler: PeekInputHandler? = null
+
+    open val isPeekActive: Boolean
+        get() {
+            val existingFragment = fm.findFragmentById(getRes(R.id.peek_overlay)) as? PeekFragment
+            return existingFragment != null && !existingFragment.isHidden
+        }
 
     /** Delegates to the Peek fragment to provide a Peek view of the given document. */
     open fun peekDocument(doc: DocumentInfo) {
@@ -44,5 +56,32 @@ open class PeekViewManager(val fm: FragmentManager) {
             ft.commitAllowingStateLoss()
             existingFragment.updateDocument(doc)
         }
+    }
+
+    open fun getOrCreateInputHandler(
+        model: Model,
+        selectionHelper: SelectionTracker<String>,
+        focusHandler: FocusHandler,
+    ): PeekInputHandler {
+        var handler = peekInputHandler
+        if (
+            handler == null || handler.model != model || handler.selectionHelper != selectionHelper
+        ) {
+            handler = PeekInputHandler(fm, model, selectionHelper, focusHandler)
+            peekInputHandler = handler
+        }
+        return handler
+    }
+
+    open fun onKeyDown(
+        keyCode: Int,
+        event: KeyEvent,
+        model: Model,
+        selectionHelper: SelectionTracker<String>,
+        focusHandler: FocusHandler,
+    ): Boolean {
+        if (!isPeekActive) return false
+        return getOrCreateInputHandler(model, selectionHelper, focusHandler)
+            .onKeyDown(keyCode, event)
     }
 }

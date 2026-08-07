@@ -71,6 +71,13 @@ public class TestRecyclerView extends RecyclerView {
     public void addOnScrollListener(OnScrollListener listener) {
     }
 
+    public int scrollPos = NO_POSITION;
+
+    @Override
+    public void scrollToPosition(int position) {
+        scrollPos = position;
+    }
+
     @Override
     public void smoothScrollToPosition(int position) {
     }

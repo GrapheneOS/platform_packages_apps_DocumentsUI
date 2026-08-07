@@ -72,6 +72,11 @@ public final class TestFocusHandler implements FocusHandler {
     }
 
     @Override
+    public void updateFocusPosition(String modelId) {
+        focusModelId = modelId;
+    }
+
+    @Override
     public void onLayoutCompleted() {
     }
 
