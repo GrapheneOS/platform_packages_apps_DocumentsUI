@@ -33,16 +33,16 @@ import com.android.documentsui.base.DocumentInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** File type handler for Web and Text files that can be rendered inside a WebView. */
-class WebViewTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineScope) :
+open class WebViewTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineScope) :
     FileTypeHandler(previewFrame, coroutineScope) {
 
     companion object {
         private const val TAG = "WebViewTypeHandler"
+        private const val MAX_PREVIEW_CHARS = 50_000
     }
 
     private var webView: WebView? = null
@@ -77,7 +77,7 @@ class WebViewTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineSco
         super.clear()
     }
 
-    private fun createWebView(): WebView {
+    open fun createWebView(): WebView {
         return object : WebView(previewFrame.context) {
                 override fun dispatchKeyEvent(event: KeyEvent?): Boolean {
                     if (
@@ -149,14 +149,29 @@ class WebViewTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineSco
         job?.cancel()
 
         job = coroutineScope.launch {
-            val content =
+            val result: Pair<String, Boolean>? =
                 withContext(Dispatchers.IO) {
                     try {
                         previewFrame.context.contentResolver.openInputStream(doc.derivedUri)?.use {
-                            // TODO: (b/541979077) - Optimise for large files by capping out read
-                            //  limit for preview and add fade-out if there's more content.
                             stream ->
-                            stream.bufferedReader().readText()
+                            stream.bufferedReader().use { reader ->
+                                val buffer = CharArray(MAX_PREVIEW_CHARS)
+                                var charsRead = 0
+                                // Loop to ensure we read as close to the limit as possible
+                                while (charsRead < MAX_PREVIEW_CHARS) {
+                                    val read =
+                                        reader.read(
+                                            buffer,
+                                            charsRead,
+                                            MAX_PREVIEW_CHARS - charsRead,
+                                        )
+                                    if (read == -1) break
+                                    charsRead += read
+                                }
+                                val text = if (charsRead == 0) "" else String(buffer, 0, charsRead)
+                                val hasMore = reader.read() != -1
+                                Pair(text, hasMore)
+                            }
                         }
                     } catch (e: Exception) {
                         Log.e(TAG, "Error reading text document: ${e.message}", e)
@@ -164,8 +179,11 @@ class WebViewTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineSco
                     }
                 }
 
-            if (content != null) {
+            if (result != null) {
+                val (content, hasMore) = result
                 val escapedContent = content.htmlEncode()
+                val fadeElement = if (hasMore) "<div class=\"fade-overlay\"></div>" else ""
+
                 val htmlTemplate =
                     """
                         <html>
@@ -173,16 +191,28 @@ class WebViewTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineSco
                             <meta name="viewport" content="width=device-width, initial-scale=1.0">
                             <style>
                                 body {
-                                    margin: 16px;
+                                    margin: 16px 16px 0 16px;
                                     color: black;
                                     background-color: white;
+                                    display: inline-block;
+                                    min-width: 100%;
+                                    position: relative;
+                                }
+                                .fade-overlay {
+                                    position: absolute;
+                                    bottom: 0;
+                                    width: 100%;
+                                    height: 30vh;
+                                    background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 1) 100%);
+                                    pointer-events: none;
                                 }
                             </style>
                         </head>
-                        <body><pre>$escapedContent</pre></body>
+                        <body><pre>$escapedContent</pre>$fadeElement</body>
                         </html>
                     """
                         .trimIndent()
+
                 webView?.loadDataWithBaseURL(null, htmlTemplate, "text/html", "utf-8", null)
             } else {
                 webView?.let {
