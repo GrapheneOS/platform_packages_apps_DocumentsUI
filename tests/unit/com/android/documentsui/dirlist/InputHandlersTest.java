@@ -34,6 +34,7 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.view.KeyEvent;
 
+import androidx.recyclerview.selection.ItemDetailsLookup.ItemDetails;
 import androidx.recyclerview.selection.SelectionTracker;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.filters.SmallTest;
@@ -64,7 +65,7 @@ public final class InputHandlersTest {
     private SelectionTracker<String> mSelectionHelper;
     private TestFocusHandler mFocusHandler;
     private RecyclerView mRecyclerView;
-    private KeyInputHandler mKeyInputHandler;
+    private KeyboardEventListener<ItemDetails<String>> mKeyInputHandler;
     private TestItemDetails mDetails;
 
     @Before

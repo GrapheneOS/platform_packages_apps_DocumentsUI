@@ -452,3 +452,10 @@
     public void registerOnLoadCanceledListener(androidx.loader.content.Loader$OnLoadCanceledListener);
     public void unregisterOnLoadCanceledListener(androidx.loader.content.Loader$OnLoadCanceledListener);
 }
+
+# Keep createKeyHandler() in InputHandlers for unit tests.
+-keep class com.android.documentsui.dirlist.InputHandlers {
+    com.android.documentsui.dirlist.KeyboardEventListener createKeyHandler();
+}
+
+-keep class com.android.documentsui.peek.PeekInputHandler { *; }
