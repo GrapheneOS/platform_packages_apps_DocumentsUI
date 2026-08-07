@@ -15,10 +15,14 @@
  */
 package com.android.documentsui.peek
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.content.Context
 import android.util.Log
 import android.util.Size
+import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import android.widget.FrameLayout.LayoutParams
 import android.widget.ImageView
@@ -28,6 +32,7 @@ import com.android.documentsui.util.Material3Config.Companion.getRes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -43,13 +48,49 @@ abstract class FileTypeHandler(
 
     private var thumbnailJob: Job? = null
 
+    protected val loadingView =
+        ImageView(previewFrame.context).apply {
+            setImageResource(R.drawable.ic_peek_preview_loading)
+            layoutParams =
+                LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER)
+        }
+
+    protected val rotationAnimator =
+        ObjectAnimator.ofFloat(loadingView, "rotation", 0f, 360f).apply {
+            duration = 1000
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = LinearInterpolator()
+        }
+
+    private var loadingJob: Job? = null
+
     abstract fun renderFile(doc: DocumentInfo?)
+
+    protected fun showLoadingIndicator(delayMs: Long = 1000) {
+        hideLoadingIndicator()
+        loadingJob =
+            coroutineScope.launch(Dispatchers.Main.immediate) {
+                delay(delayMs)
+                previewFrame.addView(loadingView)
+                rotationAnimator.start()
+            }
+    }
+
+    protected fun hideLoadingIndicator() {
+        loadingJob?.cancel()
+        loadingJob = null
+        coroutineScope.launch(Dispatchers.Main.immediate) {
+            rotationAnimator.cancel()
+            previewFrame.removeView(loadingView)
+        }
+    }
 
     open fun getExtraMetadataTitle(context: Context): String? = null
 
     open fun clear() {
         thumbnailJob?.cancel()
         thumbnailJob = null
+        hideLoadingIndicator()
         previewFrame.removeAllViews()
     }
 

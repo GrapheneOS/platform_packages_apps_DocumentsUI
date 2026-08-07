@@ -61,6 +61,7 @@ class ImageTypeHandler(
                 isFirstResource: Boolean,
             ): Boolean {
                 Log.e(TAG, "Glide image load request failed: ", e)
+                hideLoadingIndicator()
                 // Remove the ImageView from the view hierarchy.
                 imageView = null
                 previewFrame.removeAllViews()
@@ -77,6 +78,7 @@ class ImageTypeHandler(
                 datasource: DataSource,
                 isFirstResource: Boolean,
             ): Boolean {
+                hideLoadingIndicator()
                 val width = resource.intrinsicWidth
                 val height = resource.intrinsicHeight
                 if (width > 0 && height > 0) {
@@ -107,6 +109,7 @@ class ImageTypeHandler(
             return
         }
         docInfo = doc
+        showLoadingIndicator()
         imageView =
             ImageView(previewFrame.context).apply {
                 layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)

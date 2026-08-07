@@ -496,4 +496,35 @@ class FileTypeHandlerTest {
             handler.getExtraMetadataTitle(context),
         )
     }
+
+    @Test
+    fun testLoadingIndicator_showAndHide() {
+        val handler =
+            object : FileTypeHandler(parentFrame, scope) {
+                override fun renderFile(doc: DocumentInfo?) {
+                    showLoadingIndicator(delayMs = 0)
+                }
+
+                fun triggerHide() {
+                    hideLoadingIndicator()
+                }
+            }
+
+        // Initially no children
+        assertEquals(0, parentFrame.childCount)
+
+        // Show the loading indicator and verify it is added
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            handler.renderFile(null)
+            assertEquals(1, parentFrame.childCount)
+            val child = parentFrame.getChildAt(0)
+            assertTrue(child is ImageView)
+        }
+
+        // Hide the loading indicator and verify it is removed
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            handler.triggerHide()
+            assertEquals(0, parentFrame.childCount)
+        }
+    }
 }

@@ -58,12 +58,14 @@ class AudioAndVideoTypeHandler(
         object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 Log.e(TAG, "ExoPlayer Error: ${error.message}")
+                hideLoadingIndicator()
                 clear()
                 onRenderFailed(docInfo)
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_READY) {
+                    hideLoadingIndicator()
                     val p = player ?: return
                     val durationMs = p.duration
                     val videoSize = p.videoSize
@@ -105,6 +107,7 @@ class AudioAndVideoTypeHandler(
             return
         }
         docInfo = doc
+        showLoadingIndicator()
         val playerView =
             PlayerView(previewFrame.context).apply {
                 layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)

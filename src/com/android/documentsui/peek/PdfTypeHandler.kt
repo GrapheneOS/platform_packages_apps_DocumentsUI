@@ -61,10 +61,12 @@ open class PdfTypeHandler(
         previewFrame.contentDescription =
             previewFrame.context.getString(R.string.a11y_peek_pdf_preview, doc.displayName)
 
+        showLoadingIndicator()
         val fragment =
             object : PdfViewerFragment() {
                 override fun onLoadDocumentSuccess(document: PdfDocument) {
                     super.onLoadDocumentSuccess(document)
+                    hideLoadingIndicator()
                     val pageCount = document.pageCount
                     if (pageCount > 0) {
                         val context = previewFrame.context
@@ -83,6 +85,7 @@ open class PdfTypeHandler(
 
                 override fun onLoadDocumentError(error: Throwable) {
                     super.onLoadDocumentError(error)
+                    hideLoadingIndicator()
                     Log.e(
                         TAG,
                         "Failed to load PDF document: ${SharedMinimal.redact(doc.derivedUri)}",
