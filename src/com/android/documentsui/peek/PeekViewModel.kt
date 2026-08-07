@@ -49,6 +49,8 @@ class PeekViewModel : ViewModel() {
 
     data class MetadataPayload(
         val generalInfo: Map<String, String> = emptyMap(),
+        var extraTitle: String? = null,
+        val extraInfo: Map<String, String> = emptyMap(),
         val debugInfo: Map<String, String> = emptyMap(),
     )
 
@@ -72,7 +74,13 @@ class PeekViewModel : ViewModel() {
     }
 
     fun updateMetadata(generalInfo: Map<String, String>, debugInfo: Map<String, String>) {
-        _metadata.value = MetadataPayload(generalInfo, debugInfo)
+        val current = _metadata.value ?: MetadataPayload()
+        _metadata.value = current.copy(generalInfo = generalInfo, debugInfo = debugInfo)
+    }
+
+    fun updateExtraMetadata(extraTitle: String?, extraInfo: Map<String, String>) {
+        val current = _metadata.value ?: MetadataPayload()
+        _metadata.value = current.copy(extraTitle = extraTitle, extraInfo = extraInfo)
     }
 
     fun toggleMetadataSheet(expanded: Boolean) {
@@ -136,7 +144,12 @@ class PeekViewModel : ViewModel() {
                 val stack = pathExtractor.getDocumentStack(docInfo)
                 if (stack != null && stack.isInitialized) {
                     val pathBuilder = StringBuilder()
-                    val rootTitle = stack.root?.title ?: ""
+                    val rootTitle = stack.root?.title
+                    if (rootTitle == null) {
+                        metadata[context.getString(R.string.metadata_file_location)] =
+                            "No location available"
+                        return@withContext metadata
+                    }
                     pathBuilder.append(rootTitle)
 
                     val size = stack.size()

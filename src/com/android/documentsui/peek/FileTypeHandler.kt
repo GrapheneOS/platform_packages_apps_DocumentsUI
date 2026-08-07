@@ -15,6 +15,7 @@
  */
 package com.android.documentsui.peek
 
+import android.content.Context
 import android.util.Log
 import android.util.Size
 import android.view.LayoutInflater
@@ -38,12 +39,13 @@ abstract class FileTypeHandler(
     companion object {
         private const val TAG = "FileTypeHandler"
         private const val THUMBNAIL_MAX_SIDE_PX = 1024
-        private const val TRASH_DIRECTORY_NAME = ".trash-storage"
     }
 
     private var thumbnailJob: Job? = null
 
     abstract fun renderFile(doc: DocumentInfo?)
+
+    open fun getExtraMetadataTitle(context: Context): String? = null
 
     open fun clear() {
         thumbnailJob?.cancel()

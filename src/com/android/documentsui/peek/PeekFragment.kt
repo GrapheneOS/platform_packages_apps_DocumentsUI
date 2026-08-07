@@ -168,7 +168,12 @@ open class PeekFragment : Fragment() {
             Observer { payload ->
                 val currentDoc = viewModel.docInfo.value
                 if (currentDoc != null) {
-                    metadataSheetController?.accept(payload.generalInfo, payload.debugInfo)
+                    metadataSheetController?.accept(
+                        payload.generalInfo,
+                        payload.extraTitle,
+                        payload.extraInfo,
+                        payload.debugInfo,
+                    )
                 }
             },
         )
@@ -219,18 +224,28 @@ open class PeekFragment : Fragment() {
         }
         toolbar!!.title = docInfo.displayName
         fileTypeHandler?.clear()
+        // File types like images, audios, videos and PDFs will have extra metadata that will be
+        // retrieved by the libraries in the individual handlers.
+        val onExtraMetadataLoaded = { sectionTitle: String?, extraMetadata: Map<String, String> ->
+            viewModel.updateExtraMetadata(sectionTitle, extraMetadata)
+        }
         fileTypeHandler =
             when {
                 isWebViewSupported(docInfo.mimeType) ->
                     WebViewTypeHandler(previewFrame!!, lifecycleScope)
                 docInfo.mimeType.startsWith("image/") ->
-                    ImageTypeHandler(previewFrame!!, lifecycleScope)
+                    ImageTypeHandler(previewFrame!!, lifecycleScope, onExtraMetadataLoaded)
                 docInfo.mimeType.startsWith("audio/") or docInfo.mimeType.startsWith("video/") ->
-                    AudioAndVideoTypeHandler(previewFrame!!, lifecycleScope)
+                    AudioAndVideoTypeHandler(previewFrame!!, lifecycleScope, onExtraMetadataLoaded)
                 docInfo.mimeType.startsWith("application/pdf") &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                     SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13 ->
-                    PdfTypeHandler(previewFrame!!, childFragmentManager, lifecycleScope)
+                    PdfTypeHandler(
+                        previewFrame!!,
+                        childFragmentManager,
+                        lifecycleScope,
+                        onExtraMetadataLoaded,
+                    )
                 else -> UnsupportedFileTypeHandler(previewFrame!!, lifecycleScope)
             }.apply { renderFile(docInfo) }
     }

@@ -31,6 +31,7 @@ import com.android.documentsui.flags.Flags.FLAG_USE_PEEK_PREVIEW_RO
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.util.Material3Config.Companion.getRes
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -68,11 +69,17 @@ class MetadataViewTest {
                 context.getString(R.string.peek_metadata_size) to "757 kB",
                 context.getString(R.string.peek_metadata_date_modified) to "September 15, 2024",
             )
+        val extraMetadata = mapOf(context.getString(R.string.metadata_dimensions) to "1920 x 1080")
         var metadataItemCount = 0
         val metadataContentView =
             metadataView.findViewById<LinearLayout>(R.id.peek_metadata_content)
 
-        metadataView.accept(baseMetadata, emptyMap())
+        metadataView.accept(
+            generalInfo = baseMetadata,
+            extraTitle = context.getString(R.string.peek_metadata_image_info_title),
+            extraInfo = extraMetadata,
+            debugInfo = emptyMap(),
+        )
         for (i in 0 until metadataContentView.childCount) {
             val child = metadataContentView.getChildAt(i)
             if (child is MetadataItemView) {
@@ -86,30 +93,45 @@ class MetadataViewTest {
                         assertEquals("JPEG image", valueView.text)
                     context.resources.getString(R.string.peek_metadata_date_modified) ->
                         assertEquals("September 15, 2024", valueView.text)
+                    context.resources.getString(R.string.metadata_dimensions) ->
+                        assertEquals("1920 x 1080", valueView.text)
                     else -> error("Unexpected metadata item title: ${titleView.text}")
                 }
             }
         }
-        assertEquals(3, metadataItemCount)
+        assertEquals(4, metadataItemCount)
     }
 
     @Test
     fun testClearMetadata() {
         val metadataView = MetadataView(context, PeekViewModel())
-        val baseMetadata = mapOf(context.getString(R.string.peek_metadata_type) to "JPEG image")
-        var metadataItemCount = 0
+        val baseMetadata =
+            mapOf(
+                context.getString(R.string.peek_metadata_description) to
+                    "This is a test file summary."
+            )
+        val extraMetadata = mapOf(context.getString(R.string.metadata_dimensions) to "1920 x 1080")
+        val debugMetadata =
+            mapOf(
+                context.getString(R.string.debug_content_uri) to
+                    "content://com.android.documentsui.testing/document/1"
+            )
+
         val metadataContentView =
             metadataView.findViewById<LinearLayout>(R.id.peek_metadata_content)
 
-        metadataView.accept(baseMetadata, emptyMap())
+        metadataView.accept(
+            generalInfo = baseMetadata,
+            extraTitle = context.getString(R.string.peek_metadata_image_info_title),
+            extraInfo = extraMetadata,
+            debugInfo = debugMetadata,
+        )
+
+        assertTrue(metadataContentView.childCount > 0)
+
         metadataView.clear()
-        for (i in 0 until metadataContentView.childCount) {
-            val child = metadataContentView.getChildAt(i)
-            if (child is MetadataItemView) {
-                ++metadataItemCount
-            }
-        }
-        assertEquals(0, metadataItemCount)
+
+        assertEquals(0, metadataContentView.childCount)
     }
 
     @Test
@@ -124,7 +146,12 @@ class MetadataViewTest {
         val metadataContentView =
             metadataView.findViewById<LinearLayout>(R.id.peek_metadata_content)
 
-        metadataView.accept(baseMetadata, emptyMap())
+        metadataView.accept(
+            generalInfo = baseMetadata,
+            extraTitle = null,
+            extraInfo = emptyMap(),
+            debugInfo = emptyMap(),
+        )
 
         var metadataItemCount = 0
         val itemsMap = mutableMapOf<String, String>()
@@ -152,7 +179,12 @@ class MetadataViewTest {
         val metadataContentView =
             metadataView.findViewById<LinearLayout>(R.id.peek_metadata_content)
 
-        metadataView.accept(generalMetadata, debugMetadata)
+        metadataView.accept(
+            generalInfo = generalMetadata,
+            extraTitle = null,
+            extraInfo = emptyMap(),
+            debugInfo = debugMetadata,
+        )
 
         var metadataItemCount = 0
         var generalHeaderCount = 0
@@ -188,7 +220,12 @@ class MetadataViewTest {
         val metadataContentView =
             metadataView.findViewById<LinearLayout>(R.id.peek_metadata_content)
 
-        metadataView.accept(generalMetadata, emptyMap())
+        metadataView.accept(
+            generalInfo = generalMetadata,
+            extraTitle = null,
+            extraInfo = emptyMap(),
+            debugInfo = emptyMap(),
+        )
 
         var metadataItemCount = 0
         var generalHeaderCount = 0
@@ -209,5 +246,50 @@ class MetadataViewTest {
         assertEquals(1, metadataItemCount)
         assertEquals(1, generalHeaderCount)
         assertEquals(0, debugHeaderCount)
+    }
+
+    @Test
+    fun testSingleItemUsesSingleCardLayout() {
+        val metadataView = MetadataView(context, PeekViewModel())
+        val singleItem = mapOf("Label" to "Value")
+        val metadataContentView =
+            metadataView.findViewById<LinearLayout>(R.id.peek_metadata_content)
+
+        metadataView.accept(
+            generalInfo = singleItem,
+            extraTitle = null,
+            extraInfo = emptyMap(),
+            debugInfo = emptyMap(),
+        )
+
+        val child = metadataContentView.getChildAt(1) // index 0 is Section Header
+        assertTrue(child is MetadataItemView)
+        assertEquals(
+            MetadataItemView.LayoutType.SINGLE_CARD,
+            (child as MetadataItemView).layoutType,
+        )
+    }
+
+    @Test
+    fun testMultipleItemsUseCardLayoutSequence() {
+        val metadataView = MetadataView(context, PeekViewModel())
+        val threeItems = linkedMapOf("Key1" to "Val1", "Key2" to "Val2", "Key3" to "Val3")
+        val metadataContentView =
+            metadataView.findViewById<LinearLayout>(R.id.peek_metadata_content)
+
+        metadataView.accept(
+            generalInfo = threeItems,
+            extraTitle = null,
+            extraInfo = emptyMap(),
+            debugInfo = emptyMap(),
+        )
+
+        val item1 = metadataContentView.getChildAt(1) as MetadataItemView // Header is at index 0
+        val item2 = metadataContentView.getChildAt(2) as MetadataItemView
+        val item3 = metadataContentView.getChildAt(3) as MetadataItemView
+
+        assertEquals(MetadataItemView.LayoutType.TOP_CARD, item1.layoutType)
+        assertEquals(MetadataItemView.LayoutType.MIDDLE_CARD, item2.layoutType)
+        assertEquals(MetadataItemView.LayoutType.BOTTOM_CARD, item3.layoutType)
     }
 }

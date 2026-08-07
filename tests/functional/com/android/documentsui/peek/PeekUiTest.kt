@@ -135,6 +135,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
     @Throws(RemoteException::class, IOException::class)
     fun initFiles() {
         createFile("images/sample.jpg", "image/jpeg", "image.jpg")
+        createFile("images/sample.jpg", "image/png", "image.png")
         createFile("images/sample.svg", "image/svg+xml", "image.svg")
         createFile("videos/sample.webm", "video/webm", "sample.webm")
         createFile("videos/invalid.mp4", "video/mp4", "invalid.mp4")
@@ -327,7 +328,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
     @Test
     @Throws(Exception::class)
     fun testMetadataRendering() {
-        showAndCheckPreview("file0.bin")
+        showAndCheckPreview("image.png")
 
         // Check that the metadata titles/labels are displayed in the metadata sheet.
         val sizeTitle = context!!.getString(R.string.peek_metadata_size)
@@ -335,6 +336,8 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         val dateModifiedTitle = context!!.getString(R.string.peek_metadata_date_modified)
         val locationTitle = context!!.getString(R.string.metadata_file_location)
         val generalSectionTitle = context!!.getString(R.string.peek_metadata_general_info_title)
+        val imageSectionTitle = context!!.getString(R.string.peek_metadata_image_info_title)
+        val imageDimensionsTitle = context!!.getString(R.string.metadata_dimensions)
         val debugSectionTitle = context!!.getString(R.string.inspector_debug_section)
 
         // Wait and verify that all section titles and metadata elements are visible
@@ -345,6 +348,8 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
                 WaitUntilExists(allOf(withText(dateModifiedTitle), isDisplayed())),
                 WaitUntilExists(allOf(withText(locationTitle), isDisplayed())),
                 WaitUntilExists(allOf(withText(generalSectionTitle), isDisplayed())),
+                WaitUntilExists(allOf(withText(imageSectionTitle), isDisplayed())),
+                WaitUntilExists(allOf(withText(imageDimensionsTitle), isDisplayed())),
                 WaitUntilExists(allOf(withText(debugSectionTitle), isDisplayed())),
             )
     }

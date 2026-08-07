@@ -73,6 +73,7 @@ import org.mockito.Mockito.eq
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
+import org.mockito.kotlin.mock
 
 @SmallTest
 @EnableFlags(FLAG_USE_MATERIAL3)
@@ -445,6 +446,54 @@ class FileTypeHandlerTest {
         waitUntilExists(
             localParentFrame,
             hasDescendant(withContentDescription(testContext.getString(R.string.peek_no_preview))),
+        )
+    }
+
+    @Test
+    fun testImageTypeHandler_getExtraMetadataTitle() {
+        val handler = ImageTypeHandler(parentFrame, scope)
+        val title = handler.getExtraMetadataTitle(context)
+        assertEquals(context.getString(R.string.peek_metadata_image_info_title), title)
+    }
+
+    @Test
+    @UiThreadTest
+    fun testAudioAndVideoTypeHandler_getExtraMetadataTitle() {
+        val audioDoc =
+            DocumentInfo().apply {
+                displayName = "test.mp3"
+                mimeType = "audio/mpeg"
+                derivedUri = Uri.parse("content://com.android.documentsui/document/audio_test")
+            }
+        val audioHandler = AudioAndVideoTypeHandler(parentFrame, scope)
+        audioHandler.renderFile(audioDoc)
+        assertEquals(
+            context.getString(R.string.peek_metadata_audio_info_title),
+            audioHandler.getExtraMetadataTitle(context),
+        )
+        audioHandler.clear()
+
+        val videoDoc =
+            DocumentInfo().apply {
+                displayName = "test.mp4"
+                mimeType = "video/mp4"
+                derivedUri = Uri.parse("content://com.android.documentsui/document/video_test")
+            }
+        val videoHandler = AudioAndVideoTypeHandler(parentFrame, scope)
+        videoHandler.renderFile(videoDoc)
+        assertEquals(
+            context.getString(R.string.peek_metadata_video_info_title),
+            videoHandler.getExtraMetadataTitle(context),
+        )
+        videoHandler.clear()
+    }
+
+    @Test
+    fun testPdfTypeHandler_getExtraMetadataTitle() {
+        val handler = PdfTypeHandler(parentFrame, mock<FragmentManager>(), scope)
+        assertEquals(
+            context.getString(R.string.peek_metadata_pdf_info_title),
+            handler.getExtraMetadataTitle(context),
         )
     }
 }
