@@ -42,6 +42,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiObject2
 import com.android.documentsui.ActivityTestJunit4
 import com.android.documentsui.R
@@ -58,6 +59,7 @@ import junit.framework.Assert.assertNotNull
 import kotlin.math.roundToInt
 import org.hamcrest.CoreMatchers.allOf
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -352,5 +354,16 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
                 WaitUntilExists(allOf(withText(imageDimensionsTitle), isDisplayed())),
                 WaitUntilExists(allOf(withText(debugSectionTitle), isDisplayed())),
             )
+    }
+
+    @Test
+    @Throws(Exception::class)
+    fun testOpenButtonVisibleAndClickable() {
+        showAndCheckPreview("image.jpg")
+        peekBot.assertOpenButtonVisible()
+        peekBot.clickOpenButton()
+        // Assert that the preview UI is obscured / no longer visible in the foreground window
+        val toolbar = device!!.findObject(By.res(context!!.packageName, "peek_toolbar"))
+        assertNull("Expected peek toolbar to be obscured/not visible", toolbar)
     }
 }

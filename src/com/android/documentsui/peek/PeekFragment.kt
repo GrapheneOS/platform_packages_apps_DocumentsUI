@@ -15,6 +15,8 @@
  */
 package com.android.documentsui.peek
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.ext.SdkExtensions
@@ -35,6 +37,7 @@ import com.android.documentsui.base.DebugFlags
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.Shared
 import com.android.documentsui.base.SharedMinimal
+import com.android.documentsui.files.FilesActivity
 import com.android.documentsui.util.Material3Config.Companion.getRes
 import com.google.android.material.appbar.MaterialToolbar
 import java.io.FileNotFoundException
@@ -81,8 +84,31 @@ open class PeekFragment : Fragment() {
         toolbar!!.setNavigationOnClickListener {
             parentFragmentManager.beginTransaction().hide(this).commitAllowingStateLoss()
         }
+        val isFilesActivity = requireActivity() is FilesActivity
+        toolbar!!.menu.findItem(R.id.peek_open)?.let { it.isVisible = isFilesActivity }
         toolbar!!.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
+                R.id.peek_open -> {
+                    val doc = viewModel.docInfo.value
+                    if (doc != null) {
+                        val intent =
+                            Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(doc.derivedUri, doc.mimeType)
+                                flags =
+                                    Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                                if (doc.isWriteSupported) {
+                                    flags = flags or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                                }
+                            }
+                        try {
+                            doc.userId.startActivityAsUser(requireContext(), intent)
+                        } catch (e: ActivityNotFoundException) {
+                            Log.e(TAG, "No application found to open file", e)
+                        }
+                    }
+                    true
+                }
                 R.id.peek_info -> {
                     viewModel.metadataSheetExpanded.value?.let {
                         viewModel.toggleMetadataSheet(!it)

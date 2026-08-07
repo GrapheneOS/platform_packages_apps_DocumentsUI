@@ -228,4 +228,16 @@ class PeekBot(device: UiDevice, context: Context, timeout: Long, @LayoutRes layo
             )
             .perform(ViewActions.click())
     }
+
+    /* Asserts that the open button is visible on the toolbar. */
+    fun assertOpenButtonVisible() {
+        onView(allOf(withId(R.id.peek_open), isDescendantOfA(toolbarMatcher)))
+            .check(matches(isDisplayed()))
+    }
+
+    /* Clicks the open button on the toolbar. */
+    fun clickOpenButton() {
+        onView(allOf(withId(R.id.peek_open), isDescendantOfA(toolbarMatcher)))
+            .perform(ViewActions.click())
+    }
 }
