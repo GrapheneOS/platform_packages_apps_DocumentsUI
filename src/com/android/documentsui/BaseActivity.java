@@ -92,6 +92,7 @@ import com.android.documentsui.dirlist.AnimationView;
 import com.android.documentsui.dirlist.AppsRowManager;
 import com.android.documentsui.dirlist.DirectoryFragment;
 import com.android.documentsui.dirlist.SummaryProviderManager;
+import com.android.documentsui.peek.PeekController;
 import com.android.documentsui.peek.PeekViewManager;
 import com.android.documentsui.prefs.LocalPreferences;
 import com.android.documentsui.prefs.PreferencesMonitor;
@@ -143,7 +144,7 @@ public abstract class BaseActivity
     protected NavigationViewManager mNavigator;
     protected SortController mSortController;
     protected ConfigStore mConfigStore;
-    protected @Nullable PeekViewManager mPeekViewManager;
+    protected @Nullable PeekController mPeekController;
 
     private final List<EventListener> mEventListeners = new ArrayList<>();
     private final String mTag;
@@ -591,7 +592,7 @@ public abstract class BaseActivity
         // `isUsePeekPreviewFlagEnabled`.
         if (usePeekPreviewRo()) {
             if (isUsePeekPreviewFlagEnabled()) {
-                mPeekViewManager = new PeekViewManager(getSupportFragmentManager());
+                mPeekController = new PeekViewManager(getSupportFragmentManager());
             }
         }
 
@@ -602,8 +603,8 @@ public abstract class BaseActivity
         mCurrentLocale = getResources().getConfiguration().getLocales().get(0);
     }
 
-    public @Nullable PeekViewManager getPeekViewManager() {
-        return mPeekViewManager;
+    public @Nullable PeekController getPeekController() {
+        return mPeekController;
     }
 
     private NavigationViewManager getNavigationViewManager(

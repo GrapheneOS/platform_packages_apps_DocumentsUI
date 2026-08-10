@@ -64,7 +64,7 @@ import com.android.documentsui.base.State;
 import com.android.documentsui.base.State.ActionType;
 import com.android.documentsui.clipping.ClipStore;
 import com.android.documentsui.flags.Flags;
-import com.android.documentsui.peek.PeekViewManager;
+import com.android.documentsui.peek.PeekController;
 import com.android.documentsui.picker.ActionHandler.Addons;
 import com.android.documentsui.queries.SearchViewManager;
 import com.android.documentsui.roots.ProvidersAccess;
@@ -176,7 +176,7 @@ public class ActionHandlerTest {
                 Injector injector,
                 LastAccessedStorage lastAccessed,
                 PickCountRecordStorage pickCountRecordStorage,
-                @Nullable PeekViewManager peekViewManager,
+                @Nullable PeekController peekController,
                 @Nullable ActionModeAddons actionModeAddons,
                 Runnable closeSelectionBar,
                 ClipStore clipStore) {
@@ -189,7 +189,7 @@ public class ActionHandlerTest {
                     executors,
                     injector,
                     lastAccessed,
-                    peekViewManager,
+                    peekController,
                     actionModeAddons,
                     closeSelectionBar,
                     clipStore);

@@ -74,7 +74,7 @@ import com.android.documentsui.clipping.DocumentClipper;
 import com.android.documentsui.clipping.UrisSupplier;
 import com.android.documentsui.dirlist.AnimationView;
 import com.android.documentsui.loaders.LoaderIds;
-import com.android.documentsui.peek.PeekViewManager;
+import com.android.documentsui.peek.PeekController;
 import com.android.documentsui.queries.SearchViewManager;
 import com.android.documentsui.roots.ProvidersAccess;
 import com.android.documentsui.roots.RootsLoader;
@@ -123,7 +123,7 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
             DocumentClipper clipper,
             ClipStore clipStore,
             DragAndDropManager dragAndDropManager,
-            @Nullable PeekViewManager peekViewManager,
+            @Nullable PeekController peekController,
             Injector injector) {
 
         super(
@@ -134,7 +134,7 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
                 searchMgr,
                 executors,
                 injector,
-                peekViewManager,
+                peekController,
                 actionModeAddons,
                 closeSelectionBar,
                 clipStore);

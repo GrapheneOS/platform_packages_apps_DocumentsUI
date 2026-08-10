@@ -67,7 +67,7 @@ import com.android.documentsui.base.State;
 import com.android.documentsui.base.UserId;
 import com.android.documentsui.clipping.ClipStore;
 import com.android.documentsui.dirlist.AnimationView;
-import com.android.documentsui.peek.PeekViewManager;
+import com.android.documentsui.peek.PeekController;
 import com.android.documentsui.picker.ActionHandler.Addons;
 import com.android.documentsui.queries.SearchViewManager;
 import com.android.documentsui.roots.ProvidersAccess;
@@ -116,7 +116,7 @@ public class ActionHandler<T extends FragmentActivity & Addons> extends Abstract
             Lookup<String, Executor> executors,
             Injector injector,
             LastAccessedStorage lastAccessed,
-            @Nullable PeekViewManager peekViewManager,
+            @Nullable PeekController peekController,
             @Nullable ActionModeAddons actionModeAddons,
             Runnable closeSelectionBar,
             ClipStore clipStore) {
@@ -128,7 +128,7 @@ public class ActionHandler<T extends FragmentActivity & Addons> extends Abstract
                 searchMgr,
                 executors,
                 injector,
-                peekViewManager,
+                peekController,
                 actionModeAddons,
                 closeSelectionBar,
                 clipStore);

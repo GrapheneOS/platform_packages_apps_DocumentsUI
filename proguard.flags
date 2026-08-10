@@ -459,3 +459,4 @@
 }
 
 -keep class com.android.documentsui.peek.PeekInputHandler { *; }
+-keep interface com.android.documentsui.peek.PeekController { *; }

@@ -283,7 +283,7 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
                         ProviderExecutor::forAuthority,
                         mInjector,
                         LastAccessedStorage.create(),
-                        mPeekViewManager,
+                        mPeekController,
                         mInjector.actionModeController,
                         closeSelectionBarRunnable,
                         DocumentsApplication.getClipStore(this));
@@ -647,8 +647,8 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (isUsePeekPreviewFlagEnabled()) {
-            if (mPeekViewManager != null && mPeekViewManager.isPeekActive()) {
-                if (mPeekViewManager.onKeyDown(
+            if (mPeekController != null && mPeekController.isPeekActive()) {
+                if (mPeekController.onKeyDown(
                         keyCode,
                         event,
                         mInjector.getModel(),

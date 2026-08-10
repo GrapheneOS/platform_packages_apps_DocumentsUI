@@ -20,7 +20,6 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.view.KeyEvent
-import androidx.fragment.app.FragmentManager
 import androidx.recyclerview.selection.ItemDetailsLookup.ItemDetails
 import androidx.recyclerview.selection.Selection
 import androidx.recyclerview.selection.SelectionTracker
@@ -28,7 +27,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.documentsui.Model
 import com.android.documentsui.ModelId
-import com.android.documentsui.R
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.UserId
 import com.android.documentsui.dirlist.FocusHandler
@@ -62,13 +60,12 @@ class PeekInputHandlerTest {
 
     @get:Rule val checkFlags = DeviceFlagsValueProvider.createCheckFlagsRule()
 
-    private lateinit var fm: FragmentManager
+    private lateinit var peekController: PeekController
     private lateinit var model: Model
     private lateinit var selectionHelper: SelectionTracker<String>
     private lateinit var selection: Selection<String>
     private lateinit var focusHandler: FocusHandler
     private lateinit var handler: PeekInputHandler
-    private lateinit var peekFragment: TestPeekFragment
 
     private lateinit var doc0: DocumentInfo
     private lateinit var doc1: DocumentInfo
@@ -92,11 +89,10 @@ class PeekInputHandlerTest {
 
     @Before
     fun setUp() {
-        fm = mock()
+        peekController = mock()
         model = mock()
         selectionHelper = mock()
         focusHandler = mock()
-        peekFragment = TestPeekFragment()
 
         delegateReturn.reset()
 
@@ -123,8 +119,6 @@ class PeekInputHandlerTest {
         modelId1 = ModelId.build(doc1.userId, doc1.authority, "doc_id_1")!!
         modelId2 = ModelId.build(doc2.userId, doc2.authority, "doc_id_2")!!
 
-        whenever(fm.findFragmentById(R.id.peek_overlay)).thenReturn(peekFragment)
-
         selection = mock()
         whenever(selectionHelper.selection).thenReturn(selection)
         whenever(selection.size()).thenReturn(1)
@@ -135,39 +129,30 @@ class PeekInputHandlerTest {
         whenever(model.getDocument(modelId1)).thenReturn(doc1)
         whenever(model.getDocument(modelId2)).thenReturn(doc2)
 
-        handler = PeekInputHandler(fm, model, selectionHelper, focusHandler, delegate)
+        handler = PeekInputHandler(peekController, model, selectionHelper, focusHandler, delegate)
     }
 
     @Test
     fun testSpacebar_togglesPreviewOn() {
         whenever(selection.iterator()).thenReturn(mutableListOf(modelId0).iterator())
+        whenever(peekController.isPeekActive).thenReturn(false)
 
-        // Ensure overlay is hidden first.
-        peekFragment.hide()
-        peekFragment.currentDoc.reset()
-
-        // Trigger the peek overlay to be active.
         val event = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SPACE)
         assertTrue(handler.onKey(null, event.keyCode, event))
 
-        peekFragment.currentDoc.assertCalled()
-        peekFragment.currentDoc.assertLastArgument(doc0)
+        verify(peekController).peekDocument(doc0)
         delegateReturn.assertNotCalled()
         verify(focusHandler, never()).focusDirectoryList()
     }
 
     @Test
     fun testSpacebar_togglesPreviewOff() {
-        // Ensure overlay is shown first.
-        peekFragment.show(doc0)
-        peekFragment.currentDoc.reset()
+        whenever(peekController.isPeekActive).thenReturn(true)
 
-        // Trigger the peek overlay to be inactive.
         val event = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SPACE)
         assertTrue(handler.onKey(null, event.keyCode, event))
 
-        peekFragment.currentDoc.assertCalled()
-        peekFragment.currentDoc.assertLastArgument(null)
+        verify(peekController).hide()
         delegateReturn.assertNotCalled()
         verify(focusHandler).focusDirectoryList()
     }
@@ -185,22 +170,18 @@ class PeekInputHandlerTest {
     //  if more than a single file is selected.
     fun testSpacebar_multiSelectionNoOp() {
         whenever(selection.size()).thenReturn(2)
+        whenever(peekController.isPeekActive).thenReturn(false)
 
-        // Ensure overlay is hidden first.
-        peekFragment.hide()
-        peekFragment.currentDoc.reset()
-
-        // Trigger the peek overlay to be active.
         val event = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SPACE)
         assertTrue(handler.onKey(null, event.keyCode, event))
 
-        peekFragment.currentDoc.assertNotCalled()
+        verify(peekController, never()).peekDocument(any())
         delegateReturn.assertNotCalled()
     }
 
     @Test
     fun testInactiveHandler_ignoresEvents() {
-        peekFragment.hide()
+        whenever(peekController.isPeekActive).thenReturn(false)
 
         val event = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK)
         assertFalse(handler.onKeyDown(event.keyCode, event))
@@ -209,23 +190,17 @@ class PeekInputHandlerTest {
 
     @Test
     fun testDismissal_hidesFragment() {
-        // Ensure overlay is shown first.
-        peekFragment.show(doc0)
-        peekFragment.currentDoc.reset()
+        whenever(peekController.isPeekActive).thenReturn(true)
 
         val escEvent = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE)
         assertTrue(handler.onKeyDown(escEvent.keyCode, escEvent))
-        assertTrue(peekFragment.isOverlayHidden)
-        peekFragment.currentDoc.assertCalled()
-        peekFragment.currentDoc.assertLastArgument(null)
+        verify(peekController).hide()
         verify(focusHandler).focusDirectoryList()
     }
 
     @Test
     fun testNavigateForward() {
-        peekFragment.show(doc0)
-        peekFragment.currentDoc.reset()
-
+        whenever(peekController.isPeekActive).thenReturn(true)
         whenever(selection.iterator()).thenReturn(mutableListOf(modelId0).iterator())
 
         val eventRight = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
@@ -234,32 +209,26 @@ class PeekInputHandlerTest {
         verify(selectionHelper).clearSelection()
         verify(selectionHelper).select(modelId1)
         verify(focusHandler).updateFocusPosition(modelId1)
-        peekFragment.currentDoc.assertCalled()
-        peekFragment.currentDoc.assertLastArgument(doc1)
+        verify(peekController).updateDocument(doc1)
     }
 
     @Test
     fun testNavigateForward_boundary() {
-        peekFragment.show(doc2)
-        peekFragment.currentDoc.reset()
-
+        whenever(peekController.isPeekActive).thenReturn(true)
         whenever(selection.iterator()).thenReturn(mutableListOf(modelId2).iterator())
 
         val eventDown = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
         assertTrue(handler.onKeyDown(eventDown.keyCode, eventDown))
 
-        // Verify no op since this is the final file in the directory list.
         verify(selectionHelper, never()).clearSelection()
         verify(selectionHelper, never()).select(any())
         verify(focusHandler, never()).updateFocusPosition(any())
-        peekFragment.currentDoc.assertNotCalled()
+        verify(peekController, never()).updateDocument(any())
     }
 
     @Test
     fun testNavigateBackward() {
-        peekFragment.show(doc1)
-        peekFragment.currentDoc.reset()
-
+        whenever(peekController.isPeekActive).thenReturn(true)
         whenever(selection.iterator()).thenReturn(mutableListOf(modelId1).iterator())
 
         val eventLeft = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT)
@@ -268,32 +237,26 @@ class PeekInputHandlerTest {
         verify(selectionHelper).clearSelection()
         verify(selectionHelper).select(modelId0)
         verify(focusHandler).updateFocusPosition(modelId0)
-        peekFragment.currentDoc.assertCalled()
-        peekFragment.currentDoc.assertLastArgument(doc0)
+        verify(peekController).updateDocument(doc0)
     }
 
     @Test
     fun testNavigateBackward_boundary() {
-        peekFragment.show(doc0)
-        peekFragment.currentDoc.reset()
-
+        whenever(peekController.isPeekActive).thenReturn(true)
         whenever(selection.iterator()).thenReturn(mutableListOf(modelId0).iterator())
 
         val eventUp = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_UP)
         assertTrue(handler.onKeyDown(eventUp.keyCode, eventUp))
 
-        // Verify no op since this is the first file in the directory list.
         verify(selectionHelper, never()).clearSelection()
         verify(selectionHelper, never()).select(any())
         verify(focusHandler, never()).updateFocusPosition(any())
-        peekFragment.currentDoc.assertNotCalled()
+        verify(peekController, never()).updateDocument(any())
     }
 
     @Test
     fun testUnrelatedKeys_areIgnored() {
-        peekFragment.show(doc1)
-        peekFragment.currentDoc.reset()
-
+        whenever(peekController.isPeekActive).thenReturn(true)
         whenever(selection.iterator()).thenReturn(mutableListOf(modelId1).iterator())
 
         val eventA = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_A)
@@ -302,6 +265,6 @@ class PeekInputHandlerTest {
         verify(selectionHelper, never()).clearSelection()
         verify(selectionHelper, never()).select(any())
         verify(focusHandler, never()).updateFocusPosition(any())
-        peekFragment.currentDoc.assertNotCalled()
+        verify(peekController, never()).updateDocument(any())
     }
 }
