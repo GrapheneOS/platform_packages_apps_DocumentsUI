@@ -20,6 +20,8 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.MimeTypeFilter;
 import android.content.pm.ProviderInfo;
 import android.database.Cursor;
 import android.database.MatrixCursor;
@@ -49,6 +51,48 @@ import java.util.concurrent.TimeUnit;
 public class TestDocumentsProvider extends DocumentsProvider {
 
     private static final String TAG = "TestDocumentsProvider";
+
+    private static boolean matchSearchQueryArguments(
+            Bundle queryArgs, String displayName, String mimeType, long lastModified, long size) {
+        if (queryArgs == null) {
+            return true;
+        }
+
+        final String argDisplayName =
+                queryArgs.getString(DocumentsContract.QUERY_ARG_DISPLAY_NAME, "");
+        if (!argDisplayName.isEmpty()) {
+            if (!displayName.toLowerCase().contains(argDisplayName.toLowerCase())) {
+                return false;
+            }
+        }
+
+        final long argFileSize =
+                queryArgs.getLong(
+                        DocumentsContract.QUERY_ARG_FILE_SIZE_OVER, -1 /* defaultValue */);
+        if (argFileSize != -1 && size < argFileSize) {
+            return false;
+        }
+
+        final long argLastModified =
+                queryArgs.getLong(
+                        DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER, -1 /* defaultValue */);
+        if (argLastModified != -1 && lastModified < argLastModified) {
+            return false;
+        }
+
+        final String[] argMimeTypes =
+                queryArgs.getStringArray(DocumentsContract.QUERY_ARG_MIME_TYPES);
+        if (argMimeTypes != null && argMimeTypes.length > 0) {
+            mimeType = Intent.normalizeMimeType(mimeType);
+            for (String type : argMimeTypes) {
+                if (MimeTypeFilter.matches(mimeType, Intent.normalizeMimeType(type))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return true;
+    }
 
     private String[] DOCUMENTS_PROJECTION = new String[] {
             Document.COLUMN_DOCUMENT_ID,
@@ -408,8 +452,7 @@ public class TestDocumentsProvider extends DocumentsProvider {
             long lastModified = getLongColumn(nextDocsCursor, Document.COLUMN_LAST_MODIFIED);
             long size = getLongColumn(nextDocsCursor, Document.COLUMN_SIZE);
 
-            if (DocumentsContract.matchSearchQueryArguments(queryArgs, displayName, mimeType,
-                    lastModified, size)) {
+            if (matchSearchQueryArguments(queryArgs, displayName, mimeType, lastModified, size)) {
                 cursor.newRow()
                         .add(
                                 Document.COLUMN_DOCUMENT_ID,
