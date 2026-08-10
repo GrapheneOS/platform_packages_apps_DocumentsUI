@@ -24,6 +24,7 @@ import static com.android.documentsui.base.DocumentInfo.getCursorLong;
 import static com.android.documentsui.base.DocumentInfo.getCursorString;
 import static com.android.documentsui.base.Shared.compareToIgnoreCaseNullable;
 import static com.android.documentsui.base.SharedMinimal.VERBOSE;
+import static com.android.documentsui.util.FlagUtils.isEnableFlagUnmountable;
 import static com.android.documentsui.util.FlagUtils.isSyncStateEnabled;
 import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
@@ -60,6 +61,9 @@ public class RootInfo implements Durable, Parcelable, SidebarEntryItemInfo {
 
     private static final String TAG = "RootInfo";
     public static final int LOAD_FROM_CONTENT_RESOLVER = -1;
+
+    // TODO(b/522075975): Update this to the Root.FLAG_UNMOUNTABLE when the API has rolled out.
+    public static final int FLAG_UNMOUNTABLE = 1 << 22;
 
     // private static final int VERSION_INIT = 1; // Not used anymore
     private static final int VERSION_DROP_TYPE = 2;
@@ -500,8 +504,14 @@ public class RootInfo implements Durable, Parcelable, SidebarEntryItemInfo {
 
     /** Returns true if this root is unmountable. */
     public boolean isUnmountable() {
-        if (VersionUtils.isAtLeastC() && enableFlagUnmountable()) {
+        if (!VersionUtils.isAtLeastC()) {
+            return false;
+        }
+        if (enableFlagUnmountable()) {
             return (flags & Root.FLAG_UNMOUNTABLE) != 0;
+        }
+        if (isEnableFlagUnmountable() && Providers.isSystemProvider(authority)) {
+            return (flags & FLAG_UNMOUNTABLE) != 0;
         }
         return false;
     }

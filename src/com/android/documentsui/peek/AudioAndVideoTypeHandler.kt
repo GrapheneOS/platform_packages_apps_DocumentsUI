@@ -25,30 +25,34 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.android.documentsui.base.DocumentInfo
+import kotlinx.coroutines.CoroutineScope
 
 /** File type handler for audio and video contents. */
-class AudioAndVideoTypeHandler(previewFrame: FrameLayout) : FileTypeHandler(previewFrame) {
+class AudioAndVideoTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineScope) :
+    FileTypeHandler(previewFrame, coroutineScope) {
     companion object {
         private const val TAG = "AudioVideoTypeHandler"
     }
 
     var player: ExoPlayer? = null
+    private var docInfo: DocumentInfo? = null
 
     private val playerListener =
         object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 Log.e(TAG, "ExoPlayer Error: ${error.message}")
                 clear()
-                onRenderFailed()
+                onRenderFailed(docInfo)
             }
         }
 
     override fun renderFile(doc: DocumentInfo?) {
         if (doc == null) {
             Log.i(TAG, "No document provided to render file for AudioAndVideoTypeHandler.")
-            onRenderFailed()
+            onRenderFailed(null)
             return
         }
+        docInfo = doc
         val playerView =
             PlayerView(previewFrame.context).apply {
                 layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)

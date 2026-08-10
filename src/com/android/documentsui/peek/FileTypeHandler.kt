@@ -15,22 +15,85 @@
  */
 package com.android.documentsui.peek
 
+import android.util.Log
+import android.util.Size
 import android.view.LayoutInflater
 import android.widget.FrameLayout
+import android.widget.FrameLayout.LayoutParams
+import android.widget.ImageView
 import com.android.documentsui.R
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.util.Material3Config.Companion.getRes
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Abstract class for file rendering in the provided frame. */
-abstract class FileTypeHandler(protected val previewFrame: FrameLayout) {
+abstract class FileTypeHandler(
+    protected val previewFrame: FrameLayout,
+    protected val coroutineScope: CoroutineScope,
+) {
+    companion object {
+        private const val TAG = "FileTypeHandler"
+        private const val THUMBNAIL_MAX_SIDE_PX = 1024
+    }
+
+    private var job: Job? = null
+
     abstract fun renderFile(doc: DocumentInfo?)
 
     open fun clear() {
+        job?.cancel()
+        job = null
         previewFrame.removeAllViews()
     }
 
-    @Suppress("ktlint:standard:comment-wrapping")
-    protected fun onRenderFailed() {
+    protected open fun onRenderFailed(doc: DocumentInfo?) {
+        if (doc != null && doc.isThumbnailSupported) {
+            loadThumbnailFallback(doc)
+        } else {
+            inflateNoPreview()
+        }
+    }
+
+    private fun loadThumbnailFallback(doc: DocumentInfo) {
+        job?.cancel()
+
+        job = coroutineScope.launch {
+            val size = Size(THUMBNAIL_MAX_SIDE_PX, THUMBNAIL_MAX_SIDE_PX)
+            val bitmap =
+                withContext(Dispatchers.IO) {
+                    try {
+                        previewFrame.context.contentResolver.loadThumbnail(
+                            doc.derivedUri!!,
+                            size,
+                            null,
+                        )
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Failed to load thumbnail", e)
+                        null
+                    }
+                }
+            if (bitmap != null) {
+                val view =
+                    ImageView(previewFrame.context).apply {
+                        layoutParams =
+                            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        contentDescription =
+                            context.getString(R.string.a11y_peek_image_preview, doc.displayName)
+                        setImageBitmap(bitmap)
+                    }
+                previewFrame.addView(view)
+            } else {
+                inflateNoPreview()
+            }
+        }
+    }
+
+    private fun inflateNoPreview() {
         LayoutInflater.from(previewFrame.context)
             .inflate(getRes(R.layout.peek_no_preview), /* root= */ previewFrame)
     }

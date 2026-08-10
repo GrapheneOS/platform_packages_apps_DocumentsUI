@@ -915,7 +915,7 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
 
         // This little guy gets added to each Holder, so that we can be notified of key events
         // on RecyclerView items.
-        mKeyListener = handlers.createKeyHandler(mActivity.getPeekViewManager(), mModel);
+        mKeyListener = handlers.createKeyHandler(mActivity.getPeekController(), mModel);
 
         if (DEBUG) {
             new ScaleHelper(this.getContext(), mInjector.features, this::scaleLayout)

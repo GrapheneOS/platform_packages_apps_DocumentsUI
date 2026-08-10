@@ -87,9 +87,9 @@ public final class Providers {
     }
 
     public static boolean isSystemProvider(String authority) {
-        return SYSTEM_AUTHORITIES.contains(authority)
-                || authority == null  // Recents
-                || authority.startsWith(DOCSUI_PACKAGE);  // covers internal and test providers
+        return authority == null // Recents
+                || SYSTEM_AUTHORITIES.contains(authority)
+                || authority.startsWith(DOCSUI_PACKAGE); // covers internal and test providers
     }
 
     public static boolean isRecentsRootUri(@Nullable Uri uri) {

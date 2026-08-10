@@ -269,7 +269,7 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
                         clipper,
                         DocumentsApplication.getClipStore(this),
                         DocumentsApplication.getDragAndDropManager(this),
-                        mPeekViewManager,
+                        mPeekController,
                         mInjector);
 
         if (isVisualSignalsFlagEnabled()) {
@@ -560,8 +560,8 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
         }
 
         if (isUsePeekPreviewFlagEnabled()) {
-            if (mPeekViewManager != null && mPeekViewManager.isPeekActive()) {
-                if (mPeekViewManager.onKeyDown(
+            if (mPeekController != null && mPeekController.isPeekActive()) {
+                if (mPeekController.onKeyDown(
                         keyCode,
                         event,
                         mInjector.getModel(),
