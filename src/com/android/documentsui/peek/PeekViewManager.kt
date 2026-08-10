@@ -17,7 +17,6 @@ package com.android.documentsui.peek
 
 import android.view.KeyEvent
 import androidx.fragment.app.FragmentManager
-import androidx.fragment.app.FragmentTransaction
 import androidx.recyclerview.selection.SelectionTracker
 import com.android.documentsui.Model
 import com.android.documentsui.R
@@ -45,16 +44,9 @@ class PeekViewManager(val fm: FragmentManager) : PeekController {
         val existingFragment = fm.findFragmentById(getRes(R.id.peek_overlay)) as? PeekFragment
         if (existingFragment == null) {
             val fragment = PeekFragment.create(doc)
-            val ft: FragmentTransaction = fm.beginTransaction()
-            ft.add(getRes(R.id.peek_overlay), fragment)
-            ft.commitAllowingStateLoss()
+            fm.beginTransaction().add(getRes(R.id.peek_overlay), fragment).commitAllowingStateLoss()
         } else {
-            val ft: FragmentTransaction = fm.beginTransaction()
-            if (existingFragment.isHidden) {
-                ft.show(existingFragment)
-            }
-            ft.commitAllowingStateLoss()
-            existingFragment.updateDocument(doc)
+            existingFragment.show(doc)
         }
     }
 
