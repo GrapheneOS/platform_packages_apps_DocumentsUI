@@ -18,10 +18,12 @@ package com.android.documentsui.peek
 
 import android.widget.FrameLayout
 import com.android.documentsui.base.DocumentInfo
+import kotlinx.coroutines.CoroutineScope
 
 /** File type handler for unsupported file types. */
-class UnsupportedFileTypeHandler(previewFrame: FrameLayout) : FileTypeHandler(previewFrame) {
+class UnsupportedFileTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineScope) :
+    FileTypeHandler(previewFrame, coroutineScope) {
     override fun renderFile(doc: DocumentInfo?) {
-        onRenderFailed()
+        onRenderFailed(doc)
     }
 }

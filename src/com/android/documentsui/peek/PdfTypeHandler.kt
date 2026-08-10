@@ -26,11 +26,15 @@ import androidx.pdf.viewer.fragment.PdfViewerFragment
 import com.android.documentsui.R
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.SharedMinimal
+import kotlinx.coroutines.CoroutineScope
 
 /** File type handler for PDF files. */
 @RequiresExtension(extension = Build.VERSION_CODES.S, version = 13)
-open class PdfTypeHandler(previewFrame: FrameLayout, private val fm: FragmentManager) :
-    FileTypeHandler(previewFrame) {
+open class PdfTypeHandler(
+    previewFrame: FrameLayout,
+    private val fm: FragmentManager,
+    coroutineScope: CoroutineScope,
+) : FileTypeHandler(previewFrame, coroutineScope) {
     companion object {
         private const val TAG = "PdfTypeHandler"
     }
@@ -41,7 +45,7 @@ open class PdfTypeHandler(previewFrame: FrameLayout, private val fm: FragmentMan
     override fun renderFile(doc: DocumentInfo?) {
         if (doc == null) {
             Log.i(TAG, "No document provided to render file for PdfTypeHandler.")
-            onRenderFailed()
+            onRenderFailed(null)
             return
         }
 
@@ -58,7 +62,7 @@ open class PdfTypeHandler(previewFrame: FrameLayout, private val fm: FragmentMan
                         error,
                     )
                     previewFrame.contentDescription = null
-                    onRenderFailed()
+                    onRenderFailed(docInfo)
                 }
             }
 
