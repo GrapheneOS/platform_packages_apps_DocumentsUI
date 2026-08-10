@@ -33,7 +33,9 @@ import static com.android.documentsui.base.State.MODE_LIST;
 import static com.android.documentsui.dirlist.SummaryProviderManagerKt.displaySummaryForRoot;
 import static com.android.documentsui.services.FileOperationService.ACTION_PROGRESS;
 import static com.android.documentsui.services.FileOperationService.EXTRA_PROGRESS;
+import static com.android.documentsui.services.FileOperationService.OPERATION_COPY;
 import static com.android.documentsui.services.FileOperationService.OPERATION_DELETE;
+import static com.android.documentsui.services.FileOperationService.OPERATION_MOVE;
 import static com.android.documentsui.services.FileOperationService.OPERATION_TRASH;
 import static com.android.documentsui.services.FileOperationService.OPERATION_UNPACK;
 import static com.android.documentsui.services.Job.STATE_COMPLETED;
@@ -402,8 +404,8 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
 
     /**
      * This observer ensures that, when the enclosing DirectoryFragment is showing some search
-     * results and when a destructive job (file deletion or trashing) finishes, the search results
-     * are refreshed.
+     * results and when a file operation (file deletion, trashing, copy, or move) finishes, the
+     * search results are refreshed.
      */
     @VisibleForTesting
     protected final BroadcastReceiver mJobProgressObserver =
@@ -423,7 +425,9 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
                     for (JobProgress p : progresses) {
                         if (p.state == STATE_COMPLETED
                                 && (p.operationType == OPERATION_DELETE
-                                        || p.operationType == OPERATION_TRASH)) {
+                                        || p.operationType == OPERATION_TRASH
+                                        || p.operationType == OPERATION_COPY
+                                        || p.operationType == OPERATION_MOVE)) {
                             onRefresh();
                             return;
                         }
