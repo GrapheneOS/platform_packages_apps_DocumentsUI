@@ -15,16 +15,43 @@
  */
 package com.android.documentsui.testing
 
-import androidx.fragment.app.FragmentManager
+import android.view.KeyEvent
+import androidx.recyclerview.selection.SelectionTracker
+import com.android.documentsui.Model
 import com.android.documentsui.base.DocumentInfo
-import com.android.documentsui.peek.PeekViewManager
+import com.android.documentsui.dirlist.FocusHandler
+import com.android.documentsui.peek.PeekController
+import com.android.documentsui.peek.PeekInputHandler
 import org.mockito.kotlin.mock
 
-class TestPeekViewManager : PeekViewManager(mock<FragmentManager>()) {
+class TestPeekViewManager : PeekController {
 
     val peekDocument = TestEventListener<DocumentInfo>()
 
+    override val isPeekActive: Boolean
+        get() = false
+
     override fun peekDocument(doc: DocumentInfo) {
         peekDocument.accept(doc)
+    }
+
+    override fun hide() {}
+
+    override fun updateDocument(doc: DocumentInfo) {}
+
+    override fun onKeyDown(
+        keyCode: Int,
+        event: KeyEvent,
+        model: Model,
+        selectionHelper: SelectionTracker<String>,
+        focusHandler: FocusHandler,
+    ): Boolean = false
+
+    override fun getOrCreateInputHandler(
+        model: Model,
+        selectionHelper: SelectionTracker<String>,
+        focusHandler: FocusHandler,
+    ): PeekInputHandler {
+        return mock<PeekInputHandler>()
     }
 }

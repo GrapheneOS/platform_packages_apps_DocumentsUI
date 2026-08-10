@@ -17,17 +17,15 @@
 package com.android.documentsui.peek
 
 import android.view.KeyEvent
-import androidx.fragment.app.FragmentManager
 import androidx.recyclerview.selection.ItemDetailsLookup.ItemDetails
 import androidx.recyclerview.selection.SelectionTracker
 import com.android.documentsui.Model
-import com.android.documentsui.R
 import com.android.documentsui.dirlist.FocusHandler
 import com.android.documentsui.dirlist.KeyboardEventListener
 
 /** Handles keyboard events in the scope of Peek. */
 class PeekInputHandler(
-    private val fm: FragmentManager,
+    private val peekController: PeekController,
     val model: Model,
     val selectionHelper: SelectionTracker<String>,
     private val focusHandler: FocusHandler,
@@ -35,10 +33,7 @@ class PeekInputHandler(
 ) : KeyboardEventListener<ItemDetails<String>>() {
 
     val isActive: Boolean
-        get() {
-            val fragment = fm.findFragmentById(R.id.peek_overlay) as? PeekFragment
-            return fragment != null && !fragment.isOverlayHidden
-        }
+        get() = peekController.isPeekActive
 
     override fun onKey(details: ItemDetails<String>?, keyCode: Int, event: KeyEvent): Boolean {
         val handled = onKeyDown(keyCode, event)
@@ -69,8 +64,7 @@ class PeekInputHandler(
 
         when (keyCode) {
             KeyEvent.KEYCODE_ESCAPE -> {
-                val fragment = fm.findFragmentById(R.id.peek_overlay) as? PeekFragment
-                fragment?.hide()
+                peekController.hide()
                 focusHandler.focusDirectoryList()
                 return true
             }
@@ -91,8 +85,7 @@ class PeekInputHandler(
 
     private fun togglePreview() {
         if (isActive) {
-            val fragment = fm.findFragmentById(R.id.peek_overlay) as? PeekFragment
-            fragment!!.hide()
+            peekController.hide()
             focusHandler.focusDirectoryList()
         } else {
             val selection = selectionHelper.selection
@@ -103,16 +96,7 @@ class PeekInputHandler(
                 if (modelId != null) {
                     val targetDoc = model.getDocument(modelId)
                     if (targetDoc != null) {
-                        val fragment = fm.findFragmentById(R.id.peek_overlay) as? PeekFragment
-                        if (fragment == null) {
-                            // Lazily create the Peek fragment.
-                            val newFragment = PeekFragment.create(targetDoc)
-                            fm.beginTransaction()
-                                .add(R.id.peek_overlay, newFragment)
-                                .commitAllowingStateLoss()
-                        } else {
-                            fragment.show(targetDoc)
-                        }
+                        peekController.peekDocument(targetDoc)
                     }
                 }
             }
@@ -137,8 +121,7 @@ class PeekInputHandler(
                 selectionHelper.clearSelection()
                 selectionHelper.select(targetModelId)
                 focusHandler.updateFocusPosition(targetModelId)
-                val fragment = fm.findFragmentById(R.id.peek_overlay) as? PeekFragment
-                fragment!!.updateDocument(targetDoc)
+                peekController.updateDocument(targetDoc)
             }
         }
     }

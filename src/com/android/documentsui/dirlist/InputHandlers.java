@@ -36,8 +36,8 @@ import androidx.recyclerview.widget.RecyclerView.ViewHolder;
 
 import com.android.documentsui.ActionHandler;
 import com.android.documentsui.Model;
+import com.android.documentsui.peek.PeekController;
 import com.android.documentsui.peek.PeekInputHandler;
-import com.android.documentsui.peek.PeekViewManager;
 
 import java.util.function.Predicate;
 
@@ -83,7 +83,7 @@ final class InputHandlers {
     }
 
     KeyboardEventListener<ItemDetails<String>> createKeyHandler(
-            @Nullable PeekViewManager peekViewManager, @Nullable Model model) {
+            @Nullable PeekController peekController, @Nullable Model model) {
         KeyInputHandler.Callbacks<ItemDetails<String>> callbacks =
                 new KeyInputHandler.Callbacks<ItemDetails<String>>() {
                     @Override
@@ -155,9 +155,9 @@ final class InputHandlers {
         KeyInputHandler keyHandler =
                 new KeyInputHandler(
                         mSelectionHelper, mSelectionPredicate, mFocusHandler, callbacks);
-        if (isUsePeekPreviewFlagEnabled() && peekViewManager != null && model != null) {
+        if (isUsePeekPreviewFlagEnabled() && peekController != null && model != null) {
             PeekInputHandler peekHandler =
-                    peekViewManager.getOrCreateInputHandler(model, mSelectionHelper, mFocusHandler);
+                    peekController.getOrCreateInputHandler(model, mSelectionHelper, mFocusHandler);
             peekHandler.setDelegate(keyHandler);
             return peekHandler;
         }

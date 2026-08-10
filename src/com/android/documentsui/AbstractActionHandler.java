@@ -107,7 +107,7 @@ import com.android.documentsui.loaders.QueryOptions;
 import com.android.documentsui.loaders.SearchLoader;
 import com.android.documentsui.loaders.SingleProviderSearchLoader;
 import com.android.documentsui.loaders.TrashFileLoader;
-import com.android.documentsui.peek.PeekViewManager;
+import com.android.documentsui.peek.PeekController;
 import com.android.documentsui.queries.SearchViewManager;
 import com.android.documentsui.queries.SearchableLocation;
 import com.android.documentsui.roots.GetDocumentTask;
@@ -156,7 +156,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
     private final Semaphore mLoaderSemaphore = new Semaphore(1);
     private final @Nullable LoadingHandler mHandler;
     private final @NonNull Runnable mShowLoadingRunnable;
-    private final @Nullable PeekViewManager mPeekViewManager;
+    private final @Nullable PeekController mPeekController;
 
     protected final T mActivity;
     protected final State mState;
@@ -201,7 +201,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
             SearchViewManager searchMgr,
             Lookup<String, Executor> executors,
             Injector<?> injector,
-            @Nullable PeekViewManager peekViewManager,
+            @Nullable PeekController peekController,
             @Nullable ActionModeAddons actionModeAddons,
             Runnable closeSelectionBar,
             ClipStore clipStore) {
@@ -213,7 +213,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                 searchMgr,
                 executors,
                 injector,
-                peekViewManager,
+                peekController,
                 actionModeAddons,
                 closeSelectionBar,
                 clipStore,
@@ -228,7 +228,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
             SearchViewManager searchMgr,
             Lookup<String, Executor> executors,
             Injector<?> injector,
-            @Nullable PeekViewManager peekViewManager,
+            @Nullable PeekController peekController,
             @Nullable ActionModeAddons actionModeAddons,
             Runnable closeSelectionBar,
             ClipStore clipStore,
@@ -241,7 +241,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                 searchMgr,
                 executors,
                 injector,
-                peekViewManager,
+                peekController,
                 actionModeAddons,
                 closeSelectionBar,
                 clipStore,
@@ -259,7 +259,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
             SearchViewManager searchMgr,
             Lookup<String, Executor> executors,
             Injector<?> injector,
-            @Nullable PeekViewManager peekViewManager,
+            @Nullable PeekController peekController,
             @Nullable ActionModeAddons actionModeAddons,
             Runnable closeSelectionBar,
             ClipStore clipStore,
@@ -285,7 +285,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
         mDialogs = injector.dialogs;
         mModel = injector.getModel();
         mInjector = injector;
-        mPeekViewManager = peekViewManager;
+        mPeekController = peekController;
         mActionModeAddons = actionModeAddons;
         mCloseSelectionBar = closeSelectionBar;
         mClipStore = clipStore;
@@ -463,11 +463,11 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
     }
 
     private void showPeek(DocumentInfo doc) {
-        if (mPeekViewManager == null) {
-            Log.e(TAG, "Attempting to show Peek when PeekViewManager is not defined");
+        if (mPeekController == null) {
+            Log.e(TAG, "Attempting to show Peek when PeekController is not defined");
             return;
         }
-        mPeekViewManager.peekDocument(doc);
+        mPeekController.peekDocument(doc);
     }
 
     @Override

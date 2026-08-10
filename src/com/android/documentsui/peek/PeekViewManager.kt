@@ -26,21 +26,21 @@ import com.android.documentsui.dirlist.FocusHandler
 import com.android.documentsui.util.Material3Config.Companion.getRes
 
 /** Manager that controls the Peek UI. */
-open class PeekViewManager(val fm: FragmentManager) {
+class PeekViewManager(val fm: FragmentManager) : PeekController {
     companion object {
         private const val TAG = "PeekViewManager"
     }
 
     private var peekInputHandler: PeekInputHandler? = null
 
-    open val isPeekActive: Boolean
+    override val isPeekActive: Boolean
         get() {
             val existingFragment = fm.findFragmentById(getRes(R.id.peek_overlay)) as? PeekFragment
             return existingFragment != null && !existingFragment.isHidden
         }
 
     /** Delegates to the Peek fragment to provide a Peek view of the given document. */
-    open fun peekDocument(doc: DocumentInfo) {
+    override fun peekDocument(doc: DocumentInfo) {
         // Initialise a new Peek fragment or get the existing Peek fragment.
         val existingFragment = fm.findFragmentById(getRes(R.id.peek_overlay)) as? PeekFragment
         if (existingFragment == null) {
@@ -58,7 +58,17 @@ open class PeekViewManager(val fm: FragmentManager) {
         }
     }
 
-    open fun getOrCreateInputHandler(
+    override fun hide() {
+        val existingFragment = fm.findFragmentById(getRes(R.id.peek_overlay)) as? PeekFragment
+        existingFragment?.hide()
+    }
+
+    override fun updateDocument(doc: DocumentInfo) {
+        val existingFragment = fm.findFragmentById(getRes(R.id.peek_overlay)) as? PeekFragment
+        existingFragment?.updateDocument(doc)
+    }
+
+    override fun getOrCreateInputHandler(
         model: Model,
         selectionHelper: SelectionTracker<String>,
         focusHandler: FocusHandler,
@@ -67,13 +77,13 @@ open class PeekViewManager(val fm: FragmentManager) {
         if (
             handler == null || handler.model != model || handler.selectionHelper != selectionHelper
         ) {
-            handler = PeekInputHandler(fm, model, selectionHelper, focusHandler)
+            handler = PeekInputHandler(this, model, selectionHelper, focusHandler)
             peekInputHandler = handler
         }
         return handler
     }
 
-    open fun onKeyDown(
+    override fun onKeyDown(
         keyCode: Int,
         event: KeyEvent,
         model: Model,
