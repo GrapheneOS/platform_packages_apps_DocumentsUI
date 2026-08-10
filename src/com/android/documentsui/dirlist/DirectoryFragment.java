@@ -49,6 +49,7 @@ import static com.android.documentsui.util.FlagUtils.isUseCustomMenuEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseFileSummaryEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseNewOpenWithEnabled;
+import static com.android.documentsui.util.FlagUtils.isUsePeekPreviewFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
@@ -153,6 +154,7 @@ import com.android.documentsui.clipping.DocumentClipper;
 import com.android.documentsui.clipping.UrisSupplier;
 import com.android.documentsui.dirlist.AnimationView.AnimationType;
 import com.android.documentsui.dirlist.AnimationView.OnSizeChangedListener;
+import com.android.documentsui.peek.PeekController;
 import com.android.documentsui.picker.PickActivity;
 import com.android.documentsui.prefs.LocalPreferences;
 import com.android.documentsui.services.FileOperation;
@@ -829,7 +831,8 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
                         this::onAccessibilityClick,
                         mState.action,
                         this::onAccessibilityLongClick,
-                        isUseMaterial3FlagEnabled() ? this::showContextMenuForView : null));
+                        isUseMaterial3FlagEnabled() ? this::showContextMenuForView : null,
+                        isUsePeekPreviewFlagEnabled() ? this::onAccessibilityPeek : null));
         mSelectionMetadata =
                 new SelectionMetadata(
                         mModel::getItem,
@@ -1828,6 +1831,21 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
     private boolean onAccessibilityLongClick(View child) {
         selectItem(child);
         return true;
+    }
+
+    private boolean onAccessibilityPeek(View child) {
+        String modelId = getModelId(child);
+        if (modelId != null) {
+            DocumentInfo doc = mModel.getDocument(modelId);
+            if (doc != null && !doc.isDirectory()) {
+                PeekController peekController = mActivity.getPeekController();
+                if (peekController != null) {
+                    peekController.peekDocument(doc);
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void selectItem(View child) {

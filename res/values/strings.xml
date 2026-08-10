@@ -1142,6 +1142,15 @@
     <!-- Accessibility label for the toolbar's "hide info" toggle button in Peek. -->
     <string name="a11y_peek_show_info_button">Show info panel</string>
 
+    <!-- Talkback accessibility readout to peek/preview the selected document -->
+    <string name="spacebar_peek_action">press the space bar to preview selected file</string>
+
+    <!-- Separator used to append alternative accessibility actions. [CHAR_LIMIT=NONE] -->
+    <string name="a11y_action_alternative_separator">, or </string>
+
+    <!-- Accessibility label for previewing a file on the Talkback menu. -->
+    <string name="a11y_action_peek">Preview file</string>
+
     <!-- Title displayed on the trash page when it contains no files. [CHAR_LIMIT=48] -->
     <string name="trash_page_empty_title">Trash is empty</string>
 
