@@ -413,8 +413,7 @@
     <string name="get_info_unknown_file_type" msgid="7976646447316381912">"Nezināms"</string>
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"Paslēpt faila priekšskatījumu"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"Attēla <xliff:g id="FILENAME">%s</xliff:g> priekšskatījums"</string>
-    <!-- no translation found for a11y_peek_pdf_preview (8053711864075442979) -->
-    <skip />
+    <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"<xliff:g id="FILENAME">%s</xliff:g> PDF priekšskatījums"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"Paslēpt informācijas paneli"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"Rādīt informācijas paneli"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"Atkritne ir tukša"</string>

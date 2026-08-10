@@ -427,8 +427,7 @@
     <string name="get_info_unknown_file_type" msgid="7976646447316381912">"Nežinoma"</string>
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"Slėpti failo peržiūrą"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"„<xliff:g id="FILENAME">%s</xliff:g>“ vaizdo peržiūra"</string>
-    <!-- no translation found for a11y_peek_pdf_preview (8053711864075442979) -->
-    <skip />
+    <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"„<xliff:g id="FILENAME">%s</xliff:g>“ PDF peržiūra"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"Slėpti informacijos skydelį"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"Rodyti informacijos skydelį"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"Šiukšliadėžė tuščia"</string>
