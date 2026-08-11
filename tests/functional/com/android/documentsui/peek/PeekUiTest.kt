@@ -42,6 +42,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiObject2
 import com.android.documentsui.ActivityTestJunit4
 import com.android.documentsui.R
@@ -58,6 +59,7 @@ import junit.framework.Assert.assertNotNull
 import kotlin.math.roundToInt
 import org.hamcrest.CoreMatchers.allOf
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -135,6 +137,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
     @Throws(RemoteException::class, IOException::class)
     fun initFiles() {
         createFile("images/sample.jpg", "image/jpeg", "image.jpg")
+        createFile("images/sample.jpg", "image/png", "image.png")
         createFile("images/sample.svg", "image/svg+xml", "image.svg")
         createFile("videos/sample.webm", "video/webm", "sample.webm")
         createFile("videos/invalid.mp4", "video/mp4", "invalid.mp4")
@@ -327,7 +330,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
     @Test
     @Throws(Exception::class)
     fun testMetadataRendering() {
-        showAndCheckPreview("file0.bin")
+        showAndCheckPreview("image.png")
 
         // Check that the metadata titles/labels are displayed in the metadata sheet.
         val sizeTitle = context!!.getString(R.string.peek_metadata_size)
@@ -335,6 +338,8 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         val dateModifiedTitle = context!!.getString(R.string.peek_metadata_date_modified)
         val locationTitle = context!!.getString(R.string.metadata_file_location)
         val generalSectionTitle = context!!.getString(R.string.peek_metadata_general_info_title)
+        val imageSectionTitle = context!!.getString(R.string.peek_metadata_image_info_title)
+        val imageDimensionsTitle = context!!.getString(R.string.metadata_dimensions)
         val debugSectionTitle = context!!.getString(R.string.inspector_debug_section)
 
         // Wait and verify that all section titles and metadata elements are visible
@@ -345,7 +350,20 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
                 WaitUntilExists(allOf(withText(dateModifiedTitle), isDisplayed())),
                 WaitUntilExists(allOf(withText(locationTitle), isDisplayed())),
                 WaitUntilExists(allOf(withText(generalSectionTitle), isDisplayed())),
+                WaitUntilExists(allOf(withText(imageSectionTitle), isDisplayed())),
+                WaitUntilExists(allOf(withText(imageDimensionsTitle), isDisplayed())),
                 WaitUntilExists(allOf(withText(debugSectionTitle), isDisplayed())),
             )
+    }
+
+    @Test
+    @Throws(Exception::class)
+    fun testOpenButtonVisibleAndClickable() {
+        showAndCheckPreview("image.jpg")
+        peekBot.assertOpenButtonVisible()
+        peekBot.clickOpenButton()
+        // Assert that the preview UI is obscured / no longer visible in the foreground window
+        val toolbar = device!!.findObject(By.res(context!!.packageName, "peek_toolbar"))
+        assertNull("Expected peek toolbar to be obscured/not visible", toolbar)
     }
 }

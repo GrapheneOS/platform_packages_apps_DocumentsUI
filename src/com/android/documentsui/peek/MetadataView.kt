@@ -36,7 +36,12 @@ class MetadataView(context: Context, private val viewModel: PeekViewModel) : Fra
         }
     }
 
-    fun accept(generalInfo: Map<String, String>, debugInfo: Map<String, String>) {
+    fun accept(
+        generalInfo: Map<String, String>,
+        extraTitle: String?,
+        extraInfo: Map<String, String>,
+        debugInfo: Map<String, String>,
+    ) {
         val metadataContentView = findViewById<LinearLayout>(R.id.peek_metadata_content)
         metadataContentView.removeAllViews()
 
@@ -46,6 +51,11 @@ class MetadataView(context: Context, private val viewModel: PeekViewModel) : Fra
                 context.getString(R.string.peek_metadata_general_info_title),
             )
             addMetadataItems(metadataContentView, generalInfo)
+        }
+
+        if (extraInfo.isNotEmpty() && !extraTitle.isNullOrEmpty()) {
+            addSectionHeader(metadataContentView, extraTitle)
+            addMetadataItems(metadataContentView, extraInfo)
         }
 
         if (debugInfo.isNotEmpty()) {
@@ -71,10 +81,14 @@ class MetadataView(context: Context, private val viewModel: PeekViewModel) : Fra
         var index = 0
         for ((label, value) in items) {
             val layoutType =
-                when (index) {
-                    0 -> LayoutType.TOP_CARD
-                    count - 1 -> LayoutType.BOTTOM_CARD
-                    else -> LayoutType.MIDDLE_CARD
+                if (count == 1) {
+                    LayoutType.SINGLE_CARD
+                } else {
+                    when (index) {
+                        0 -> LayoutType.TOP_CARD
+                        count - 1 -> LayoutType.BOTTOM_CARD
+                        else -> LayoutType.MIDDLE_CARD
+                    }
                 }
             val itemView = MetadataItemView(context, label, layoutType).apply { setValue(value) }
             container.addView(itemView)

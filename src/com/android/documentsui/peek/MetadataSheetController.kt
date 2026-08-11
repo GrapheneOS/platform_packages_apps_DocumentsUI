@@ -20,8 +20,13 @@ import android.content.Context
 abstract class MetadataSheetController(context: Context, viewModel: PeekViewModel) {
     internal val metadataView = MetadataView(context, viewModel)
 
-    fun accept(generalInfo: Map<String, String>, debugInfo: Map<String, String>) {
-        metadataView.accept(generalInfo, debugInfo)
+    fun accept(
+        generalInfo: Map<String, String>,
+        extraTitle: String?,
+        extraInfo: Map<String, String>,
+        debugInfo: Map<String, String>,
+    ) {
+        metadataView.accept(generalInfo, extraTitle, extraInfo, debugInfo)
     }
 
     fun clear() {

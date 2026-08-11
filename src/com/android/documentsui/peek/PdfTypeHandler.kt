@@ -16,17 +16,21 @@
 
 package com.android.documentsui.peek
 
+import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.util.Log
 import android.widget.FrameLayout
 import androidx.annotation.RequiresExtension
 import androidx.fragment.app.FragmentManager
+import androidx.pdf.PdfDocument
 import androidx.pdf.viewer.fragment.PdfViewerFragment
 import com.android.documentsui.R
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.SharedMinimal
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** File type handler for PDF files. */
 @RequiresExtension(extension = Build.VERSION_CODES.S, version = 13)
@@ -34,6 +38,7 @@ open class PdfTypeHandler(
     previewFrame: FrameLayout,
     private val fm: FragmentManager,
     coroutineScope: CoroutineScope,
+    private val onExtraMetadataLoaded: ((String?, Map<String, String>) -> Unit)? = null,
 ) : FileTypeHandler(previewFrame, coroutineScope) {
     companion object {
         private const val TAG = "PdfTypeHandler"
@@ -41,6 +46,10 @@ open class PdfTypeHandler(
 
     private var pdfViewerFragment: PdfViewerFragment? = null
     private var docInfo: DocumentInfo? = null
+
+    override fun getExtraMetadataTitle(context: Context): String? {
+        return context.getString(R.string.peek_metadata_pdf_info_title)
+    }
 
     override fun renderFile(doc: DocumentInfo?) {
         if (doc == null) {
@@ -52,10 +61,31 @@ open class PdfTypeHandler(
         previewFrame.contentDescription =
             previewFrame.context.getString(R.string.a11y_peek_pdf_preview, doc.displayName)
 
+        showLoadingIndicator()
         val fragment =
             object : PdfViewerFragment() {
+                override fun onLoadDocumentSuccess(document: PdfDocument) {
+                    super.onLoadDocumentSuccess(document)
+                    hideLoadingIndicator()
+                    val pageCount = document.pageCount
+                    if (pageCount > 0) {
+                        val context = previewFrame.context
+                        // Call the view model to update the extra metadata.
+                        coroutineScope.launch(Dispatchers.Main) {
+                            onExtraMetadataLoaded?.invoke(
+                                getExtraMetadataTitle(previewFrame.context),
+                                mapOf(
+                                    context.getString(R.string.metadata_pages) to
+                                        pageCount.toString()
+                                ),
+                            )
+                        }
+                    }
+                }
+
                 override fun onLoadDocumentError(error: Throwable) {
                     super.onLoadDocumentError(error)
+                    hideLoadingIndicator()
                     Log.e(
                         TAG,
                         "Failed to load PDF document: ${SharedMinimal.redact(doc.derivedUri)}",
@@ -83,6 +113,7 @@ open class PdfTypeHandler(
             fm.beginTransaction().remove(it).commitAllowingStateLoss()
             pdfViewerFragment = null
         }
+        docInfo = null
         super.clear()
     }
 }
