@@ -111,6 +111,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
@@ -1088,8 +1090,18 @@ public class RootsFragment extends Fragment {
             ejectClicked(getContext(), ejectIcon, rootInfo, mActionHandler);
             return true;
         } else if (id == getRes(R.id.root_menu_open_in_new_window)) {
-            Runnable openInNewWindowRunnable =
-                    () -> {
+            final var loadDocumentFuture = new CompletableFuture<DocumentStack>();
+            if (isHomeScreenFilesFlagEnabled() && sidebarItem instanceof ShortcutItem) {
+                ShortcutInfo shortcut = (ShortcutInfo) sidebarItem.getItemInfo();
+                mActionHandler.loadDocument(
+                        shortcut.getParentDirectoryUri(),
+                        shortcut.getRoot().userId,
+                        loadDocumentFuture::complete);
+            } else {
+                loadDocumentFuture.complete(null);
+            }
+            Consumer<DocumentStack> openInNewWindowRunnable =
+                    (DocumentStack stack) -> {
                         if (sidebarItem instanceof RootItem) {
                             mActionHandler.openInNewWindow(
                                     new DocumentStack(
@@ -1100,8 +1112,7 @@ public class RootsFragment extends Fragment {
                                 && sidebarItem instanceof ShortcutItem) {
                             ShortcutInfo shortcut = (ShortcutInfo) sidebarItem.getItemInfo();
                             mActionHandler.openInNewWindow(
-                                    new DocumentStack(shortcut.getRoot(), sidebarItem.getDocInfo()),
-                                    shortcut);
+                                    new DocumentStack(stack, sidebarItem.getDocInfo()), shortcut);
                         }
                     };
             if (sidebarItem.getDocInfo() == null) {
@@ -1113,11 +1124,11 @@ public class RootsFragment extends Fragment {
                         (docInfo) -> {
                             if (docInfo != null) {
                                 sidebarItem.setDocInfo(docInfo);
-                                openInNewWindowRunnable.run();
+                                loadDocumentFuture.thenAccept(openInNewWindowRunnable);
                             }
                         });
             } else {
-                openInNewWindowRunnable.run();
+                loadDocumentFuture.thenAccept(openInNewWindowRunnable);
             }
             return true;
         } else if (id == getRes(R.id.root_menu_paste_into_folder)) {

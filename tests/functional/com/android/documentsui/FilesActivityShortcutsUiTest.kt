@@ -19,10 +19,13 @@ package com.android.documentsui
 import android.platform.test.annotations.EnableFlags
 import android.provider.DocumentsContract
 import androidx.test.filters.LargeTest
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
 import com.android.documentsui.base.Providers
 import com.android.documentsui.base.Providers.ROOT_ID_DEVICE
 import com.android.documentsui.base.RootInfo
 import com.android.documentsui.base.UserId
+import com.android.documentsui.bots.rightClickRootAndClickMenuOption
 import com.android.documentsui.files.FilesActivity
 import com.android.documentsui.flags.Flags.FLAG_HOME_SCREEN_FILES_RO
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
@@ -225,5 +228,23 @@ class FilesActivityShortcutsUiTest : ActivityTestJunit4<FilesActivity>() {
         bots.breadcrumb.assertItemsPresent("Folder 2")
         bots.roots.assertItemSelected("Folder 2")
         bots.roots.assertItemNotSelected("Folder 3")
+    }
+
+    @Test
+    @EnableFlags(FLAG_HOME_SCREEN_FILES_RO, FLAG_USE_MATERIAL3)
+    fun testOpenShortcutInNewWindow() {
+        rightClickRootAndClickMenuOption(
+            context!!,
+            "Folder 2",
+            "Open in new window",
+            activityLayoutId,
+        )
+
+        device!!.waitForIdle()
+        bots.main.waitForWindowTitle("Folder 2")
+        bots.breadcrumb.assertItemsPresent(primaryRoot!!.title, "Folder 1", "Folder 2")
+
+        mActivityScenario!!.close()
+        device!!.wait(Until.gone(By.pkg(context!!.packageName)), TIMEOUT)
     }
 }
