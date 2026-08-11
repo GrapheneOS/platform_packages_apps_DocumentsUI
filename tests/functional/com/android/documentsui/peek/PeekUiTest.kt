@@ -38,6 +38,7 @@ import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
@@ -46,6 +47,7 @@ import com.android.documentsui.ActivityTestJunit4
 import com.android.documentsui.R
 import com.android.documentsui.TestUtils.Companion.dpToPx
 import com.android.documentsui.TestUtils.Companion.pxToDp
+import com.android.documentsui.actions.WaitUntilExists
 import com.android.documentsui.bots.PeekBot
 import com.android.documentsui.files.FilesActivity
 import com.android.documentsui.flags.Flags
@@ -320,5 +322,30 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
             val fragmentViewModel = ViewModelProvider(fragment!!)[PeekViewModel::class.java]
             assertNotEquals(activityViewModel, fragmentViewModel)
         }
+    }
+
+    @Test
+    @Throws(Exception::class)
+    fun testMetadataRendering() {
+        showAndCheckPreview("file0.bin")
+
+        // Check that the metadata titles/labels are displayed in the metadata sheet.
+        val sizeTitle = context!!.getString(R.string.peek_metadata_size)
+        val typeTitle = context!!.getString(R.string.peek_metadata_type)
+        val dateModifiedTitle = context!!.getString(R.string.peek_metadata_date_modified)
+        val locationTitle = context!!.getString(R.string.metadata_file_location)
+        val generalSectionTitle = context!!.getString(R.string.peek_metadata_general_info_title)
+        val debugSectionTitle = context!!.getString(R.string.inspector_debug_section)
+
+        // Wait and verify that all section titles and metadata elements are visible
+        onView(withId(R.id.peek_metadata_content))
+            .perform(
+                WaitUntilExists(allOf(withText(sizeTitle), isDisplayed())),
+                WaitUntilExists(allOf(withText(typeTitle), isDisplayed())),
+                WaitUntilExists(allOf(withText(dateModifiedTitle), isDisplayed())),
+                WaitUntilExists(allOf(withText(locationTitle), isDisplayed())),
+                WaitUntilExists(allOf(withText(generalSectionTitle), isDisplayed())),
+                WaitUntilExists(allOf(withText(debugSectionTitle), isDisplayed())),
+            )
     }
 }

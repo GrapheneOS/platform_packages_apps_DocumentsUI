@@ -16,13 +16,12 @@
 package com.android.documentsui.peek
 
 import android.content.Context
-import com.android.documentsui.base.DocumentInfo
 
 abstract class MetadataSheetController(context: Context, viewModel: PeekViewModel) {
     internal val metadataView = MetadataView(context, viewModel)
 
-    fun accept(docInfo: DocumentInfo) {
-        metadataView.accept(docInfo)
+    fun accept(generalInfo: Map<String, String>, debugInfo: Map<String, String>) {
+        metadataView.accept(generalInfo, debugInfo)
     }
 
     fun clear() {
@@ -30,6 +29,8 @@ abstract class MetadataSheetController(context: Context, viewModel: PeekViewMode
     }
 
     abstract fun show()
+
     abstract fun hide()
+
     abstract fun onDestroyView()
 }
