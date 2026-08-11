@@ -65,7 +65,6 @@ class PeekInputHandler(
         when (keyCode) {
             KeyEvent.KEYCODE_ESCAPE -> {
                 peekController.hide()
-                focusHandler.focusDirectoryList()
                 return true
             }
             KeyEvent.KEYCODE_DPAD_UP,
@@ -86,7 +85,6 @@ class PeekInputHandler(
     private fun togglePreview() {
         if (isActive) {
             peekController.hide()
-            focusHandler.focusDirectoryList()
         } else {
             val selection = selectionHelper.selection
             // TODO: (b/541953273) - Deal with multi-file selection. Current implementation should

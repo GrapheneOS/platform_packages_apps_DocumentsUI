@@ -37,6 +37,7 @@ import com.android.documentsui.base.DebugFlags
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.Shared
 import com.android.documentsui.base.SharedMinimal
+import com.android.documentsui.dirlist.FocusHandler
 import com.android.documentsui.files.FilesActivity
 import com.android.documentsui.util.Material3Config.Companion.getRes
 import com.google.android.material.appbar.MaterialToolbar
@@ -70,6 +71,11 @@ open class PeekFragment : Fragment() {
 
     open val isOverlayHidden: Boolean
         get() = isHidden
+
+    private fun getFocusHandler(): FocusHandler? {
+        val baseActivity = activity as? BaseActivity
+        return baseActivity?.getInjector()?.focusManager
+    }
 
     @Suppress("ktlint:standard:comment-wrapping")
     override fun onCreateView(
@@ -300,6 +306,7 @@ open class PeekFragment : Fragment() {
             fileTypeHandler?.clear()
             fileTypeHandler = null
             metadataSheetController?.clear()
+            getFocusHandler()?.focusDirectoryList()
         }
     }
 
