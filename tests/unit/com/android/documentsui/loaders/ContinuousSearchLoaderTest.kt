@@ -17,6 +17,7 @@ package com.android.documentsui.loaders
 
 import android.content.ContentResolver
 import android.content.Context
+import android.database.MatrixCursor
 import android.os.Bundle
 import android.platform.test.annotations.EnableFlags
 import android.provider.DocumentsContract
@@ -405,113 +406,44 @@ class ContinuousSearchLoaderTest {
         }
 
         @Test
-        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
-        override fun testObserves_afterCancellationAndStartLoading_withNotificationUri() {
-            val provider = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
-            provider.enableNotificationUriOnCursors(fakeResolver)
+        @EnableFlags(
+            FLAG_CONTINUOUS_SEARCH,
+            FLAG_USE_SEARCH_V2_READ_ONLY,
+            FLAG_USE_MATERIAL3,
+            FLAG_OBSERVE_URI,
+        )
+        fun testOnCanceled_unobservesInFlightAcrossAllTasks() {
             val loader = createTestLoader()
-            val listener = TestLoadCompletedOrCanceledListener(1)
-            loader.registerListener(1, listener)
+            val location = SearchableLocation(TestProvidersAccess.DOWNLOADS)
+            val searchUris =
+                listOf(
+                    DocumentsContract.buildSearchDocumentsUri(
+                        location.rootInfo.authority,
+                        location.rootInfo.rootId,
+                        "query",
+                    )
+                )
+            val task = loader.SearchTask(activity, location.rootInfo, searchUris, Bundle())
 
-            // Initial load registers the observer.
-            loader.startLoading()
-            listener.await()
-            listener.reset()
+            // Deliver the initial cursor and register active observation.
+            val cursor1 = MatrixCursor(arrayOf("doc_id"))
+            task.observerRegistrationManager.onInFlight(cursor1)
+            task.observerRegistrationManager.onDelivered()
 
-            // Start a second load and cancel it before delivery.
-            val cancelledResult = loader.loadInBackground()
-            loader.onCanceled(cancelledResult)
-            // Start the loader again.
-            loader.startLoading()
+            // Start a new query pass that puts a second cursor in flight.
+            val cursor2 = MatrixCursor(arrayOf("doc_id"))
+            task.observerRegistrationManager.onInFlight(cursor2)
 
-            provider.dispatchContentChanged()
+            assertThat(task.observerRegistrationManager.isObserving(cursor1)).isTrue()
+            assertThat(task.observerRegistrationManager.isObserving(cursor2)).isTrue()
 
-            // Verify that content changes trigger a reload.
-            listener.await()
-            assertThat(listener.loadCount).isEqualTo(2)
-        }
+            // Canceling the task should unregister the in-flight observer.
+            task.onCanceled()
 
-        @Test
-        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
-        override fun testObserves_afterCancellationAndStartLoading_withoutNotificationUri() {
-            val provider = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
-            provider.disableNotificationUriOnCursors()
-            val loader = createTestLoader()
-            val listener = TestLoadCompletedOrCanceledListener(1)
-            loader.registerListener(1, listener)
-
-            // Initial load registers the observer.
-            loader.startLoading()
-            listener.await()
-            listener.reset()
-
-            // Start a second load and cancel it before delivery.
-            val cancelledResult = loader.loadInBackground()
-            loader.onCanceled(cancelledResult)
-            // Start the loader again.
-            loader.startLoading()
-
-            provider.dispatchContentChanged()
-
-            // Verify that content changes trigger a reload.
-            listener.await()
-            assertThat(listener.loadCount).isEqualTo(2)
-        }
-
-        @Test
-        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
-        override fun testObserves_afterCancellation_withNotificationUri() {
-            val provider = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
-            provider.enableNotificationUriOnCursors(fakeResolver)
-            val loader = createTestLoader()
-            val listener = TestLoadCompletedOrCanceledListener(1)
-            loader.registerListener(1, listener)
-
-            // Initial load registers the observer.
-            loader.startLoading()
-            listener.await()
-            listener.reset()
-
-            // Verify that the loader still observes after getting cancelled.
-            val cancelledResult = loader.loadInBackground()
-            loader.onCanceled(cancelledResult)
-            // Start a load without re-starting the loader.
-            val refreshedResult = loader.loadInBackground()
-            loader.deliverResult(refreshedResult)
-
-            provider.dispatchContentChanged()
-
-            // Verify that content changes trigger a reload.
-            listener.await()
-            assertThat(listener.loadCount).isEqualTo(2)
-        }
-
-        @Test
-        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
-        override fun testObserves_afterCancellation_withoutNotificationUri() {
-            val provider = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
-            provider.disableNotificationUriOnCursors()
-            val loader = createTestLoader()
-            val listener = TestLoadCompletedOrCanceledListener(1)
-            loader.registerListener(1, listener)
-
-            // Initial load registers the observer.
-            loader.startLoading()
-            listener.await()
-            listener.reset()
-
-            // Verify that the loader still observes after getting cancelled.
-            val cancelledResult = loader.loadInBackground()
-            loader.onCanceled(cancelledResult)
-            // Start a load without re-starting the loader.
-            val refreshedResult = loader.loadInBackground()
-            loader.deliverResult(refreshedResult)
-
-            provider.dispatchContentChanged()
-
-            // Verify that content changes trigger a reload.
-            listener.await()
-            assertThat(listener.loadCount).isEqualTo(2)
+            // Verify that the delivered cursor remains observed while the in-flight cursor is
+            // unobserved.
+            assertThat(task.observerRegistrationManager.isObserving(cursor1)).isTrue()
+            assertThat(task.observerRegistrationManager.isObserving(cursor2)).isFalse()
         }
 
         @Test

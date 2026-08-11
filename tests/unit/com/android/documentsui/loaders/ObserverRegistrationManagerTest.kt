@@ -225,6 +225,57 @@ class ObserverRegistrationManagerTest {
         }
 
     @Test
+    fun onCanceled_unregistersInFlightObserver_keepsPreviousObserverRegistered() =
+        withObserverManager { manager, mockResolver, observer ->
+            val mockCursor1 = createMockCursor(testUri1)
+            val mockCursor2 = createMockCursor(testUri2)
+
+            // Deliver cursor 1.
+            manager.onInFlight(mockCursor1)
+            manager.onDelivered()
+            val proxyObserver1 = verifyResolverRegistration(mockResolver, observer, testUri1)
+
+            // Start in-flight query for cursor 2.
+            manager.onInFlight(mockCursor2)
+            val proxyObserver2 =
+                verifyResolverRegistration(mockResolver, observer, testUri2, times = 1)
+
+            // Cancel the in-flight query.
+            manager.onCanceled()
+
+            // In-flight observer is unregistered, delivered observer remains registered.
+            verify(mockResolver).unregisterContentObserver(proxyObserver2)
+            verify(mockResolver, never()).unregisterContentObserver(proxyObserver1)
+        }
+
+    @Test
+    fun onDelivered_afterCancellation_keepsPreviousObserverRegistered() =
+        withObserverManager { manager, mockResolver, observer ->
+            val mockCursor1 = createMockCursor(testUri1)
+            val mockCursor2 = createMockCursor(testUri2)
+
+            // Deliver cursor 1.
+            manager.onInFlight(mockCursor1)
+            manager.onDelivered()
+            val proxyObserver1 = verifyResolverRegistration(mockResolver, observer, testUri1)
+
+            // Start in-flight query for cursor 2.
+            manager.onInFlight(mockCursor2)
+            val proxyObserver2 =
+                verifyResolverRegistration(mockResolver, observer, testUri2, times = 1)
+
+            // Cancel the in-flight query.
+            manager.onCanceled()
+            verify(mockResolver).unregisterContentObserver(proxyObserver2)
+
+            // Calling onDelivered after cancellation (e.g. re-delivering cached results on
+            // startLoading()) does not unregister the delivered observer.
+            manager.onDelivered()
+
+            verify(mockResolver, never()).unregisterContentObserver(proxyObserver1)
+        }
+
+    @Test
     fun stopObservingAll_clearsAllRegistrations() =
         withObserverManager { manager, mockResolver, observer ->
             val mockUriCursor = createMockCursor(testUri1)

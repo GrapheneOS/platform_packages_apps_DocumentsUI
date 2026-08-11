@@ -17,6 +17,7 @@ package com.android.documentsui.loaders
 
 import android.database.Cursor
 import android.database.CursorWrapper
+import android.database.MatrixCursor
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -1612,116 +1613,30 @@ class SearchLoaderTest {
 
         @Test
         @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
-        open fun testObserves_afterCancellationAndStartLoading_withNotificationUri() {
-            val provider = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
-            provider.enableNotificationUriOnCursors(fakeResolver)
-            val loader = createTestSearchLoader({})
+        fun testOnCanceled_unobservesInFlightAcrossAllManagers() {
+            lateinit var loader: SearchLoader
+            loader = createTestSearchLoader({ loader.onContentChanged() })
+            val manager = loader.observerRegistrationManagers[0]
 
-            val listener = TestLoadCompletedOrCanceledListener(1)
-            loader.registerListener(1, listener)
+            // Deliver the initial cursor and register active observation.
+            val cursor1 = MatrixCursor(arrayOf("doc_id"))
+            manager.onInFlight(cursor1)
+            manager.onDelivered()
 
-            // Initial load registers the observer.
-            loader.startLoading()
-            listener.await()
-            listener.reset()
+            // Start a new query pass that puts a second cursor in flight.
+            val cursor2 = MatrixCursor(arrayOf("doc_id"))
+            manager.onInFlight(cursor2)
 
-            // Start a second load and cancel it before delivery.
-            val cancelledResult = loader.loadInBackground()
-            loader.onCanceled(cancelledResult)
-            // Start the loader again.
-            loader.startLoading()
+            assertThat(manager.isObserving(cursor1)).isTrue()
+            assertThat(manager.isObserving(cursor2)).isTrue()
 
-            provider.dispatchContentChanged()
+            // Canceling the loader should unregister the in-flight observer across all managers.
+            loader.onCanceled(null)
 
-            // Verify that content changes trigger a reload.
-            listener.await()
-            assertThat(listener.loadCount).isEqualTo(2)
-        }
-
-        @Test
-        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
-        open fun testObserves_afterCancellationAndStartLoading_withoutNotificationUri() {
-            val provider = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
-            provider.disableNotificationUriOnCursors()
-            val loader = createTestSearchLoader({})
-
-            val listener = TestLoadCompletedOrCanceledListener(1)
-            loader.registerListener(1, listener)
-
-            // Initial load registers the observer.
-            loader.startLoading()
-            listener.await()
-            listener.reset()
-
-            // Start a second load and cancel it before delivery.
-            val cancelledResult = loader.loadInBackground()
-            loader.onCanceled(cancelledResult)
-            // Start the loader again.
-            loader.startLoading()
-
-            provider.dispatchContentChanged()
-
-            // Verify that content changes trigger a reload.
-            listener.await()
-            assertThat(listener.loadCount).isEqualTo(2)
-        }
-
-        @Test
-        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
-        open fun testObserves_afterCancellation_withNotificationUri() {
-            val provider = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
-            provider.enableNotificationUriOnCursors(fakeResolver)
-            val loader = createTestSearchLoader({})
-
-            val listener = TestLoadCompletedOrCanceledListener(1)
-            loader.registerListener(1, listener)
-
-            // Initial load registers the observer.
-            loader.startLoading()
-            listener.await()
-            listener.reset()
-
-            // Verify that the loader still observes after getting cancelled.
-            val cancelledResult = loader.loadInBackground()
-            loader.onCanceled(cancelledResult)
-            // Start a load without re-starting the loader.
-            val refreshedResult = loader.loadInBackground()
-            loader.deliverResult(refreshedResult)
-
-            provider.dispatchContentChanged()
-
-            // Verify that content changes trigger a reload.
-            listener.await()
-            assertThat(listener.loadCount).isEqualTo(2)
-        }
-
-        @Test
-        @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
-        open fun testObserves_afterCancellation_withoutNotificationUri() {
-            val provider = environment.mockProviders[TestProvidersAccess.DOWNLOADS.authority]!!
-            provider.disableNotificationUriOnCursors()
-            val loader = createTestSearchLoader({})
-
-            val listener = TestLoadCompletedOrCanceledListener(1)
-            loader.registerListener(1, listener)
-
-            // Initial load registers the observer.
-            loader.startLoading()
-            listener.await()
-            listener.reset()
-
-            // Verify that the loader still observes after getting cancelled.
-            val cancelledResult = loader.loadInBackground()
-            loader.onCanceled(cancelledResult)
-            // Start a load without re-starting the loader.
-            val refreshedResult = loader.loadInBackground()
-            loader.deliverResult(refreshedResult)
-
-            provider.dispatchContentChanged()
-
-            // Verify that content changes trigger a reload.
-            listener.await()
-            assertThat(listener.loadCount).isEqualTo(2)
+            // Verify that the delivered cursor remains observed while the in-flight cursor is
+            // unobserved.
+            assertThat(manager.isObserving(cursor1)).isTrue()
+            assertThat(manager.isObserving(cursor2)).isFalse()
         }
 
         @Test
