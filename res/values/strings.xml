@@ -1109,6 +1109,9 @@
     <!-- Peek metadata panel header title. -->
     <string name="peek_metadata_general_info_title">General info</string>
 
+    <!-- Peek metadata "Description" row. -->
+    <string name="peek_metadata_description">Description</string>
+
     <!-- Peek metadata "Size" row. -->
     <string name="peek_metadata_size">Size</string>
 

@@ -51,22 +51,23 @@
     </LinearLayout>
 
     <!-- Contents. -->
-    <LinearLayout
-        android:id="@+id/peek_metadata_content"
+    <!-- Use a NestedScrollView instead of regular ScrollView for cleaner interactions with the
+    metadata bottom sheet in compact mode. -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/peek_metadata_scroll_view"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="@dimen/space_small_1"
-        android:orientation="vertical"
-        app:layout_constraintTop_toBottomOf="@+id/peek_metadata_header">
-        <!-- Padding bottom 6dp instead of 8, accounting for metadata item's
-        2dp top padding -->
-        <com.google.android.material.textview.MaterialTextView
+        android:scrollbars="vertical"
+        app:layout_constrainedHeight="true"
+        app:layout_constraintTop_toBottomOf="@+id/peek_metadata_header"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <LinearLayout
+            android:id="@+id/peek_metadata_content"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:paddingBottom="@dimen/space_extra_small_3"
-            android:paddingHorizontal="@dimen/space_extra_small_4"
-            android:text="@string/peek_metadata_general_info_title"
-            android:textAppearance="@style/TextAppearance.DocumentsUI.TitleSmall"
-            android:textColor="?attr/colorSecondary" />
-    </LinearLayout>
+            android:layout_height="wrap_content"
+            android:padding="@dimen/space_small_1"
+            android:orientation="vertical">
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

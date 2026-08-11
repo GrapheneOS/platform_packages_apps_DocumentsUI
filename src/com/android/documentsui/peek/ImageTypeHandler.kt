@@ -16,6 +16,7 @@
 
 package com.android.documentsui.peek
 
+import android.content.Context
 import android.graphics.drawable.Drawable
 import android.util.Log
 import android.widget.FrameLayout
@@ -30,10 +31,15 @@ import com.bumptech.glide.load.engine.GlideException
 import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** File type handler for images. */
-class ImageTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineScope) :
-    FileTypeHandler(previewFrame, coroutineScope) {
+class ImageTypeHandler(
+    previewFrame: FrameLayout,
+    coroutineScope: CoroutineScope,
+    private val onExtraMetadataLoaded: ((String?, Map<String, String>) -> Unit)? = null,
+) : FileTypeHandler(previewFrame, coroutineScope) {
     companion object {
         private const val TAG = "ImageTypeHandler"
     }
@@ -41,6 +47,10 @@ class ImageTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineScope
     // Keep a reference to the displayed ImageView, for cleanup purpose.
     private var imageView: ImageView? = null
     private var docInfo: DocumentInfo? = null
+
+    override fun getExtraMetadataTitle(context: Context): String? {
+        return context.getString(R.string.peek_metadata_image_info_title)
+    }
 
     private val glideRequestListener =
         object : RequestListener<Drawable> {
@@ -51,6 +61,7 @@ class ImageTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineScope
                 isFirstResource: Boolean,
             ): Boolean {
                 Log.e(TAG, "Glide image load request failed: ", e)
+                hideLoadingIndicator()
                 // Remove the ImageView from the view hierarchy.
                 imageView = null
                 previewFrame.removeAllViews()
@@ -67,6 +78,25 @@ class ImageTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineScope
                 datasource: DataSource,
                 isFirstResource: Boolean,
             ): Boolean {
+                hideLoadingIndicator()
+                val width = resource.intrinsicWidth
+                val height = resource.intrinsicHeight
+                if (width > 0 && height > 0) {
+                    val context = previewFrame.context
+                    val formattedDimensions =
+                        context.getString(R.string.metadata_simple_dimensions_format, width, height)
+
+                    // Call the view model to update the extra metadata.
+                    coroutineScope.launch(Dispatchers.Main) {
+                        onExtraMetadataLoaded?.invoke(
+                            getExtraMetadataTitle(previewFrame.context),
+                            mapOf(
+                                context.getString(R.string.metadata_dimensions) to
+                                    formattedDimensions
+                            ),
+                        )
+                    }
+                }
                 // Return false to indicate the target hasn't been modified by the listener.
                 return false
             }
@@ -79,6 +109,7 @@ class ImageTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineScope
             return
         }
         docInfo = doc
+        showLoadingIndicator()
         imageView =
             ImageView(previewFrame.context).apply {
                 layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
@@ -102,6 +133,7 @@ class ImageTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineScope
             GlideApp.with(previewFrame).clear(it)
             imageView = null
         }
+        docInfo = null
         super.clear()
     }
 }

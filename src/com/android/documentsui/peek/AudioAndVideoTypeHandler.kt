@@ -16,6 +16,8 @@
 
 package com.android.documentsui.peek
 
+import android.content.Context
+import android.text.format.DateUtils
 import android.util.Log
 import android.widget.FrameLayout
 import android.widget.FrameLayout.LayoutParams
@@ -24,12 +26,18 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import com.android.documentsui.R
 import com.android.documentsui.base.DocumentInfo
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** File type handler for audio and video contents. */
-class AudioAndVideoTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineScope) :
-    FileTypeHandler(previewFrame, coroutineScope) {
+class AudioAndVideoTypeHandler(
+    previewFrame: FrameLayout,
+    coroutineScope: CoroutineScope,
+    private val onExtraMetadataLoaded: ((String?, Map<String, String>) -> Unit)? = null,
+) : FileTypeHandler(previewFrame, coroutineScope) {
     companion object {
         private const val TAG = "AudioVideoTypeHandler"
     }
@@ -37,12 +45,58 @@ class AudioAndVideoTypeHandler(previewFrame: FrameLayout, coroutineScope: Corout
     var player: ExoPlayer? = null
     private var docInfo: DocumentInfo? = null
 
+    override fun getExtraMetadataTitle(context: Context): String? {
+        val mime = docInfo?.mimeType ?: return null
+        return if (mime.startsWith("audio/")) {
+            context.getString(R.string.peek_metadata_audio_info_title)
+        } else {
+            context.getString(R.string.peek_metadata_video_info_title)
+        }
+    }
+
     private val playerListener =
         object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 Log.e(TAG, "ExoPlayer Error: ${error.message}")
+                hideLoadingIndicator()
                 clear()
                 onRenderFailed(docInfo)
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) {
+                    hideLoadingIndicator()
+                    val p = player ?: return
+                    val durationMs = p.duration
+                    val videoSize = p.videoSize
+                    val context = previewFrame.context
+                    val metadata = LinkedHashMap<String, String>()
+
+                    if (durationMs > 0) {
+                        val durationSeconds = durationMs / 1000
+                        metadata[context.getString(R.string.metadata_duration)] =
+                            DateUtils.formatElapsedTime(durationSeconds)
+                    }
+
+                    if (videoSize.width > 0 && videoSize.height > 0) {
+                        metadata[context.getString(R.string.metadata_dimensions)] =
+                            context.getString(
+                                R.string.metadata_simple_dimensions_format,
+                                videoSize.width,
+                                videoSize.height,
+                            )
+                    }
+
+                    if (metadata.isNotEmpty()) {
+                        // Call the view model to update the extra metadata.
+                        coroutineScope.launch(Dispatchers.Main) {
+                            onExtraMetadataLoaded?.invoke(
+                                getExtraMetadataTitle(previewFrame.context),
+                                metadata,
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -53,6 +107,7 @@ class AudioAndVideoTypeHandler(previewFrame: FrameLayout, coroutineScope: Corout
             return
         }
         docInfo = doc
+        showLoadingIndicator()
         val playerView =
             PlayerView(previewFrame.context).apply {
                 layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
@@ -74,6 +129,7 @@ class AudioAndVideoTypeHandler(previewFrame: FrameLayout, coroutineScope: Corout
             it.release()
             player = null
         }
+        docInfo = null
         super.clear()
     }
 }

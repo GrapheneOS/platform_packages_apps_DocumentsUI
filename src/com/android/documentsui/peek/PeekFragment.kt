@@ -15,6 +15,8 @@
  */
 package com.android.documentsui.peek
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.ext.SdkExtensions
@@ -29,9 +31,13 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import com.android.documentsui.BaseActivity
 import com.android.documentsui.R
+import com.android.documentsui.base.DebugFlags
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.Shared
+import com.android.documentsui.base.SharedMinimal
+import com.android.documentsui.files.FilesActivity
 import com.android.documentsui.util.Material3Config.Companion.getRes
 import com.google.android.material.appbar.MaterialToolbar
 import java.io.FileNotFoundException
@@ -78,8 +84,31 @@ open class PeekFragment : Fragment() {
         toolbar!!.setNavigationOnClickListener {
             parentFragmentManager.beginTransaction().hide(this).commitAllowingStateLoss()
         }
+        val isFilesActivity = requireActivity() is FilesActivity
+        toolbar!!.menu.findItem(R.id.peek_open)?.let { it.isVisible = isFilesActivity }
         toolbar!!.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
+                R.id.peek_open -> {
+                    val doc = viewModel.docInfo.value
+                    if (doc != null) {
+                        val intent =
+                            Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(doc.derivedUri, doc.mimeType)
+                                flags =
+                                    Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                                if (doc.isWriteSupported) {
+                                    flags = flags or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                                }
+                            }
+                        try {
+                            doc.userId.startActivityAsUser(requireContext(), intent)
+                        } catch (e: ActivityNotFoundException) {
+                            Log.e(TAG, "No application found to open file", e)
+                        }
+                    }
+                    true
+                }
                 R.id.peek_info -> {
                     viewModel.metadataSheetExpanded.value?.let {
                         viewModel.toggleMetadataSheet(!it)
@@ -128,7 +157,11 @@ open class PeekFragment : Fragment() {
         if (savedDoc != null) {
             try {
                 savedDoc.updateSelf(savedDoc.userId.getContentResolver(context), savedDoc.userId)
-                viewModel.setDocInfo(savedDoc)
+                val baseActivity = requireActivity() as? BaseActivity
+                val showDebug =
+                    baseActivity?.injector?.features?.isDebugSupportEnabled == true &&
+                        (SharedMinimal.DEBUG || DebugFlags.getDocumentDetailsEnabled())
+                viewModel.setDocInfoAndLoadMetadata(requireContext(), savedDoc, showDebug)
             } catch (e: FileNotFoundException) {
                 Log.e(TAG, "Stale document info: $e")
                 parentFragmentManager.beginTransaction().hide(this).commitAllowingStateLoss()
@@ -155,6 +188,21 @@ open class PeekFragment : Fragment() {
         // docInfo has a value. Set the observer after `viewModel.docInfo.value` is updated in
         // `onCreateView`.
         viewModel.docInfo.observe(viewLifecycleOwner, Observer { docInfo -> updateView(docInfo) })
+        // Observe the metadata so that when the metadata is updated, update the metadata views.
+        viewModel.metadata.observe(
+            viewLifecycleOwner,
+            Observer { payload ->
+                val currentDoc = viewModel.docInfo.value
+                if (currentDoc != null) {
+                    metadataSheetController?.accept(
+                        payload.generalInfo,
+                        payload.extraTitle,
+                        payload.extraInfo,
+                        payload.debugInfo,
+                    )
+                }
+            },
+        )
         viewModel.metadataSheetExpanded.observe(
             viewLifecycleOwner,
             Observer { expanded ->
@@ -202,21 +250,30 @@ open class PeekFragment : Fragment() {
         }
         toolbar!!.title = docInfo.displayName
         fileTypeHandler?.clear()
+        // File types like images, audios, videos and PDFs will have extra metadata that will be
+        // retrieved by the libraries in the individual handlers.
+        val onExtraMetadataLoaded = { sectionTitle: String?, extraMetadata: Map<String, String> ->
+            viewModel.updateExtraMetadata(sectionTitle, extraMetadata)
+        }
         fileTypeHandler =
             when {
                 isWebViewSupported(docInfo.mimeType) ->
                     WebViewTypeHandler(previewFrame!!, lifecycleScope)
                 docInfo.mimeType.startsWith("image/") ->
-                    ImageTypeHandler(previewFrame!!, lifecycleScope)
+                    ImageTypeHandler(previewFrame!!, lifecycleScope, onExtraMetadataLoaded)
                 docInfo.mimeType.startsWith("audio/") or docInfo.mimeType.startsWith("video/") ->
-                    AudioAndVideoTypeHandler(previewFrame!!, lifecycleScope)
+                    AudioAndVideoTypeHandler(previewFrame!!, lifecycleScope, onExtraMetadataLoaded)
                 docInfo.mimeType.startsWith("application/pdf") &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                     SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13 ->
-                    PdfTypeHandler(previewFrame!!, childFragmentManager, lifecycleScope)
+                    PdfTypeHandler(
+                        previewFrame!!,
+                        childFragmentManager,
+                        lifecycleScope,
+                        onExtraMetadataLoaded,
+                    )
                 else -> UnsupportedFileTypeHandler(previewFrame!!, lifecycleScope)
             }.apply { renderFile(docInfo) }
-        metadataSheetController?.accept(docInfo)
     }
 
     private fun isWebViewSupported(mimeType: String?): Boolean {
@@ -263,7 +320,11 @@ open class PeekFragment : Fragment() {
     }
 
     open fun updateDocument(doc: DocumentInfo) {
-        viewModel.setDocInfo(doc)
+        val baseActivity = requireActivity() as? BaseActivity
+        val showDebug =
+            baseActivity?.injector?.features?.isDebugSupportEnabled == true &&
+                (SharedMinimal.DEBUG || DebugFlags.getDocumentDetailsEnabled())
+        viewModel.setDocInfoAndLoadMetadata(requireContext(), doc, showDebug)
     }
 
     open fun show(doc: DocumentInfo) {

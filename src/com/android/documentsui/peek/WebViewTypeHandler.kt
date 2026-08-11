@@ -55,6 +55,7 @@ class WebViewTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineSco
             return
         }
 
+        showLoadingIndicator()
         webView = createWebView()
         previewFrame.addView(webView)
 
@@ -130,6 +131,7 @@ class WebViewTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineSco
                         override fun onPageFinished(view: WebView?, url: String?) {
                             super.onPageFinished(view, url)
                             setBackgroundColor(Color.WHITE)
+                            hideLoadingIndicator()
                         }
                     }
             }
@@ -188,6 +190,7 @@ class WebViewTypeHandler(previewFrame: FrameLayout, coroutineScope: CoroutineSco
                     it.destroy()
                     webView = null
                 }
+                hideLoadingIndicator()
                 onRenderFailed(doc)
             }
         }
