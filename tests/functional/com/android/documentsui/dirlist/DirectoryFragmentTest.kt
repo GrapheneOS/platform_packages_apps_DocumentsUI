@@ -72,7 +72,9 @@ import com.android.documentsui.roots.RootCursorWrapper
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.services.FileOperationService.ACTION_PROGRESS
 import com.android.documentsui.services.FileOperationService.EXTRA_PROGRESS
+import com.android.documentsui.services.FileOperationService.OPERATION_COPY
 import com.android.documentsui.services.FileOperationService.OPERATION_DELETE
+import com.android.documentsui.services.FileOperationService.OPERATION_MOVE
 import com.android.documentsui.services.FileOperationService.OPERATION_TRASH
 import com.android.documentsui.services.Job.STATE_CANCELED
 import com.android.documentsui.services.Job.STATE_COMPLETED
@@ -460,12 +462,12 @@ class DirectoryFragmentTest {
 
     @Test
     @EnableFlags(FLAG_USE_MATERIAL3)
-    fun testJobProgressObserverRefreshesOnDestructiveJobCompletionWhileSearching() {
+    fun testJobProgressObserverRefreshesOnJobCompletionWhileSearching() {
         setupFragment()
         `when`(activity.isSearching).thenReturn(true)
         val receiver = fragment.jobProgressObserver
 
-        for (opType in listOf(OPERATION_DELETE, OPERATION_TRASH)) {
+        for (opType in listOf(OPERATION_DELETE, OPERATION_TRASH, OPERATION_COPY, OPERATION_MOVE)) {
             for (state in listOf(STATE_CREATED, STATE_STARTED, STATE_SET_UP, STATE_CANCELED)) {
                 val progress = JobProgress("jobId", opType, state, "file.txt", 1, false)
                 val intent = Intent(ACTION_PROGRESS)
@@ -491,7 +493,7 @@ class DirectoryFragmentTest {
         `when`(activity.isSearching).thenReturn(false)
         val receiver = fragment.jobProgressObserver
 
-        for (opType in listOf(OPERATION_DELETE, OPERATION_TRASH)) {
+        for (opType in listOf(OPERATION_DELETE, OPERATION_TRASH, OPERATION_COPY, OPERATION_MOVE)) {
             val progress = JobProgress("jobId", opType, STATE_COMPLETED, "file.txt", 1, false)
             val intent = Intent(ACTION_PROGRESS)
             intent.putParcelableArrayListExtra(EXTRA_PROGRESS, arrayListOf(progress))
