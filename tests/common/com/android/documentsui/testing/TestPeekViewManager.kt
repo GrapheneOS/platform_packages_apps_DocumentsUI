@@ -16,6 +16,7 @@
 package com.android.documentsui.testing
 
 import android.view.KeyEvent
+import android.view.View
 import androidx.recyclerview.selection.SelectionTracker
 import com.android.documentsui.Model
 import com.android.documentsui.base.DocumentInfo
@@ -30,6 +31,8 @@ class TestPeekViewManager : PeekController {
 
     override val isPeekActive: Boolean
         get() = false
+
+    override var peekContainer: View? = null
 
     override fun peekDocument(doc: DocumentInfo) {
         peekDocument.accept(doc)

@@ -16,7 +16,10 @@
 
 package com.android.documentsui.peek
 
+import android.view.FocusFinder
 import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
 import androidx.recyclerview.selection.ItemDetailsLookup.ItemDetails
 import androidx.recyclerview.selection.SelectionTracker
 import com.android.documentsui.Model
@@ -63,6 +66,9 @@ class PeekInputHandler(
         }
 
         when (keyCode) {
+            KeyEvent.KEYCODE_TAB -> {
+                return onTab(event)
+            }
             KeyEvent.KEYCODE_ESCAPE -> {
                 peekController.hide()
                 focusHandler.focusDirectoryList()
@@ -124,5 +130,31 @@ class PeekInputHandler(
                 peekController.updateDocument(targetDoc)
             }
         }
+    }
+
+    private fun onTab(event: KeyEvent): Boolean {
+        val container = peekController.peekContainer as? ViewGroup ?: return false
+        val focusedView = container.findFocus()
+        val direction = if (event.isShiftPressed) View.FOCUS_BACKWARD else View.FOCUS_FORWARD
+
+        if (focusedView == null) {
+            // No view inside Peek is currently focused; focus the first/last focusable element.
+            val target = FocusFinder.getInstance().findNextFocus(container, null, direction)
+            if (target != null) {
+                target.requestFocus()
+                return true
+            }
+        } else {
+            // Find the next focusable view, wrapping around to cycle focus when reaching the
+            // boundary.
+            val nextFocus =
+                FocusFinder.getInstance().findNextFocus(container, focusedView, direction)
+                    ?: FocusFinder.getInstance().findNextFocus(container, null, direction)
+            if (nextFocus != null) {
+                nextFocus.requestFocus()
+                return true
+            }
+        }
+        return false
     }
 }

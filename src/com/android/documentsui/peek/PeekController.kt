@@ -17,6 +17,7 @@
 package com.android.documentsui.peek
 
 import android.view.KeyEvent
+import android.view.View
 import androidx.recyclerview.selection.SelectionTracker
 import com.android.documentsui.Model
 import com.android.documentsui.base.DocumentInfo
@@ -33,6 +34,9 @@ import com.android.documentsui.dirlist.FocusHandler
 interface PeekController {
     /** True if the Peek overlay is currently active/visible. */
     val isPeekActive: Boolean
+
+    /** The container view of the Peek overlay, if active. */
+    val peekContainer: View?
 
     /** Show the Peek overlay for the given document. */
     fun peekDocument(doc: DocumentInfo)

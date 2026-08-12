@@ -1664,6 +1664,21 @@ public abstract class BaseActivity
 
         DocumentsApplication.getDragAndDropManager(this).onKeyEvent(event);
 
+        if (isUsePeekPreviewFlagEnabled()) {
+            if (mPeekController != null
+                    && mPeekController.isPeekActive()
+                    && event.getKeyCode() == KeyEvent.KEYCODE_TAB) {
+                if (mPeekController.onKeyDown(
+                        event.getKeyCode(),
+                        event,
+                        mInjector.getModel(),
+                        mInjector.selectionMgr,
+                        mInjector.focusManager)) {
+                    return true;
+                }
+            }
+        }
+
         return super.dispatchKeyEvent(event);
     }
 
