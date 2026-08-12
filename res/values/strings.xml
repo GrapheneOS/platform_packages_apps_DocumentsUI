@@ -821,6 +821,28 @@
          failed to be restored from trash. [CHAR_LIMIT=24] -->
     <string name="restore_failed">Couldn\u2019t restore</string>
 
+    <!-- Success announcement when a copy/paste operation finishes. [CHAR_LIMIT=30] -->
+    <string name="pasted_announcement">Items pasted</string>
+    <!-- Success announcement when a move operation finishes. [CHAR_LIMIT=30] -->
+    <string name="moved_announcement">Items moved</string>
+    <!-- Success announcement when a delete operation finishes. [CHAR_LIMIT=30] -->
+    <string name="deleted_announcement">Items deleted</string>
+    <!-- Success announcement when a zip/compress operation finishes. [CHAR_LIMIT=30] -->
+    <string name="zipped_announcement">Items zipped</string>
+    <!-- Success announcement when an extraction operation finishes. [CHAR_LIMIT=30] -->
+    <string name="extracted_announcement">Items extracted</string>
+
+    <!-- Error announcement when a copy/paste operation fails. [CHAR_LIMIT=30] -->
+    <string name="paste_failed_announcement">Couldn\u2019t paste items</string>
+    <!-- Error announcement when a move operation fails. [CHAR_LIMIT=30] -->
+    <string name="move_failed_announcement">Couldn\u2019t move items</string>
+    <!-- Error announcement when a delete operation fails. [CHAR_LIMIT=30] -->
+    <string name="delete_failed_announcement">Couldn\u2019t delete items</string>
+    <!-- Error announcement when a zip/compress operation fails. [CHAR_LIMIT=30] -->
+    <string name="zip_failed_announcement">Couldn\u2019t zip items</string>
+    <!-- Error announcement when an extraction operation fails. [CHAR_LIMIT=30] -->
+    <string name="extract_failed_announcement">Couldn\u2019t extract items</string>
+
     <!-- Accessibility label for a button to expand a notification. -->
     <string name="expand_label">Expand</string>
     <!-- Accessibility label for a button to collapse a notification. -->
