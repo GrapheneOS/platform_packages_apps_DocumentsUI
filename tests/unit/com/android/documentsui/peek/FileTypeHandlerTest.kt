@@ -140,10 +140,15 @@ class FileTypeHandlerTest {
         assertEquals(1, parentFrame.childCount)
         val view = parentFrame.getChildAt(0)
         assertTrue(view is ImageView)
+        assertEquals(
+            context.getString(R.string.a11y_peek_image_preview, docInfo.displayName),
+            parentFrame.contentDescription,
+        )
 
         // Clear Peek
         handler.clear()
         assertEquals(0, parentFrame.childCount)
+        assertEquals(null, parentFrame.contentDescription)
     }
 
     @Test
@@ -162,10 +167,15 @@ class FileTypeHandlerTest {
         assertEquals(1, parentFrame.childCount)
         val view = parentFrame.getChildAt(0)
         assertTrue(view is PlayerView)
+        assertEquals(
+            context.getString(R.string.a11y_peek_video_preview, docInfo.displayName),
+            parentFrame.contentDescription,
+        )
 
         // Clear Peek
         handler.clear()
         assertEquals(0, parentFrame.childCount)
+        assertEquals(null, parentFrame.contentDescription)
     }
 
     @Test
@@ -236,10 +246,15 @@ class FileTypeHandlerTest {
         assertEquals(1, parentFrame.childCount)
         val child = parentFrame.getChildAt(0)
         assertTrue(child is WebView)
+        assertEquals(
+            context.getString(R.string.a11y_peek_web_preview, docInfo.displayName),
+            parentFrame.contentDescription,
+        )
 
         // Clear
         handler.clear()
         assertEquals(0, parentFrame.childCount)
+        assertEquals(null, parentFrame.contentDescription)
     }
 
     @Test
@@ -261,10 +276,15 @@ class FileTypeHandlerTest {
         assertEquals(1, parentFrame.childCount)
         val child = parentFrame.getChildAt(0)
         assertTrue(child is WebView)
+        assertEquals(
+            context.getString(R.string.a11y_peek_web_preview, docInfo.displayName),
+            parentFrame.contentDescription,
+        )
 
         // Clear
         handler.clear()
         assertEquals(0, parentFrame.childCount)
+        assertEquals(null, parentFrame.contentDescription)
     }
 
     @Test
@@ -357,6 +377,10 @@ class FileTypeHandlerTest {
         // Verify WebView was instantiated and added
         assertEquals(1, parentFrame.childCount)
         val webView = parentFrame.getChildAt(0) as WebView
+        assertEquals(
+            context.getString(R.string.a11y_peek_web_preview, docInfo.displayName),
+            parentFrame.contentDescription,
+        )
 
         // Verify custom settings
         val settings = webView.settings
@@ -418,10 +442,8 @@ class FileTypeHandlerTest {
         // Wait up to 2 seconds for the ImageView with correct contentDescription to exist
         waitUntilExists(
             localParentFrame,
-            hasDescendant(
-                withContentDescription(
-                    testContext.getString(R.string.a11y_peek_image_preview, docInfo.displayName)
-                )
+            withContentDescription(
+                testContext.getString(R.string.a11y_peek_thumbnail_preview, docInfo.displayName)
             ),
         )
     }
@@ -460,7 +482,9 @@ class FileTypeHandlerTest {
         // Wait for it to fall back to the "No preview" screen
         waitUntilExists(
             localParentFrame,
-            hasDescendant(withContentDescription(testContext.getString(R.string.peek_no_preview))),
+            withContentDescription(
+                testContext.getString(R.string.a11y_peek_no_preview, docInfo.displayName)
+            ),
         )
     }
 

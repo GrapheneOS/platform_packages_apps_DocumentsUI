@@ -91,6 +91,7 @@ abstract class FileTypeHandler(
         thumbnailJob?.cancel()
         thumbnailJob = null
         hideLoadingIndicator()
+        previewFrame.contentDescription = null
         previewFrame.removeAllViews()
     }
 
@@ -98,7 +99,7 @@ abstract class FileTypeHandler(
         if (doc != null && doc.isThumbnailSupported) {
             loadThumbnailFallback(doc)
         } else {
-            inflateNoPreview()
+            inflateNoPreview(doc)
         }
     }
 
@@ -126,19 +127,32 @@ abstract class FileTypeHandler(
                         layoutParams =
                             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
                         scaleType = ImageView.ScaleType.FIT_CENTER
-                        contentDescription =
-                            context.getString(R.string.a11y_peek_image_preview, doc.displayName)
                         setImageBitmap(bitmap)
                     }
+                previewFrame.contentDescription =
+                    previewFrame.context.getString(
+                        R.string.a11y_peek_thumbnail_preview,
+                        doc.displayName,
+                    )
                 previewFrame.addView(view)
             } else {
-                inflateNoPreview()
+                inflateNoPreview(doc)
             }
         }
     }
 
-    private fun inflateNoPreview() {
-        LayoutInflater.from(previewFrame.context)
-            .inflate(getRes(R.layout.peek_no_preview), /* root= */ previewFrame)
+    private fun inflateNoPreview(doc: DocumentInfo?) {
+        val root =
+            LayoutInflater.from(previewFrame.context)
+                .inflate(
+                    getRes(R.layout.peek_no_preview),
+                    /* root= */ previewFrame,
+                    /* attachToRoot= */ false,
+                )
+        if (doc != null) {
+            previewFrame.contentDescription =
+                previewFrame.context.getString(R.string.a11y_peek_no_preview, doc.displayName)
+        }
+        previewFrame.addView(root)
     }
 }

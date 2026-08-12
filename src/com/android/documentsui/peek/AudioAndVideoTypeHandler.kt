@@ -108,6 +108,8 @@ class AudioAndVideoTypeHandler(
         }
         docInfo = doc
         showLoadingIndicator()
+        previewFrame.contentDescription =
+            previewFrame.context.getString(R.string.a11y_peek_video_preview, doc.displayName)
         val playerView =
             PlayerView(previewFrame.context).apply {
                 layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)

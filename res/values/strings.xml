@@ -1158,6 +1158,18 @@
     <!-- Accessibility label for a PDF preview in Peek. -->
     <string name="a11y_peek_pdf_preview">PDF preview of <xliff:g id="filename" example="sample.pdf">%s</xliff:g></string>
 
+    <!-- Accessibility label for a video preview in Peek. -->
+    <string name="a11y_peek_video_preview">Video preview of <xliff:g id="filename" example="video.mp4">%s</xliff:g></string>
+
+    <!-- Accessibility label for a web preview in Peek. -->
+    <string name="a11y_peek_web_preview">Web view preview of <xliff:g id="filename" example="document.html">%s</xliff:g></string>
+
+    <!-- Accessibility label for a thumbnail preview in Peek. -->
+    <string name="a11y_peek_thumbnail_preview">Thumbnail preview of <xliff:g id="filename" example="image.png">%s</xliff:g></string>
+
+    <!-- Accessibility label for no preview in Peek. -->
+    <string name="a11y_peek_no_preview">No preview available for <xliff:g id="filename" example="file.txt">%s</xliff:g></string>
+
     <!-- Accessibility label for the toolbar's "show info" toggle button in Peek. -->
     <string name="a11y_peek_hide_info_button">Hide info panel</string>
 
