@@ -27,6 +27,10 @@ import static org.mockito.Mockito.when;
 
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.RequiresFlagsDisabled;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.view.View;
 import android.widget.Space;
 
@@ -61,6 +65,9 @@ public class AccessibilityTest {
 
     @Rule public final OverrideFlagsRule mOverrideFlagsRule = new OverrideFlagsRule();
 
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
     private static final List<String> ITEMS = TestData.create(10);
 
     private TestRecyclerView mView;
@@ -68,6 +75,7 @@ public class AccessibilityTest {
     private boolean mClickCallbackCalled = false;
     private boolean mLongClickCallbackCalled = false;
     private boolean mContextClickCallbackCalled = false;
+    private boolean mPeekCallbackCalled = false;
 
     private void initAccessibilityDelegate(@State.ActionType int actionType) {
         mAccessibilityDelegate =
@@ -84,6 +92,10 @@ public class AccessibilityTest {
                         },
                         (View v) -> {
                             mContextClickCallbackCalled = true;
+                            return true;
+                        },
+                        (View v) -> {
+                            mPeekCallbackCalled = true;
                             return true;
                         });
         mView.setAccessibilityDelegateCompat(mAccessibilityDelegate);
@@ -234,6 +246,7 @@ public class AccessibilityTest {
 
     @Test
     @EnableFlags({Flags.FLAG_USE_MATERIAL3})
+    @RequiresFlagsDisabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
     public void test_accessibilityActionDescription_DocumentHolder_Selected() throws Exception {
         View item = Views.createTestView(/* activated= */ true);
 
@@ -245,6 +258,33 @@ public class AccessibilityTest {
         assertEquals(2, actions.size());
         assertEquals(
                 mView.getContext().getString(R.string.selected_document_click_action),
+                actions.get(0).getLabel().toString());
+        assertEquals(
+                mView.getContext().getString(R.string.document_context_menu_action),
+                actions.get(1).getLabel().toString());
+
+        for (AccessibilityActionCompat action : actions) {
+            assertFalse(action.getId() == AccessibilityNodeInfoCompat.ACTION_LONG_CLICK);
+        }
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3})
+    @RequiresFlagsEnabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
+    public void test_accessibilityActionDescription_DocumentHolder_Selected_PeekEnabled()
+            throws Exception {
+        View item = Views.createTestView(/* activated= */ true);
+
+        AccessibilityNodeInfoCompat info = AccessibilityNodeInfoCompat.obtain();
+        addMockDocumentHolder();
+        mAccessibilityDelegate.getItemDelegate().onInitializeAccessibilityNodeInfo(item, info);
+
+        List<AccessibilityActionCompat> actions = getAccessibilityActions(info);
+        assertEquals(2, actions.size());
+        assertEquals(
+                mView.getContext().getString(R.string.selected_document_click_action)
+                        + mView.getContext().getString(R.string.a11y_action_alternative_separator)
+                        + mView.getContext().getString(R.string.spacebar_peek_action),
                 actions.get(0).getLabel().toString());
         assertEquals(
                 mView.getContext().getString(R.string.document_context_menu_action),
@@ -276,6 +316,7 @@ public class AccessibilityTest {
 
     @Test
     @EnableFlags({Flags.FLAG_USE_MATERIAL3})
+    @RequiresFlagsDisabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
     public void test_accessibilityActionDescription_DocumentHolder_Selected_Picker()
             throws Exception {
         initAccessibilityDelegate(State.ACTION_GET_CONTENT);
@@ -297,6 +338,91 @@ public class AccessibilityTest {
         for (AccessibilityActionCompat action : actions) {
             assertFalse(action.getId() == AccessibilityNodeInfoCompat.ACTION_LONG_CLICK);
         }
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3})
+    @RequiresFlagsEnabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
+    public void test_accessibilityActionDescription_DocumentHolder_Selected_Picker_PeekEnabled()
+            throws Exception {
+        initAccessibilityDelegate(State.ACTION_GET_CONTENT);
+        View item = Views.createTestView(/* activated= */ true);
+
+        AccessibilityNodeInfoCompat info = AccessibilityNodeInfoCompat.obtain();
+        addMockDocumentHolder();
+        mAccessibilityDelegate.getItemDelegate().onInitializeAccessibilityNodeInfo(item, info);
+
+        List<AccessibilityActionCompat> actions = getAccessibilityActions(info);
+        assertEquals(2, actions.size());
+        assertEquals(
+                mView.getContext().getString(R.string.selected_document_click_action)
+                        + mView.getContext().getString(R.string.a11y_action_alternative_separator)
+                        + mView.getContext().getString(R.string.spacebar_peek_action),
+                actions.get(0).getLabel().toString());
+        assertEquals(
+                mView.getContext().getString(R.string.document_context_menu_action),
+                actions.get(1).getLabel().toString());
+
+        for (AccessibilityActionCompat action : actions) {
+            assertFalse(action.getId() == AccessibilityNodeInfoCompat.ACTION_LONG_CLICK);
+        }
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3})
+    @RequiresFlagsEnabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
+    public void test_accessibilityActions_DocumentHolder_PeekActionEnabled() throws Exception {
+        View item = Views.createTestView(/* activated= */ true);
+
+        AccessibilityNodeInfoCompat info = AccessibilityNodeInfoCompat.obtain();
+        mAccessibilityDelegate.getItemDelegate().onInitializeAccessibilityNodeInfo(item, info);
+
+        List<AccessibilityActionCompat> actionList = info.getActionList();
+        AccessibilityActionCompat peekAction =
+                actionList.stream()
+                        .filter(action -> action.getId() == R.id.a11y_action_peek)
+                        .findAny()
+                        .orElse(null);
+        assertNotNull(peekAction);
+        assertEquals(
+                mView.getContext().getString(R.string.a11y_action_peek),
+                peekAction.getLabel().toString());
+
+        AccessibilityActionCompat clickAction =
+                actionList.stream()
+                        .filter(
+                                action ->
+                                        action.getId()
+                                                == android.view.accessibility.AccessibilityNodeInfo
+                                                        .ACTION_CLICK)
+                        .findAny()
+                        .orElse(null);
+        assertNotNull(clickAction);
+        assertTrue(
+                clickAction
+                        .getLabel()
+                        .toString()
+                        .contains(mView.getContext().getString(R.string.spacebar_peek_action)));
+
+        mAccessibilityDelegate
+                .getItemDelegate()
+                .performAccessibilityAction(item, R.id.a11y_action_peek, null);
+        assertTrue(mPeekCallbackCalled);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    @RequiresFlagsDisabled(Flags.FLAG_USE_PEEK_PREVIEW_RO)
+    public void test_accessibilityActions_DocumentHolder_PeekActionDisabled() {
+        View item = Views.createTestView(/* activated= */ true);
+
+        AccessibilityNodeInfoCompat info = AccessibilityNodeInfoCompat.obtain();
+        mAccessibilityDelegate.getItemDelegate().onInitializeAccessibilityNodeInfo(item, info);
+
+        List<AccessibilityActionCompat> actionList = info.getActionList();
+        boolean hasPeekAction =
+                actionList.stream().anyMatch(action -> action.getId() == R.id.a11y_action_peek);
+        assertFalse(hasPeekAction);
     }
 
     private List<AccessibilityActionCompat> getAccessibilityActions(

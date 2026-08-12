@@ -17,6 +17,7 @@
 package com.android.documentsui.dirlist;
 
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isUsePeekPreviewFlagEnabled;
 
 import android.os.Bundle;
 import android.view.View;
@@ -55,6 +56,7 @@ public class AccessibilityEventRouter extends RecyclerViewAccessibilityDelegate 
     private final Function<View, Boolean> mClickCallback;
     private final Function<View, Boolean> mLongClickCallback;
     private final Function<View, Boolean> mContextClickCallback;
+    private final Function<View, Boolean> mPeekCallback;
 
     public AccessibilityEventRouter(
             RecyclerView recyclerView,
@@ -62,10 +64,27 @@ public class AccessibilityEventRouter extends RecyclerViewAccessibilityDelegate 
             @State.ActionType int actionType,
             @Nullable Function<View, Boolean> longClickCallback,
             @Nullable Function<View, Boolean> contextClickCallback) {
+        this(
+                recyclerView,
+                clickCallback,
+                actionType,
+                longClickCallback,
+                contextClickCallback,
+                null);
+    }
+
+    public AccessibilityEventRouter(
+            RecyclerView recyclerView,
+            @NonNull Function<View, Boolean> clickCallback,
+            @State.ActionType int actionType,
+            @Nullable Function<View, Boolean> longClickCallback,
+            @Nullable Function<View, Boolean> contextClickCallback,
+            @Nullable Function<View, Boolean> peekCallback) {
         super(recyclerView);
         mClickCallback = clickCallback;
         mLongClickCallback = longClickCallback;
         mContextClickCallback = contextClickCallback;
+        mPeekCallback = peekCallback;
         mItemDelegate =
                 new ItemDelegate(this) {
                     @Override
@@ -106,6 +125,8 @@ public class AccessibilityEventRouter extends RecyclerViewAccessibilityDelegate 
                         } else if (action == R.id.a11y_action_context_menu
                                 && mContextClickCallback != null) {
                             return mContextClickCallback.apply(host);
+                        } else if (action == R.id.a11y_action_peek && mPeekCallback != null) {
+                            return mPeekCallback.apply(host);
                         }
                         return super.performAccessibilityAction(host, action, args);
                     }
@@ -157,6 +178,12 @@ public class AccessibilityEventRouter extends RecyclerViewAccessibilityDelegate 
                     isBrowsingMode
                             ? clickForSelectedDescription
                             : clickForSelectedPickerDescription;
+            if (isUsePeekPreviewFlagEnabled() && mPeekCallback != null) {
+                String label = host.getResources().getString(R.string.spacebar_peek_action);
+                String separator =
+                        host.getResources().getString(R.string.a11y_action_alternative_separator);
+                clickActionDescription += separator + label;
+            }
             longClickActionDescription = "";
         } else {
             clickActionDescription = isBrowsingMode ? clickDescription : clickPickerDescription;
@@ -189,6 +216,13 @@ public class AccessibilityEventRouter extends RecyclerViewAccessibilityDelegate 
                     new AccessibilityActionCompat(
                             R.id.a11y_action_context_menu, contextMenuActionDescription);
             info.addAction(rightClickContext);
+        }
+        // Add peek action if supported.
+        if (isSelected && isUsePeekPreviewFlagEnabled() && mPeekCallback != null) {
+            String label = host.getResources().getString(R.string.a11y_action_peek);
+            AccessibilityActionCompat peekAction =
+                    new AccessibilityActionCompat(R.id.a11y_action_peek, label);
+            info.addAction(peekAction);
         }
     }
 }

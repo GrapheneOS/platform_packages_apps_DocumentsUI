@@ -20,4 +20,6 @@
     <item name="layout_id_tag" type="id" />
     <!-- id for the custom a11y action: context menu -->
     <item name="a11y_action_context_menu" type="id" />
+    <!-- id for the custom a11y action: peek/preview -->
+    <item name="a11y_action_peek" type="id" />
 </resources>

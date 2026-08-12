@@ -53,11 +53,14 @@ import com.android.documentsui.flags.Flags.FLAG_USE_PEEK_PREVIEW_RO
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.testing.TestEventListener
 import com.android.documentsui.util.Material3Config.Companion.getRes
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import org.hamcrest.Description
 import org.hamcrest.Matcher
+import org.hamcrest.TypeSafeMatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -324,6 +327,18 @@ class FileTypeHandlerTest {
         return null
     }
 
+    private fun matchesWebViewLoaded(htmlSupplier: () -> String?): Matcher<View> {
+        return object : TypeSafeMatcher<View>() {
+            override fun describeTo(description: Description?) {
+                description?.appendText("WebView with loaded html")
+            }
+
+            override fun matchesSafely(item: View?): Boolean {
+                return item is WebView && htmlSupplier() != null
+            }
+        }
+    }
+
     @Test
     @UiThreadTest
     fun testWebViewTypeHandler_webViewSettingsAndOverrides() {
@@ -526,5 +541,100 @@ class FileTypeHandlerTest {
             handler.triggerHide()
             assertEquals(0, parentFrame.childCount)
         }
+    }
+
+    @Test
+    fun testWebViewTypeHandler_textCapping_lessThanMaxChars() {
+        val testFile = File(context.cacheDir, "test_less.txt")
+        testFile.writeText("line1\nline2\nline3\nline4\nline5")
+
+        val docInfo =
+            DocumentInfo().apply {
+                displayName = "test_less.txt"
+                mimeType = "text/plain"
+                derivedUri = Uri.fromFile(testFile)
+            }
+
+        var loadedHtml: String? = null
+        val handler =
+            object : WebViewTypeHandler(parentFrame, scope) {
+                override fun createWebView(): WebView {
+                    return object : WebView(context) {
+                        override fun loadDataWithBaseURL(
+                            baseUrl: String?,
+                            data: String,
+                            mimeType: String?,
+                            encoding: String?,
+                            historyUrl: String?,
+                        ) {
+                            loadedHtml = data
+                            super.loadDataWithBaseURL(baseUrl, data, mimeType, encoding, historyUrl)
+                        }
+                    }
+                }
+            }
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { handler.renderFile(docInfo) }
+
+        // Wait for the background coroutine to finish reading stream and loading data
+        waitUntilExists(parentFrame, hasDescendant(matchesWebViewLoaded { loadedHtml }))
+
+        // Verify loaded HTML contains the text but NO fade-overlay
+        assertNotNull(loadedHtml)
+        assertTrue(loadedHtml!!.contains("line1"))
+        assertTrue(loadedHtml!!.contains("line5"))
+        assertFalse(loadedHtml!!.contains("class=\"fade-overlay\""))
+
+        // Cleanup
+        testFile.delete()
+    }
+
+    @Test
+    fun testWebViewTypeHandler_textCapping_moreThanMaxChars() {
+        val testFile = File(context.cacheDir, "test_more.txt")
+        val textContent = "a".repeat(50_005)
+        testFile.writeText(textContent)
+
+        val docInfo =
+            DocumentInfo().apply {
+                displayName = "test_more.txt"
+                mimeType = "text/plain"
+                derivedUri = Uri.fromFile(testFile)
+            }
+
+        var loadedHtml: String? = null
+        val handler =
+            object : WebViewTypeHandler(parentFrame, scope) {
+                override fun createWebView(): WebView {
+                    return object : WebView(context) {
+                        override fun loadDataWithBaseURL(
+                            baseUrl: String?,
+                            data: String,
+                            mimeType: String?,
+                            encoding: String?,
+                            historyUrl: String?,
+                        ) {
+                            loadedHtml = data
+                            super.loadDataWithBaseURL(baseUrl, data, mimeType, encoding, historyUrl)
+                        }
+                    }
+                }
+            }
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { handler.renderFile(docInfo) }
+
+        // Wait for the background coroutine to finish reading stream and loading data
+        waitUntilExists(parentFrame, hasDescendant(matchesWebViewLoaded { loadedHtml }))
+
+        // Verify loaded HTML contains the first 50000 characters but NOT the characters after
+        // 50000,
+        // and contains fade-overlay
+        assertNotNull(loadedHtml)
+        assertTrue(loadedHtml!!.contains("a".repeat(50_000)))
+        assertFalse(loadedHtml!!.contains("a".repeat(50_001)))
+        assertTrue(loadedHtml!!.contains("class=\"fade-overlay\""))
+
+        // Cleanup
+        testFile.delete()
     }
 }
