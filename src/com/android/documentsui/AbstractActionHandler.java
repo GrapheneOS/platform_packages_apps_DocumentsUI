@@ -1634,16 +1634,19 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
             // return. However, when listing directories, we must include the directory MIME type
             // itself, as otherwise directories containing only directories appear empty.
             String[] acceptMimes = null;
-            if (stack.isRecents() || mSearchMgr.isSearching()) {
+            if (mSearchMgr.isSearching()) {
                 acceptMimes = getAcceptMimesFilter();
-            } else if (mState.isPhotoPicking()) {
-                acceptMimes = new String[]{
-                        DocumentsContract.Document.MIME_TYPE_DIR, MimeTypes.IMAGE_MIME,
-                };
             } else if (isPickerFilterShowsGrayedOutEnabled()
                     && (mState.action != State.ACTION_BROWSE)) {
                 // No-op. For the picker (not ACTION_BROWSE), leave acceptMimes as empty and we
                 // will show-but-disable, instead of hide, filtered-out items.
+            } else if (stack.isRecents()) {
+                acceptMimes = getAcceptMimesFilter();
+            } else if (mState.isPhotoPicking()) {
+                acceptMimes =
+                        new String[] {
+                            DocumentsContract.Document.MIME_TYPE_DIR, MimeTypes.IMAGE_MIME,
+                        };
             } else if (mState.acceptMimes != null) {
                 acceptMimes = getAcceptMimesFilter();
                 if (acceptMimes != null) {
