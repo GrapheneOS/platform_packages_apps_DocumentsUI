@@ -399,8 +399,7 @@
     <string name="get_info_unknown_file_type" msgid="7976646447316381912">"অজ্ঞাত"</string>
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"এপৰ পূৰ্বদৰ্শন লুকুৱাওক"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"<xliff:g id="FILENAME">%s</xliff:g>ৰ প্ৰতিচ্ছবি পূৰ্বদৰ্শন"</string>
-    <!-- no translation found for a11y_peek_pdf_preview (8053711864075442979) -->
-    <skip />
+    <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"<xliff:g id="FILENAME">%s</xliff:g>ৰ PDF পূৰ্বদৰ্শন"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"তথ্যৰ পেনেল লুকুৱাওক"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"তথ্যৰ পেনেল দেখুৱাওক"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"ট্ৰেশ্ব খালী আছে"</string>

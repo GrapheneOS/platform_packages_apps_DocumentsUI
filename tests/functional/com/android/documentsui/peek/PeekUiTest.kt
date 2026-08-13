@@ -164,11 +164,16 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         peekBot.assertHasTitle(fileName)
     }
 
+    private fun hidePeek() {
+        peekBot.hide()
+        bots.directory.clearSelection()
+    }
+
     @Test
     @Throws(Exception::class)
     fun testSequentialFilePreview() {
         showAndCheckPreview("image.jpg")
-        peekBot.hide()
+        hidePeek()
         showAndCheckPreview("file0.bin")
     }
 
@@ -182,11 +187,12 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         bots.main.clickActionItem("Get info")
         checkPreviewActive("file0.bin")
         // When the preview is shown, the selection is still technically possible, but the scrim
-        // intercepts click events. The "1 selected" label shouldn't show.
-        val selectionHotspot: UiObject2 = bots.directory.findSelectionHotspot("file0.bin")
+        // intercepts click events. The existing "1 selected" message should show, but it should
+        // not select any more when Peek is active.
+        val selectionHotspot: UiObject2 = bots.directory.findSelectionHotspot("image.jpg")
         assertNotNull(selectionHotspot)
         selectionHotspot.click()
-        bots.directory.assertNoSelection()
+        bots.directory.assertSelection(1)
     }
 
     @Test
@@ -199,7 +205,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         mActivityScenario!!.recreate()
         checkPreviewActive("image.jpg")
 
-        peekBot.hide()
+        hidePeek()
         // Ensure that the Peek overlay isn't showing when the activity gets recreated after the
         // overlay has been hidden.
         mActivityScenario!!.recreate()
@@ -230,7 +236,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         showAndCheckPreview("image.jpg")
         onView(withContentDescription("No preview available")).check(doesNotExist())
         onView(withContentDescription("Image preview of image.jpg")).check(matches(isDisplayed()))
-        peekBot.hide()
+        hidePeek()
     }
 
     @Test
@@ -246,13 +252,13 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         showAndCheckPreview("sample.webm")
         onView(playerContentFrameMatcher).check(matches(isDisplayed()))
         onView(withContentDescription("No preview available")).check(doesNotExist())
-        peekBot.hide()
+        hidePeek()
 
         // Invalid.mp4 does not contain video contents, check that "no preview" shows.
         showAndCheckPreview("invalid.mp4")
         onView(withContentDescription("No preview available")).check(matches(isDisplayed()))
         onView(playerContentFrameMatcher).check(doesNotExist())
-        peekBot.hide()
+        hidePeek()
     }
 
     @Test
@@ -270,7 +276,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         // hiding Peek, recreating the activity, and showing peek again.
         peekBot.toggleMetadataSheet()
         peekBot.validateCoplanarMetadataSheetState(false)
-        peekBot.hide()
+        hidePeek()
         mActivityScenario!!.recreate()
         showAndCheckPreview("image.jpg")
         peekBot.validateCoplanarMetadataSheetState(false)

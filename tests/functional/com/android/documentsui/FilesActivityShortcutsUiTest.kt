@@ -19,8 +19,7 @@ package com.android.documentsui
 import android.platform.test.annotations.EnableFlags
 import android.provider.DocumentsContract
 import androidx.test.filters.LargeTest
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.Until
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.documentsui.base.Providers
 import com.android.documentsui.base.Providers.ROOT_ID_DEVICE
 import com.android.documentsui.base.RootInfo
@@ -35,6 +34,7 @@ import com.android.documentsui.rules.TestFilesRule
 import com.android.documentsui.sidebar.RootsFragment
 import com.android.documentsui.util.FlagUtils.Companion.isHomeScreenFilesFlagEnabled
 import com.android.documentsui.util.Material3Config.Companion.getRes
+import com.google.common.truth.Truth.assertThat
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -233,6 +233,8 @@ class FilesActivityShortcutsUiTest : ActivityTestJunit4<FilesActivity>() {
     @Test
     @EnableFlags(FLAG_HOME_SCREEN_FILES_RO, FLAG_USE_MATERIAL3)
     fun testOpenShortcutInNewWindow() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val monitor = instrumentation.addMonitor(FilesActivity::class.java.name, null, false)
         rightClickRootAndClickMenuOption(
             context!!,
             "Folder 2",
@@ -240,11 +242,11 @@ class FilesActivityShortcutsUiTest : ActivityTestJunit4<FilesActivity>() {
             activityLayoutId,
         )
 
-        device!!.waitForIdle()
+        val newWindow = instrumentation.waitForMonitorWithTimeout(monitor, TIMEOUT)
+        assertThat(newWindow).isNotNull()
         bots.main.waitForWindowTitle("Folder 2")
         bots.breadcrumb.assertItemsPresent(primaryRoot!!.title, "Folder 1", "Folder 2")
 
-        mActivityScenario!!.close()
-        device!!.wait(Until.gone(By.pkg(context!!.packageName)), TIMEOUT)
+        newWindow.finish()
     }
 }

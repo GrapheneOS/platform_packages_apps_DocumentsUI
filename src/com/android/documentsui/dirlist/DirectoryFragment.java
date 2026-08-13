@@ -1733,7 +1733,10 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
             transferDocuments(selection, null, FileOperationService.OPERATION_MOVE);
             return true;
         } else if (id == getRes(R.id.action_menu_inspect) || id == getRes(R.id.dir_menu_inspect)) {
-            closeSelectionBar();
+            // File selection should remain for Peek preview.
+            if (!isUsePeekPreviewFlagEnabled()) {
+                closeSelectionBar();
+            }
             assert selection.size() <= 1;
             DocumentInfo doc = selection.isEmpty()
                     ? mActivity.getCurrentDirectory()
