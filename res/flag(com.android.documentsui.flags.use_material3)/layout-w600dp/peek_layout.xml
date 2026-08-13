@@ -60,5 +60,13 @@
             android:id="@+id/peek_preview_frame"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
+
+        <!-- The medium screen layout will use a side sheet overlay for metadata. -->
+        <FrameLayout
+            android:id="@+id/peek_side_metadata_sheet_container"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_gravity="end"
+            app:layout_behavior="com.google.android.material.sidesheet.SideSheetBehavior" />
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -121,14 +121,14 @@ open class PeekFragment : Fragment() {
 
         previewFrame = view.findViewById(getRes(R.id.peek_preview_frame))
 
-        // The side sheet container is only defined in the large screen layout (w >= 900dp).
+        // The side sheet container is defined in the medium and large layouts (w >= 600dp).
         val sideSheetContainer =
-            view.findViewById<FrameLayout>(R.id.peek_coplanar_metadata_sheet_container)
+            view.findViewById<FrameLayout>(R.id.peek_side_metadata_sheet_container)
         if (sideSheetContainer != null) {
             metadataSheetController =
                 MetadataSideSheetController(requireContext(), viewModel, sideSheetContainer)
         }
-        // The bottom sheet container is only defined in the medium screen layout (w < 600dp).
+        // The bottom sheet container is only defined in the compact screen layout (w < 600dp).
         val bottomSheetContainer =
             view.findViewById<FrameLayout>(R.id.peek_bottom_metadata_sheet_container)
         if (bottomSheetContainer != null) {
@@ -140,10 +140,6 @@ open class PeekFragment : Fragment() {
                     bottomSheetContainer,
                     previewFrame!!,
                 )
-        }
-        // Display the modal side sheet by default, if the metadataSheetController hasn't been set.
-        if (metadataSheetController == null) {
-            metadataSheetController = MetadataModalSheetController(requireContext(), viewModel)
         }
 
         // Receive the stored document from the view model first if available. This is to restore

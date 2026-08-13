@@ -61,8 +61,9 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
+        <!-- The large screen layout will use a coplanar side sheet for metadata. -->
         <FrameLayout
-            android:id="@+id/peek_coplanar_metadata_sheet_container"
+            android:id="@+id/peek_side_metadata_sheet_container"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
             android:layout_gravity="end"
