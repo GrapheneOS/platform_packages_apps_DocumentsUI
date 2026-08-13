@@ -413,8 +413,7 @@
     <string name="get_info_unknown_file_type" msgid="7976646447316381912">"לא ידוע"</string>
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"הסתרת התצוגה המקדימה של הקובץ"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"תצוגה מקדימה של <xliff:g id="FILENAME">%s</xliff:g>"</string>
-    <!-- no translation found for a11y_peek_pdf_preview (8053711864075442979) -->
-    <skip />
+    <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"‏תצוגה מקדימה של קובץ PDF בשם <xliff:g id="FILENAME">%s</xliff:g>"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"הסתרת חלונית המידע"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"הצגת חלונית המידע"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"האשפה ריקה"</string>

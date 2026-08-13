@@ -399,8 +399,7 @@
     <string name="get_info_unknown_file_type" msgid="7976646447316381912">"Okänd"</string>
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"Dölj förhandsgranskning av fil"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"Förhandsgranskning av bild från <xliff:g id="FILENAME">%s</xliff:g>"</string>
-    <!-- no translation found for a11y_peek_pdf_preview (8053711864075442979) -->
-    <skip />
+    <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"PDF-förhandsgranskning av <xliff:g id="FILENAME">%s</xliff:g>"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"Dölj informationspanelen"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"Visa informationspanelen"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"Papperskorgen är tom"</string>
