@@ -19,6 +19,7 @@ import android.content.Context
 import android.content.Intent
 import android.platform.test.annotations.EnableFlags
 import android.view.MenuItem
+import android.view.View
 import android.widget.ActionMenuView
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -72,6 +73,7 @@ class JobPanelControllerTest {
     private lateinit var badge2: ImageView
     private lateinit var menuItem2: MenuItem
 
+    private lateinit var viewModel: JobPanelViewModel
     private lateinit var controller: JobPanelController
     private var lastId = 0L
 
@@ -94,6 +96,8 @@ class JobPanelControllerTest {
                 id = getRes(R.id.job_progress_toolbar_indicator)
             }
         badge = ImageView(context).apply { id = getRes(R.id.job_progress_toolbar_badge) }
+        val announcer =
+            View(context).apply { id = getRes(R.id.job_progress_accessibility_announcer) }
         menuItem =
             ActionMenuView(context).menu.add("job_panel").apply {
                 actionView =
@@ -101,6 +105,7 @@ class JobPanelControllerTest {
                         id = getRes(R.id.job_progress_toolbar_container)
                         addView(progressBar)
                         addView(badge)
+                        addView(announcer)
                     }
             }
 
@@ -109,6 +114,8 @@ class JobPanelControllerTest {
                 id = getRes(R.id.job_progress_toolbar_indicator)
             }
         badge2 = ImageView(context).apply { id = getRes(R.id.job_progress_toolbar_badge) }
+        val announcer2 =
+            View(context).apply { id = getRes(R.id.job_progress_accessibility_announcer) }
         menuItem2 =
             ActionMenuView(context).menu.add("job_panel").apply {
                 actionView =
@@ -116,10 +123,12 @@ class JobPanelControllerTest {
                         id = getRes(R.id.job_progress_toolbar_container)
                         addView(progressBar2)
                         addView(badge2)
+                        addView(announcer2)
                     }
             }
 
-        controller = JobPanelController(context, TestActionHandler(), JobPanelViewModel())
+        viewModel = JobPanelViewModel()
+        controller = JobPanelController(context, TestActionHandler(), viewModel)
         controller.disableAnimation = true
         TestScope().launch(UnconfinedTestDispatcher()) { controller.observeViewModel() }
         controller.setOptionsMenuItem(menuItem)
@@ -389,5 +398,83 @@ class JobPanelControllerTest {
         testController.onReceive(context, intent)
 
         verify(mockActionHandler, never()).showFilesSkipped(any(), any())
+    }
+
+    @Test
+    fun testJobCompleted_setsAccessibilityAnnouncementOnAnnouncer() {
+        val announcer =
+            menuItem.actionView!!.findViewById<View>(
+                getRes(R.id.job_progress_accessibility_announcer)
+            )
+        val progress =
+            MutableJobProgress(
+                id = "jobId1",
+                operationType = FileOperationService.OPERATION_COPY,
+                state = Job.STATE_COMPLETED,
+                numFiles = 1,
+                hasFailures = false,
+                currentBytes = 10,
+                requiredBytes = 10,
+                msRemaining = -1,
+            )
+        sendProgress(arrayListOf(progress.toJobProgress()))
+
+        val expectedStatus = context.getString(getRes(R.string.pasted_announcement))
+        assertEquals(expectedStatus, announcer.contentDescription)
+    }
+
+    @Test
+    fun testJobCompletedWithFailure_setsFailedAccessibilityAnnouncementOnAnnouncer() {
+        val announcer =
+            menuItem.actionView!!.findViewById<View>(
+                getRes(R.id.job_progress_accessibility_announcer)
+            )
+        val progress =
+            MutableJobProgress(
+                id = "jobIdFailed",
+                operationType = FileOperationService.OPERATION_COPY,
+                state = Job.STATE_COMPLETED,
+                numFiles = 1,
+                hasFailures = true,
+                currentBytes = 5,
+                requiredBytes = 10,
+                msRemaining = -1,
+            )
+        sendProgress(arrayListOf(progress.toJobProgress()))
+
+        val expectedStatus = context.getString(getRes(R.string.paste_failed_announcement))
+        assertEquals(expectedStatus, announcer.contentDescription)
+    }
+
+    @Test
+    fun testJobDismissed_clearsFromCompletedJobIds() {
+        val announcer =
+            menuItem.actionView!!.findViewById<View>(
+                getRes(R.id.job_progress_accessibility_announcer)
+            )
+        val progress =
+            MutableJobProgress(
+                id = "jobId1",
+                operationType = FileOperationService.OPERATION_COPY,
+                state = Job.STATE_COMPLETED,
+                numFiles = 1,
+                hasFailures = false,
+                currentBytes = 10,
+                requiredBytes = 10,
+                msRemaining = -1,
+            )
+        sendProgress(arrayListOf(progress.toJobProgress()))
+        assertEquals(
+            context.getString(getRes(R.string.pasted_announcement)),
+            announcer.contentDescription,
+        )
+
+        viewModel.dismissCompleted()
+        announcer.contentDescription = null
+        sendProgress(arrayListOf(progress.toJobProgress()))
+        assertEquals(
+            context.getString(getRes(R.string.pasted_announcement)),
+            announcer.contentDescription,
+        )
     }
 }

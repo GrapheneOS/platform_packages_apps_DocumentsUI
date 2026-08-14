@@ -268,24 +268,24 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
 
         // The metadata sheet is expanded by default. Check the metadata sheet state before and
         // after recreating the activity.
-        peekBot.validateCoplanarMetadataSheetState(true)
+        peekBot.validateMetadataSideSheetState(true)
         mActivityScenario!!.recreate()
-        peekBot.validateCoplanarMetadataSheetState(true)
+        peekBot.validateMetadataSideSheetState(true)
 
         // Check the metadata sheet state after clicking the info toggle button, before and after
         // hiding Peek, recreating the activity, and showing peek again.
         peekBot.toggleMetadataSheet()
-        peekBot.validateCoplanarMetadataSheetState(false)
+        peekBot.validateMetadataSideSheetState(false)
         hidePeek()
         mActivityScenario!!.recreate()
         showAndCheckPreview("image.jpg")
-        peekBot.validateCoplanarMetadataSheetState(false)
+        peekBot.validateMetadataSideSheetState(false)
 
         // Check the metadata sheet state after restoring the metadata sheet with the toggle button.
         peekBot.toggleMetadataSheet()
-        peekBot.validateCoplanarMetadataSheetState(true)
-        peekBot.closeCoplanarMetadataSheet()
-        peekBot.validateCoplanarMetadataSheetState(false)
+        peekBot.validateMetadataSideSheetState(true)
+        peekBot.closeMetadataSideSheet()
+        peekBot.validateMetadataSideSheetState(false)
     }
 
     @Test
@@ -299,14 +299,14 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         // Check the large layout version of the metadata sheet.
         relaunchActivityWithBounds(largeWindowWidth, windowHeight)
         showAndCheckPreview("file0.bin")
-        peekBot.validateCoplanarMetadataSheetState(true)
+        peekBot.validateMetadataSideSheetState(true)
         mActivityScenario!!.close()
 
         // Check the medium layout version of the metadata sheet.
         relaunchActivityWithBounds(mediumWindowWidth, windowHeight)
         bots.directory.selectDocument("image.jpg", 1)
         bots.main.clickActionItem("Get info")
-        peekBot.validateModalMetadataSheetStateExpanded()
+        peekBot.validateMetadataSideSheetState(true)
 
         // Check the small layout version of the metadata sheet.
         relaunchActivityWithBounds(smallWindowWidth, windowHeight)

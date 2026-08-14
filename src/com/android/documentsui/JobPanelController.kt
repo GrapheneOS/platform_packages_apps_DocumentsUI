@@ -100,6 +100,46 @@ class JobPanelController(
 ) : BroadcastReceiver(), DefaultLifecycleObserver {
     companion object {
         private const val TAG = "JobPanelController"
+
+        fun getCompletionAnnouncementString(
+            context: Context,
+            @FileOperationService.OpType opType: Int,
+        ): String {
+            return when (opType) {
+                FileOperationService.OPERATION_COPY ->
+                    context.getString(R.string.pasted_announcement)
+                FileOperationService.OPERATION_MOVE ->
+                    context.getString(R.string.moved_announcement)
+                FileOperationService.OPERATION_DELETE ->
+                    context.getString(R.string.deleted_announcement)
+                FileOperationService.OPERATION_COMPRESS ->
+                    context.getString(R.string.zipped_announcement)
+                FileOperationService.OPERATION_EXTRACT,
+                FileOperationService.OPERATION_UNPACK ->
+                    context.getString(R.string.extracted_announcement)
+                else -> ""
+            }
+        }
+
+        fun getFailedAnnouncementString(
+            context: Context,
+            @FileOperationService.OpType opType: Int,
+        ): String {
+            return when (opType) {
+                FileOperationService.OPERATION_COPY ->
+                    context.getString(R.string.paste_failed_announcement)
+                FileOperationService.OPERATION_MOVE ->
+                    context.getString(R.string.move_failed_announcement)
+                FileOperationService.OPERATION_DELETE ->
+                    context.getString(R.string.delete_failed_announcement)
+                FileOperationService.OPERATION_COMPRESS ->
+                    context.getString(R.string.zip_failed_announcement)
+                FileOperationService.OPERATION_EXTRACT,
+                FileOperationService.OPERATION_UNPACK ->
+                    context.getString(R.string.extract_failed_announcement)
+                else -> ""
+            }
+        }
     }
 
     private class ProgressItemHolder(
@@ -409,6 +449,9 @@ class JobPanelController(
     /** Disable animation for tests. */
     @VisibleForTesting var disableAnimation = false
 
+    /** Set of completed job IDs to prevent duplicate accessibility live region announcements. */
+    private val completedJobIds = hashSetOf<String>()
+
     init {
         val filter = IntentFilter(FileOperationService.ACTION_PROGRESS)
         activityContext.registerReceiver(this, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -588,6 +631,7 @@ class JobPanelController(
     suspend fun observeViewModel() = coroutineScope {
         launch {
             viewModel.jobUpdateEvent.collect {
+                completedJobIds.retainAll(viewModel.currentJobs.keys)
                 progressListAdapter?.submitList(ArrayList(viewModel.currentJobs.values))
             }
         }
@@ -642,9 +686,41 @@ class JobPanelController(
                 }
             }
         }
+
+        progresses.forEach { jobProgress ->
+            if (
+                jobProgress.state == Job.STATE_COMPLETED && !jobProgress.isHomescreenFileOperation
+            ) {
+                if (completedJobIds.add(jobProgress.id)) {
+                    val statusString =
+                        if (jobProgress.hasFailures) {
+                            getFailedAnnouncementString(activityContext, jobProgress.operationType)
+                        } else {
+                            getCompletionAnnouncementString(
+                                activityContext,
+                                jobProgress.operationType,
+                            )
+                        }
+                    if (statusString.isNotEmpty()) {
+                        val announcer =
+                            optionsMenuItem
+                                ?.actionView
+                                ?.findViewById<View>(R.id.job_progress_accessibility_announcer)
+                                ?: actionMenuItem
+                                    ?.actionView
+                                    ?.findViewById<View>(R.id.job_progress_accessibility_announcer)
+                        if (announcer != null) {
+                            announcer.contentDescription = ""
+                            announcer.contentDescription = statusString
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private fun dismissProgress(id: String) {
+        completedJobIds.remove(id)
         viewModel.dismissProgress(id)
     }
 
