@@ -132,14 +132,13 @@ open class PeekFragment : Fragment() {
         val bottomSheetContainer =
             view.findViewById<FrameLayout>(R.id.peek_bottom_metadata_sheet_container)
         if (bottomSheetContainer != null) {
-            val previewContainer =
-                view.findViewById<FrameLayout>(getRes(R.id.peek_preview_container))
+            val previewFrame = view.findViewById<FrameLayout>(getRes(R.id.peek_preview_frame))
             metadataSheetController =
                 MetadataBottomSheetController(
                     requireContext(),
                     viewModel,
                     bottomSheetContainer,
-                    previewContainer!!,
+                    previewFrame!!,
                 )
         }
         // Display the modal side sheet by default, if the metadataSheetController hasn't been set.

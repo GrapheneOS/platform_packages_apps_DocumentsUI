@@ -96,7 +96,7 @@ class PeekBot(device: UiDevice, context: Context, timeout: Long, @LayoutRes layo
             if (rootView == null) {
                 throw noViewFoundException
             }
-            val previewContainer = rootView.findViewById<FrameLayout>(R.id.peek_preview_container)
+            val previewFrame = rootView.findViewById<FrameLayout>(R.id.peek_preview_frame)
             val metadataContainer =
                 rootView.findViewById<FrameLayout>(R.id.peek_coplanar_metadata_sheet_container)
             assertTrue(rootView is CoordinatorLayout)
@@ -104,9 +104,9 @@ class PeekBot(device: UiDevice, context: Context, timeout: Long, @LayoutRes layo
             assertEquals(
                 rootView.width,
                 if (expectExpanded) {
-                    previewContainer.width + metadataContainer.width
+                    previewFrame.width + metadataContainer.width
                 } else {
-                    previewContainer.width
+                    previewFrame.width
                 },
             )
         }
@@ -143,7 +143,9 @@ class PeekBot(device: UiDevice, context: Context, timeout: Long, @LayoutRes layo
             if (rootView == null) {
                 throw noViewFoundException
             }
-            val previewContainer = rootView.findViewById<FrameLayout>(R.id.peek_preview_container)
+            val previewContainer =
+                rootView.findViewById<CoordinatorLayout>(R.id.peek_preview_container)
+            val previewFrame = rootView.findViewById<FrameLayout>(R.id.peek_preview_frame)
             val metadataContainer =
                 rootView.findViewById<FrameLayout>(R.id.peek_bottom_metadata_sheet_container)
             val metadataSheetBehavior = BottomSheetBehavior.from(metadataContainer)
@@ -151,10 +153,10 @@ class PeekBot(device: UiDevice, context: Context, timeout: Long, @LayoutRes layo
             assertTrue(metadataContainer.height > 0)
             if (expectExpanded) {
                 val metadataContainerHeight =
-                    (metadataSheetBehavior.halfExpandedRatio * rootView.height).toInt()
-                assertEquals(rootView.height, previewContainer.height + metadataContainerHeight)
+                    (metadataSheetBehavior.halfExpandedRatio * previewContainer.height).toInt()
+                assertEquals(previewContainer.height, previewFrame.height + metadataContainerHeight)
             } else {
-                assertEquals(rootView.height, previewContainer.height)
+                assertEquals(previewContainer.height, previewFrame.height)
             }
         }
     }
