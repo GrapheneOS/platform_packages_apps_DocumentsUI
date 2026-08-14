@@ -299,6 +299,12 @@
 }
 
 # This is used in the unit test RecyclerRootsAdapterTest
+-keep class androidx.recyclerview.widget.RecyclerView {
+  public boolean hasPendingAdapterUpdates();
+  public boolean isAnimating();
+  public boolean isComputingLayout();
+  public int getScrollState();
+}
 -keep class androidx.recyclerview.widget.RecyclerView$AdapterDataObserver {
   public void onItemRangeChanged(int, int, Object);
 }
@@ -368,6 +374,7 @@
 -keep class androidx.drawerlayout.widget.DrawerLayout {
   public void addDrawerListener(androidx.drawerlayout.widget.DrawerLayout$DrawerListener);
   public void closeDrawer(int);
+  public boolean isOpen();
   public boolean isDrawerOpen(int);
   public boolean isDrawerVisible(int);
   public void openDrawer(int);
