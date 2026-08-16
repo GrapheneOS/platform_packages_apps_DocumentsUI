@@ -285,6 +285,26 @@
     <string name="extract_failed" msgid="8372397499452831323">"Arxivdan chiqarilmadi"</string>
     <string name="trash_failed" msgid="4655759218201171408">"Chiqitdonga tashlanmadi"</string>
     <string name="restore_failed" msgid="1967876571708544126">"Qayta tiklanmadi"</string>
+    <!-- no translation found for pasted_announcement (4207907416308911424) -->
+    <skip />
+    <!-- no translation found for moved_announcement (6288639145039009481) -->
+    <skip />
+    <!-- no translation found for deleted_announcement (9223114041456144122) -->
+    <skip />
+    <!-- no translation found for zipped_announcement (2927367965988919341) -->
+    <skip />
+    <!-- no translation found for extracted_announcement (2060181752878692274) -->
+    <skip />
+    <!-- no translation found for paste_failed_announcement (2596582402385689243) -->
+    <skip />
+    <!-- no translation found for move_failed_announcement (1492255379875813662) -->
+    <skip />
+    <!-- no translation found for delete_failed_announcement (8070812303844415565) -->
+    <skip />
+    <!-- no translation found for zip_failed_announcement (2489055640343814484) -->
+    <skip />
+    <!-- no translation found for extract_failed_announcement (7344310239548781802) -->
+    <skip />
     <string name="expand_label" msgid="5683357671239615207">"Yoyish"</string>
     <string name="collapse_label" msgid="4530974883269531062">"Yopish"</string>
     <string name="open_external_dialog_request" msgid="8173558471322861268">"<xliff:g id="APPNAME"><b>^1</b></xliff:g> ilovasining <xliff:g id="STORAGE"><i>^3</i></xliff:g> xotirasidagi “<xliff:g id="DIRECTORY"><i>^2</i></xliff:g>” jildiga kirishiga ruxsat berilsinmi?"</string>
@@ -392,6 +412,7 @@
     <string name="peek_no_preview" msgid="8717084152736749464">"Razm solish imkonsiz"</string>
     <string name="peek_metadata_header_title" msgid="6196387248590120756">"Tafsilotlar"</string>
     <string name="peek_metadata_general_info_title" msgid="5805064715498467299">"Umumiy axborot"</string>
+    <string name="peek_metadata_description" msgid="7421899754020596517">"Tavsif"</string>
     <string name="peek_metadata_size" msgid="2377426288276139988">"Hajmi"</string>
     <string name="peek_metadata_type" msgid="1386923517471758392">"Turi"</string>
     <string name="peek_metadata_date_modified" msgid="5403086549396155362">"Tahrirlangan sanasi"</string>
@@ -402,6 +423,9 @@
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"<xliff:g id="FILENAME">%s</xliff:g> PDF fayliga razm solish"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"Axborot panelini berkitish"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"Axborot panelini chiqarish"</string>
+    <string name="spacebar_peek_action" msgid="8810914376944019481">"tanlangan faylga razm solish uchun probel tugmasini bosing"</string>
+    <string name="a11y_action_alternative_separator" msgid="50282799218141085">"yoki"</string>
+    <string name="a11y_action_peek" msgid="1105336422573524158">"Faylga razm solish"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"Chiqitdon top-toza"</string>
     <string name="empty_trash_banner_message" msgid="2993707579621525486">"Chiqitdonda 30 kundan ortiq saqlangan obyektlar avtomatik oʻchirib tashlanadi."</string>
     <string name="empty_trash_banner_button" msgid="1519946484798771236">"Chiqitdonni tozalash"</string>
