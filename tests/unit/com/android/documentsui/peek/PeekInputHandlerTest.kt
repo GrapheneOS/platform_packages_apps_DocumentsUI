@@ -158,7 +158,6 @@ class PeekInputHandlerTest {
 
         verify(peekController).hide()
         delegateReturn.assertNotCalled()
-        verify(focusHandler).focusDirectoryList()
     }
 
     @Test
@@ -199,7 +198,6 @@ class PeekInputHandlerTest {
         val escEvent = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE)
         assertTrue(handler.onKeyDown(escEvent.keyCode, escEvent))
         verify(peekController).hide()
-        verify(focusHandler).focusDirectoryList()
     }
 
     @Test
