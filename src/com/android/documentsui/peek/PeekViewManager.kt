@@ -16,6 +16,7 @@
 package com.android.documentsui.peek
 
 import android.view.KeyEvent
+import android.view.View
 import androidx.fragment.app.FragmentManager
 import androidx.recyclerview.selection.SelectionTracker
 import com.android.documentsui.Model
@@ -37,6 +38,9 @@ class PeekViewManager(val fm: FragmentManager) : PeekController {
             val existingFragment = fm.findFragmentById(getRes(R.id.peek_overlay)) as? PeekFragment
             return existingFragment != null && !existingFragment.isHidden
         }
+
+    override val peekContainer: View?
+        get() = (fm.findFragmentById(getRes(R.id.peek_overlay)) as? PeekFragment)?.view
 
     /** Delegates to the Peek fragment to provide a Peek view of the given document. */
     override fun peekDocument(doc: DocumentInfo) {

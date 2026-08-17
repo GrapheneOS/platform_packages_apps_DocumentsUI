@@ -20,11 +20,15 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.view.KeyEvent
+import android.view.View
+import android.widget.FrameLayout
 import androidx.recyclerview.selection.ItemDetailsLookup.ItemDetails
 import androidx.recyclerview.selection.Selection
 import androidx.recyclerview.selection.SelectionTracker
+import androidx.test.annotation.UiThreadTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.documentsui.Model
 import com.android.documentsui.ModelId
 import com.android.documentsui.base.DocumentInfo
@@ -266,5 +270,156 @@ class PeekInputHandlerTest {
         verify(selectionHelper, never()).select(any())
         verify(focusHandler, never()).updateFocusPosition(any())
         verify(peekController, never()).updateDocument(any())
+    }
+
+    @Test
+    @UiThreadTest
+    fun testTabKey_loopsFocusForward() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val container = FrameLayout(context)
+        val view1 =
+            View(context).apply {
+                isFocusable = true
+                isFocusableInTouchMode = true
+            }
+        val view2 =
+            View(context).apply {
+                isFocusable = true
+                isFocusableInTouchMode = true
+            }
+        container.addView(view1)
+        container.addView(view2)
+
+        whenever(peekController.isPeekActive).thenReturn(true)
+        whenever(peekController.peekContainer).thenReturn(container)
+
+        // Focus the last view in the container
+        view2.requestFocus()
+        assertTrue(view2.isFocused)
+
+        val tabEvent = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_TAB)
+        assertTrue(handler.onKeyDown(tabEvent.keyCode, tabEvent))
+
+        // Focus should have looped back to the first view
+        assertTrue(view1.isFocused)
+        assertFalse(view2.isFocused)
+    }
+
+    @Test
+    @UiThreadTest
+    fun testTabKey_loopsFocusBackward() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val container = FrameLayout(context)
+        val view1 =
+            View(context).apply {
+                isFocusable = true
+                isFocusableInTouchMode = true
+            }
+        val view2 =
+            View(context).apply {
+                isFocusable = true
+                isFocusableInTouchMode = true
+            }
+        container.addView(view1)
+        container.addView(view2)
+
+        whenever(peekController.isPeekActive).thenReturn(true)
+        whenever(peekController.peekContainer).thenReturn(container)
+
+        // Focus the first view in the container
+        view1.requestFocus()
+        assertTrue(view1.isFocused)
+
+        // Shift + Tab event
+        val shiftTabEvent =
+            KeyEvent(
+                0,
+                0,
+                KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_TAB,
+                0,
+                KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON,
+            )
+        assertTrue(handler.onKeyDown(shiftTabEvent.keyCode, shiftTabEvent))
+
+        // Focus should have looped around to the last view
+        assertTrue(view2.isFocused)
+        assertFalse(view1.isFocused)
+    }
+
+    @Test
+    @UiThreadTest
+    fun testTabKey_doesNotLoopWhenNextFocusIsWithinContainer() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val container = FrameLayout(context)
+        val view1 =
+            View(context).apply {
+                isFocusable = true
+                isFocusableInTouchMode = true
+            }
+        val view2 =
+            View(context).apply {
+                isFocusable = true
+                isFocusableInTouchMode = true
+            }
+        container.addView(view1)
+        container.addView(view2)
+
+        whenever(peekController.isPeekActive).thenReturn(true)
+        whenever(peekController.peekContainer).thenReturn(container)
+
+        // Focus the first view in the container
+        view1.requestFocus()
+        assertTrue(view1.isFocused)
+
+        val tabEvent = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_TAB)
+        // Should return true because it programmatically moves focus to view2 inside the container
+        assertTrue(handler.onKeyDown(tabEvent.keyCode, tabEvent))
+
+        // Focus should have changed to view2
+        assertTrue(view2.isFocused)
+        assertFalse(view1.isFocused)
+    }
+
+    @Test
+    @UiThreadTest
+    fun testTabKey_focusOutsideContainer_movesFocusIntoContainer() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val rootLayout = FrameLayout(context)
+        val externalView =
+            View(context).apply {
+                isFocusable = true
+                isFocusableInTouchMode = true
+            }
+        val container = FrameLayout(context)
+        val view1 =
+            View(context).apply {
+                isFocusable = true
+                isFocusableInTouchMode = true
+            }
+        val view2 =
+            View(context).apply {
+                isFocusable = true
+                isFocusableInTouchMode = true
+            }
+
+        rootLayout.addView(externalView)
+        rootLayout.addView(container)
+        container.addView(view1)
+        container.addView(view2)
+
+        whenever(peekController.isPeekActive).thenReturn(true)
+        whenever(peekController.peekContainer).thenReturn(container)
+
+        // Focus the external view (outside container)
+        externalView.requestFocus()
+        assertTrue(externalView.isFocused)
+
+        val tabEvent = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_TAB)
+        assertTrue(handler.onKeyDown(tabEvent.keyCode, tabEvent))
+
+        // Focus should have moved to the first focusable view inside the container
+        assertTrue(view1.isFocused)
+        assertFalse(externalView.isFocused)
     }
 }
