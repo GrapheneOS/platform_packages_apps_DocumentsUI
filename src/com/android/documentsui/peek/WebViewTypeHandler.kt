@@ -21,6 +21,7 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.PointerIcon
+import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -104,6 +105,7 @@ open class WebViewTypeHandler(previewFrame: FrameLayout, coroutineScope: Corouti
             }
             .apply {
                 layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                 setBackgroundColor(Color.TRANSPARENT)
                 settings.allowContentAccess = true // Allow content:// URI loads.
                 settings.allowFileAccess = false // Disallow file:// URI access.

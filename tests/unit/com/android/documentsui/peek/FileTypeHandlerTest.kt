@@ -171,11 +171,13 @@ class FileTypeHandlerTest {
             context.getString(R.string.a11y_peek_video_preview, docInfo.displayName),
             parentFrame.contentDescription,
         )
+        assertEquals(ViewGroup.FOCUS_BEFORE_DESCENDANTS, parentFrame.descendantFocusability)
 
         // Clear Peek
         handler.clear()
         assertEquals(0, parentFrame.childCount)
         assertEquals(null, parentFrame.contentDescription)
+        assertEquals(ViewGroup.FOCUS_BLOCK_DESCENDANTS, parentFrame.descendantFocusability)
     }
 
     @Test
@@ -307,7 +309,7 @@ class FileTypeHandlerTest {
         // Wait up to 2 seconds for the background task to fail and inflate the "No preview" screen
         waitUntilExists(
             parentFrame,
-            hasDescendant(withContentDescription(context.getString(R.string.peek_no_preview))),
+            withContentDescription(context.getString(R.string.peek_no_preview)),
         )
     }
 
@@ -439,7 +441,7 @@ class FileTypeHandlerTest {
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync { handler.renderFile(docInfo) }
 
-        // Wait up to 2 seconds for the ImageView with correct contentDescription to exist
+        // Wait up to 2 seconds for the background task to fail and inflate the "No preview" screen
         waitUntilExists(
             localParentFrame,
             withContentDescription(
@@ -479,7 +481,7 @@ class FileTypeHandlerTest {
 
         InstrumentationRegistry.getInstrumentation().runOnMainSync { handler.renderFile(docInfo) }
 
-        // Wait for it to fall back to the "No preview" screen
+        // Wait up to 2 seconds for the background task to fail and inflate the "No preview" screen
         waitUntilExists(
             localParentFrame,
             withContentDescription(

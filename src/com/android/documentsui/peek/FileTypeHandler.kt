@@ -22,6 +22,7 @@ import android.util.Log
 import android.util.Size
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import android.widget.FrameLayout.LayoutParams
@@ -92,6 +93,7 @@ abstract class FileTypeHandler(
         thumbnailJob = null
         hideLoadingIndicator()
         previewFrame.contentDescription = null
+        previewFrame.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         previewFrame.removeAllViews()
     }
 
