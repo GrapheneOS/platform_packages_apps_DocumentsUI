@@ -285,6 +285,26 @@
     <string name="extract_failed" msgid="8372397499452831323">"แตกไฟล์ไม่สำเร็จ"</string>
     <string name="trash_failed" msgid="4655759218201171408">"ย้ายไปยังถังขยะไม่ได้"</string>
     <string name="restore_failed" msgid="1967876571708544126">"กู้คืนไม่ได้"</string>
+    <!-- no translation found for pasted_announcement (4207907416308911424) -->
+    <skip />
+    <!-- no translation found for moved_announcement (6288639145039009481) -->
+    <skip />
+    <!-- no translation found for deleted_announcement (9223114041456144122) -->
+    <skip />
+    <!-- no translation found for zipped_announcement (2927367965988919341) -->
+    <skip />
+    <!-- no translation found for extracted_announcement (2060181752878692274) -->
+    <skip />
+    <!-- no translation found for paste_failed_announcement (2596582402385689243) -->
+    <skip />
+    <!-- no translation found for move_failed_announcement (1492255379875813662) -->
+    <skip />
+    <!-- no translation found for delete_failed_announcement (8070812303844415565) -->
+    <skip />
+    <!-- no translation found for zip_failed_announcement (2489055640343814484) -->
+    <skip />
+    <!-- no translation found for extract_failed_announcement (7344310239548781802) -->
+    <skip />
     <string name="expand_label" msgid="5683357671239615207">"ขยาย"</string>
     <string name="collapse_label" msgid="4530974883269531062">"ยุบ"</string>
     <string name="open_external_dialog_request" msgid="8173558471322861268">"ให้สิทธิ์ <xliff:g id="APPNAME"><b>^1</b></xliff:g> ในการเข้าถึงไดเรกทอรี <xliff:g id="DIRECTORY"><i>^2</i></xliff:g> ใน <xliff:g id="STORAGE"><i>^3</i></xliff:g> ไหม"</string>
@@ -392,6 +412,7 @@
     <string name="peek_no_preview" msgid="8717084152736749464">"ไม่มีตัวอย่าง"</string>
     <string name="peek_metadata_header_title" msgid="6196387248590120756">"รายละเอียด"</string>
     <string name="peek_metadata_general_info_title" msgid="5805064715498467299">"ข้อมูลทั่วไป"</string>
+    <string name="peek_metadata_description" msgid="7421899754020596517">"คำอธิบาย"</string>
     <string name="peek_metadata_size" msgid="2377426288276139988">"ขนาด"</string>
     <string name="peek_metadata_type" msgid="1386923517471758392">"ประเภท"</string>
     <string name="peek_metadata_date_modified" msgid="5403086549396155362">"วันที่ที่แก้ไข"</string>
@@ -402,6 +423,9 @@
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"ตัวอย่าง PDF ของ <xliff:g id="FILENAME">%s</xliff:g>"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"ซ่อนแผงข้อมูล"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"แสดงแผงข้อมูล"</string>
+    <string name="spacebar_peek_action" msgid="8810914376944019481">"กดแป้นเว้นวรรคเพื่อดูตัวอย่างไฟล์ที่เลือก"</string>
+    <string name="a11y_action_alternative_separator" msgid="50282799218141085">"หรือ"</string>
+    <string name="a11y_action_peek" msgid="1105336422573524158">"แสดงตัวอย่างไฟล์"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"ถังขยะว่างเปล่า"</string>
     <string name="empty_trash_banner_message" msgid="2993707579621525486">"ระบบจะลบรายการที่อยู่ในถังขยะนานเกิน 30 วันออกโดยอัตโนมัติ"</string>
     <string name="empty_trash_banner_button" msgid="1519946484798771236">"ล้างข้อมูลในถังขยะ"</string>

@@ -285,6 +285,16 @@
     <string name="extract_failed" msgid="8372397499452831323">"Couldn’t extract"</string>
     <string name="trash_failed" msgid="4655759218201171408">"Couldn’t trash"</string>
     <string name="restore_failed" msgid="1967876571708544126">"Couldn’t restore"</string>
+    <string name="pasted_announcement" msgid="4207907416308911424">"Items pasted"</string>
+    <string name="moved_announcement" msgid="6288639145039009481">"Items moved"</string>
+    <string name="deleted_announcement" msgid="9223114041456144122">"Items deleted"</string>
+    <string name="zipped_announcement" msgid="2927367965988919341">"Items zipped"</string>
+    <string name="extracted_announcement" msgid="2060181752878692274">"Items extracted"</string>
+    <string name="paste_failed_announcement" msgid="2596582402385689243">"Couldn’t paste items"</string>
+    <string name="move_failed_announcement" msgid="1492255379875813662">"Couldn’t move items"</string>
+    <string name="delete_failed_announcement" msgid="8070812303844415565">"Couldn’t delete items"</string>
+    <string name="zip_failed_announcement" msgid="2489055640343814484">"Couldn’t zip items"</string>
+    <string name="extract_failed_announcement" msgid="7344310239548781802">"Couldn’t extract items"</string>
     <string name="expand_label" msgid="5683357671239615207">"Expand"</string>
     <string name="collapse_label" msgid="4530974883269531062">"Collapse"</string>
     <string name="open_external_dialog_request" msgid="8173558471322861268">"Grant <xliff:g id="APPNAME"><b>^1</b></xliff:g> access to <xliff:g id="DIRECTORY"><i>^2</i></xliff:g> directory on <xliff:g id="STORAGE"><i>^3</i></xliff:g>?"</string>
@@ -392,6 +402,7 @@
     <string name="peek_no_preview" msgid="8717084152736749464">"No preview available"</string>
     <string name="peek_metadata_header_title" msgid="6196387248590120756">"Details"</string>
     <string name="peek_metadata_general_info_title" msgid="5805064715498467299">"General info"</string>
+    <string name="peek_metadata_description" msgid="7421899754020596517">"Description"</string>
     <string name="peek_metadata_size" msgid="2377426288276139988">"Size"</string>
     <string name="peek_metadata_type" msgid="1386923517471758392">"Type"</string>
     <string name="peek_metadata_date_modified" msgid="5403086549396155362">"Date modified"</string>
@@ -402,6 +413,9 @@
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"PDF preview of <xliff:g id="FILENAME">%s</xliff:g>"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"Hide info panel"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"Show info panel"</string>
+    <string name="spacebar_peek_action" msgid="8810914376944019481">"press the space bar to preview selected file"</string>
+    <string name="a11y_action_alternative_separator" msgid="50282799218141085">", or"</string>
+    <string name="a11y_action_peek" msgid="1105336422573524158">"Preview file"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"Trash is empty"</string>
     <string name="empty_trash_banner_message" msgid="2993707579621525486">"Items in the trash for more than 30 days will be automatically deleted"</string>
     <string name="empty_trash_banner_button" msgid="1519946484798771236">"Empty trash"</string>
