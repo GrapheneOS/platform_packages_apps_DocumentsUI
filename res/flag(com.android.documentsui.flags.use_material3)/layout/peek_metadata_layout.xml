@@ -46,6 +46,8 @@
             android:layout_width="@dimen/icon_size_headline_large"
             android:layout_height="@dimen/icon_size_headline_large"
             android:layout_gravity="end"
+            android:tooltipText="@string/a11y_peek_hide_info_button"
+            android:contentDescription="@string/a11y_peek_hide_info_button"
             app:icon="@drawable/ic_close"
             app:iconTint="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
