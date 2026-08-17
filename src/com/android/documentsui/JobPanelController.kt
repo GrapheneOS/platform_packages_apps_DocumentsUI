@@ -261,7 +261,9 @@ class JobPanelController(
                     context.getString(getRes(R.string.job_progress_item_canceled))
                 secondaryStatusView.isGone = true
             } else if (
-                expanded && jobProgress.state == Job.STATE_SET_UP && !jobProgress.isIndeterminate
+                expanded &&
+                    jobProgress.state == Job.STATE_SET_UP &&
+                    !(jobProgress.currentBytes < 0 || jobProgress.requiredBytes <= 0)
             ) {
                 primaryStatusView.setTextAppearance(getRes(R.style.JobProgressItemStatusText))
                 primaryStatusView.text =

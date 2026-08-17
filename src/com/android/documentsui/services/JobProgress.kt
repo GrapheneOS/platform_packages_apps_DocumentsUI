@@ -77,8 +77,8 @@ constructor(
 
     val isIndeterminate
         get() =
-            state == Job.STATE_SET_UP &&
-                (currentBytes == -1L || requiredBytes == -1L || requiredBytes == 0L)
+            (state == Job.STATE_STARTED || state == Job.STATE_SET_UP) &&
+                (currentBytes <= 0L || requiredBytes <= 0L)
 
     val isHomescreenFileOperation
         get() = homescreenDestination != null
