@@ -484,6 +484,15 @@ constructor(
         observer.setPaused(false)
     }
 
+    override fun onCanceled(result: DirectoryResult?) {
+        if (isObserveUriEnabled()) {
+            for (manager in observerRegistrationManagers) {
+                manager.onCanceled()
+            }
+        }
+        super.onCanceled(result)
+    }
+
     override fun onStartLoading() {
         debugLog("onStartLoading: unpausing content change notifications")
         observer.setPaused(false)

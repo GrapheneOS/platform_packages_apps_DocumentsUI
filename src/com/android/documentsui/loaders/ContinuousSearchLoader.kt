@@ -236,6 +236,27 @@ constructor(
             return toClose
         }
 
+        /** Called when the task is canceled before delivery. */
+        fun onCanceled() {
+            if (!isObserveUriEnabled()) {
+                return
+            }
+            val future = taskFuture.getAndSet(null)
+            if (future != null) {
+                future.cancel(true)
+                state.set(SearchTaskState.PENDING)
+            }
+            // Unregister the in-flight observer.
+            observerRegistrationManager.onCanceled()
+            synchronized(supersededCursors) {
+                if (supersededCursors.isNotEmpty()) {
+                    // Close the in-flight cursor and restore the previously delivered cursor so it
+                    // remains actively observed and is not prematurely closed.
+                    cursor.getAndSet(supersededCursors.removeLast())?.close()
+                }
+            }
+        }
+
         /**
          * Closes cursors from prior query passes that were superseded when a new pass started. Make
          * sure observers are unregistered on these cursors before closing.
@@ -585,6 +606,13 @@ constructor(
                 closeSupersededCursors()
             }
         }
+    }
+
+    override fun onCanceled(result: DirectoryResult?) {
+        for (i in 0 until searchTaskList.length()) {
+            searchTaskList[i]?.onCanceled()
+        }
+        super.onCanceled(result)
     }
 
     override fun onStopLoading() {

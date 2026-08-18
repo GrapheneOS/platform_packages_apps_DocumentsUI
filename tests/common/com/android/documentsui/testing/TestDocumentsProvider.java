@@ -218,8 +218,11 @@ public class TestDocumentsProvider extends DocumentsProvider {
     private final String mAuthority;
 
     private Cursor mLastChildDocumentsCursor;
+    private Cursor mPenultimateChildDocumentsCursor;
     private Cursor mLastRecentDocumentsCursor;
+    private Cursor mPenultimateRecentDocumentsCursor;
     private Cursor mLastSearchDocumentsCursor;
+    private Cursor mPenultimateSearchDocumentsCursor;
 
     // Emulates FileSystemProvider's support for search result limiting.
     private Boolean mSupportsSearchResultLimit = false;
@@ -285,7 +288,7 @@ public class TestDocumentsProvider extends DocumentsProvider {
 
         if (mNextChildDocuments != null) {
             Log.d(TAG, "queryChildDocuments: returning from mNextChildDocuments");
-            mLastChildDocumentsCursor = createDocumentsCursor(mNextChildDocuments);
+            setLastChildCursor(createDocumentsCursor(mNextChildDocuments));
             return mLastChildDocumentsCursor;
         }
 
@@ -301,7 +304,7 @@ public class TestDocumentsProvider extends DocumentsProvider {
                 row.add(Document.COLUMN_SUMMARY, mNextSummaries.getOrDefault(documentId, null));
             }
             Log.d(TAG, "queryChildDocuments: returning from mNextSummaries");
-            mLastChildDocumentsCursor = result;
+            setLastChildCursor(result);
             return result;
         }
         Log.d(TAG, "queryChildDocuments: returning null");
@@ -348,6 +351,28 @@ public class TestDocumentsProvider extends DocumentsProvider {
         }
     }
 
+    private void setLastChildCursor(Cursor cursor) {
+        mPenultimateChildDocumentsCursor = mLastChildDocumentsCursor;
+        mLastChildDocumentsCursor = cursor;
+    }
+
+    private void setLastRecentCursor(Cursor cursor) {
+        mPenultimateRecentDocumentsCursor = mLastRecentDocumentsCursor;
+        mLastRecentDocumentsCursor = cursor;
+    }
+
+    private void setLastSearchCursor(Cursor cursor) {
+        mPenultimateSearchDocumentsCursor = mLastSearchDocumentsCursor;
+        mLastSearchDocumentsCursor = cursor;
+    }
+
+    /** Reverts the last returned cursor to the previous one (e.g. after a cancelled load). */
+    public void cancelLastCursor() {
+        mLastChildDocumentsCursor = mPenultimateChildDocumentsCursor;
+        mLastRecentDocumentsCursor = mPenultimateRecentDocumentsCursor;
+        mLastSearchDocumentsCursor = mPenultimateSearchDocumentsCursor;
+    }
+
     @Override
     public ParcelFileDescriptor openDocument(String documentId, String mode,
             CancellationSignal signal) throws FileNotFoundException {
@@ -365,6 +390,7 @@ public class TestDocumentsProvider extends DocumentsProvider {
         if (nextCursor != null) return nextCursor;
 
         mLastRecentDocumentsCursor = createDocumentsCursor(mNextRecentDocuments);
+        setLastRecentCursor(mLastRecentDocumentsCursor);
         return mLastRecentDocumentsCursor;
     }
 
@@ -415,7 +441,7 @@ public class TestDocumentsProvider extends DocumentsProvider {
 
         Cursor nextCursor = consumeNextCursor();
         if (nextCursor != null) {
-            mLastSearchDocumentsCursor = nextCursor;
+            setLastSearchCursor(nextCursor);
             return nextCursor;
         }
 
@@ -439,7 +465,7 @@ public class TestDocumentsProvider extends DocumentsProvider {
         }
 
         if (mNextChildDocuments == null) {
-            mLastSearchDocumentsCursor = cursor;
+            setLastSearchCursor(cursor);
             return cursor;
         }
 
@@ -482,7 +508,7 @@ public class TestDocumentsProvider extends DocumentsProvider {
         }
         Log.d(TAG, "Delivering " + cursor.getCount() + " results");
         cursor.setCloseLatch(mCloseLatch);
-        mLastSearchDocumentsCursor = cursor;
+        setLastSearchCursor(cursor);
         return cursor;
     }
 
@@ -500,7 +526,7 @@ public class TestDocumentsProvider extends DocumentsProvider {
 
         Cursor nextCursor = consumeNextCursor();
         if (nextCursor != null) {
-            mLastSearchDocumentsCursor = nextCursor;
+            setLastSearchCursor(nextCursor);
             return nextCursor;
         }
 
@@ -520,7 +546,7 @@ public class TestDocumentsProvider extends DocumentsProvider {
 
         Cursor nextCursor = consumeNextCursor();
         if (nextCursor != null) {
-            mLastSearchDocumentsCursor = nextCursor;
+            setLastSearchCursor(nextCursor);
             return nextCursor;
         }
 
@@ -531,7 +557,7 @@ public class TestDocumentsProvider extends DocumentsProvider {
         // Note that createDocumentsCursor sets the mCloseLatch on the cursor, thus we do not need
         // to set it again.
         Cursor result = filterCursorByString(createDocumentsCursor(mNextChildDocuments), query);
-        mLastSearchDocumentsCursor = result;
+        setLastSearchCursor(result);
         return result;
     }
 

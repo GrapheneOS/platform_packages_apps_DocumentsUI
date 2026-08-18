@@ -30,8 +30,8 @@ import com.android.documentsui.base.UserId
  * concurrently) to prevent update gaps during reloading, and to ensure observation on the active
  * cursor is never interrupted if a new load is cancelled. All public lifecycle methods are
  * synchronized under an internal lock because different threads invoke them concurrently:
- * [onInFlight] is invoked on a background query worker thread, while [onDelivered] and
- * [stopObservingAll] are invoked on the main UI thread.
+ * [onInFlight] is invoked on a background query worker thread, while [onDelivered], [onCanceled]
+ * and [stopObservingAll] are invoked on the main UI thread.
  */
 open class ObserverRegistrationManager(
     val observer: LockingContentObserver,
@@ -71,6 +71,8 @@ open class ObserverRegistrationManager(
                 return
             }
         synchronized(lock) {
+            unobserve(inFlight)
+
             val uri = extras?.let {
                 BundleCompat.getParcelable(it, EXTRA_NOTIFICATION_URI, Uri::class.java)
             }
@@ -81,12 +83,15 @@ open class ObserverRegistrationManager(
             if (uri == null) {
                 // By default, no URI is supplied in extras, so observe the cursor directly.
                 if (DEBUG) {
-                    Log.d(TAG, "Registering observer directly on Cursor")
+                    Log.d(
+                        TAG,
+                        "Registering observer directly on Cursor because no URI is supplied in extras",
+                    )
                 }
                 cursor.registerContentObserver(proxy)
             } else {
                 if (DEBUG) {
-                    Log.d(TAG, "Registering observer on ContentResolver")
+                    Log.d(TAG, "Registering observer on ContentResolver specifically for: $uri")
                 }
                 resolverWrapper.registerContentObserver(uri, true, proxy)
             }
@@ -99,6 +104,8 @@ open class ObserverRegistrationManager(
      */
     open fun onDelivered() {
         synchronized(lock) {
+            // If there is no in-flight query (e.g. after a load was cancelled or when re-delivering
+            // a cached cursor), delivered remains actively observed.
             if (inFlight == null) return
             if (DEBUG) {
                 Log.d(TAG, "Unobserving previous delivered cursor")
@@ -106,6 +113,17 @@ open class ObserverRegistrationManager(
             unobserve(delivered)
 
             delivered = inFlight
+            inFlight = null
+        }
+    }
+
+    /**
+     * Called on the main UI thread when a load is cancelled. Unobserves the in-flight cursor while
+     * keeping the previous delivered cursor observed.
+     */
+    open fun onCanceled() {
+        synchronized(lock) {
+            unobserve(inFlight)
             inFlight = null
         }
     }

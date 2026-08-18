@@ -641,7 +641,8 @@ class SingleProviderSearchLoaderTest : BaseLoaderTest() {
     @Test
     @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
     fun testObserves_afterCancellationAndStartLoading_withNotificationUri() {
-        environment.mockProviders[root.authority]?.enableNotificationUriOnCursors(fakeResolver)
+        val provider = environment.mockProviders[root.authority]!!
+        provider.enableNotificationUriOnCursors(fakeResolver)
         val loader = createTestLoader()
 
         val listener = TestLoadCompletedOrCanceledListener(1)
@@ -655,19 +656,26 @@ class SingleProviderSearchLoaderTest : BaseLoaderTest() {
         // Start a second load and cancel it before delivery.
         val cancelledResult = loader.loadInBackground()
         loader.onCanceled(cancelledResult)
-        // Start the loader again.
+        // Starting the loader again unpauses the observer and re-delivers the cached result.
         loader.startLoading()
+        listener.await()
+        // Verify that the loader re-delivers the cached result upon starting.
+        assertThat(listener.loadCount).isEqualTo(2)
+        listener.reset()
 
-        environment.mockProviders[root.authority]?.dispatchContentChanged()
+        // Trigger content change notification to verify the unpaused observer triggers a reload.
+        provider.dispatchContentChanged()
 
         // Verify that content changes trigger a reload.
         listener.await()
-        assertThat(listener.loadCount).isEqualTo(2)
+        assertThat(listener.loadCount).isEqualTo(3)
     }
 
     @Test
+    @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
     fun testObserves_afterCancellationAndStartLoading_withoutNotificationUri() {
-        environment.mockProviders[root.authority]?.disableNotificationUriOnCursors()
+        val provider = environment.mockProviders[root.authority]!!
+        provider.disableNotificationUriOnCursors()
         val loader = createTestLoader()
 
         val listener = TestLoadCompletedOrCanceledListener(1)
@@ -681,14 +689,89 @@ class SingleProviderSearchLoaderTest : BaseLoaderTest() {
         // Start a second load and cancel it before delivery.
         val cancelledResult = loader.loadInBackground()
         loader.onCanceled(cancelledResult)
-        // Start the loader again.
-        loader.startLoading()
+        provider.cancelLastCursor()
 
-        environment.mockProviders[root.authority]?.dispatchContentChanged()
+        // Starting the loader again unpauses the observer and re-delivers the cached result.
+        loader.startLoading()
+        listener.await()
+        // Verify that the loader re-delivers the cached result upon starting.
+        assertThat(listener.loadCount).isEqualTo(2)
+        listener.reset()
+
+        // Trigger content change notification to verify the unpaused observer triggers a reload.
+        provider.dispatchContentChanged()
 
         // Verify that content changes trigger a reload.
         listener.await()
+        assertThat(listener.loadCount).isEqualTo(3)
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
+    fun testObserves_afterCancellation_withNotificationUri() {
+        val provider = environment.mockProviders[root.authority]!!
+        provider.enableNotificationUriOnCursors(fakeResolver)
+        val loader = createTestLoader()
+
+        val listener = TestLoadCompletedOrCanceledListener(1)
+        loader.registerListener(1, listener)
+
+        // Initial load registers the observer.
+        loader.startLoading()
+        listener.await()
+        listener.reset()
+
+        // Start a second load and cancel it before delivery.
+        val cancelledResult = loader.loadInBackground()
+        loader.onCanceled(cancelledResult)
+        // A subsequent load delivers its result, which unpauses the observer.
+        val refreshedResult = loader.loadInBackground()
+        loader.deliverResult(refreshedResult)
+        listener.await()
+        // Verify that the loader delivers the refreshed result.
         assertThat(listener.loadCount).isEqualTo(2)
+        listener.reset()
+
+        // Trigger content change notification to verify the unpaused observer triggers a reload.
+        provider.dispatchContentChanged()
+
+        // Verify that content changes trigger a reload.
+        listener.await()
+        assertThat(listener.loadCount).isEqualTo(3)
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
+    fun testObserves_afterCancellation_withoutNotificationUri() {
+        val provider = environment.mockProviders[root.authority]!!
+        provider.disableNotificationUriOnCursors()
+        val loader = createTestLoader()
+
+        val listener = TestLoadCompletedOrCanceledListener(1)
+        loader.registerListener(1, listener)
+
+        // Initial load registers the observer.
+        loader.startLoading()
+        listener.await()
+        listener.reset()
+
+        // Start a second load and cancel it before delivery.
+        val cancelledResult = loader.loadInBackground()
+        loader.onCanceled(cancelledResult)
+        // A subsequent load delivers its result, which unpauses the observer.
+        val refreshedResult = loader.loadInBackground()
+        loader.deliverResult(refreshedResult)
+        listener.await()
+        // Verify that the loader delivers the refreshed result.
+        assertThat(listener.loadCount).isEqualTo(2)
+        listener.reset()
+
+        // Trigger content change notification to verify the unpaused observer triggers a reload.
+        provider.dispatchContentChanged()
+
+        // Verify that content changes trigger a reload.
+        listener.await()
+        assertThat(listener.loadCount).isEqualTo(3)
     }
 
     @Test
@@ -713,6 +796,7 @@ class SingleProviderSearchLoaderTest : BaseLoaderTest() {
     }
 
     @Test
+    @EnableFlags(FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_OBSERVE_URI)
     fun testStopsObservingAfterReset_withoutNotificationUri() {
         environment.mockProviders[root.authority]?.disableNotificationUriOnCursors()
         val loader = createTestLoader()
