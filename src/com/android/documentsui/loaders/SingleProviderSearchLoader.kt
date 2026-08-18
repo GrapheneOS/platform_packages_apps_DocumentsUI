@@ -186,6 +186,14 @@ constructor(
         // Resume notifications once the result has been delivered to the UI.
         observer.setPaused(false)
     }
+
+    override fun onCanceled(result: DirectoryResult?) {
+        if (isObserveUriEnabled()) {
+            observerRegistrationManager.onCanceled()
+        }
+        super.onCanceled(result)
+    }
+
     override fun onStartLoading() {
         debugLog("onStartLoading: unpausing content change notifications")
         observer.setPaused(false)

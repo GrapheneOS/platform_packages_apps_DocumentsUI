@@ -218,6 +218,13 @@ constructor(
         observer.setPaused(false)
     }
 
+    override fun onCanceled(result: DirectoryResult?) {
+        if (isObserveUriEnabled()) {
+            observerRegistrationManager.onCanceled()
+        }
+        super.onCanceled(result)
+    }
+
     /**
      * Helper function that attempts to open an archive and return a long-lasting content provider
      * client to the soon-to-be scanned archive. This must be done before attempting to acquire the
