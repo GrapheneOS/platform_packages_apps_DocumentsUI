@@ -166,6 +166,40 @@ class ObserverRegistrationManagerTest {
         }
 
     @Test
+    fun onInFlight_multipleCalls_unregistersPreviousInFlightObserver() =
+        withObserverManager { manager, mockResolver, observer ->
+            val mockCursor1 = createMockCursor(testUri1)
+            val mockCursor2 = createMockCursor(testUri2)
+
+            manager.onInFlight(mockCursor1)
+            val proxyObserver1 = verifyResolverRegistration(mockResolver, observer, testUri1)
+
+            // Next onInFlight call should unregister the previous one.
+            manager.onInFlight(mockCursor2)
+            val proxyObserver2 = verifyResolverRegistration(mockResolver, observer, testUri2)
+
+            verify(mockResolver).unregisterContentObserver(proxyObserver1)
+            verify(mockResolver, never()).unregisterContentObserver(proxyObserver2)
+        }
+
+    @Test
+    fun onInFlight_multipleCalls_withoutNotificationUri_unregistersPreviousInFlightObserver() =
+        withObserverManager { manager, _, observer ->
+            val mockCursor1 = createMockCursor(null)
+            val mockCursor2 = createMockCursor(null)
+
+            manager.onInFlight(mockCursor1)
+            val proxyObserver1 = verifyCursorRegistration(mockCursor1, observer)
+
+            // Next onInFlight call should unregister the previous one.
+            manager.onInFlight(mockCursor2)
+            val proxyObserver2 = verifyCursorRegistration(mockCursor2, observer)
+
+            verify(mockCursor1).unregisterContentObserver(proxyObserver1)
+            verify(mockCursor2, never()).unregisterContentObserver(proxyObserver2)
+        }
+
+    @Test
     fun onDelivered_unregistersPreviousObserver() =
         withObserverManager { manager, mockResolver, observer ->
             val mockCursor1 = createMockCursor(testUri1)

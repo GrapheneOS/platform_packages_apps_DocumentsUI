@@ -71,6 +71,8 @@ open class ObserverRegistrationManager(
                 return
             }
         synchronized(lock) {
+            unobserve(inFlight)
+
             val uri = extras?.let {
                 BundleCompat.getParcelable(it, EXTRA_NOTIFICATION_URI, Uri::class.java)
             }
@@ -81,12 +83,15 @@ open class ObserverRegistrationManager(
             if (uri == null) {
                 // By default, no URI is supplied in extras, so observe the cursor directly.
                 if (DEBUG) {
-                    Log.d(TAG, "Registering observer directly on Cursor")
+                    Log.d(
+                        TAG,
+                        "Registering observer directly on Cursor because no URI is supplied in extras",
+                    )
                 }
                 cursor.registerContentObserver(proxy)
             } else {
                 if (DEBUG) {
-                    Log.d(TAG, "Registering observer on ContentResolver")
+                    Log.d(TAG, "Registering observer on ContentResolver specifically for: $uri")
                 }
                 resolverWrapper.registerContentObserver(uri, true, proxy)
             }
