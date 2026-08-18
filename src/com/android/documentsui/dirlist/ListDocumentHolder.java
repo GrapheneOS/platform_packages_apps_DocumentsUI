@@ -293,7 +293,10 @@ final class ListDocumentHolder extends DocumentHolder {
 
         boolean skipBecauseDisabled = !itemView.isEnabled() && isUseMaterial3FlagEnabled();
 
-        if (skipBecauseDisabled || (mDoc.isDirectory() && (mAction != State.ACTION_BROWSE))) {
+        if (skipBecauseDisabled
+                || (!isUseMaterial3FlagEnabled()
+                        && mDoc.isDirectory()
+                        && (mAction != State.ACTION_BROWSE))) {
             // No-op.
 
         } else if (showSelectionCheckmark
