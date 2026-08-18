@@ -42,6 +42,13 @@ class TestPeekViewManager : PeekController {
 
     override fun updateDocument(doc: DocumentInfo) {}
 
+    override fun dispatchKeyEvent(
+        event: KeyEvent,
+        model: Model,
+        selectionHelper: SelectionTracker<String>,
+        focusHandler: FocusHandler,
+    ): Boolean = false
+
     override fun onKeyDown(
         keyCode: Int,
         event: KeyEvent,

@@ -201,6 +201,55 @@ class PeekInputHandlerTest {
     }
 
     @Test
+    fun testDispatchKeyEvent_escape_whenActive_consumesDownAndUp() {
+        whenever(peekController.isPeekActive).thenReturn(true)
+
+        val downEvent = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE)
+        assertTrue(handler.dispatchKeyEvent(downEvent))
+        verify(peekController).hide()
+
+        // Peek overlay becomes inactive after hide() is called
+        whenever(peekController.isPeekActive).thenReturn(false)
+
+        val upEvent = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ESCAPE)
+        assertTrue(handler.dispatchKeyEvent(upEvent))
+    }
+
+    @Test
+    fun testDispatchKeyEvent_escape_whenInactive_ignoredOnDownAndUp() {
+        whenever(peekController.isPeekActive).thenReturn(false)
+
+        val downEvent = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE)
+        assertFalse(handler.dispatchKeyEvent(downEvent))
+        verify(peekController, never()).hide()
+
+        val upEvent = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ESCAPE)
+        assertFalse(handler.dispatchKeyEvent(upEvent))
+    }
+
+    @Test
+    fun testDispatchKeyEvent_whenActive_delegatesDownToOnKeyDown() {
+        whenever(peekController.isPeekActive).thenReturn(true)
+        whenever(selection.iterator()).thenReturn(mutableListOf(modelId0).iterator())
+
+        val eventRight = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertTrue(handler.dispatchKeyEvent(eventRight))
+        verify(peekController).updateDocument(doc1)
+
+        val eventRightUp = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertFalse(handler.dispatchKeyEvent(eventRightUp))
+    }
+
+    @Test
+    fun testDispatchKeyEvent_whenInactive_ignoresEvents() {
+        whenever(peekController.isPeekActive).thenReturn(false)
+
+        val eventRight = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertFalse(handler.dispatchKeyEvent(eventRight))
+        verify(peekController, never()).updateDocument(any())
+    }
+
+    @Test
     fun testNavigateForward() {
         whenever(peekController.isPeekActive).thenReturn(true)
         whenever(selection.iterator()).thenReturn(mutableListOf(modelId0).iterator())
