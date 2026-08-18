@@ -281,6 +281,13 @@ class JobPanelControllerTest {
         assertTrue(menuItem.isVisible())
         assertTrue(progressBar.isIndeterminate)
 
+        indeterminate.currentBytes = 0
+        indeterminate.requiredBytes = 100
+        sendProgress(arrayListOf(indeterminate.toJobProgress()))
+
+        assertTrue(menuItem.isVisible())
+        assertTrue(progressBar.isIndeterminate)
+
         sendProgress(arrayListOf(indeterminate.toJobProgress(), determinate.toJobProgress()))
 
         assertTrue(menuItem.isVisible())
