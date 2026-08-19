@@ -56,7 +56,7 @@ class PeekInputHandler(
             return false
         }
 
-        if (keyCode == KeyEvent.KEYCODE_SPACE) {
+        if (keyCode == KeyEvent.KEYCODE_SPACE && event.hasNoModifiers()) {
             togglePreview()
             return true
         }
