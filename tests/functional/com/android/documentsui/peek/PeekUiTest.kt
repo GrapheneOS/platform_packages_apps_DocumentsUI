@@ -21,6 +21,7 @@ import android.content.Intent
 import android.content.pm.PackageManager.FEATURE_FREEFORM_WINDOW_MANAGEMENT
 import android.content.res.Resources
 import android.graphics.Rect
+import android.net.Uri
 import android.os.RemoteException
 import android.platform.test.annotations.DesktopTest
 import android.platform.test.annotations.EnableFlags
@@ -44,6 +45,7 @@ import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
 import com.android.documentsui.ActivityTestJunit4
 import com.android.documentsui.R
 import com.android.documentsui.TestUtils.Companion.dpToPx
@@ -55,11 +57,12 @@ import com.android.documentsui.flags.Flags
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.rules.TestFilesRule
 import java.io.IOException
+import java.util.regex.Pattern
 import junit.framework.Assert.assertNotNull
 import kotlin.math.roundToInt
 import org.hamcrest.CoreMatchers.allOf
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -368,8 +371,36 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         showAndCheckPreview("image.jpg")
         peekBot.assertOpenButtonVisible()
         peekBot.clickOpenButton()
-        // Assert that the preview UI is obscured / no longer visible in the foreground window
-        val toolbar = device!!.findObject(By.res(context!!.packageName, "peek_toolbar"))
-        assertNull("Expected peek toolbar to be obscured/not visible", toolbar)
+
+        // Query PackageManager for packages capable of handling the ACTION_VIEW intent for images
+        val viewIntent =
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(
+                    Uri.parse("content://com.android.documentsui/document/test"),
+                    "image/jpeg",
+                )
+                addCategory(Intent.CATEGORY_DEFAULT)
+            }
+        val candidatePackages =
+            context!!
+                .packageManager
+                .queryIntentActivities(viewIntent, 0)
+                .mapNotNull { it.activityInfo?.packageName }
+                .toMutableSet()
+                .apply {
+                    // Also allow the Intent Resolver in case multiple viewer apps are available
+                    add("com.android.intentresolver")
+                }
+
+        // Wait for an expected viewer or the intent resolver to launch
+        val regex = candidatePackages.joinToString("|") { Pattern.quote(it) }
+        val launchedViewer = device!!.wait(Until.hasObject(By.pkg(Pattern.compile(regex))), TIMEOUT)
+        assertTrue(
+            "Expected a viewer app or resolver to open, candidate packages: $candidatePackages",
+            launchedViewer,
+        )
+
+        // Clean up by dismissing the newly opened window
+        device!!.pressBack()
     }
 }
