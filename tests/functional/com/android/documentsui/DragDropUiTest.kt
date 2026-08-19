@@ -175,6 +175,8 @@ class DragDropUiTest : ActivityTestJunit4<FilesActivity>() {
     @EnableFlags(
         Flags.FLAG_USE_MATERIAL3,
         Flags.FLAG_ENABLE_DRAG_AND_DROP_MOVE_FROM_RECENTS_AND_SEARCH,
+        Flags.FLAG_USE_ALLFILES_ROOT_FOR_RECENTS,
+        Flags.FLAG_INCLUDE_REMOTE_ROOTS_IN_RECENTS,
     )
     fun testDragAndDropFromRecentsToDifferentRoot_isCompleted() {
         assumeTrue("skip drag and drop test for DrawerLayout", !bots.main.inDrawerLayout())
@@ -197,6 +199,8 @@ class DragDropUiTest : ActivityTestJunit4<FilesActivity>() {
     @EnableFlags(
         Flags.FLAG_USE_MATERIAL3,
         Flags.FLAG_ENABLE_DRAG_AND_DROP_MOVE_FROM_RECENTS_AND_SEARCH,
+        Flags.FLAG_USE_ALLFILES_ROOT_FOR_RECENTS,
+        Flags.FLAG_INCLUDE_REMOTE_ROOTS_IN_RECENTS,
     )
     fun testDragAndDropFromRecentsToSameLocation_isSkipped() {
         assumeTrue("skip drag and drop test for DrawerLayout", !bots.main.inDrawerLayout())
@@ -219,6 +223,8 @@ class DragDropUiTest : ActivityTestJunit4<FilesActivity>() {
     @EnableFlags(
         Flags.FLAG_USE_MATERIAL3,
         Flags.FLAG_ENABLE_DRAG_AND_DROP_MOVE_FROM_RECENTS_AND_SEARCH,
+        Flags.FLAG_USE_ALLFILES_ROOT_FOR_RECENTS,
+        Flags.FLAG_INCLUDE_REMOTE_ROOTS_IN_RECENTS,
     )
     fun testDragAndDropFromSearchToDifferentRoot_isCompleted() {
         assumeTrue("skip drag and drop test for DrawerLayout", !bots.main.inDrawerLayout())
@@ -243,6 +249,8 @@ class DragDropUiTest : ActivityTestJunit4<FilesActivity>() {
     @EnableFlags(
         Flags.FLAG_USE_MATERIAL3,
         Flags.FLAG_ENABLE_DRAG_AND_DROP_MOVE_FROM_RECENTS_AND_SEARCH,
+        Flags.FLAG_USE_ALLFILES_ROOT_FOR_RECENTS,
+        Flags.FLAG_INCLUDE_REMOTE_ROOTS_IN_RECENTS,
     )
     fun testDragAndDropFromSearchToSameLocation_isSkipped() {
         assumeTrue("skip drag and drop test for DrawerLayout", !bots.main.inDrawerLayout())
