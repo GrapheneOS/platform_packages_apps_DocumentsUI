@@ -70,6 +70,7 @@ open class ObserverRegistrationManager(
                 Log.e(TAG, "Failed to retrieve cursor extras; skipping observer registration.", e)
                 return
             }
+
         synchronized(lock) {
             unobserve(inFlight)
 
@@ -82,17 +83,12 @@ open class ObserverRegistrationManager(
 
             if (uri == null) {
                 // By default, no URI is supplied in extras, so observe the cursor directly.
-                if (DEBUG) {
-                    Log.d(
-                        TAG,
-                        "Registering observer directly on Cursor because no URI is supplied in extras",
-                    )
-                }
+                debugLog(
+                    "Registering observer directly on Cursor because no URI is supplied in extras"
+                )
                 cursor.registerContentObserver(proxy)
             } else {
-                if (DEBUG) {
-                    Log.d(TAG, "Registering observer on ContentResolver specifically for: $uri")
-                }
+                debugLog("Registering observer on ContentResolver specifically for: $uri")
                 resolverWrapper.registerContentObserver(uri, true, proxy)
             }
         }
@@ -107,9 +103,7 @@ open class ObserverRegistrationManager(
             // If there is no in-flight query (e.g. after a load was cancelled or when re-delivering
             // a cached cursor), delivered remains actively observed.
             if (inFlight == null) return
-            if (DEBUG) {
-                Log.d(TAG, "Unobserving previous delivered cursor")
-            }
+            debugLog("Unobserving previous delivered cursor")
             unobserve(delivered)
 
             delivered = inFlight
@@ -185,6 +179,17 @@ open class ObserverRegistrationManager(
         val uri: Uri?,
         val proxy: ContentObserver,
     )
+
+    private fun myInstance(): String {
+        return if (observer.tag != null && observer.tag.isNotEmpty()) " [${observer.tag}]"
+        else " -no-tag- "
+    }
+
+    protected fun debugLog(message: String, e: Exception? = null) {
+        if (DEBUG) {
+            Log.d(TAG, "#${myInstance()}: $message", e)
+        }
+    }
 
     companion object {
         private const val TAG = "ObserverRegManager"

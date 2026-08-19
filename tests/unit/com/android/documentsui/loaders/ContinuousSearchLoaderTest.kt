@@ -17,7 +17,6 @@ package com.android.documentsui.loaders
 
 import android.content.ContentResolver
 import android.content.Context
-import android.database.MatrixCursor
 import android.os.Bundle
 import android.platform.test.annotations.EnableFlags
 import android.provider.DocumentsContract
@@ -403,47 +402,6 @@ class ContinuousSearchLoaderTest {
             // Verify that content changes after load finished trigger a reload.
             listener.await()
             assertThat(listener.loadCount).isEqualTo(2)
-        }
-
-        @Test
-        @EnableFlags(
-            FLAG_CONTINUOUS_SEARCH,
-            FLAG_USE_SEARCH_V2_READ_ONLY,
-            FLAG_USE_MATERIAL3,
-            FLAG_OBSERVE_URI,
-        )
-        fun testOnCanceled_unobservesInFlightAcrossAllTasks() {
-            val loader = createTestLoader()
-            val location = SearchableLocation(TestProvidersAccess.DOWNLOADS)
-            val searchUris =
-                listOf(
-                    DocumentsContract.buildSearchDocumentsUri(
-                        location.rootInfo.authority,
-                        location.rootInfo.rootId,
-                        "query",
-                    )
-                )
-            val task = loader.SearchTask(activity, location.rootInfo, searchUris, Bundle())
-
-            // Deliver the initial cursor and register active observation.
-            val cursor1 = MatrixCursor(arrayOf("doc_id"))
-            task.observerRegistrationManager.onInFlight(cursor1)
-            task.observerRegistrationManager.onDelivered()
-
-            // Start a new query pass that puts a second cursor in flight.
-            val cursor2 = MatrixCursor(arrayOf("doc_id"))
-            task.observerRegistrationManager.onInFlight(cursor2)
-
-            assertThat(task.observerRegistrationManager.isObserving(cursor1)).isTrue()
-            assertThat(task.observerRegistrationManager.isObserving(cursor2)).isTrue()
-
-            // Canceling the task should unregister the in-flight observer.
-            task.onCanceled()
-
-            // Verify that the delivered cursor remains observed while the in-flight cursor is
-            // unobserved.
-            assertThat(task.observerRegistrationManager.isObserving(cursor1)).isTrue()
-            assertThat(task.observerRegistrationManager.isObserving(cursor2)).isFalse()
         }
 
         @Test

@@ -18,8 +18,10 @@ package com.android.documentsui.loaders
 import android.content.ContentResolver
 import android.content.Context
 import android.database.Cursor
+import android.database.CursorWrapper
 import android.net.Uri
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import android.os.Trace
@@ -110,14 +112,21 @@ constructor(
         private val latch: CountDownLatch,
     ) : Runnable {
         internal var cursor: Cursor? = null
+        /**
+         * A dedicated cancellation signal mapped strictly to this specific query task. It allows
+         * cancelLoadInBackground() to iterate through all active background tasks and kill them
+         * independently at the native Binder level when LoaderManager terminates the loader.
+         */
+        internal val cancelSignal = CancellationSignal()
         internal val taskId: String
             get() = searchUris.joinToString()
 
         private fun tryQuery(searchUri: Uri): Cursor? {
             var result: Cursor? = null
+
             val queryDuration = measureTime {
                 try {
-                    result = queryLocation(rootInfo, searchUri, queryArgs)
+                    result = queryLocation(rootInfo, searchUri, queryArgs, cancelSignal)
                 } catch (e: Exception) {
                     debugLog("failed to get cursor for ${searchUri.authority}", e)
                 }
@@ -126,10 +135,45 @@ constructor(
             return result
         }
 
+        private fun applyFilter(result: Cursor, searchUri: Uri): Cursor? {
+            var filteredResult: Cursor? = null
+            try {
+                val filterDuration = measureTime {
+                    val filtered = FilteringCursorWrapper(result)
+                    filtered.filterHiddenFiles(options.showHidden)
+                    filtered.filterMimes(
+                        computeAcceptableMimeTypes(options),
+                        if (query.isNullOrEmpty()) arrayOf(Document.MIME_TYPE_DIR) else null,
+                    )
+                    val rejectBeforeTimestamp = options.getRejectBeforeTimestamp()
+                    val rejectAfterTimestamp = options.getRejectAfterTimestamp()
+                    if (rejectBeforeTimestamp > 0L || rejectAfterTimestamp > 0L) {
+                        filtered.filterLastModified(rejectBeforeTimestamp, rejectAfterTimestamp)
+                    }
+                    filteredResult = filtered
+                }
+                debugLog("filtering on ${searchUri.authority} took $filterDuration")
+            } catch (e: Exception) {
+                debugLog("failed to filter cursor for ${searchUri.authority}", e)
+                result.close()
+                return null
+            }
+            return filteredResult
+        }
+
         override fun run() {
             Trace.beginSection("documentsui.searchv2.SearchLoader.SearchTask#run")
             for (searchUri in searchUris) {
-                val result = tryQuery(searchUri)
+                val rawResult = tryQuery(searchUri)
+                if (isLoadInBackgroundCanceled) break
+                if (rawResult == null) continue
+
+                val result = applyFilter(rawResult, searchUri)
+                if (isLoadInBackgroundCanceled) {
+                    debugLog("loader cancelled, closing the filtered cursor")
+                    result?.close()
+                    break
+                }
                 if (result != null) {
                     cursor = result
                     break
@@ -316,29 +360,14 @@ constructor(
         // Assign the cursor, after adding filtering and sorting, to the results.
         val cursorExtras = Bundle().apply { putBoolean(DocumentsContract.EXTRA_LOADING, !allDone) }
         val mergedCursor = toSingleCursor(cursorList).apply { setExtras(cursorExtras) }
-        val nonClosingFilteringCursor =
-            object : FilteringCursorWrapper(mergedCursor) {
+        val nonClosingCursor =
+            object : CursorWrapper(mergedCursor) {
                 override fun close() {
                     debugLog("ignoring close action; closing in onReset")
                 }
             }
-        nonClosingFilteringCursor.filterHiddenFiles(options.showHidden)
-        nonClosingFilteringCursor.filterMimes(
-            computeAcceptableMimeTypes(options),
-            if (TextUtils.isEmpty(query)) arrayOf(Document.MIME_TYPE_DIR) else null,
-        )
-        if (rejectBeforeTimestamp > 0L || rejectAfterTimestamp > 0L) {
-            nonClosingFilteringCursor.filterLastModified(
-                rejectBeforeTimestamp,
-                rejectAfterTimestamp,
-            )
-        }
         result.cursor =
-            sortModel.sortCursor(
-                nonClosingFilteringCursor,
-                mimeTypeLookup,
-                isInMemorySortingEnabled(),
-            )
+            sortModel.sortCursor(nonClosingCursor, mimeTypeLookup, isInMemorySortingEnabled())
 
         // TODO(b:388336095): Record the total time it took to complete search.
         return result
@@ -482,6 +511,15 @@ constructor(
             }
         }
         observer.setPaused(false)
+    }
+
+    override fun cancelLoadInBackground() {
+        super.cancelLoadInBackground()
+        try {
+            searchTaskList.forEach { it.cancelSignal.cancel() }
+        } catch (e: Exception) {
+            debugLog("Failed to cancel search tasks: ${e.message}")
+        }
     }
 
     override fun onCanceled(result: DirectoryResult?) {

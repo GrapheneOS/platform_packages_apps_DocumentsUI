@@ -24,6 +24,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import androidx.annotation.Nullable;
+
 /**
  * A custom {@link ContentObserver} which constructed by a {@link ContentLock} and a {@link
  * Runnable} callback. It will callback when it's onChange and ContentLock is unlock.
@@ -32,6 +34,15 @@ public class LockingContentObserver extends ContentObserver {
     private final Handler mHandler;
     private final ContentLock mLock;
     private final Runnable mContentChangedCallback;
+    private String mTag = "";
+
+    public String getTag() {
+        return mTag;
+    }
+
+    public void setTag(String tag) {
+        mTag = tag;
+    }
 
     /** Synchronizes internal state independently of the observer instance. */
     private final Object mStateLock = new Object();
@@ -82,10 +93,22 @@ public class LockingContentObserver extends ContentObserver {
         }
 
         if (shouldTrigger) {
-            if (DEBUG) {
-                Log.d(TAG, "Triggering a pending request.");
-            }
+            debugLog("Triggering a pending request. " + mTag);
             onChange(true);
+        }
+    }
+
+    public String getDbgState() {
+        return mState.toString();
+    }
+
+    private void debugLog(String message) {
+        debugLog(message, null);
+    }
+
+    private void debugLog(String message, @Nullable Exception e) {
+        if (DEBUG) {
+            Log.d(TAG, message, e);
         }
     }
 
@@ -103,16 +126,12 @@ public class LockingContentObserver extends ContentObserver {
                 shouldRun = true;
             } else {
                 mState = State.PAUSED_WITH_PENDING;
-                if (DEBUG) {
-                    Log.d(TAG, "Change dropped due to pause.");
-                }
+                debugLog("Change dropped due to pause. " + mTag);
             }
         }
 
         if (shouldRun) {
-            if (DEBUG) {
-                Log.d(TAG, "Content updated.");
-            }
+            debugLog("Content updated. " + mTag);
             mLock.runWhenUnlocked(mContentChangedCallback);
         }
     }
