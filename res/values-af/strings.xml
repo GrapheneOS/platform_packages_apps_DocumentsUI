@@ -423,12 +423,9 @@
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"PDF-voorskou van <xliff:g id="FILENAME">%s</xliff:g>"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"Versteek inligtingpaneel"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"Wys inligtingpaneel"</string>
-    <!-- no translation found for spacebar_peek_action (8810914376944019481) -->
-    <skip />
-    <!-- no translation found for a11y_action_alternative_separator (50282799218141085) -->
-    <skip />
-    <!-- no translation found for a11y_action_peek (1105336422573524158) -->
-    <skip />
+    <string name="spacebar_peek_action" msgid="8810914376944019481">"druk die spasiebalk om die gekose lêer te voorbeskou"</string>
+    <string name="a11y_action_alternative_separator" msgid="50282799218141085">"of"</string>
+    <string name="a11y_action_peek" msgid="1105336422573524158">"Voorbeskou lêer"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"Asblik is leeg"</string>
     <string name="empty_trash_banner_message" msgid="2993707579621525486">"Items wat meer as 30 dae lank in die asblik is, sal outomaties uitgevee word"</string>
     <string name="empty_trash_banner_button" msgid="1519946484798771236">"Maak asblik leeg"</string>
@@ -442,7 +439,7 @@
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Enter"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Backspace"</string>
     <string name="dialog_done" msgid="5473319490770279004">"Klaar"</string>
-    <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g> is veilig losmaak nie"</string>
+    <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g> is veilig losgemaak"</string>
     <string name="storage_unmount_failure" msgid="9058420973958042506">"Kon <xliff:g id="NAME">%1$s</xliff:g> nie veilig losmaak nie"</string>
     <string name="confirm_eject_title" msgid="8230219073325113862">"Haal bergingtoestel uit?"</string>
     <string name="confirm_eject_body" msgid="7827598289578799833">"Dié toestel word gebruik. As jy dit uithaal kan jy data verloor."</string>

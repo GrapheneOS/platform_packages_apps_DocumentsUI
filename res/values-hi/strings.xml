@@ -285,26 +285,16 @@
     <string name="extract_failed" msgid="8372397499452831323">"एक्सट्रैक्ट नहीं किया जा सका"</string>
     <string name="trash_failed" msgid="4655759218201171408">"ट्रैश में नहीं भेजा जा सका"</string>
     <string name="restore_failed" msgid="1967876571708544126">"रीस्टोर नहीं किया जा सका"</string>
-    <!-- no translation found for pasted_announcement (4207907416308911424) -->
-    <skip />
-    <!-- no translation found for moved_announcement (6288639145039009481) -->
-    <skip />
-    <!-- no translation found for deleted_announcement (9223114041456144122) -->
-    <skip />
-    <!-- no translation found for zipped_announcement (2927367965988919341) -->
-    <skip />
-    <!-- no translation found for extracted_announcement (2060181752878692274) -->
-    <skip />
-    <!-- no translation found for paste_failed_announcement (2596582402385689243) -->
-    <skip />
-    <!-- no translation found for move_failed_announcement (1492255379875813662) -->
-    <skip />
-    <!-- no translation found for delete_failed_announcement (8070812303844415565) -->
-    <skip />
-    <!-- no translation found for zip_failed_announcement (2489055640343814484) -->
-    <skip />
-    <!-- no translation found for extract_failed_announcement (7344310239548781802) -->
-    <skip />
+    <string name="pasted_announcement" msgid="4207907416308911424">"आइटम चिपकाए गए"</string>
+    <string name="moved_announcement" msgid="6288639145039009481">"आइटम मूव किए गए"</string>
+    <string name="deleted_announcement" msgid="9223114041456144122">"आइटम मिटाए गए"</string>
+    <string name="zipped_announcement" msgid="2927367965988919341">"आइटम ज़िप किए गए"</string>
+    <string name="extracted_announcement" msgid="2060181752878692274">"आइटम एक्सट्रैक्ट किए गए"</string>
+    <string name="paste_failed_announcement" msgid="2596582402385689243">"आइटम चिपकाए नहीं जा सके"</string>
+    <string name="move_failed_announcement" msgid="1492255379875813662">"आइटम मूव नहीं किए जा सके"</string>
+    <string name="delete_failed_announcement" msgid="8070812303844415565">"आइटम नहीं मिटाए जा सके"</string>
+    <string name="zip_failed_announcement" msgid="2489055640343814484">"आइटम ज़िप नहीं किए जा सके"</string>
+    <string name="extract_failed_announcement" msgid="7344310239548781802">"आइटम एक्सट्रैक्ट नहीं किए जा सके"</string>
     <string name="expand_label" msgid="5683357671239615207">"बड़ा करें"</string>
     <string name="collapse_label" msgid="4530974883269531062">"छोटा करें"</string>
     <string name="open_external_dialog_request" msgid="8173558471322861268">"<xliff:g id="APPNAME"><b>^1</b></xliff:g> को <xliff:g id="STORAGE"><i>^3</i></xliff:g> पर <xliff:g id="DIRECTORY"><i>^2</i></xliff:g> डिक्शनरी तक पहुंचने देना चाहते हैं?"</string>

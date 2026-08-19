@@ -423,12 +423,9 @@
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"A(z) <xliff:g id="FILENAME">%s</xliff:g> PDF-előnézete"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"Információs panel elrejtése"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"Információs panel megjelenítése"</string>
-    <!-- no translation found for spacebar_peek_action (8810914376944019481) -->
-    <skip />
-    <!-- no translation found for a11y_action_alternative_separator (50282799218141085) -->
-    <skip />
-    <!-- no translation found for a11y_action_peek (1105336422573524158) -->
-    <skip />
+    <string name="spacebar_peek_action" msgid="8810914376944019481">"a szóköz billentyű lenyomásával megtekintheti a kiválasztott fájl előnézetét"</string>
+    <string name="a11y_action_alternative_separator" msgid="50282799218141085">"vagy"</string>
+    <string name="a11y_action_peek" msgid="1105336422573524158">"Fájl előnézete"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"A kuka üres"</string>
     <string name="empty_trash_banner_message" msgid="2993707579621525486">"A több mint 30 napja a kukában lévő elemek automatikusan törlődnek."</string>
     <string name="empty_trash_banner_button" msgid="1519946484798771236">"Kuka kiürítése"</string>
