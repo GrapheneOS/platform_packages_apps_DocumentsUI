@@ -485,4 +485,23 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
         // Verify that the picker activity is fully destroyed
         assertThat(mActivityScenario.getState()).isEqualTo(Lifecycle.State.DESTROYED);
     }
+
+    @Test
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_USE_PEEK_PREVIEW_RO})
+    public void testPickFilesFragment_PressEscapeWithPeekOpen_ClosesPeekOnly() throws Exception {
+        assumeTrue("Skipping test: peek flag is disabled", isUsePeekPreviewFlagEnabled());
+
+        // Select a file and open Peek via Spacebar
+        bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
+        bots.keyboard.pressKey(KeyEvent.KEYCODE_SPACE);
+        device.waitForIdle();
+
+        // Simulate pressing Escape key
+        device.pressKeyCode(KeyEvent.KEYCODE_ESCAPE);
+        device.waitForIdle();
+        SystemClock.sleep(1000);
+
+        // Verify that the picker activity is NOT destroyed and remains in RESUMED state
+        assertThat(mActivityScenario.getState()).isEqualTo(Lifecycle.State.RESUMED);
+    }
 }
