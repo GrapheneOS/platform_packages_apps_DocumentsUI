@@ -423,12 +423,9 @@
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"<xliff:g id="FILENAME">%s</xliff:g>의 PDF 미리보기"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"정보 패널 숨기기"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"정보 패널 표시"</string>
-    <!-- no translation found for spacebar_peek_action (8810914376944019481) -->
-    <skip />
-    <!-- no translation found for a11y_action_alternative_separator (50282799218141085) -->
-    <skip />
-    <!-- no translation found for a11y_action_peek (1105336422573524158) -->
-    <skip />
+    <string name="spacebar_peek_action" msgid="8810914376944019481">"선택한 파일을 미리 보려면 스페이스바를 누르세요"</string>
+    <string name="a11y_action_alternative_separator" msgid="50282799218141085">"또는"</string>
+    <string name="a11y_action_peek" msgid="1105336422573524158">"파일 미리보기"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"휴지통이 비어 있습니다"</string>
     <string name="empty_trash_banner_message" msgid="2993707579621525486">"휴지통에 있는 항목은 30일이 지나면 자동으로 삭제됩니다."</string>
     <string name="empty_trash_banner_button" msgid="1519946484798771236">"휴지통 비우기"</string>

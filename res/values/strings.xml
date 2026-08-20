@@ -1168,7 +1168,7 @@
     <string name="spacebar_peek_action">press the space bar to preview selected file</string>
 
     <!-- Separator used to append alternative accessibility actions. [CHAR_LIMIT=NONE] -->
-    <string name="a11y_action_alternative_separator">, or </string>
+    <string name="a11y_action_alternative_separator">", or "</string>
 
     <!-- Accessibility label for previewing a file on the Talkback menu. -->
     <string name="a11y_action_peek">Preview file</string>

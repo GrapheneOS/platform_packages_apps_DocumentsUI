@@ -423,12 +423,9 @@
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"<xliff:g id="FILENAME">%s</xliff:g>નો PDF પ્રીવ્યૂ"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"માહિતી પૅનલ છુપાવો"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"માહિતી પૅનલ બતાવો"</string>
-    <!-- no translation found for spacebar_peek_action (8810914376944019481) -->
-    <skip />
-    <!-- no translation found for a11y_action_alternative_separator (50282799218141085) -->
-    <skip />
-    <!-- no translation found for a11y_action_peek (1105336422573524158) -->
-    <skip />
+    <string name="spacebar_peek_action" msgid="8810914376944019481">"પસંદ કરેલી ફાઇલનો પ્રીવ્યૂ કરવા માટે સ્પેસ બાર દબાવો"</string>
+    <string name="a11y_action_alternative_separator" msgid="50282799218141085">", અથવા"</string>
+    <string name="a11y_action_peek" msgid="1105336422573524158">"ફાઇલનો પ્રીવ્યૂ કરો"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"ટ્રેશ ખાલી છે"</string>
     <string name="empty_trash_banner_message" msgid="2993707579621525486">"30 દિવસ કરતાં વધુ દિવસથી ટ્રેશમાં રહેલી આઇટમને ઑટોમૅટિક રીતે ડિલીટ કરવામાં આવશે"</string>
     <string name="empty_trash_banner_button" msgid="1519946484798771236">"ટ્રેશ ખાલી કરો"</string>

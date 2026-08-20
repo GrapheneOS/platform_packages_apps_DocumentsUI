@@ -79,6 +79,15 @@ class PeekViewManager(val fm: FragmentManager) : PeekController {
         return handler
     }
 
+    override fun dispatchKeyEvent(
+        event: KeyEvent,
+        model: Model,
+        selectionHelper: SelectionTracker<String>,
+        focusHandler: FocusHandler,
+    ): Boolean {
+        return getOrCreateInputHandler(model, selectionHelper, focusHandler).dispatchKeyEvent(event)
+    }
+
     override fun onKeyDown(
         keyCode: Int,
         event: KeyEvent,

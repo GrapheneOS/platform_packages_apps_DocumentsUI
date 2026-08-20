@@ -35,6 +35,8 @@ class PeekInputHandler(
     var delegate: KeyboardEventListener<ItemDetails<String>>? = null,
 ) : KeyboardEventListener<ItemDetails<String>>() {
 
+    private var handledEscape = false
+
     val isActive: Boolean
         get() = peekController.isPeekActive
 
@@ -42,6 +44,42 @@ class PeekInputHandler(
         val handled = onKeyDown(keyCode, event)
         if (handled) return true
         return delegate?.onKey(details, keyCode, event) ?: false
+    }
+
+    /**
+     * Dispatches key events for Peek. Intercepts key events such as ESCAPE and TAB before they
+     * reach the activity or window hierarchy.
+     */
+    fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_ESCAPE) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                if (isActive) {
+                    peekController.hide()
+                    // Track that Peek handled the ESCAPE key press so we can also consume the
+                    // subsequent ACTION_UP event even after Peek becomes inactive.
+                    handledEscape = true
+                    return true
+                }
+            } else if (event.action == KeyEvent.ACTION_UP) {
+                if (handledEscape) {
+                    // Consume the key release for ESCAPE to prevent it from bubbling up to parent
+                    // activities (e.g. PickActivity) and prematurely finishing the app.
+                    handledEscape = false
+                    return true
+                }
+            }
+            return false
+        }
+
+        if (!isActive) {
+            return false
+        }
+
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            return onKeyDown(event.keyCode, event)
+        }
+
+        return false
     }
 
     /**
@@ -71,6 +109,7 @@ class PeekInputHandler(
             }
             KeyEvent.KEYCODE_ESCAPE -> {
                 peekController.hide()
+                handledEscape = true
                 return true
             }
             KeyEvent.KEYCODE_DPAD_UP,

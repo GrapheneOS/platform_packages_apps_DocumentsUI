@@ -47,6 +47,14 @@ interface PeekController {
     /** Update the document shown in the Peek overlay. */
     fun updateDocument(doc: DocumentInfo)
 
+    /** Dispatch key events for Peek. */
+    fun dispatchKeyEvent(
+        event: KeyEvent,
+        model: Model,
+        selectionHelper: SelectionTracker<String>,
+        focusHandler: FocusHandler,
+    ): Boolean
+
     /** Handle key events when Peek is active. */
     fun onKeyDown(
         keyCode: Int,

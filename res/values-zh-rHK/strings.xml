@@ -423,12 +423,9 @@
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"<xliff:g id="FILENAME">%s</xliff:g> 嘅 PDF 預覽"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"隱藏資訊面板"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"顯示資訊面板"</string>
-    <!-- no translation found for spacebar_peek_action (8810914376944019481) -->
-    <skip />
-    <!-- no translation found for a11y_action_alternative_separator (50282799218141085) -->
-    <skip />
-    <!-- no translation found for a11y_action_peek (1105336422573524158) -->
-    <skip />
+    <string name="spacebar_peek_action" msgid="8810914376944019481">"㩒一下空白鍵就可以預覽揀咗嘅檔案"</string>
+    <string name="a11y_action_alternative_separator" msgid="50282799218141085">"，或"</string>
+    <string name="a11y_action_peek" msgid="1105336422573524158">"預覽檔案"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"垃圾桶已空"</string>
     <string name="empty_trash_banner_message" msgid="2993707579621525486">"在垃圾桶中超過 30 天的項目將會自動刪除"</string>
     <string name="empty_trash_banner_button" msgid="1519946484798771236">"清空垃圾桶"</string>
