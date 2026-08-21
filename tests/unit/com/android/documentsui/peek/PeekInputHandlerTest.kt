@@ -16,12 +16,15 @@
 
 package com.android.documentsui.peek
 
+import android.content.Context
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.media3.ui.PlayerView
 import androidx.recyclerview.selection.ItemDetailsLookup.ItemDetails
 import androidx.recyclerview.selection.Selection
 import androidx.recyclerview.selection.SelectionTracker
@@ -31,6 +34,7 @@ import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.documentsui.Model
 import com.android.documentsui.ModelId
+import com.android.documentsui.R
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.base.UserId
 import com.android.documentsui.dirlist.FocusHandler
@@ -70,6 +74,7 @@ class PeekInputHandlerTest {
     private lateinit var selection: Selection<String>
     private lateinit var focusHandler: FocusHandler
     private lateinit var handler: PeekInputHandler
+    private lateinit var context: Context
 
     private lateinit var doc0: DocumentInfo
     private lateinit var doc1: DocumentInfo
@@ -97,6 +102,7 @@ class PeekInputHandlerTest {
         model = mock()
         selectionHelper = mock()
         focusHandler = mock()
+        context = InstrumentationRegistry.getInstrumentation().targetContext
 
         delegateReturn.reset()
 
@@ -319,26 +325,27 @@ class PeekInputHandlerTest {
         verify(peekController, never()).updateDocument(any())
     }
 
+    private fun createFocusableView(): View {
+        return View(context).apply {
+            isFocusable = true
+            isFocusableInTouchMode = true
+        }
+    }
+
+    private fun setupPeekContainer(vararg views: View): FrameLayout {
+        val container = FrameLayout(context)
+        views.forEach { container.addView(it) }
+        whenever(peekController.isPeekActive).thenReturn(true)
+        whenever(peekController.peekContainer).thenReturn(container)
+        return container
+    }
+
     @Test
     @UiThreadTest
     fun testTabKey_loopsFocusForward() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val container = FrameLayout(context)
-        val view1 =
-            View(context).apply {
-                isFocusable = true
-                isFocusableInTouchMode = true
-            }
-        val view2 =
-            View(context).apply {
-                isFocusable = true
-                isFocusableInTouchMode = true
-            }
-        container.addView(view1)
-        container.addView(view2)
-
-        whenever(peekController.isPeekActive).thenReturn(true)
-        whenever(peekController.peekContainer).thenReturn(container)
+        val view1 = createFocusableView()
+        val view2 = createFocusableView()
+        setupPeekContainer(view1, view2)
 
         // Focus the last view in the container
         view2.requestFocus()
@@ -355,23 +362,9 @@ class PeekInputHandlerTest {
     @Test
     @UiThreadTest
     fun testTabKey_loopsFocusBackward() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val container = FrameLayout(context)
-        val view1 =
-            View(context).apply {
-                isFocusable = true
-                isFocusableInTouchMode = true
-            }
-        val view2 =
-            View(context).apply {
-                isFocusable = true
-                isFocusableInTouchMode = true
-            }
-        container.addView(view1)
-        container.addView(view2)
-
-        whenever(peekController.isPeekActive).thenReturn(true)
-        whenever(peekController.peekContainer).thenReturn(container)
+        val view1 = createFocusableView()
+        val view2 = createFocusableView()
+        setupPeekContainer(view1, view2)
 
         // Focus the first view in the container
         view1.requestFocus()
@@ -397,23 +390,9 @@ class PeekInputHandlerTest {
     @Test
     @UiThreadTest
     fun testTabKey_doesNotLoopWhenNextFocusIsWithinContainer() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val container = FrameLayout(context)
-        val view1 =
-            View(context).apply {
-                isFocusable = true
-                isFocusableInTouchMode = true
-            }
-        val view2 =
-            View(context).apply {
-                isFocusable = true
-                isFocusableInTouchMode = true
-            }
-        container.addView(view1)
-        container.addView(view2)
-
-        whenever(peekController.isPeekActive).thenReturn(true)
-        whenever(peekController.peekContainer).thenReturn(container)
+        val view1 = createFocusableView()
+        val view2 = createFocusableView()
+        setupPeekContainer(view1, view2)
 
         // Focus the first view in the container
         view1.requestFocus()
@@ -431,32 +410,14 @@ class PeekInputHandlerTest {
     @Test
     @UiThreadTest
     fun testTabKey_focusOutsideContainer_movesFocusIntoContainer() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val rootLayout = FrameLayout(context)
-        val externalView =
-            View(context).apply {
-                isFocusable = true
-                isFocusableInTouchMode = true
-            }
-        val container = FrameLayout(context)
-        val view1 =
-            View(context).apply {
-                isFocusable = true
-                isFocusableInTouchMode = true
-            }
-        val view2 =
-            View(context).apply {
-                isFocusable = true
-                isFocusableInTouchMode = true
-            }
+        val externalView = createFocusableView()
+        val view1 = createFocusableView()
+        val view2 = createFocusableView()
+        val container = setupPeekContainer(view1, view2)
 
         rootLayout.addView(externalView)
         rootLayout.addView(container)
-        container.addView(view1)
-        container.addView(view2)
-
-        whenever(peekController.isPeekActive).thenReturn(true)
-        whenever(peekController.peekContainer).thenReturn(container)
 
         // Focus the external view (outside container)
         externalView.requestFocus()
@@ -468,5 +429,219 @@ class PeekInputHandlerTest {
         // Focus should have moved to the first focusable view inside the container
         assertTrue(view1.isFocused)
         assertFalse(externalView.isFocused)
+    }
+
+    @Test
+    @UiThreadTest
+    fun testTabKey_focusOutsideContainer_entersToolbarFirst() {
+        val rootLayout = FrameLayout(context)
+        val externalView = createFocusableView()
+        val toolbar = FrameLayout(context).apply { id = R.id.peek_toolbar }
+        val previewFrame = FrameLayout(context).apply { id = R.id.peek_preview_frame }
+        val toolbarButton = createFocusableView()
+        val playerView =
+            PlayerView(context).apply {
+                isFocusable = true
+                isFocusableInTouchMode = true
+            }
+
+        toolbar.addView(toolbarButton)
+        previewFrame.addView(playerView)
+        val container = setupPeekContainer(toolbar, previewFrame)
+        rootLayout.addView(externalView)
+        rootLayout.addView(container)
+
+        // Focus the external view (outside container)
+        externalView.requestFocus()
+        assertTrue(externalView.isFocused)
+
+        val tabEvent = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_TAB)
+        assertTrue(handler.onKeyDown(tabEvent.keyCode, tabEvent))
+
+        // First tab: focus should go to toolbarButton
+        assertTrue(toolbarButton.isFocused)
+        assertFalse(playerView.isFocused)
+        assertFalse(externalView.isFocused)
+
+        // Second tab: focus should go to playerView inside preview frame
+        assertTrue(handler.onKeyDown(tabEvent.keyCode, tabEvent))
+        assertTrue(playerView.isFocused)
+        assertFalse(toolbarButton.isFocused)
+
+        // Third tab: focus should loop back to toolbarButton
+        assertTrue(handler.onKeyDown(tabEvent.keyCode, tabEvent))
+        assertTrue(toolbarButton.isFocused)
+        assertFalse(playerView.isFocused)
+    }
+
+    @Test
+    @UiThreadTest
+    fun testTabKey_withFocusBeforeDescendants_focusesToolbarThenPreviewFrameThenControls() {
+        val rootLayout = FrameLayout(context)
+        val externalView = createFocusableView()
+        val toolbar = FrameLayout(context).apply { id = R.id.peek_toolbar }
+        val previewFrame =
+            FrameLayout(context).apply {
+                id = R.id.peek_preview_frame
+                isFocusable = true
+                isFocusableInTouchMode = true
+                descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+            }
+        val toolbarButton = createFocusableView()
+        val playerControl = createFocusableView()
+
+        toolbar.addView(toolbarButton)
+        previewFrame.addView(playerControl)
+        val container = setupPeekContainer(toolbar, previewFrame)
+        rootLayout.addView(externalView)
+        rootLayout.addView(container)
+
+        externalView.requestFocus()
+        assertTrue(externalView.isFocused)
+
+        val tabEvent = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_TAB)
+
+        // Tab 1: enters toolbar
+        assertTrue(handler.onKeyDown(tabEvent.keyCode, tabEvent))
+        assertTrue(toolbarButton.isFocused)
+
+        // Tab 2: moves to previewFrame (before descendants)
+        assertTrue(handler.onKeyDown(tabEvent.keyCode, tabEvent))
+        assertTrue(previewFrame.isFocused)
+
+        // Tab 3: moves to player control inside previewFrame
+        assertTrue(handler.onKeyDown(tabEvent.keyCode, tabEvent))
+        assertTrue(playerControl.isFocused)
+
+        // Tab 4: loops back to toolbar
+        assertTrue(handler.onKeyDown(tabEvent.keyCode, tabEvent))
+        assertTrue(toolbarButton.isFocused)
+    }
+
+    @Test
+    @UiThreadTest
+    fun testTabKey_withFocusBlockDescendants_focusesToolbarThenPreviewFrameAndSkipsChildren() {
+        val rootLayout = FrameLayout(context)
+        val externalView = createFocusableView()
+        val toolbar = FrameLayout(context).apply { id = R.id.peek_toolbar }
+        val previewFrame =
+            FrameLayout(context).apply {
+                id = R.id.peek_preview_frame
+                isFocusable = true
+                isFocusableInTouchMode = true
+                descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            }
+        val toolbarButton = createFocusableView()
+        val staticChild = createFocusableView()
+
+        toolbar.addView(toolbarButton)
+        previewFrame.addView(staticChild)
+        val container = setupPeekContainer(toolbar, previewFrame)
+        rootLayout.addView(externalView)
+        rootLayout.addView(container)
+
+        externalView.requestFocus()
+        assertTrue(externalView.isFocused)
+
+        val tabEvent = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_TAB)
+
+        // Tab 1: enters toolbar
+        assertTrue(handler.onKeyDown(tabEvent.keyCode, tabEvent))
+        assertTrue(toolbarButton.isFocused)
+
+        // Tab 2: moves to previewFrame
+        assertTrue(handler.onKeyDown(tabEvent.keyCode, tabEvent))
+        assertTrue(previewFrame.isFocused)
+
+        // Tab 3: loops back to toolbar directly, skipping staticChild because descendants are
+        // blocked
+        assertTrue(handler.onKeyDown(tabEvent.keyCode, tabEvent))
+        assertTrue(toolbarButton.isFocused)
+        assertFalse(staticChild.isFocused)
+    }
+
+    @Test
+    @UiThreadTest
+    fun testShiftTabKey_withFocusBeforeDescendants_loopsBackwardThroughControlsAndPreviewFrame() {
+        val toolbar = FrameLayout(context).apply { id = R.id.peek_toolbar }
+        val previewFrame =
+            FrameLayout(context).apply {
+                id = R.id.peek_preview_frame
+                isFocusable = true
+                isFocusableInTouchMode = true
+                descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+            }
+        val toolbarButton = createFocusableView()
+        val playerControl = createFocusableView()
+
+        toolbar.addView(toolbarButton)
+        previewFrame.addView(playerControl)
+        setupPeekContainer(toolbar, previewFrame)
+
+        toolbarButton.requestFocus()
+        assertTrue(toolbarButton.isFocused)
+
+        val shiftTabEvent =
+            KeyEvent(
+                0,
+                0,
+                KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_TAB,
+                0,
+                KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON,
+            )
+
+        // Shift+Tab 1: loops backward to playerControl
+        assertTrue(handler.onKeyDown(shiftTabEvent.keyCode, shiftTabEvent))
+        assertTrue(playerControl.isFocused)
+
+        // Shift+Tab 2: moves backward to previewFrame
+        assertTrue(handler.onKeyDown(shiftTabEvent.keyCode, shiftTabEvent))
+        assertTrue(previewFrame.isFocused)
+
+        // Shift+Tab 3: loops back to toolbarButton
+        assertTrue(handler.onKeyDown(shiftTabEvent.keyCode, shiftTabEvent))
+        assertTrue(toolbarButton.isFocused)
+    }
+
+    @Test
+    @UiThreadTest
+    fun testShiftTabKey_withFocusBlockDescendants_loopsBackwardToPreviewFrameSkippingChildren() {
+        val toolbar = FrameLayout(context).apply { id = R.id.peek_toolbar }
+        val previewFrame =
+            FrameLayout(context).apply {
+                id = R.id.peek_preview_frame
+                isFocusable = true
+                isFocusableInTouchMode = true
+                descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            }
+        val toolbarButton = createFocusableView()
+        val staticChild = createFocusableView()
+
+        toolbar.addView(toolbarButton)
+        previewFrame.addView(staticChild)
+        setupPeekContainer(toolbar, previewFrame)
+
+        toolbarButton.requestFocus()
+        assertTrue(toolbarButton.isFocused)
+
+        val shiftTabEvent =
+            KeyEvent(
+                0,
+                0,
+                KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_TAB,
+                0,
+                KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON,
+            )
+
+        // Shift+Tab 1: loops backward directly to previewFrame, skipping staticChild
+        assertTrue(handler.onKeyDown(shiftTabEvent.keyCode, shiftTabEvent))
+        assertTrue(previewFrame.isFocused)
+        assertFalse(staticChild.isFocused)
+
+        // Shift+Tab 2: moves back to toolbarButton
+        assertTrue(handler.onKeyDown(shiftTabEvent.keyCode, shiftTabEvent))
+        assertTrue(toolbarButton.isFocused)
     }
 }

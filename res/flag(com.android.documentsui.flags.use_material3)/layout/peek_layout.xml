@@ -59,7 +59,10 @@
         <FrameLayout
             android:id="@+id/peek_preview_frame"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:background="@drawable/peek_preview_frame_background"
+            android:focusable="true"
+            android:descendantFocusability="blocksDescendants" />
 
         <!-- The half expanded state of the bottom sheet is the intermediary state between the
         collapsed state, when only the very top of the bottom sheet is visible, and the expanded

@@ -21,6 +21,7 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.PointerIcon
+import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -29,6 +30,7 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.FrameLayout.LayoutParams
 import androidx.core.text.htmlEncode
+import com.android.documentsui.R
 import com.android.documentsui.base.DocumentInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +58,8 @@ open class WebViewTypeHandler(previewFrame: FrameLayout, coroutineScope: Corouti
         }
 
         showLoadingIndicator()
+        previewFrame.contentDescription =
+            previewFrame.context.getString(R.string.a11y_peek_web_preview, doc.displayName)
         webView = createWebView()
         previewFrame.addView(webView)
 
@@ -101,6 +105,7 @@ open class WebViewTypeHandler(previewFrame: FrameLayout, coroutineScope: Corouti
             }
             .apply {
                 layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                 setBackgroundColor(Color.TRANSPARENT)
                 settings.allowContentAccess = true // Allow content:// URI loads.
                 settings.allowFileAccess = false // Disallow file:// URI access.
