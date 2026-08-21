@@ -18,8 +18,6 @@ package com.android.documentsui.peek
 
 import android.content.Context
 import android.platform.test.annotations.EnableFlags
-import android.platform.test.annotations.RequiresFlagsEnabled
-import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -40,12 +38,13 @@ import com.android.documentsui.base.UserId
 import com.android.documentsui.dirlist.FocusHandler
 import com.android.documentsui.dirlist.KeyboardEventListener
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
-import com.android.documentsui.flags.Flags.FLAG_USE_PEEK_PREVIEW_RO
 import com.android.documentsui.rules.InstantTaskExecutorRule
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.testing.TestEventListener
+import com.android.documentsui.util.FlagUtils
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -59,14 +58,11 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 @SmallTest
 @EnableFlags(FLAG_USE_MATERIAL3)
-@RequiresFlagsEnabled(FLAG_USE_PEEK_PREVIEW_RO)
 class PeekInputHandlerTest {
 
     @get:Rule val instantTaskExecutorRule = InstantTaskExecutorRule()
 
     @get:Rule val setFlags = OverrideFlagsRule()
-
-    @get:Rule val checkFlags = DeviceFlagsValueProvider.createCheckFlagsRule()
 
     private lateinit var peekController: PeekController
     private lateinit var model: Model
@@ -98,6 +94,10 @@ class PeekInputHandlerTest {
 
     @Before
     fun setUp() {
+        assumeTrue(
+            "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is disabled",
+            FlagUtils.isUsePeekPreviewFlagEnabled(),
+        )
         peekController = mock()
         model = mock()
         selectionHelper = mock()

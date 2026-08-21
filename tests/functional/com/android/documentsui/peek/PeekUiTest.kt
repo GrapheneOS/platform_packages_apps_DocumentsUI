@@ -25,8 +25,6 @@ import android.net.Uri
 import android.os.RemoteException
 import android.platform.test.annotations.DesktopTest
 import android.platform.test.annotations.EnableFlags
-import android.platform.test.annotations.RequiresFlagsEnabled
-import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.provider.DocumentsContract
 import android.view.Display
 import androidx.lifecycle.ViewModelProvider
@@ -56,6 +54,7 @@ import com.android.documentsui.files.FilesActivity
 import com.android.documentsui.flags.Flags
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.rules.TestFilesRule
+import com.android.documentsui.util.FlagUtils
 import java.io.IOException
 import java.util.regex.Pattern
 import junit.framework.Assert.assertNotNull
@@ -72,13 +71,8 @@ import org.junit.runner.RunWith
 @LargeTest
 @RunWith(AndroidJUnit4::class)
 @EnableFlags(Flags.FLAG_USE_MATERIAL3)
-// TODO(b/433858983): Change to EnableFlags once peek is overridable in FlagUtils.
-@RequiresFlagsEnabled(Flags.FLAG_USE_PEEK_PREVIEW_RO)
 class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
     @get:Rule val setFlags = OverrideFlagsRule()
-
-    // TODO(b/433858983): Remove CheckFlagsRule once peek is overridable in FlagUtils.
-    @get:Rule val checkFlags = DeviceFlagsValueProvider.createCheckFlagsRule()
 
     @Suppress("ktlint:standard:comment-wrapping")
     @get:Rule
@@ -133,6 +127,10 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
 
     @Before
     fun setUpTest() {
+        assumeTrue(
+            "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is disabled",
+            FlagUtils.isUsePeekPreviewFlagEnabled(),
+        )
         peekBot = PeekBot(device!!, context!!, TIMEOUT, activityLayoutId!!)
         initFiles()
     }
