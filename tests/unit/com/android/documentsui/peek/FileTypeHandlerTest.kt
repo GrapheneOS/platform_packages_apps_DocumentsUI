@@ -21,6 +21,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
+import android.os.Looper
 import android.platform.test.annotations.EnableFlags
 import android.provider.DocumentsContract
 import android.util.Size
@@ -37,7 +38,10 @@ import androidx.annotation.RequiresExtension
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
-import androidx.media3.ui.PlayerView
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.common.Timeline
+import androidx.media3.common.Tracks
 import androidx.test.annotation.UiThreadTest
 import androidx.test.espresso.matcher.ViewMatchers.hasDescendant
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
@@ -107,6 +111,15 @@ class FileTypeHandlerTest {
         scope.cancel()
     }
 
+    private fun createMockPlayer(): Player {
+        val mockPlayer = mock(Player::class.java)
+        `when`(mockPlayer.applicationLooper).thenReturn(Looper.getMainLooper())
+        `when`(mockPlayer.playbackParameters).thenReturn(PlaybackParameters.DEFAULT)
+        `when`(mockPlayer.currentTimeline).thenReturn(Timeline.EMPTY)
+        `when`(mockPlayer.currentTracks).thenReturn(Tracks.EMPTY)
+        return mockPlayer
+    }
+
     @Test
     @UiThreadTest
     fun testUnsupportedFileTypeHandler_renderAndClear() {
@@ -131,13 +144,28 @@ class FileTypeHandlerTest {
                 mimeType = "image/jpeg"
                 derivedUri = Uri.parse("content://com.android.documentsui/document/test")
             }
-        val handler = ImageTypeHandler(parentFrame, scope)
+        var imageLoaderCalled = false
+        var loadedImageView: ImageView? = null
+        var loadedUri: Uri? = null
+        val handler =
+            ImageTypeHandler(
+                previewFrame = parentFrame,
+                coroutineScope = scope,
+                imageLoader = { iv, uri ->
+                    imageLoaderCalled = true
+                    loadedImageView = iv
+                    loadedUri = uri
+                },
+            )
 
         // Render the file
         handler.renderFile(docInfo)
+        assertTrue(imageLoaderCalled)
         assertEquals(1, parentFrame.childCount)
         val view = parentFrame.getChildAt(0)
         assertTrue(view is ImageView)
+        assertEquals(view, loadedImageView)
+        assertEquals(docInfo.derivedUri, loadedUri)
         assertEquals(
             context.getString(R.string.a11y_peek_image_preview, docInfo.displayName),
             parentFrame.contentDescription,
@@ -158,13 +186,12 @@ class FileTypeHandlerTest {
                 mimeType = "video/mp4"
                 derivedUri = Uri.parse("content://com.android.documentsui/document/test")
             }
-        val handler = AudioAndVideoTypeHandler(parentFrame, scope)
+        val mockPlayer = createMockPlayer()
+        val handler = AudioAndVideoTypeHandler(parentFrame, scope, playerFactory = { mockPlayer })
 
         // Render the file
         handler.renderFile(docInfo)
         assertEquals(1, parentFrame.childCount)
-        val view = parentFrame.getChildAt(0)
-        assertTrue(view is PlayerView)
         assertEquals(
             context.getString(R.string.a11y_peek_video_preview, docInfo.displayName),
             parentFrame.contentDescription,
@@ -176,6 +203,7 @@ class FileTypeHandlerTest {
         assertEquals(0, parentFrame.childCount)
         assertEquals(null, parentFrame.contentDescription)
         assertEquals(ViewGroup.FOCUS_BLOCK_DESCENDANTS, parentFrame.descendantFocusability)
+        verify(mockPlayer).release()
     }
 
     @Test
@@ -193,8 +221,15 @@ class FileTypeHandlerTest {
         `when`(mockFt.replace(anyInt(), any(Fragment::class.java))).thenReturn(mockFt)
         `when`(mockFt.remove(any(Fragment::class.java))).thenReturn(mockFt)
 
+        val mockFragment = mock(Fragment::class.java)
         val handler =
-            object : PdfTypeHandler(parentFrame, mockFm, scope) {
+            object :
+                PdfTypeHandler(
+                    previewFrame = parentFrame,
+                    fm = mockFm,
+                    coroutineScope = scope,
+                    pdfFragmentProvider = { mockFragment },
+                ) {
                 val pdfUri = TestEventListener<Uri?>()
 
                 override fun setPdfUri(uri: Uri?) {
@@ -215,7 +250,7 @@ class FileTypeHandlerTest {
         handler.pdfUri.assertLastArgument(docInfo.documentUri)
 
         // Verify that replace transaction was committed
-        verify(mockFt).replace(eq(parentFrame.id), any(Fragment::class.java))
+        verify(mockFt).replace(eq(parentFrame.id), eq(mockFragment))
         verify(mockFt).commitNow()
 
         // Clear Peek
@@ -223,7 +258,7 @@ class FileTypeHandlerTest {
         assertEquals(null, parentFrame.contentDescription)
 
         // Verify fragment removal was committed
-        verify(mockFt).remove(any(Fragment::class.java))
+        verify(mockFt).remove(eq(mockFragment))
         verify(mockFt).commitAllowingStateLoss()
     }
 
@@ -504,7 +539,9 @@ class FileTypeHandlerTest {
                 mimeType = "audio/mpeg"
                 derivedUri = Uri.parse("content://com.android.documentsui/document/audio_test")
             }
-        val audioHandler = AudioAndVideoTypeHandler(parentFrame, scope)
+        val mockPlayer1 = createMockPlayer()
+        val audioHandler =
+            AudioAndVideoTypeHandler(parentFrame, scope, playerFactory = { mockPlayer1 })
         audioHandler.renderFile(audioDoc)
         assertEquals(
             context.getString(R.string.peek_metadata_audio_info_title),
@@ -518,13 +555,58 @@ class FileTypeHandlerTest {
                 mimeType = "video/mp4"
                 derivedUri = Uri.parse("content://com.android.documentsui/document/video_test")
             }
-        val videoHandler = AudioAndVideoTypeHandler(parentFrame, scope)
+        val mockPlayer2 = createMockPlayer()
+        val videoHandler =
+            AudioAndVideoTypeHandler(parentFrame, scope, playerFactory = { mockPlayer2 })
         videoHandler.renderFile(videoDoc)
         assertEquals(
             context.getString(R.string.peek_metadata_video_info_title),
             videoHandler.getExtraMetadataTitle(context),
         )
         videoHandler.clear()
+    }
+
+    @Test
+    fun testFileTypeHandlerFactory_createsCorrectHandlers() {
+        val factory = FileTypeHandlerFactory()
+        val mockFm = mock(FragmentManager::class.java)
+
+        val imageDoc =
+            DocumentInfo().apply {
+                displayName = "test.jpg"
+                mimeType = "image/jpeg"
+                derivedUri = Uri.parse("content://com.android.documentsui/document/test")
+            }
+        assertTrue(factory.createHandler(imageDoc, parentFrame, mockFm, scope) is ImageTypeHandler)
+
+        val videoDoc =
+            DocumentInfo().apply {
+                displayName = "test.mp4"
+                mimeType = "video/mp4"
+                derivedUri = Uri.parse("content://com.android.documentsui/document/test")
+            }
+        assertTrue(
+            factory.createHandler(videoDoc, parentFrame, mockFm, scope) is AudioAndVideoTypeHandler
+        )
+
+        val textDoc =
+            DocumentInfo().apply {
+                displayName = "test.txt"
+                mimeType = "text/plain"
+                derivedUri = Uri.parse("content://com.android.documentsui/document/test")
+            }
+        assertTrue(factory.createHandler(textDoc, parentFrame, mockFm, scope) is WebViewTypeHandler)
+
+        val unknownDoc =
+            DocumentInfo().apply {
+                displayName = "test.bin"
+                mimeType = "application/octet-stream"
+                derivedUri = Uri.parse("content://com.android.documentsui/document/test")
+            }
+        assertTrue(
+            factory.createHandler(unknownDoc, parentFrame, mockFm, scope)
+                is UnsupportedFileTypeHandler
+        )
     }
 
     @Test

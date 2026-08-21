@@ -466,6 +466,9 @@
     com.android.documentsui.dirlist.KeyboardEventListener createKeyHandler();
 }
 
+# Keep Peek classes and interfaces for tests
+-keep class com.android.documentsui.peek.MetadataItemView { *; }
 -keep class com.android.documentsui.peek.PeekInputHandler { *; }
 -keep interface com.android.documentsui.peek.PeekController { *; }
--keep class com.android.documentsui.peek.MetadataItemView { *; }
+-keep class com.android.documentsui.peek.FileTypeHandlerFactory { *; }
+-keep interface androidx.media3.common.Player { *; }

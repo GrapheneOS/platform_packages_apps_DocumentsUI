@@ -17,9 +17,7 @@ package com.android.documentsui.peek
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
-import android.os.ext.SdkExtensions
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -65,6 +63,7 @@ open class PeekFragment : Fragment() {
     // Rendering view.
     private var previewFrame: FrameLayout? = null
     private var fileTypeHandler: FileTypeHandler? = null
+    var fileTypeHandlerFactory: FileTypeHandlerFactory = FileTypeHandlerFactory()
 
     // Metadata view.
     private var metadataSheetController: MetadataSheetController? = null
@@ -257,38 +256,18 @@ open class PeekFragment : Fragment() {
             viewModel.updateExtraMetadata(sectionTitle, extraMetadata)
         }
         fileTypeHandler =
-            when {
-                isWebViewSupported(docInfo.mimeType) ->
-                    WebViewTypeHandler(previewFrame!!, lifecycleScope)
-                docInfo.mimeType.startsWith("image/") ->
-                    ImageTypeHandler(previewFrame!!, lifecycleScope, onExtraMetadataLoaded)
-                docInfo.mimeType.startsWith("audio/") or docInfo.mimeType.startsWith("video/") ->
-                    AudioAndVideoTypeHandler(previewFrame!!, lifecycleScope, onExtraMetadataLoaded)
-                docInfo.mimeType.startsWith("application/pdf") &&
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                    SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13 ->
-                    PdfTypeHandler(
-                        previewFrame!!,
-                        childFragmentManager,
-                        lifecycleScope,
-                        onExtraMetadataLoaded,
-                    )
-                else -> UnsupportedFileTypeHandler(previewFrame!!, lifecycleScope)
-            }.apply { renderFile(docInfo) }
+            fileTypeHandlerFactory
+                .createHandler(
+                    docInfo,
+                    previewFrame!!,
+                    childFragmentManager,
+                    lifecycleScope,
+                    onExtraMetadataLoaded,
+                )
+                .apply { renderFile(docInfo) }
         // Clear, then request focus so that Talkback will announce the content description.
         previewFrame?.clearFocus()
         previewFrame?.requestFocus()
-    }
-
-    private fun isWebViewSupported(mimeType: String?): Boolean {
-        if (mimeType == null) return false
-        return mimeType.startsWith("text/") ||
-            mimeType == "application/json" ||
-            mimeType == "application/xml" ||
-            mimeType == "image/svg+xml" ||
-            mimeType == "multipart/related" || // For .mht files
-            mimeType == "message/rfc822" || // For .eml files
-            mimeType == "application/x-mimearchive"
     }
 
     override fun onStart() {
