@@ -19,6 +19,8 @@ package com.android.documentsui.peek
 import android.content.Context
 import android.text.format.DateUtils
 import android.util.Log
+import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.FrameLayout.LayoutParams
 import androidx.media3.common.MediaItem
@@ -108,10 +110,29 @@ class AudioAndVideoTypeHandler(
         }
         docInfo = doc
         showLoadingIndicator()
+        previewFrame.contentDescription =
+            previewFrame.context.getString(R.string.a11y_peek_video_preview, doc.displayName)
         val playerView =
             PlayerView(previewFrame.context).apply {
                 layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+                setControllerVisibilityListener(
+                    PlayerView.ControllerVisibilityListener { visibility ->
+                        if (visibility == View.VISIBLE) {
+                            post {
+                                // The preview frame descendant focusability initially blocks all
+                                // child views from being focusable. Because of this, the
+                                // PlayerView controls will never take focus initially and the
+                                // focus will be given to the preview frame as required. However,
+                                // the player controls should still be focusable eventually during
+                                // tab stops. So restore focusability to the player controls.
+                                previewFrame.descendantFocusability =
+                                    ViewGroup.FOCUS_BEFORE_DESCENDANTS
+                            }
+                        }
+                    }
+                )
             }
+
         previewFrame.addView(playerView)
 
         player = ExoPlayer.Builder(previewFrame.context).build()

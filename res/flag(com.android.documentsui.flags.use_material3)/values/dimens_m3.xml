@@ -290,6 +290,7 @@
     <dimen name="toolbar_content_inset_start">0dp</dimen>
     <dimen name="toolbar_padding_start">@dimen/space_extra_small_6</dimen>
     <dimen name="toolbar_padding_end">@dimen/space_extra_small_6</dimen>
+    <dimen name="toolbar_padding_vertical">0</dimen>
     <dimen name="action_bar_elevation_m3">0dp</dimen>
     <dimen name="action_bar_margin_m3">0dp</dimen>
     <dimen name="action_mode_text_size_m3">18sp</dimen>

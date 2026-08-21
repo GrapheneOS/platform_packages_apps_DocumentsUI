@@ -121,10 +121,15 @@ public class FocusManagerTest {
     @RequiresFlagsEnabled(FLAG_USE_PEEK_PREVIEW_RO)
     public void testUpdateFocusPosition() {
         mManager.updateFocusPosition(Integer.toString(3));
-        assertEquals(3, mManager.getFocusedPosition());
         assertEquals(3, mView.scrollPos);
+
+        // Verify that focus was not grabbed by the item view, keeping Peek overlay focused.
         View itemView = mView.findViewHolderForAdapterPosition(3).itemView;
         verify(itemView, never()).requestFocus();
+
+        // Verify that when focus returns to the directory list, item 3 receives focus.
+        assertTrue(mManager.focusDirectoryList());
+        mView.assertItemViewFocused(3);
     }
 
     @Test

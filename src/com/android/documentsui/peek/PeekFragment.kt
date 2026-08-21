@@ -275,6 +275,9 @@ open class PeekFragment : Fragment() {
                     )
                 else -> UnsupportedFileTypeHandler(previewFrame!!, lifecycleScope)
             }.apply { renderFile(docInfo) }
+        // Clear, then request focus so that Talkback will announce the content description.
+        previewFrame?.clearFocus()
+        previewFrame?.requestFocus()
     }
 
     private fun isWebViewSupported(mimeType: String?): Boolean {
@@ -307,18 +310,42 @@ open class PeekFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        // Restore accessibility to background views and hide the overlay container.
+        updateBackgroundAccessibility(hidden = true)
         (view?.parent as? ViewGroup)?.visibility = View.GONE
+
+        // Release active handlers, loaders, and controllers to prevent memory leaks.
         fileTypeHandler?.clear()
         fileTypeHandler = null
         metadataSheetController?.onDestroyView()
         metadataSheetController = null
+
+        // Clear view references.
         toolbar = null
         previewFrame = null
         super.onDestroyView()
     }
 
     private fun updateParentVisibility() {
+        // Keep the parent overlay container visibility in sync with the fragment's hidden state.
         (view?.parent as? ViewGroup)?.visibility = if (isHidden) View.GONE else View.VISIBLE
+        updateBackgroundAccessibility(isHidden)
+    }
+
+    private fun updateBackgroundAccessibility(hidden: Boolean) {
+        val overlay = view?.parent as? ViewGroup ?: return
+        val rootCoordinator = overlay.parent as? ViewGroup ?: return
+
+        // Hide background sibling views (e.g. file list, drawer) from accessibility while Peek
+        // is active so TalkBack does not escape the modal overlay. Restore to AUTO when hidden.
+        for (i in 0 until rootCoordinator.childCount) {
+            val child = rootCoordinator.getChildAt(i)
+            if (child !== overlay) {
+                child.importantForAccessibility =
+                    if (hidden) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                    else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            }
+        }
     }
 
     open fun updateDocument(doc: DocumentInfo) {

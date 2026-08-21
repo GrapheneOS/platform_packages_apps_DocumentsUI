@@ -19,7 +19,11 @@ package com.android.documentsui.sidebar;
 import static junit.framework.Assert.assertTrue;
 
 import static org.junit.Assert.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.admin.DevicePolicyManager;
@@ -32,11 +36,13 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.view.View;
 
 import androidx.test.filters.MediumTest;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.documentsui.ActionHandler;
 import com.android.documentsui.R;
 import com.android.documentsui.TestConfigStore;
 import com.android.documentsui.TestUserManagerState;
@@ -691,6 +697,43 @@ public class RootsFragmentTest {
                                 ((SortableItem) item).getTitle()));
             }
         }
+    }
+
+    @Test
+    public void testEjectClicked_alreadyEjecting_doesNothing() {
+        ActionHandler actionHandler = mock(ActionHandler.class);
+        RootInfo root = new RootInfo();
+        root.ejecting = true;
+
+        RootsFragment.ejectClicked(mContext, /* ejectIcon= */ null, root, actionHandler);
+
+        verify(actionHandler, never()).ejectRoot(any(), any());
+    }
+
+    @Test
+    public void testEjectClicked_nullEjectIcon_performsEjection() {
+        ActionHandler actionHandler = mock(ActionHandler.class);
+        RootInfo root = new RootInfo();
+        root.ejecting = false;
+
+        RootsFragment.ejectClicked(mContext, /* ejectIcon= */ null, root, actionHandler);
+
+        assertTrue(root.ejecting);
+        verify(actionHandler).ejectRoot(eq(root), any());
+    }
+
+    @Test
+    public void testEjectClicked_withEjectIcon_disablesIconAndPerformsEjection() {
+        ActionHandler actionHandler = mock(ActionHandler.class);
+        View ejectIcon = mock(View.class);
+        RootInfo root = new RootInfo();
+        root.ejecting = false;
+
+        RootsFragment.ejectClicked(mContext, ejectIcon, root, actionHandler);
+
+        verify(ejectIcon).setEnabled(false);
+        assertTrue(root.ejecting);
+        verify(actionHandler).ejectRoot(eq(root), any());
     }
 
     private boolean assertSortedResult(List<? extends Item> items, String[] expectedSortedResult) {

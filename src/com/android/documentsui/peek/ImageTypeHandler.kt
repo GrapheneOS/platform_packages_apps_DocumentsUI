@@ -110,12 +110,12 @@ class ImageTypeHandler(
         }
         docInfo = doc
         showLoadingIndicator()
+        previewFrame.contentDescription =
+            previewFrame.context.getString(R.string.a11y_peek_image_preview, doc.displayName)
         imageView =
             ImageView(previewFrame.context).apply {
                 layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                contentDescription =
-                    context.getString(R.string.a11y_peek_image_preview, doc.displayName)
             }
         previewFrame.addView(imageView)
 
