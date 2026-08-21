@@ -37,6 +37,7 @@ import android.os.SystemClock;
 import android.platform.test.annotations.DesktopTest;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.provider.DocumentsContract;
 import android.view.KeyEvent;
 
@@ -487,10 +488,9 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_USE_MATERIAL3, Flags.FLAG_USE_PEEK_PREVIEW_RO})
+    @EnableFlags({Flags.FLAG_USE_MATERIAL3})
+    @RequiresFlagsEnabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
     public void testPickFilesFragment_PressEscapeWithPeekOpen_ClosesPeekOnly() throws Exception {
-        assumeTrue("Skipping test: peek flag is disabled", isUsePeekPreviewFlagEnabled());
-
         // Select a file and open Peek via Spacebar
         bots.directory.selectDocument(TestFilesRule.FILE_NAME_1, 1);
         bots.keyboard.pressKey(KeyEvent.KEYCODE_SPACE);
