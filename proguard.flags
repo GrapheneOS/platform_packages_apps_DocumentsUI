@@ -218,7 +218,6 @@
   int metadata_shutter_speed;
   int name_conflict;
   int no_results;
-  int peek_no_preview;
   int personal_tab;
   int preferred_root_package;
   int quiet_mode_button;
@@ -466,10 +465,5 @@
     com.android.documentsui.dirlist.KeyboardEventListener createKeyHandler();
 }
 
-# Keep Peek classes and interfaces for tests
--keep class com.android.documentsui.peek.AudioAndVideoTypeHandler { *; }
--keep class com.android.documentsui.peek.ImageTypeHandler { *; }
--keep class com.android.documentsui.peek.MetadataItemView { *; }
--keep class com.android.documentsui.peek.PdfTypeHandler { *; }
--keep interface com.android.documentsui.peek.PeekController { *; }
 -keep class com.android.documentsui.peek.PeekInputHandler { *; }
+-keep interface com.android.documentsui.peek.PeekController { *; }
