@@ -21,6 +21,7 @@ import static com.android.documentsui.util.FlagUtils.isDesktopFileHandlingFlagEn
 import static com.android.documentsui.util.FlagUtils.isDesktopUxPhase2FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isHomeScreenFilesFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isUsePeekPreviewFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isVisualSignalsFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
@@ -968,6 +969,46 @@ public final class MenuManagerTest {
     }
 
     @Test
+    public void testActionMenu_Inspector_assertTitle() {
+        features.inspector = true;
+        selectionDetails.size = 1;
+        mgr.updateActionMenu(testMenu, selectionDetails);
+
+        if (isUsePeekPreviewFlagEnabled()) {
+            actionModeInspector.assertTitle(getRes(R.string.menu_preview));
+        } else {
+            actionModeInspector.assertTitle(getRes(R.string.menu_inspect));
+        }
+    }
+
+    @Test
+    public void testOptionMenu_Inspector_assertTitle() {
+        features.inspector = true;
+        dirDetails.canInspectDirectory = true;
+        mgr.updateOptionMenu(testMenu);
+
+        if (isUsePeekPreviewFlagEnabled()) {
+            optionInspector.assertTitle(getRes(R.string.menu_preview));
+        } else {
+            optionInspector.assertTitle(getRes(R.string.menu_inspect));
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_MATERIAL3)
+    public void testContextMenu_Inspector_assertTitle() {
+        features.inspector = true;
+        selectionDetails.size = 1;
+        mgr.updateContextMenu(testMenu, selectionDetails);
+
+        if (isUsePeekPreviewFlagEnabled()) {
+            dirInspect.assertTitle(getRes(R.string.menu_preview));
+        } else {
+            dirInspect.assertTitle(getRes(R.string.menu_inspect));
+        }
+    }
+
+    @Test
     @DisableFlags(Flags.FLAG_USE_MATERIAL3)
     public void testActionMenu_CanDeselectAll() {
         selectionDetails.size = 1;
@@ -1909,6 +1950,20 @@ public final class MenuManagerTest {
         mgr.updateSidebarItemContextMenu(testMenu, homeScreenShortcut, testDocInfo);
 
         mRootInspector.assertEnabledAndVisible();
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_HOME_SCREEN_FILES_RO, Flags.FLAG_USE_MATERIAL3})
+    public void testShortcutContextMenu_Inspector_assertTitle() {
+        ShortcutInfo homeScreenShortcut =
+                TestProvidersAccess.HOME_SCREEN_SHORTCUT.copyShortcutInfo();
+        mgr.updateSidebarItemContextMenu(testMenu, homeScreenShortcut, testDocInfo);
+
+        if (isUsePeekPreviewFlagEnabled()) {
+            mRootInspector.assertTitle(getRes(R.string.menu_preview));
+        } else {
+            mRootInspector.assertTitle(getRes(R.string.menu_inspect));
+        }
     }
 
     @Test

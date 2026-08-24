@@ -156,7 +156,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
     private fun showAndCheckPreview(fileName: String) {
         peekBot.assertPeekHidden()
         bots.directory.selectDocument(fileName, 1)
-        bots.main.clickActionItem("Get info")
+        bots.main.clickActionItem(context!!.getString(R.string.menu_preview))
         checkPreviewActive(fileName)
     }
 
@@ -182,11 +182,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
     @Test
     @Throws(Exception::class)
     fun testFileCantBeSelectedDuringFilePreview() {
-        // Selecting a document should show the "1 selected" label.
-        bots.directory.selectDocument("file0.bin", 1)
-        // Show preview.
-        bots.main.clickActionItem("Get info")
-        checkPreviewActive("file0.bin")
+        showAndCheckPreview("file0.bin")
         // When the preview is shown, the selection is still technically possible, but the scrim
         // intercepts click events. The existing "1 selected" message should show, but it should
         // not select any more when Peek is active.
@@ -212,9 +208,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
         mActivityScenario!!.recreate()
         peekBot.assertPeekHidden()
 
-        bots.directory.selectDocument("file0.bin", 1)
-        bots.main.clickActionItem("Get info")
-        checkPreviewActive("file0.bin")
+        showAndCheckPreview("file0.bin")
         // Check Peek's contents when restoring a different preview.
         mActivityScenario!!.recreate()
         checkPreviewActive("file0.bin")
@@ -305,8 +299,7 @@ class PeekUiTest : ActivityTestJunit4<FilesActivity?>() {
 
         // Check the medium layout version of the metadata sheet.
         relaunchActivityWithBounds(mediumWindowWidth, windowHeight)
-        bots.directory.selectDocument("image.jpg", 1)
-        bots.main.clickActionItem("Get info")
+        showAndCheckPreview("image.jpg")
         peekBot.validateMetadataSideSheetState(true)
 
         // Check the small layout version of the metadata sheet.
