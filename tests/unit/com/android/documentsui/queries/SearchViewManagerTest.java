@@ -24,7 +24,7 @@ import static android.provider.DocumentsContract.Root.FLAG_SUPPORTS_SEARCH;
 import static android.provider.Flags.FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API;
 
 import static com.android.documentsui.base.State.ACTION_GET_CONTENT;
-import static com.android.documentsui.flags.Flags.FLAG_LAUNCH_SEARCH_FROM_INTENT;
+import static com.android.documentsui.flags.Flags.FLAG_LAUNCH_SEARCH_FROM_INTENT_RO;
 import static com.android.documentsui.flags.Flags.FLAG_USE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 import static com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY;
@@ -296,7 +296,11 @@ public final class SearchViewManagerTest {
     }
 
     @Test
-    @EnableFlags({FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_LAUNCH_SEARCH_FROM_INTENT})
+    @EnableFlags({
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3,
+        FLAG_LAUNCH_SEARCH_FROM_INTENT_RO
+    })
     public void testParseQueryContent_parseSearchIntentFromLauncher() {
         final String queryString = "query";
         Intent intent = new Intent();
@@ -308,7 +312,7 @@ public final class SearchViewManagerTest {
     }
 
     @Test
-    @DisableFlags({FLAG_LAUNCH_SEARCH_FROM_INTENT})
+    @DisableFlags({FLAG_LAUNCH_SEARCH_FROM_INTENT_RO})
     public void testParseQueryContent_ignoreSearchIntentFromLauncher() {
         final String queryString = "query";
         Intent intent = new Intent();
@@ -320,7 +324,11 @@ public final class SearchViewManagerTest {
     }
 
     @Test
-    @EnableFlags({FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_LAUNCH_SEARCH_FROM_INTENT})
+    @EnableFlags({
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3,
+        FLAG_LAUNCH_SEARCH_FROM_INTENT_RO
+    })
     public void testInitializeSearchFromIntent() {
         final String queryString = "query";
         Intent intent = new Intent();

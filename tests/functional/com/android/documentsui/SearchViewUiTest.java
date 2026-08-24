@@ -36,7 +36,7 @@ import static com.android.documentsui.conditions.HasChildCountCondition.hasNoChi
 import static com.android.documentsui.conditions.HasChildCountCondition.hasOneChild;
 import static com.android.documentsui.flags.Flags.FLAG_DESKTOP_UX_PHASE_2_RO;
 import static com.android.documentsui.flags.Flags.FLAG_HIDE_NON_SEARCH_CHIPS;
-import static com.android.documentsui.flags.Flags.FLAG_LAUNCH_SEARCH_FROM_INTENT;
+import static com.android.documentsui.flags.Flags.FLAG_LAUNCH_SEARCH_FROM_INTENT_RO;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 import static com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY;
 import static com.android.documentsui.flags.Flags.FLAG_USE_UPDATED_LAST_MODIFIED_FILTERS;
@@ -496,7 +496,11 @@ public class SearchViewUiTest extends ActivityTestJunit4<FilesActivity> {
     }
 
     @Test
-    @EnableFlags({FLAG_USE_SEARCH_V2_READ_ONLY, FLAG_USE_MATERIAL3, FLAG_LAUNCH_SEARCH_FROM_INTENT})
+    @EnableFlags({
+        FLAG_USE_SEARCH_V2_READ_ONLY,
+        FLAG_USE_MATERIAL3,
+        FLAG_LAUNCH_SEARCH_FROM_INTENT_RO
+    })
     public void testSearchEverywhereIntentLaunch() throws Exception {
         // Close the default activity launched by setUp().
         if (mActivityScenario != null) {
