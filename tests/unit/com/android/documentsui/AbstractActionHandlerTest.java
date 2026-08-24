@@ -36,6 +36,8 @@ import static junit.framework.Assert.fail;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assume.assumeFalse;
+import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -58,10 +60,6 @@ import android.os.Bundle;
 import android.os.Parcelable;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.annotations.RequiresFlagsDisabled;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Path;
 
@@ -139,10 +137,6 @@ public class AbstractActionHandlerTest {
 
     @Rule
     public final OverrideFlagsRule mOverrideFlagsRule = new OverrideFlagsRule();
-
-    // TODO(b/433858983): Remove CheckFlagsRule once peek is overridable in FlagUtils.
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     private final TestConfigStore mTestConfigStore = new TestConfigStore();
     private TestActivity mActivity;
@@ -797,9 +791,10 @@ public class AbstractActionHandlerTest {
 
     @Test
     @EnableFlags({Flags.FLAG_USE_MATERIAL3})
-    // TODO(b/433858983): Change to DisableFlags once peek is overridable in FlagUtils.
-    @RequiresFlagsEnabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
     public void testShowPeek() throws Exception {
+        assumeTrue(
+                "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is disabled",
+                isUsePeekPreviewFlagEnabled());
         mHandler.showPreview(TestEnv.FILE_GIF);
         // The inspector activity is not called.
         mActivity.startActivity.assertNotCalled();
@@ -809,10 +804,11 @@ public class AbstractActionHandlerTest {
     }
 
     @Test
-    // TODO(b/433858983): Change to DisableFlags once peek is overridable in FlagUtils.
-    @RequiresFlagsDisabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
     @DisableFlags({Flags.FLAG_GET_INFO_DIALOG})
     public void testShowInspector() throws Exception {
+        assumeFalse(
+                "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is enabled",
+                isUsePeekPreviewFlagEnabled());
         mHandler.showPreview(TestEnv.FILE_GIF);
 
         mActivity.startActivity.assertCalled();
@@ -825,10 +821,11 @@ public class AbstractActionHandlerTest {
     }
 
     @Test
-    // TODO(b/433858983): Change to DisableFlags once peek is overridable in FlagUtils.
-    @RequiresFlagsDisabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
     @EnableFlags({Flags.FLAG_GET_INFO_DIALOG, Flags.FLAG_USE_MATERIAL3})
     public void testShowGetInfoDialog() throws Exception {
+        assumeFalse(
+                "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is enabled",
+                isUsePeekPreviewFlagEnabled());
         // Retrieve the mock FragmentManager created in setUp.
         FragmentManager mockFragmentManager = mActivity.getSupportFragmentManager();
         FragmentTransaction mockFragmentTransaction = mock(FragmentTransaction.class);
@@ -845,10 +842,11 @@ public class AbstractActionHandlerTest {
     }
 
     @Test
-    // TODO(b/433858983): Change to DisableFlags once peek is overridable in FlagUtils.
-    @RequiresFlagsDisabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
     @DisableFlags({Flags.FLAG_GET_INFO_DIALOG})
     public void testShowInspector_DebugDisabled() throws Exception {
+        assumeFalse(
+                "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is enabled",
+                isUsePeekPreviewFlagEnabled());
         mFeatures.debugSupport = false;
 
         mHandler.showPreview(TestEnv.FILE_GIF);
@@ -859,10 +857,11 @@ public class AbstractActionHandlerTest {
     }
 
     @Test
-    // TODO(b/433858983): Change to DisableFlags once peek is overridable in FlagUtils.
-    @RequiresFlagsDisabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
     @DisableFlags({Flags.FLAG_GET_INFO_DIALOG})
     public void testShowInspector_DebugEnabled() throws Exception {
+        assumeFalse(
+                "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is enabled",
+                isUsePeekPreviewFlagEnabled());
         mFeatures.debugSupport = true;
         DebugFlags.setDocumentDetailsEnabled(true);
 
@@ -875,10 +874,11 @@ public class AbstractActionHandlerTest {
     }
 
     @Test
-    // TODO(b/433858983): Change to DisableFlags once peek is overridable in FlagUtils.
-    @RequiresFlagsDisabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
     @DisableFlags({Flags.FLAG_GET_INFO_DIALOG})
     public void testShowInspector_OverridesRootDocumentName() throws Exception {
+        assumeFalse(
+                "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is enabled",
+                isUsePeekPreviewFlagEnabled());
         mActivity.currentRoot = TestProvidersAccess.PICKLES;
         mEnv.populateStack();
 
@@ -897,10 +897,11 @@ public class AbstractActionHandlerTest {
     }
 
     @Test
-    // TODO(b/433858983): Change to DisableFlags once peek is overridable in FlagUtils.
-    @RequiresFlagsDisabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
     @DisableFlags({Flags.FLAG_GET_INFO_DIALOG})
     public void testShowInspector_OverridesRootDocumentNameX() throws Exception {
+        assumeFalse(
+                "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is enabled",
+                isUsePeekPreviewFlagEnabled());
         mActivity.currentRoot = TestProvidersAccess.PICKLES;
         mEnv.populateStack();
         mEnv.state.stack.push(TestEnv.FOLDER_2);

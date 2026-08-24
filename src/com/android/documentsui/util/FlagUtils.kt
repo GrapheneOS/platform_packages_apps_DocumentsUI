@@ -69,7 +69,7 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 Flags.FLAG_NOTIFY_ON_SAFELY_EJECTED,
                 Flags.FLAG_ENABLE_EJECT_CONFIRMATION,
                 Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE,
-                Flags.FLAG_LAUNCH_SEARCH_FROM_INTENT,
+                Flags.FLAG_LAUNCH_SEARCH_FROM_INTENT_RO,
             )
 
         @JvmStatic
@@ -427,8 +427,8 @@ private constructor(private val overrides: MutableMap<String, Boolean> = mutable
                 getInstance()
                     .overrides
                     .getOrDefault(
-                        Flags.FLAG_LAUNCH_SEARCH_FROM_INTENT,
-                        Flags.launchSearchFromIntent(),
+                        Flags.FLAG_LAUNCH_SEARCH_FROM_INTENT_RO,
+                        Flags.launchSearchFromIntentRo(),
                     )
             return flag && isSearchV2Enabled()
         }

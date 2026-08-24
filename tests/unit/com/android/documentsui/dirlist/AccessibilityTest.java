@@ -17,20 +17,19 @@
 package com.android.documentsui.dirlist;
 
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isUsePeekPreviewFlagEnabled;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeFalse;
+import static org.junit.Assume.assumeTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.annotations.RequiresFlagsDisabled;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.view.View;
 import android.widget.Space;
 
@@ -64,9 +63,6 @@ import java.util.List;
 public class AccessibilityTest {
 
     @Rule public final OverrideFlagsRule mOverrideFlagsRule = new OverrideFlagsRule();
-
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     private static final List<String> ITEMS = TestData.create(10);
 
@@ -246,8 +242,10 @@ public class AccessibilityTest {
 
     @Test
     @EnableFlags({Flags.FLAG_USE_MATERIAL3})
-    @RequiresFlagsDisabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
     public void test_accessibilityActionDescription_DocumentHolder_Selected() throws Exception {
+        assumeFalse(
+                "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is enabled",
+                isUsePeekPreviewFlagEnabled());
         View item = Views.createTestView(/* activated= */ true);
 
         AccessibilityNodeInfoCompat info = AccessibilityNodeInfoCompat.obtain();
@@ -270,9 +268,11 @@ public class AccessibilityTest {
 
     @Test
     @EnableFlags({Flags.FLAG_USE_MATERIAL3})
-    @RequiresFlagsEnabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
     public void test_accessibilityActionDescription_DocumentHolder_Selected_PeekEnabled()
             throws Exception {
+        assumeTrue(
+                "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is disabled",
+                isUsePeekPreviewFlagEnabled());
         View item = Views.createTestView(/* activated= */ true);
 
         AccessibilityNodeInfoCompat info = AccessibilityNodeInfoCompat.obtain();
@@ -316,9 +316,11 @@ public class AccessibilityTest {
 
     @Test
     @EnableFlags({Flags.FLAG_USE_MATERIAL3})
-    @RequiresFlagsDisabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
     public void test_accessibilityActionDescription_DocumentHolder_Selected_Picker()
             throws Exception {
+        assumeFalse(
+                "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is enabled",
+                isUsePeekPreviewFlagEnabled());
         initAccessibilityDelegate(State.ACTION_GET_CONTENT);
         View item = Views.createTestView(/* activated= */ true);
 
@@ -342,9 +344,11 @@ public class AccessibilityTest {
 
     @Test
     @EnableFlags({Flags.FLAG_USE_MATERIAL3})
-    @RequiresFlagsEnabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
     public void test_accessibilityActionDescription_DocumentHolder_Selected_Picker_PeekEnabled()
             throws Exception {
+        assumeTrue(
+                "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is disabled",
+                isUsePeekPreviewFlagEnabled());
         initAccessibilityDelegate(State.ACTION_GET_CONTENT);
         View item = Views.createTestView(/* activated= */ true);
 
@@ -370,8 +374,10 @@ public class AccessibilityTest {
 
     @Test
     @EnableFlags({Flags.FLAG_USE_MATERIAL3})
-    @RequiresFlagsEnabled({Flags.FLAG_USE_PEEK_PREVIEW_RO})
     public void test_accessibilityActions_DocumentHolder_PeekActionEnabled() throws Exception {
+        assumeTrue(
+                "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is disabled",
+                isUsePeekPreviewFlagEnabled());
         View item = Views.createTestView(/* activated= */ true);
 
         AccessibilityNodeInfoCompat info = AccessibilityNodeInfoCompat.obtain();
@@ -412,8 +418,10 @@ public class AccessibilityTest {
 
     @Test
     @EnableFlags(Flags.FLAG_USE_MATERIAL3)
-    @RequiresFlagsDisabled(Flags.FLAG_USE_PEEK_PREVIEW_RO)
     public void test_accessibilityActions_DocumentHolder_PeekActionDisabled() {
+        assumeFalse(
+                "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is enabled",
+                isUsePeekPreviewFlagEnabled());
         View item = Views.createTestView(/* activated= */ true);
 
         AccessibilityNodeInfoCompat info = AccessibilityNodeInfoCompat.obtain();

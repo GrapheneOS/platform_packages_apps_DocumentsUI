@@ -17,13 +17,14 @@
 package com.android.documentsui;
 
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
-import static com.android.documentsui.flags.Flags.FLAG_USE_PEEK_PREVIEW_RO;
+import static com.android.documentsui.util.FlagUtils.isUsePeekPreviewFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -35,9 +36,6 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.Button;
@@ -75,9 +73,6 @@ import java.util.List;
 public class FocusManagerTest {
 
     @Rule public final OverrideFlagsRule mOverrideFlagsRule = new OverrideFlagsRule();
-
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     private static final String TEST_AUTHORITY = "test_authority";
 
@@ -118,8 +113,10 @@ public class FocusManagerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_USE_PEEK_PREVIEW_RO)
     public void testUpdateFocusPosition() {
+        assumeTrue(
+                "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is disabled",
+                isUsePeekPreviewFlagEnabled());
         mManager.updateFocusPosition(Integer.toString(3));
         assertEquals(3, mView.scrollPos);
 

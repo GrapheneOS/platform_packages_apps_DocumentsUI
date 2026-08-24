@@ -22,8 +22,6 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.platform.test.annotations.EnableFlags
-import android.platform.test.annotations.RequiresFlagsEnabled
-import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.provider.DocumentsContract
 import android.util.Size
 import android.view.ContextThemeWrapper
@@ -49,9 +47,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.documentsui.R
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
-import com.android.documentsui.flags.Flags.FLAG_USE_PEEK_PREVIEW_RO
 import com.android.documentsui.rules.OverrideFlagsRule
 import com.android.documentsui.testing.TestEventListener
+import com.android.documentsui.util.FlagUtils
 import com.android.documentsui.util.Material3Config.Companion.getRes
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -66,6 +64,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -80,14 +79,9 @@ import org.mockito.kotlin.mock
 
 @SmallTest
 @EnableFlags(FLAG_USE_MATERIAL3)
-// TODO(b/433858983): Change to EnableFlags once peek is overridable in FlagUtils.
-@RequiresFlagsEnabled(FLAG_USE_PEEK_PREVIEW_RO)
 @RunWith(AndroidJUnit4::class)
 class FileTypeHandlerTest {
     @get:Rule val setFlags = OverrideFlagsRule()
-
-    // TODO(b/433858983): Remove CheckFlagsRule once peek is overridable in FlagUtils.
-    @get:Rule val checkFlags = DeviceFlagsValueProvider.createCheckFlagsRule()
 
     private lateinit var context: Context
     private lateinit var parentFrame: FrameLayout
@@ -102,6 +96,10 @@ class FileTypeHandlerTest {
             )
         parentFrame = FrameLayout(context)
         scope = CoroutineScope(Dispatchers.Main + Job())
+        assumeTrue(
+            "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is disabled",
+            FlagUtils.isUsePeekPreviewFlagEnabled(),
+        )
     }
 
     @After
