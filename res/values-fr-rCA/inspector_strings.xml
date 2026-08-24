@@ -49,8 +49,8 @@
     <string name="metadata_no_location_available" msgid="2330147245515696469">"Aucun emplacement disponible"</string>
     <string name="metadata_pages" msgid="5226513485269393742">"Pages"</string>
     <string name="metadata_simple_dimensions_format" msgid="4016042275054687420">"<xliff:g id="WIDTH">%1$d</xliff:g> x <xliff:g id="HEIGHT">%2$d</xliff:g>"</string>
-    <string name="peek_metadata_image_info_title" msgid="5262934846674580618">"Renseignements sur l\'image"</string>
-    <string name="peek_metadata_video_info_title" msgid="7582341043231183285">"Renseignements sur la vidéo"</string>
-    <string name="peek_metadata_audio_info_title" msgid="149543362637929345">"Renseignements sur le fichier audio"</string>
-    <string name="peek_metadata_pdf_info_title" msgid="698654217439959294">"Renseignements sur le PDF"</string>
+    <string name="peek_metadata_image_info_title" msgid="5262934846674580618">"Détails de l\'image"</string>
+    <string name="peek_metadata_video_info_title" msgid="7582341043231183285">"Détails de la vidéo"</string>
+    <string name="peek_metadata_audio_info_title" msgid="149543362637929345">"Détails du fichier audio"</string>
+    <string name="peek_metadata_pdf_info_title" msgid="698654217439959294">"Détails du PDF"</string>
 </resources>
