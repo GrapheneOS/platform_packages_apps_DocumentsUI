@@ -411,10 +411,19 @@
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"Hide file preview"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"Image preview of <xliff:g id="FILENAME">%s</xliff:g>"</string>
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"PDF preview of <xliff:g id="FILENAME">%s</xliff:g>"</string>
+    <!-- no translation found for a11y_peek_video_preview (4432201242281529647) -->
+    <skip />
+    <!-- no translation found for a11y_peek_web_preview (4170322062848705260) -->
+    <skip />
+    <!-- no translation found for a11y_peek_thumbnail_preview (1886156775171853301) -->
+    <skip />
+    <!-- no translation found for a11y_peek_no_preview (2877599335047126779) -->
+    <skip />
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"Hide info panel"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"Show info panel"</string>
     <string name="spacebar_peek_action" msgid="8810914376944019481">"press the space bar to preview selected file"</string>
-    <string name="a11y_action_alternative_separator" msgid="50282799218141085">", or"</string>
+    <!-- no translation found for a11y_action_alternative_separator (1452394899855625908) -->
+    <skip />
     <string name="a11y_action_peek" msgid="1105336422573524158">"Preview file"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"Bin is empty"</string>
     <string name="empty_trash_banner_message" msgid="2993707579621525486">"Items in the bin for more than 30 days will be automatically deleted"</string>
