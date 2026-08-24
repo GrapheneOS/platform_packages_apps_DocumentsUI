@@ -425,10 +425,19 @@
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"Ocultar pré-visualização do ficheiro"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"Pré-visualização da imagem de <xliff:g id="FILENAME">%s</xliff:g>"</string>
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"Pré-visualização em PDF de <xliff:g id="FILENAME">%s</xliff:g>"</string>
+    <!-- no translation found for a11y_peek_video_preview (4432201242281529647) -->
+    <skip />
+    <!-- no translation found for a11y_peek_web_preview (4170322062848705260) -->
+    <skip />
+    <!-- no translation found for a11y_peek_thumbnail_preview (1886156775171853301) -->
+    <skip />
+    <!-- no translation found for a11y_peek_no_preview (2877599335047126779) -->
+    <skip />
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"Ocultar painel de informações"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"Mostrar painel de informações"</string>
     <string name="spacebar_peek_action" msgid="8810914376944019481">"prima a barra de espaço para pré-visualizar o ficheiro selecionado"</string>
-    <string name="a11y_action_alternative_separator" msgid="50282799218141085">", ou"</string>
+    <!-- no translation found for a11y_action_alternative_separator (1452394899855625908) -->
+    <skip />
     <string name="a11y_action_peek" msgid="1105336422573524158">"Pré-visualizar ficheiro"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"O lixo está vazio"</string>
     <string name="empty_trash_banner_message" msgid="2993707579621525486">"Os itens no lixo durante mais de 30 dias são eliminados automaticamente"</string>

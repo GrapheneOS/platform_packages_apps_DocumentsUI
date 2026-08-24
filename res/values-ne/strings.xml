@@ -285,26 +285,16 @@
     <string name="extract_failed" msgid="8372397499452831323">"एक्स्ट्र्याक्ट गर्न सकिएन"</string>
     <string name="trash_failed" msgid="4655759218201171408">"ट्र्यासमा सार्न सकिएन"</string>
     <string name="restore_failed" msgid="1967876571708544126">"रिस्टोर गर्न सकिएन"</string>
-    <!-- no translation found for pasted_announcement (4207907416308911424) -->
-    <skip />
-    <!-- no translation found for moved_announcement (6288639145039009481) -->
-    <skip />
-    <!-- no translation found for deleted_announcement (9223114041456144122) -->
-    <skip />
-    <!-- no translation found for zipped_announcement (2927367965988919341) -->
-    <skip />
-    <!-- no translation found for extracted_announcement (2060181752878692274) -->
-    <skip />
-    <!-- no translation found for paste_failed_announcement (2596582402385689243) -->
-    <skip />
-    <!-- no translation found for move_failed_announcement (1492255379875813662) -->
-    <skip />
-    <!-- no translation found for delete_failed_announcement (8070812303844415565) -->
-    <skip />
-    <!-- no translation found for zip_failed_announcement (2489055640343814484) -->
-    <skip />
-    <!-- no translation found for extract_failed_announcement (7344310239548781802) -->
-    <skip />
+    <string name="pasted_announcement" msgid="4207907416308911424">"आइटमहरू पेस्ट गरिएका छन्"</string>
+    <string name="moved_announcement" msgid="6288639145039009481">"आइटमहरू सारिएका छन्"</string>
+    <string name="deleted_announcement" msgid="9223114041456144122">"आइटमहरू मेटाइएका छन्"</string>
+    <string name="zipped_announcement" msgid="2927367965988919341">"आइटमहरू जिप गरिएका छन्"</string>
+    <string name="extracted_announcement" msgid="2060181752878692274">"आइटमहरू एक्स्ट्र्याक्ट गरिएका छन्"</string>
+    <string name="paste_failed_announcement" msgid="2596582402385689243">"आइटमहरू पेस्ट गर्न सकिएन"</string>
+    <string name="move_failed_announcement" msgid="1492255379875813662">"आइटमहरू सार्न सकिएन"</string>
+    <string name="delete_failed_announcement" msgid="8070812303844415565">"आइटमहरू मेटाउन सकिएन"</string>
+    <string name="zip_failed_announcement" msgid="2489055640343814484">"आइटमहरू जिप गर्न सकिएन"</string>
+    <string name="extract_failed_announcement" msgid="7344310239548781802">"आइटमहरू एक्स्ट्र्याक्ट गर्न सकिएन"</string>
     <string name="expand_label" msgid="5683357671239615207">"एक्स्पान्ड गर्नुहोस्"</string>
     <string name="collapse_label" msgid="4530974883269531062">"कोल्याप्स गर्नुहोस्"</string>
     <string name="open_external_dialog_request" msgid="8173558471322861268">"<xliff:g id="APPNAME"><b>^1</b></xliff:g> लाई <xliff:g id="STORAGE"><i>^3</i></xliff:g> मा रहेको <xliff:g id="DIRECTORY"><i>^2</i></xliff:g> निर्देशिकामाथि पहुँच राख्न दिने हो?"</string>
@@ -421,10 +411,19 @@
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"फाइलको प्रिभ्यू लुकाउनुहोस्"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"<xliff:g id="FILENAME">%s</xliff:g> को फोटोको प्रिभ्यू"</string>
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"<xliff:g id="FILENAME">%s</xliff:g> को PDF प्रिभ्यू"</string>
+    <!-- no translation found for a11y_peek_video_preview (4432201242281529647) -->
+    <skip />
+    <!-- no translation found for a11y_peek_web_preview (4170322062848705260) -->
+    <skip />
+    <!-- no translation found for a11y_peek_thumbnail_preview (1886156775171853301) -->
+    <skip />
+    <!-- no translation found for a11y_peek_no_preview (2877599335047126779) -->
+    <skip />
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"जानकारी दिने प्यानल लुकाउनुहोस्"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"जानकारी दिने प्यानल देखाउनुहोस्"</string>
     <string name="spacebar_peek_action" msgid="8810914376944019481">"चयन गरिएको फाइलको प्रिभ्यू गर्न स्पेस बार थिच्नुहोस्"</string>
-    <string name="a11y_action_alternative_separator" msgid="50282799218141085">", वा"</string>
+    <!-- no translation found for a11y_action_alternative_separator (1452394899855625908) -->
+    <skip />
     <string name="a11y_action_peek" msgid="1105336422573524158">"फाइलको प्रिभ्यू गर्नुहोस्"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"ट्र्यास खाली छ"</string>
     <string name="empty_trash_banner_message" msgid="2993707579621525486">"३० दिनभन्दा बढी समयदेखि ट्र्यासमा रहेका सामग्री स्वतः मेटाइने छन्"</string>
