@@ -258,7 +258,7 @@ flag {
 }
 
 flag {
-    name: "launch_search_from_intent"
+    name: "launch_search_from_intent_ro"
     namespace: "documentsui"
     description: "Enables support for launching Everywhere Search in DocumentsUI directly from an incoming BROWSE intent."
     bug: "397825016"
