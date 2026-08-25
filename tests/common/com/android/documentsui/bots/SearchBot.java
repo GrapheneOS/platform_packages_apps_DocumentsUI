@@ -23,7 +23,6 @@ import static androidx.test.espresso.action.Press.FINGER;
 import static androidx.test.espresso.action.Swipe.FAST;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.scrollTo;
-import static androidx.test.espresso.action.ViewActions.typeText;
 import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.doesNotHaveFocus;
@@ -53,6 +52,7 @@ import androidx.annotation.IdRes;
 import androidx.annotation.StringRes;
 import androidx.test.espresso.ViewInteraction;
 import androidx.test.espresso.action.GeneralSwipeAction;
+import androidx.test.espresso.action.ViewActions;
 import androidx.test.espresso.contrib.RecyclerViewActions;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.BySelector;
@@ -127,16 +127,21 @@ public class SearchBot extends Bots.BaseBot {
         mDevice.findObject(history.getSelector().childSelector(historyItemSelector)).click();
     }
 
+    /**
+     * Use `replaceText` to input the query string as a whole, instead of one character by one
+     * character, to avoid the search to be triggered multiple times unnecessarily.
+     */
     public void setInputText(String query) throws UiObjectNotFoundException {
         if (!showsDockedSearch()) {
             BySelector selector = By.res(mTargetPackage + ":id/search_src_text");
             mDevice.wait(Until.findObject(selector), 5000);
             onView(allOf(withId(androidx.appcompat.R.id.search_src_text), isDisplayed()))
-                    .perform(typeText(query));
+                    .perform(ViewActions.replaceText(query));
         } else {
             BySelector selector = By.res(mTargetPackage + ":id/docked_search_text");
             mDevice.wait(Until.findObject(selector), 5000);
-            onView(allOf(withId(R.id.docked_search_text), isDisplayed())).perform(typeText(query));
+            onView(allOf(withId(R.id.docked_search_text), isDisplayed()))
+                    .perform(ViewActions.replaceText(query));
         }
     }
 
