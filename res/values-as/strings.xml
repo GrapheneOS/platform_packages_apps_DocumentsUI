@@ -285,26 +285,16 @@
     <string name="extract_failed" msgid="8372397499452831323">"আহৰণ কৰিব পৰা নগ’ল"</string>
     <string name="trash_failed" msgid="4655759218201171408">"ট্ৰেশ্বলৈ নিব পৰা নগ’ল"</string>
     <string name="restore_failed" msgid="1967876571708544126">"পুনঃস্থাপন কৰিব পৰা নগ’ল"</string>
-    <!-- no translation found for pasted_announcement (4207907416308911424) -->
-    <skip />
-    <!-- no translation found for moved_announcement (6288639145039009481) -->
-    <skip />
-    <!-- no translation found for deleted_announcement (9223114041456144122) -->
-    <skip />
-    <!-- no translation found for zipped_announcement (2927367965988919341) -->
-    <skip />
-    <!-- no translation found for extracted_announcement (2060181752878692274) -->
-    <skip />
-    <!-- no translation found for paste_failed_announcement (2596582402385689243) -->
-    <skip />
-    <!-- no translation found for move_failed_announcement (1492255379875813662) -->
-    <skip />
-    <!-- no translation found for delete_failed_announcement (8070812303844415565) -->
-    <skip />
-    <!-- no translation found for zip_failed_announcement (2489055640343814484) -->
-    <skip />
-    <!-- no translation found for extract_failed_announcement (7344310239548781802) -->
-    <skip />
+    <string name="pasted_announcement" msgid="4207907416308911424">"বস্তু পে’ষ্ট কৰা হ’ল"</string>
+    <string name="moved_announcement" msgid="6288639145039009481">"বস্তু আঁতৰোৱা হৈছে"</string>
+    <string name="deleted_announcement" msgid="9223114041456144122">"বস্তুবোৰ মচা হৈছে"</string>
+    <string name="zipped_announcement" msgid="2927367965988919341">"বস্তুবোৰ জিপ কৰা হৈছে"</string>
+    <string name="extracted_announcement" msgid="2060181752878692274">"বস্তু আহৰণ কৰা হ’ল"</string>
+    <string name="paste_failed_announcement" msgid="2596582402385689243">"বস্তু পে’ষ্ট কৰিব পৰা নগ’ল"</string>
+    <string name="move_failed_announcement" msgid="1492255379875813662">"বস্তু স্থানান্তৰ কৰিব পৰা নগ’ল"</string>
+    <string name="delete_failed_announcement" msgid="8070812303844415565">"বস্তুবোৰ মচিব পৰা নগ’ল"</string>
+    <string name="zip_failed_announcement" msgid="2489055640343814484">"বস্তুবোৰ জিপ কৰিব পৰা নগ’ল"</string>
+    <string name="extract_failed_announcement" msgid="7344310239548781802">"বস্তুবোৰ আহৰণ কৰিব পৰা নগ’ল"</string>
     <string name="expand_label" msgid="5683357671239615207">"বিস্তাৰ কৰক"</string>
     <string name="collapse_label" msgid="4530974883269531062">"সংকোচন কৰক"</string>
     <string name="open_external_dialog_request" msgid="8173558471322861268">"<xliff:g id="APPNAME"><b>^1</b></xliff:g>ক <xliff:g id="STORAGE"><i>^3</i></xliff:g>ৰ <xliff:g id="DIRECTORY"><i>^2</i></xliff:g> চাবলৈ অনুমতি দিবনে?"</string>
@@ -421,10 +411,19 @@
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"এপৰ পূৰ্বদৰ্শন লুকুৱাওক"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"<xliff:g id="FILENAME">%s</xliff:g>ৰ প্ৰতিচ্ছবি পূৰ্বদৰ্শন"</string>
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"<xliff:g id="FILENAME">%s</xliff:g>ৰ PDF পূৰ্বদৰ্শন"</string>
+    <!-- no translation found for a11y_peek_video_preview (4432201242281529647) -->
+    <skip />
+    <!-- no translation found for a11y_peek_web_preview (4170322062848705260) -->
+    <skip />
+    <!-- no translation found for a11y_peek_thumbnail_preview (1886156775171853301) -->
+    <skip />
+    <!-- no translation found for a11y_peek_no_preview (2877599335047126779) -->
+    <skip />
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"তথ্যৰ পেনেল লুকুৱাওক"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"তথ্যৰ পেনেল দেখুৱাওক"</string>
     <string name="spacebar_peek_action" msgid="8810914376944019481">"বাছনি কৰা ফাইলটো পূৰ্বদৰ্শন কৰিবলৈ স্পে’চ বাৰত টিপক"</string>
-    <string name="a11y_action_alternative_separator" msgid="50282799218141085">"বা"</string>
+    <!-- no translation found for a11y_action_alternative_separator (1452394899855625908) -->
+    <skip />
     <string name="a11y_action_peek" msgid="1105336422573524158">"ফাইল পূৰ্বদৰ্শন কৰক"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"ট্ৰেশ্ব খালী আছে"</string>
     <string name="empty_trash_banner_message" msgid="2993707579621525486">"৩০ দিনতকৈ অধিক সময় ট্ৰেশ্বত থকা যিকোনো বস্তু স্বয়ংক্ৰিয়ভাৱে মচা হ’ব"</string>

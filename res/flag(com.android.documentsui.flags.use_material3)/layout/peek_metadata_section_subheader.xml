@@ -18,7 +18,7 @@
     android:id="@+id/peek_metadata_section_subheader"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingTop="@dimen/space_extra_small_4"
+    android:paddingTop="@dimen/space_small_1"
     android:paddingBottom="@dimen/space_extra_small_4"
     android:paddingHorizontal="@dimen/space_extra_small_4"
     android:textAppearance="@style/TextAppearance.DocumentsUI.TitleSmall"

@@ -554,15 +554,33 @@ public class StubProvider extends DocumentsProvider {
         final MatrixCursor result = new MatrixCursor(
                 projection != null ? projection : DEFAULT_DOCUMENT_PROJECTION);
 
-        for (File file : parentDocument.file.listFiles()) {
+        // By default, limit search to direct children (depth 1) and grandchildren (depth 2).
+        searchDocumentsRecursively(
+                parentDocument.file,
+                query.toLowerCase(),
+                result,
+                /* maxDepth= */ 2,
+                /* curDepth= */ 1);
+        return result;
+    }
+
+    private void searchDocumentsRecursively(
+            File parent, String query, MatrixCursor result, int maxDepth, int curDepth) {
+        File[] files = parent.listFiles();
+        if (files == null) {
+            return;
+        }
+        for (File file : files) {
             if (file.getName().toLowerCase().contains(query)) {
                 StubDocument document = mStorage.get(getDocumentIdForFile(file));
                 if (document != null) {
                     includeDocument(result, document);
                 }
             }
+            if (file.isDirectory() && curDepth < maxDepth) {
+                searchDocumentsRecursively(file, query, result, maxDepth, curDepth + 1);
+            }
         }
-        return result;
     }
 
     @Override
