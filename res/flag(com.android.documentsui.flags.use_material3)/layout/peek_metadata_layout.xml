@@ -17,15 +17,15 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/peek_metadata_contents"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_width="@dimen/peek_metadata_sheet_width"
+    android:layout_height="match_parent"
+    android:layout_margin="@dimen/space_extra_small_4">
     <!-- Header. -->
     <LinearLayout
         android:id="@+id/peek_metadata_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingTop="@dimen/space_extra_small_6"
-        android:paddingBottom="@dimen/space_small_1"
         android:paddingStart="@dimen/space_small_4"
         android:paddingEnd="@dimen/space_extra_small_6"
         android:orientation="horizontal"
@@ -36,8 +36,9 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_gravity="center_vertical"
+            android:paddingTop="@dimen/space_extra_small_6"
             android:text="@string/peek_metadata_header_title"
-            app:titleTextAppearance="@style/TextAppearance.DocumentsUI.TitleMedium"
+            android:textAppearance="@style/TextAppearance.DocumentsUI.TitleLarge"
             android:textColor="?attr/colorOnSurface" />
 
         <com.google.android.material.button.MaterialButton
@@ -68,7 +69,8 @@
             android:id="@+id/peek_metadata_content"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="@dimen/space_small_1"
+            android:paddingBottom="@dimen/space_small_1"
+            android:paddingHorizontal="@dimen/space_small_1"
             android:orientation="vertical">
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
