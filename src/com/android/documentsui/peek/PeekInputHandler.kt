@@ -22,6 +22,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.selection.ItemDetailsLookup.ItemDetails
 import androidx.recyclerview.selection.SelectionTracker
+import androidx.recyclerview.widget.RecyclerView
 import com.android.documentsui.Model
 import com.android.documentsui.dirlist.FocusHandler
 import com.android.documentsui.dirlist.KeyboardEventListener
@@ -36,6 +37,7 @@ class PeekInputHandler(
 ) : KeyboardEventListener<ItemDetails<String>>() {
 
     private var handledEscape = false
+    private var lastNavigatedIndex: Int = RecyclerView.NO_POSITION
 
     val isActive: Boolean
         get() = peekController.isPeekActive
@@ -132,13 +134,15 @@ class PeekInputHandler(
             peekController.hide()
         } else {
             val selection = selectionHelper.selection
-            // TODO: (b/541953273) - Deal with multi-file selection. Current implementation should
-            //  be a no-op if more than a single file is selected.
-            if (selection != null && selection.size() == 1) {
+            if (selection.size() == 1) {
                 val modelId = selection.firstOrNull()
                 if (modelId != null) {
                     val targetDoc = model.getDocument(modelId)
                     if (targetDoc != null) {
+                        val modelIds = model.modelIds
+                        if (modelIds != null) {
+                            lastNavigatedIndex = modelIds.indexOf(modelId)
+                        }
                         peekController.peekDocument(targetDoc)
                     }
                 }
@@ -146,17 +150,56 @@ class PeekInputHandler(
         }
     }
 
+    /**
+     * Navigates to preview the adjacent document in the directory list based on the direction. If
+     * there is no current selection for the currently previewed file (due to changes in an external
+     * window), then it should still select and preview the adjacent file in the specified direction
+     * from the most recently previewed file.
+     *
+     * If changes have been made in an external window and all files have been deleted from the
+     * current directory list and Peek preview is currently active, then toggle Peek preview off.
+     */
     private fun navigateToAdjacentDocument(direction: Int) {
         if (!isActive) return
-        val selection = selectionHelper.selection
-        if (selection == null || selection.size() != 1) return
-        val currentModelId = selection.firstOrNull() ?: return
         val modelIds = model.modelIds ?: return
+        // Toggle Peek preview off if there is no files to view in the directory list.
+        if (modelIds.isEmpty()) return togglePreview()
 
-        val currentIndex = modelIds.indexOf(currentModelId)
-        if (currentIndex == -1) return
+        val selection = selectionHelper.selection
+        val currentModelId =
+            if (selection.size() == 1) {
+                selection.firstOrNull()
+            } else {
+                null
+            }
 
-        val targetIndex = currentIndex + direction
+        val currentIndex =
+            if (currentModelId != null) {
+                modelIds.indexOf(currentModelId)
+            } else {
+                RecyclerView.NO_POSITION
+            }
+
+        val targetIndex =
+            if (currentIndex != RecyclerView.NO_POSITION) {
+                currentIndex + direction
+            } else {
+                val baseIndex =
+                    if (lastNavigatedIndex != RecyclerView.NO_POSITION) {
+                        lastNavigatedIndex
+                    } else if (focusHandler.focusedPosition != RecyclerView.NO_POSITION) {
+                        focusHandler.focusedPosition
+                    } else {
+                        0
+                    }
+
+                if (direction > 0) {
+                    baseIndex.coerceIn(0, modelIds.lastIndex)
+                } else {
+                    (baseIndex - 1).coerceIn(0, modelIds.lastIndex)
+                }
+            }
+
         if (targetIndex in modelIds.indices) {
             val targetModelId = modelIds[targetIndex]
             val targetDoc = model.getDocument(targetModelId)
@@ -165,6 +208,7 @@ class PeekInputHandler(
                 selectionHelper.select(targetModelId)
                 focusHandler.updateFocusPosition(targetModelId)
                 peekController.updateDocument(targetDoc)
+                lastNavigatedIndex = targetIndex
             }
         }
     }

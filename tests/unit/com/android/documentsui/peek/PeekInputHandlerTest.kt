@@ -175,8 +175,6 @@ class PeekInputHandlerTest {
     }
 
     @Test
-    // TODO: (b/541953273) - Deal with multi-file selection. Current implementation should a no-op
-    //  if more than a single file is selected.
     fun testSpacebar_multiSelectionNoOp() {
         whenever(selection.size()).thenReturn(2)
         whenever(peekController.isPeekActive).thenReturn(false)
@@ -322,6 +320,106 @@ class PeekInputHandlerTest {
         verify(selectionHelper, never()).clearSelection()
         verify(selectionHelper, never()).select(any())
         verify(focusHandler, never()).updateFocusPosition(any())
+        verify(peekController, never()).updateDocument(any())
+    }
+
+    @Test
+    fun testNavigateForward_whenCurrentFileDeleted_navigatesToNextSiblingAndUpdatesFocus() {
+        // Initially preview doc1 (index 1)
+        whenever(peekController.isPeekActive).thenReturn(false)
+        whenever(selection.iterator()).thenReturn(mutableListOf(modelId1).iterator())
+        val spaceEvent = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SPACE)
+        assertTrue(handler.onKey(null, spaceEvent.keyCode, spaceEvent))
+        verify(peekController).peekDocument(doc1)
+
+        // Simulate doc1 being deleted in another window
+        whenever(peekController.isPeekActive).thenReturn(true)
+        whenever(model.modelIds).thenReturn(arrayOf(modelId0, modelId2))
+        whenever(selection.size()).thenReturn(0)
+        whenever(selection.isEmpty).thenReturn(true)
+        whenever(selection.iterator()).thenReturn(mutableListOf<String>().iterator())
+
+        // Press right to navigate forward
+        val eventRight = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertTrue(handler.onKeyDown(eventRight.keyCode, eventRight))
+
+        verify(selectionHelper).clearSelection()
+        verify(selectionHelper).select(modelId2)
+        verify(focusHandler).updateFocusPosition(modelId2)
+        verify(peekController).updateDocument(doc2)
+    }
+
+    @Test
+    fun testNavigateBackward_whenCurrentFileDeleted_navigatesToPreviousSiblingAndUpdatesFocus() {
+        // Initially preview doc1 (index 1)
+        whenever(peekController.isPeekActive).thenReturn(false)
+        whenever(selection.iterator()).thenReturn(mutableListOf(modelId1).iterator())
+        val spaceEvent = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SPACE)
+        assertTrue(handler.onKey(null, spaceEvent.keyCode, spaceEvent))
+        verify(peekController).peekDocument(doc1)
+
+        // Simulate doc1 being deleted in another window
+        whenever(peekController.isPeekActive).thenReturn(true)
+        whenever(model.modelIds).thenReturn(arrayOf(modelId0, modelId2))
+        whenever(selection.size()).thenReturn(0)
+        whenever(selection.isEmpty).thenReturn(true)
+        whenever(selection.iterator()).thenReturn(mutableListOf<String>().iterator())
+
+        // Press left to navigate backward
+        val eventLeft = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT)
+        assertTrue(handler.onKeyDown(eventLeft.keyCode, eventLeft))
+
+        verify(selectionHelper).clearSelection()
+        verify(selectionHelper).select(modelId0)
+        verify(focusHandler).updateFocusPosition(modelId0)
+        verify(peekController).updateDocument(doc0)
+    }
+
+    @Test
+    fun testNavigateForward_whenLastFileDeleted_navigatesToNewLastSibling() {
+        // Initially preview doc2 (index 2)
+        whenever(peekController.isPeekActive).thenReturn(false)
+        whenever(selection.iterator()).thenReturn(mutableListOf(modelId2).iterator())
+        val spaceEvent = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SPACE)
+        assertTrue(handler.onKey(null, spaceEvent.keyCode, spaceEvent))
+        verify(peekController).peekDocument(doc2)
+
+        // Simulate doc2 being deleted in another window
+        whenever(peekController.isPeekActive).thenReturn(true)
+        whenever(model.modelIds).thenReturn(arrayOf(modelId0, modelId1))
+        whenever(selection.size()).thenReturn(0)
+        whenever(selection.isEmpty).thenReturn(true)
+        whenever(selection.iterator()).thenReturn(mutableListOf<String>().iterator())
+
+        // Press down to navigate forward
+        val eventDown = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        assertTrue(handler.onKeyDown(eventDown.keyCode, eventDown))
+
+        verify(selectionHelper).clearSelection()
+        verify(selectionHelper).select(modelId1)
+        verify(focusHandler).updateFocusPosition(modelId1)
+        verify(peekController).updateDocument(doc1)
+    }
+
+    @Test
+    fun testNavigate_whenAllFilesDeleted_doesNotCrashOrUpdate() {
+        // Initially preview doc0 (index 0)
+        whenever(peekController.isPeekActive).thenReturn(false)
+        whenever(selection.iterator()).thenReturn(mutableListOf(modelId0).iterator())
+        val spaceEvent = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SPACE)
+        assertTrue(handler.onKey(null, spaceEvent.keyCode, spaceEvent))
+        verify(peekController).peekDocument(doc0)
+
+        // Simulate all files deleted
+        whenever(peekController.isPeekActive).thenReturn(true)
+        whenever(model.modelIds).thenReturn(emptyArray())
+        whenever(selection.size()).thenReturn(0)
+        whenever(selection.isEmpty).thenReturn(true)
+        whenever(selection.iterator()).thenReturn(mutableListOf<String>().iterator())
+
+        val eventRight = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertTrue(handler.onKeyDown(eventRight.keyCode, eventRight))
+
         verify(peekController, never()).updateDocument(any())
     }
 
