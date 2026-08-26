@@ -133,6 +133,7 @@ class SelectionBarControllerTest {
     fun testActionMenu_isInflatedAndUpdated_onSelection() {
         // Provide context using the updateSelection method.
         val selectionDetails = mock(MenuManager.SelectionDetails::class.java)
+        @Suppress("UNCHECKED_CAST")
         val menuItemClicker = mock(EventHandler::class.java) as EventHandler<MenuItem>
         selectionBarController.updateSelection(selectionDetails, menuItemClicker)
 

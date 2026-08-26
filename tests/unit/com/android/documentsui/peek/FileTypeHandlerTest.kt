@@ -388,7 +388,7 @@ class FileTypeHandlerTest {
         assertFalse(settings.allowFileAccessFromFileURLs)
         assertFalse(settings.allowUniversalAccessFromFileURLs)
         assertTrue(settings.blockNetworkLoads)
-        assertFalse(settings.saveFormData)
+        @Suppress("DEPRECATION") assertFalse(settings.saveFormData)
         assertFalse(settings.javaScriptEnabled)
 
         // Verify key dispatching overrides: DPAD navigation keys are NOT consumed (return false)

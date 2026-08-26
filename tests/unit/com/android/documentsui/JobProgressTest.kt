@@ -17,8 +17,8 @@
 package com.android.documentsui.services
 
 import android.icu.text.MessageFormat
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import androidx.core.net.toUri
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
@@ -39,7 +39,7 @@ import org.junit.runners.Parameterized.Parameters
 
 data class JobProgressTestParams(
     val typeName: String,
-    @FileOperationService.OpType val operationType: Int,
+    @param:FileOperationService.OpType val operationType: Int,
     val messageId: Int,
     val pluralMessageId: Int,
 ) {

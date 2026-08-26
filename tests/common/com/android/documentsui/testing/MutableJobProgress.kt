@@ -24,8 +24,8 @@ import com.android.documentsui.services.JobProgress
 
 data class MutableJobProgress(
     var id: String,
-    @FileOperationService.OpType val operationType: Int,
-    @Job.State var state: Int,
+    @param:FileOperationService.OpType val operationType: Int,
+    @param:Job.State var state: Int,
     var filename: String? = null,
     var numFiles: Int,
     var hasFailures: Boolean,
