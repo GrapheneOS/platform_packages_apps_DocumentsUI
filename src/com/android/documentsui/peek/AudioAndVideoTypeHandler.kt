@@ -39,12 +39,13 @@ class AudioAndVideoTypeHandler(
     previewFrame: FrameLayout,
     coroutineScope: CoroutineScope,
     private val onExtraMetadataLoaded: ((String?, Map<String, String>) -> Unit)? = null,
+    private val playerFactory: ((Context) -> Player)? = null,
 ) : FileTypeHandler(previewFrame, coroutineScope) {
     companion object {
         private const val TAG = "AudioVideoTypeHandler"
     }
 
-    var player: ExoPlayer? = null
+    var player: Player? = null
     private var docInfo: DocumentInfo? = null
 
     override fun getExtraMetadataTitle(context: Context): String? {
@@ -135,13 +136,16 @@ class AudioAndVideoTypeHandler(
 
         previewFrame.addView(playerView)
 
-        player = ExoPlayer.Builder(previewFrame.context).build()
-        player!!.setMediaItem(MediaItem.fromUri(doc.derivedUri))
+        val createdPlayer =
+            playerFactory?.invoke(previewFrame.context)
+                ?: ExoPlayer.Builder(previewFrame.context).build()
+        player = createdPlayer
+        createdPlayer.setMediaItem(MediaItem.fromUri(doc.derivedUri))
 
-        player!!.addListener(playerListener)
-        playerView.player = player
-        player!!.prepare()
-        player!!.playWhenReady = true
+        createdPlayer.addListener(playerListener)
+        playerView.player = createdPlayer
+        createdPlayer.prepare()
+        createdPlayer.playWhenReady = true
     }
 
     override fun clear() {

@@ -22,6 +22,8 @@ import static com.android.documentsui.base.State.ACTION_OPEN;
 import static com.android.documentsui.flags.Flags.FLAG_USE_FILE_SUMMARY;
 import static com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isUsePeekPreviewFlagEnabled;
+import static com.android.documentsui.util.Material3Config.getRes;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -471,6 +473,20 @@ public final class MenuManagerTest {
     }
 
     @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testActionMenu_Inspector_assertTitle() {
+        mFeatures.inspector = true;
+        selectionDetails.size = 1;
+        mgr.updateActionMenu(testMenu, selectionDetails);
+
+        if (isUsePeekPreviewFlagEnabled()) {
+            mActionInspect.assertTitle(getRes(R.string.menu_preview));
+        } else {
+            mActionInspect.assertTitle(getRes(R.string.menu_inspect));
+        }
+    }
+
+    @Test
     public void testOptionMenu() {
         mgr.updateOptionMenu(testMenu);
 
@@ -590,6 +606,20 @@ public final class MenuManagerTest {
         dirDetails.canInspectDirectory = false;
         mgr.updateOptionMenu(testMenu);
         mOptionInspect.assertDisabledAndInvisible();
+    }
+
+    @Test
+    @EnableFlags(FLAG_USE_MATERIAL3)
+    public void testOptionMenu_Inspector_assertTitle() {
+        mFeatures.inspector = true;
+        dirDetails.canInspectDirectory = true;
+        mgr.updateOptionMenu(testMenu);
+
+        if (isUsePeekPreviewFlagEnabled()) {
+            mOptionInspect.assertTitle(getRes(R.string.menu_preview));
+        } else {
+            mOptionInspect.assertTitle(getRes(R.string.menu_inspect));
+        }
     }
 
     @SuppressLint("VisibleForTests")

@@ -22,6 +22,7 @@ import android.os.Build
 import android.util.Log
 import android.widget.FrameLayout
 import androidx.annotation.RequiresExtension
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.pdf.PdfDocument
 import androidx.pdf.viewer.fragment.PdfViewerFragment
@@ -39,12 +40,13 @@ open class PdfTypeHandler(
     private val fm: FragmentManager,
     coroutineScope: CoroutineScope,
     private val onExtraMetadataLoaded: ((String?, Map<String, String>) -> Unit)? = null,
+    private val pdfFragmentProvider: (() -> Fragment)? = null,
 ) : FileTypeHandler(previewFrame, coroutineScope) {
     companion object {
         private const val TAG = "PdfTypeHandler"
     }
 
-    private var pdfViewerFragment: PdfViewerFragment? = null
+    private var pdfFragment: Fragment? = null
     private var docInfo: DocumentInfo? = null
 
     override fun getExtraMetadataTitle(context: Context): String? {
@@ -63,40 +65,41 @@ open class PdfTypeHandler(
 
         showLoadingIndicator()
         val fragment =
-            object : PdfViewerFragment() {
-                override fun onLoadDocumentSuccess(document: PdfDocument) {
-                    super.onLoadDocumentSuccess(document)
-                    hideLoadingIndicator()
-                    val pageCount = document.pageCount
-                    if (pageCount > 0) {
-                        val context = previewFrame.context
-                        // Call the view model to update the extra metadata.
-                        coroutineScope.launch(Dispatchers.Main) {
-                            onExtraMetadataLoaded?.invoke(
-                                getExtraMetadataTitle(previewFrame.context),
-                                mapOf(
-                                    context.getString(R.string.metadata_pages) to
-                                        pageCount.toString()
-                                ),
-                            )
+            pdfFragmentProvider?.invoke()
+                ?: object : PdfViewerFragment() {
+                    override fun onLoadDocumentSuccess(document: PdfDocument) {
+                        super.onLoadDocumentSuccess(document)
+                        hideLoadingIndicator()
+                        val pageCount = document.pageCount
+                        if (pageCount > 0) {
+                            val context = previewFrame.context
+                            // Call the view model to update the extra metadata.
+                            coroutineScope.launch(Dispatchers.Main) {
+                                onExtraMetadataLoaded?.invoke(
+                                    getExtraMetadataTitle(previewFrame.context),
+                                    mapOf(
+                                        context.getString(R.string.metadata_pages) to
+                                            pageCount.toString()
+                                    ),
+                                )
+                            }
                         }
+                    }
+
+                    override fun onLoadDocumentError(error: Throwable) {
+                        super.onLoadDocumentError(error)
+                        hideLoadingIndicator()
+                        Log.e(
+                            TAG,
+                            "Failed to load PDF document: ${SharedMinimal.redact(doc.derivedUri)}",
+                            error,
+                        )
+                        previewFrame.contentDescription = null
+                        onRenderFailed(docInfo)
                     }
                 }
 
-                override fun onLoadDocumentError(error: Throwable) {
-                    super.onLoadDocumentError(error)
-                    hideLoadingIndicator()
-                    Log.e(
-                        TAG,
-                        "Failed to load PDF document: ${SharedMinimal.redact(doc.derivedUri)}",
-                        error,
-                    )
-                    previewFrame.contentDescription = null
-                    onRenderFailed(docInfo)
-                }
-            }
-
-        pdfViewerFragment = fragment
+        pdfFragment = fragment
         docInfo = doc
 
         fm.beginTransaction().replace(previewFrame.id, fragment).commitNow()
@@ -104,14 +107,14 @@ open class PdfTypeHandler(
     }
 
     open fun setPdfUri(uri: Uri?) {
-        pdfViewerFragment?.documentUri = uri
+        (pdfFragment as? PdfViewerFragment)?.documentUri = uri
     }
 
     override fun clear() {
         previewFrame.contentDescription = null
-        pdfViewerFragment?.let {
+        pdfFragment?.let {
             fm.beginTransaction().remove(it).commitAllowingStateLoss()
-            pdfViewerFragment = null
+            pdfFragment = null
         }
         docInfo = null
         super.clear()

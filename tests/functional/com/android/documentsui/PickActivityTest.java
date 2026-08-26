@@ -229,7 +229,9 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
         // Open the overflow menu and assert that the expected menu options are there.
         bots.main.openOverflowMenu();
         bots.menu.hasMenuItem(context.getString(R.string.menu_rename));
-        bots.menu.hasMenuItem(context.getString(R.string.menu_inspect));
+        final @StringRes int inspectMenuId =
+                isUsePeekPreviewFlagEnabled() ? R.string.menu_preview : R.string.menu_inspect;
+        bots.menu.hasMenuItem(context.getString(inspectMenuId));
         final @StringRes int zipMenuId =
                 isZipNgFlagEnabled() ? R.string.menu_zip : R.string.menu_compress;
         bots.menu.hasMenuItem(context.getString(zipMenuId));
@@ -258,7 +260,9 @@ public class PickActivityTest extends ActivityTestJunit4<PickActivity> {
     public void testContextMenu_getInfo() {
         // Right click FILE_NAME_1 to trigger get info.
         bots.directory.rightClickDocument(TestFilesRule.FILE_NAME_1);
-        bots.menu.clickMenuItem(context.getString(R.string.menu_inspect));
+        final @StringRes int inspectMenuId =
+                isUsePeekPreviewFlagEnabled() ? R.string.menu_preview : R.string.menu_inspect;
+        bots.menu.clickMenuItem(context.getString(inspectMenuId));
         device.waitForIdle();
 
         // Assert inspector activity is shown.

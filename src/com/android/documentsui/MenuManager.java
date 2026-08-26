@@ -23,6 +23,7 @@ import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseApprovedDocumentHandlerEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseCustomMenuEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isUsePeekPreviewFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isVisualSignalsFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
@@ -644,12 +645,22 @@ public abstract class MenuManager {
      */
     protected void updateInspect(MenuItem inspect) {
         boolean visible = mFeatures.isInspectorEnabled();
+        if (isUsePeekPreviewFlagEnabled()) {
+            inspect.setTitle(getRes(R.string.menu_preview));
+        } else {
+            inspect.setTitle(getRes(R.string.menu_inspect));
+        }
         Menus.setEnabledAndVisible(inspect, visible && mDirDetails.canInspectDirectory());
     }
 
     /** This method is called for action mode, when a selection exists. */
     protected void updateInspect(MenuItem inspect, SelectionDetails selectionDetails) {
         boolean visible = mFeatures.isInspectorEnabled() && selectionDetails.size() <= 1;
+        if (isUsePeekPreviewFlagEnabled()) {
+            inspect.setTitle(getRes(R.string.menu_preview));
+        } else {
+            inspect.setTitle(getRes(R.string.menu_inspect));
+        }
         Menus.setEnabledAndVisible(inspect, visible);
     }
 

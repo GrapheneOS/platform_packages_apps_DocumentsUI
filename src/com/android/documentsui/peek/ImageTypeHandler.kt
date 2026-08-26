@@ -18,6 +18,7 @@ package com.android.documentsui.peek
 
 import android.content.Context
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.util.Log
 import android.widget.FrameLayout
 import android.widget.FrameLayout.LayoutParams
@@ -39,6 +40,7 @@ class ImageTypeHandler(
     previewFrame: FrameLayout,
     coroutineScope: CoroutineScope,
     private val onExtraMetadataLoaded: ((String?, Map<String, String>) -> Unit)? = null,
+    private val imageLoader: ((ImageView, Uri?) -> Unit)? = null,
 ) : FileTypeHandler(previewFrame, coroutineScope) {
     companion object {
         private const val TAG = "ImageTypeHandler"
@@ -119,18 +121,24 @@ class ImageTypeHandler(
             }
         previewFrame.addView(imageView)
 
-        GlideApp.with(previewFrame)
-            .load(doc.derivedUri)
-            .fitCenter()
-            .diskCacheStrategy(DiskCacheStrategy.NONE)
-            .listener(glideRequestListener)
-            .into(imageView!!)
+        if (imageLoader != null) {
+            imageLoader.invoke(imageView!!, doc.derivedUri)
+        } else {
+            GlideApp.with(previewFrame)
+                .load(doc.derivedUri)
+                .fitCenter()
+                .diskCacheStrategy(DiskCacheStrategy.NONE)
+                .listener(glideRequestListener)
+                .into(imageView!!)
+        }
     }
 
     override fun clear() {
         // Cancel any Glide load request if one is in progress.
         imageView?.let {
-            GlideApp.with(previewFrame).clear(it)
+            if (imageLoader == null) {
+                GlideApp.with(previewFrame).clear(it)
+            }
             imageView = null
         }
         docInfo = null

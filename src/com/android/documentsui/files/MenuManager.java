@@ -21,6 +21,7 @@ import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseApprovedDocumentHandlerEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isUseNewOpenWithEnabled;
+import static com.android.documentsui.util.FlagUtils.isUsePeekPreviewFlagEnabled;
 import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
@@ -366,6 +367,14 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
      */
     @Override
     protected void updateInspect(MenuItem inspect, SidebarEntryItemInfo itemInfo) {
+        if (inspect == null) {
+            return;
+        }
+        if (isUsePeekPreviewFlagEnabled()) {
+            inspect.setTitle(getRes(R.string.menu_preview));
+        } else {
+            inspect.setTitle(getRes(R.string.menu_inspect));
+        }
         Menus.setEnabledAndVisible(inspect, itemInfo.supportsInspect());
     }
 
