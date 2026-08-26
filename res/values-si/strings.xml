@@ -63,6 +63,8 @@
     <string name="menu_browse" msgid="6007716414766674967">"බ්‍රවුස් කරන්න"</string>
     <string name="menu_rename" msgid="1883113442688817554">"යළි නම් කරන්න"</string>
     <string name="menu_inspect" msgid="7279855349299446224">"තොරතුරු ලබා ගන්න"</string>
+    <!-- no translation found for menu_preview (3341023513495462000) -->
+    <skip />
     <string name="menu_show_hidden_files" msgid="5140676344684492769">"සැඟවුණු ගොනු පෙන්වන්න"</string>
     <string name="menu_hide_hidden_files" msgid="5654495713350153702">"සැඟවුණු ගොනු නොපෙන්වන්න"</string>
     <string name="menu_refresh" msgid="1724946627254685997">"නැවුම් කරන්න"</string>
@@ -422,8 +424,7 @@
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"තතු පැනලය සඟවන්න"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"තතු පැනලය පෙන්වන්න"</string>
     <string name="spacebar_peek_action" msgid="8810914376944019481">"තෝරා ගත් ගොනුව පෙරදසුන් කිරීමට ඉඩ තීරුව ඔබන්න"</string>
-    <!-- no translation found for a11y_action_alternative_separator (1452394899855625908) -->
-    <skip />
+    <string name="a11y_action_alternative_separator" msgid="1452394899855625908">", හෝ "</string>
     <string name="a11y_action_peek" msgid="1105336422573524158">"ගොනුව පෙරදසුන් කරන්න"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"කුණු කූඩය හිස් ය"</string>
     <string name="empty_trash_banner_message" msgid="2993707579621525486">"දින 30කට වඩා වැඩි කාලයක් කුණු කූඩයේ ඇති අයිතම ස්වයංක්‍රීයව මැකී යයි"</string>

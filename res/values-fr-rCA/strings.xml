@@ -63,6 +63,8 @@
     <string name="menu_browse" msgid="6007716414766674967">"Parcourir"</string>
     <string name="menu_rename" msgid="1883113442688817554">"Renommer"</string>
     <string name="menu_inspect" msgid="7279855349299446224">"En savoir plus"</string>
+    <!-- no translation found for menu_preview (3341023513495462000) -->
+    <skip />
     <string name="menu_show_hidden_files" msgid="5140676344684492769">"Afficher les fichiers masqués"</string>
     <string name="menu_hide_hidden_files" msgid="5654495713350153702">"Ne pas afficher les fichiers masqués"</string>
     <string name="menu_refresh" msgid="1724946627254685997">"Actualiser"</string>
@@ -413,7 +415,7 @@
     <string name="list_mode_showing" msgid="1225413902295895166">"Affichage en mode liste."</string>
     <string name="bullet" msgid="5606740650312122766">"•"</string>
     <string name="file_name_hint" msgid="7843637320487415838">"Nom de fichier"</string>
-    <string name="peek_no_preview" msgid="8717084152736749464">"Aucun aperçu n\'est accessible"</string>
+    <string name="peek_no_preview" msgid="8717084152736749464">"Aucun aperçu disponible"</string>
     <string name="peek_metadata_header_title" msgid="6196387248590120756">"Détails"</string>
     <string name="peek_metadata_general_info_title" msgid="5805064715498467299">"Informations générales"</string>
     <string name="peek_metadata_description" msgid="7421899754020596517">"Description"</string>
@@ -436,8 +438,7 @@
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"Masquer le panneau d\'information"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"Afficher le panneau d\'information"</string>
     <string name="spacebar_peek_action" msgid="8810914376944019481">"appuyer sur la barre d\'espace pour afficher l\'aperçu du fichier sélectionné"</string>
-    <!-- no translation found for a11y_action_alternative_separator (1452394899855625908) -->
-    <skip />
+    <string name="a11y_action_alternative_separator" msgid="1452394899855625908">", ou "</string>
     <string name="a11y_action_peek" msgid="1105336422573524158">"Afficher un aperçu du fichier"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"La corbeille est vide"</string>
     <string name="empty_trash_banner_message" msgid="2993707579621525486">"Les éléments dans la corbeille depuis plus de 30 jours seront automatiquement supprimés"</string>
@@ -452,7 +453,7 @@
     <string name="keyboard_key_enter" msgid="7023277394515935244">"Entrée"</string>
     <string name="keyboard_key_backspace" msgid="7465158587538266635">"Retour arrière"</string>
     <string name="dialog_done" msgid="5473319490770279004">"Terminé"</string>
-    <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g> a été éjecté en toute sécurité"</string>
+    <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g> éjectée de manière sécurisée"</string>
     <string name="storage_unmount_failure" msgid="9058420973958042506">"Impossible d\'éjecter <xliff:g id="NAME">%1$s</xliff:g> en toute sécurité"</string>
     <string name="confirm_eject_title" msgid="8230219073325113862">"Éjecter le périphérique de stockage?"</string>
     <string name="confirm_eject_body" msgid="7827598289578799833">"Cet appareil est en cours d\'utilisation. Son éjection peut entraîner une perte de données."</string>

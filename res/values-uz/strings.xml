@@ -63,6 +63,8 @@
     <string name="menu_browse" msgid="6007716414766674967">"Kezish"</string>
     <string name="menu_rename" msgid="1883113442688817554">"Qayta nomlash"</string>
     <string name="menu_inspect" msgid="7279855349299446224">"Axborot olish"</string>
+    <!-- no translation found for menu_preview (3341023513495462000) -->
+    <skip />
     <string name="menu_show_hidden_files" msgid="5140676344684492769">"Yashirin fayllarni chiqarish"</string>
     <string name="menu_hide_hidden_files" msgid="5654495713350153702">"Yashirin fayllar chiqmasin"</string>
     <string name="menu_refresh" msgid="1724946627254685997">"Yangilash"</string>
@@ -422,8 +424,7 @@
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"Axborot panelini berkitish"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"Axborot panelini chiqarish"</string>
     <string name="spacebar_peek_action" msgid="8810914376944019481">"tanlangan faylga razm solish uchun probel tugmasini bosing"</string>
-    <!-- no translation found for a11y_action_alternative_separator (1452394899855625908) -->
-    <skip />
+    <string name="a11y_action_alternative_separator" msgid="1452394899855625908">"yoki "</string>
     <string name="a11y_action_peek" msgid="1105336422573524158">"Faylga razm solish"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"Chiqitdon top-toza"</string>
     <string name="empty_trash_banner_message" msgid="2993707579621525486">"Chiqitdonda 30 kundan ortiq saqlangan obyektlar avtomatik oʻchirib tashlanadi."</string>
