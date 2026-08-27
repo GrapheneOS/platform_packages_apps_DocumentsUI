@@ -25,6 +25,8 @@ import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.dirlist.FocusHandler
 import com.android.documentsui.util.Material3Config.Companion.getRes
 
+import java.util.function.IntSupplier
+
 /** Manager that controls the Peek UI. */
 class PeekViewManager(val fm: FragmentManager) : PeekController {
     companion object {
@@ -68,12 +70,20 @@ class PeekViewManager(val fm: FragmentManager) : PeekController {
         model: Model,
         selectionHelper: SelectionTracker<String>,
         focusHandler: FocusHandler,
+        columnCountProvider: IntSupplier,
     ): PeekInputHandler {
         var handler = peekInputHandler
         if (
             handler == null || handler.model != model || handler.selectionHelper != selectionHelper
         ) {
-            handler = PeekInputHandler(this, model, selectionHelper, focusHandler)
+            handler =
+                PeekInputHandler(
+                    this,
+                    model,
+                    selectionHelper,
+                    focusHandler,
+                    columnCountProvider = columnCountProvider,
+                )
             peekInputHandler = handler
         }
         return handler

@@ -23,6 +23,8 @@ import com.android.documentsui.Model
 import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.dirlist.FocusHandler
 
+import java.util.function.IntSupplier
+
 /**
  * Interface for controlling the Peek UI.
  *
@@ -69,5 +71,6 @@ interface PeekController {
         model: Model,
         selectionHelper: SelectionTracker<String>,
         focusHandler: FocusHandler,
+        columnCountProvider: IntSupplier = IntSupplier { 1 },
     ): PeekInputHandler
 }

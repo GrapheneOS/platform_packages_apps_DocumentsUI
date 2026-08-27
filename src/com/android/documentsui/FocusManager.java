@@ -21,6 +21,7 @@ import static androidx.core.util.Preconditions.checkNotNull;
 import static com.android.documentsui.base.DocumentInfo.getCursorString;
 import static com.android.documentsui.base.SharedMinimal.DEBUG;
 import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+import static com.android.documentsui.util.FlagUtils.isUsePeekPreviewFlagEnabled;
 import static com.android.documentsui.util.Material3Config.getRes;
 
 import android.annotation.SuppressLint;
@@ -446,9 +447,10 @@ public final class FocusManager extends FocusDelegate<String> implements FocusHa
                 break;
         }
 
-        if (inGridMode()) {
+        if (isUsePeekPreviewFlagEnabled() || inGridMode()) {
             int currentPosition = mScope.view.getChildAdapterPosition(view);
-            // Left and right arrow keys only work in grid mode.
+            // Left and right arrow keys only work in grid mode (unless peek preview flag is
+            // enabled).
             switch (keyCode) {
                 case KeyEvent.KEYCODE_DPAD_LEFT:
                     if (currentPosition > 0) {

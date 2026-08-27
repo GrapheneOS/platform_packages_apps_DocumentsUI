@@ -31,7 +31,9 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.selection.ItemDetailsLookup.ItemDetails;
 import androidx.recyclerview.selection.SelectionTracker;
 import androidx.recyclerview.selection.SelectionTracker.SelectionPredicate;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.RecyclerView.LayoutManager;
 import androidx.recyclerview.widget.RecyclerView.ViewHolder;
 
 import com.android.documentsui.ActionHandler;
@@ -157,7 +159,17 @@ final class InputHandlers {
                         mSelectionHelper, mSelectionPredicate, mFocusHandler, callbacks);
         if (isUsePeekPreviewFlagEnabled() && peekController != null && model != null) {
             PeekInputHandler peekHandler =
-                    peekController.getOrCreateInputHandler(model, mSelectionHelper, mFocusHandler);
+                    peekController.getOrCreateInputHandler(
+                            model,
+                            mSelectionHelper,
+                            mFocusHandler,
+                            () -> {
+                                LayoutManager layout = mRecView.getLayoutManager();
+                                if (layout instanceof GridLayoutManager) {
+                                    return ((GridLayoutManager) layout).getSpanCount();
+                                }
+                                return 1;
+                            });
             peekHandler.setDelegate(keyHandler);
             return peekHandler;
         }
