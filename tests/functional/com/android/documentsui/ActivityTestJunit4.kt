@@ -306,6 +306,7 @@ abstract class ActivityTestJunit4<T : Activity?> {
             checkNotNull(mActivityScenario) {
                 "mActivityScenario is null. Ensure launchActivity() has run."
             }
+        @Suppress("UNCHECKED_CAST")
         bots.navigation.switchRoot(label, scenario as ActivityScenario<out BaseActivity>)
     }
 

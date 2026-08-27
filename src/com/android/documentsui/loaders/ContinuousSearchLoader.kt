@@ -18,8 +18,10 @@ package com.android.documentsui.loaders
 import android.content.ContentResolver
 import android.content.Context
 import android.database.Cursor
+import android.database.CursorWrapper
 import android.net.Uri
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import android.os.Trace
@@ -55,7 +57,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicReferenceArray
 import java.util.function.Supplier
-import kotlin.time.measureTimedValue
+import kotlin.time.measureTime
 
 /**
  * ContinuousSearchLoader is an evolution of the SearchLoader that handles cursor content change
@@ -119,21 +121,30 @@ constructor(
 
         private var state = AtomicReference(SearchTaskState.PENDING)
         private val taskFuture = AtomicReference<CompletableFuture<Cursor?>?>(null)
+        /**
+         * A dedicated cancellation signal mapped strictly to this specific query task. It allows
+         * reset() to independently kill active background tasks at the native Binder level when the
+         * LoaderManager terminates the loader or when tasks are specifically reset, preventing
+         * overlapping tasks from continuing to act on orphaned cursors.
+         */
+        internal var cancelSignal = CancellationSignal()
 
         private val observer: LockingContentObserver =
             LockingContentObserver(handler, lock) {
-                if (!isObserveUriEnabled()) {
-                    // Once a content change notification has been received, stop observing the
-                    // cursor registered as being observed. It soon is going to be replaced with
-                    // a new cursor, created due to this task being re-run. To ensure that the
-                    // task is re-run, reset its state to PENDING, which clobbers whatever state
-                    // the task had.
-                    stopObserving()
+                    if (!isObserveUriEnabled()) {
+                        // Once a content change notification has been received, stop observing the
+                        // cursor registered as being observed. It soon is going to be replaced with
+                        // a new cursor, created due to this task being re-run. To ensure that the
+                        // task is re-run, reset its state to PENDING, which clobbers whatever state
+                        // the task had.
+                        stopObserving()
+                    }
+                    taskFuture.getAndSet(null)?.cancel(true)
+                    state.set(SearchTaskState.PENDING)
+                    debugLog("$taskId: observer triggered, calling onContentChanged()")
+                    handler.post { onContentChanged() }
                 }
-                taskFuture.getAndSet(null)?.cancel(true)
-                state.set(SearchTaskState.PENDING)
-                handler.post { onContentChanged() }
-            }
+                .apply { setTag(taskId) }
 
         // Manages registering and unregistering [observer] on notification URIs (when available)
         // or falling back to Cursors. All calls to this manager are guarded behind
@@ -142,15 +153,58 @@ constructor(
         val observerRegistrationManager = observerManagerFactory(context, rootInfo.userId, observer)
 
         private fun tryQuery(searchUri: Uri): Cursor? {
-            val timedValue =
+            var result: Cursor? = null
+
+            val queryDuration = measureTime {
                 try {
-                    measureTimedValue { queryLocation(rootInfo, searchUri, queryArgs) }
+                    result = queryLocation(rootInfo, searchUri, queryArgs, cancelSignal)
                 } catch (e: Exception) {
                     debugLog("failed to get cursor for ${searchUri.authority}", e)
-                    null
                 }
-            debugLog("query on ${searchUri.authority} took ${timedValue?.duration}")
-            return timedValue?.value
+            }
+            debugLog("$taskId: query on ${searchUri.authority} took $queryDuration")
+
+            return result
+        }
+
+        private fun applyFilter(result: Cursor, searchUri: Uri): Cursor? {
+            var filteredResult: Cursor? = null
+            try {
+                // Pause observer because we have a result that we're processing. We'll unpause at
+                // the end of the processing.
+                setObserverPaused(true)
+                if (isObserveUriEnabled()) {
+                    observerRegistrationManager.onInFlight(result)
+                } else {
+                    startObserving(result)
+                }
+
+                val filterDuration = measureTime {
+                    val filtered = FilteringCursorWrapper(result)
+                    filtered.filterHiddenFiles(options.showHidden)
+                    filtered.filterMimes(
+                        computeAcceptableMimeTypes(options),
+                        if (query.isNullOrEmpty()) arrayOf(Document.MIME_TYPE_DIR) else null,
+                    )
+                    val rejectBeforeTimestamp = options.getRejectBeforeTimestamp()
+                    if (rejectBeforeTimestamp > 0L) {
+                        filtered.filterLastModified(rejectBeforeTimestamp)
+                    }
+                    filteredResult = filtered
+                }
+                debugLog("filtering on ${searchUri.authority} took $filterDuration")
+            } catch (e: Exception) {
+                debugLog("failed to filter cursor for ${searchUri.authority}", e)
+                // DO NOT close() here! We must keep the cursor open so it receive the
+                // notifyChange().
+                // We add it to supersededCursors so it is cleanly closed during the next successful
+                // deliverResult.
+                // We return `null` here because the result couldn't be processed. If the provider
+                // doesn't any update the content for this provider will be missing.
+                supersededCursors.add(result)
+                return null
+            }
+            return filteredResult
         }
 
         override fun get(): Cursor? {
@@ -164,15 +218,21 @@ constructor(
                     }
 
                     for (searchUri in searchUris) {
-                        val result = tryQuery(searchUri)
+                        val rawResult = tryQuery(searchUri)
+                        if (isLoadInBackgroundCanceled) {
+                            rawResult?.close()
+                            break
+                        }
+                        if (rawResult == null) continue
+
+                        val result = applyFilter(rawResult, searchUri)
+                        if (isLoadInBackgroundCanceled) {
+                            // Here it's ok to close because it's at a cancellation stage.
+                            result?.close()
+                            break
+                        }
                         if (result != null) {
                             cursor.set(result)
-                            observer.setPaused(true)
-                            if (isObserveUriEnabled()) {
-                                observerRegistrationManager.onInFlight(result)
-                            } else {
-                                startObserving(result)
-                            }
                             break
                         }
                     }
@@ -215,6 +275,8 @@ constructor(
         /** Resets the task state and returns the current cursors, removing them from the task. */
         fun reset(): List<Cursor> {
             taskFuture.getAndSet(null)?.cancel(true)
+            cancelSignal.cancel()
+            cancelSignal = CancellationSignal()
             state.set(SearchTaskState.PENDING)
             if (isObserveUriEnabled()) {
                 observerRegistrationManager.stopObservingAll()
@@ -234,27 +296,6 @@ constructor(
                 supersededCursors.clear()
             }
             return toClose
-        }
-
-        /** Called when the task is canceled before delivery. */
-        fun onCanceled() {
-            if (!isObserveUriEnabled()) {
-                return
-            }
-            val future = taskFuture.getAndSet(null)
-            if (future != null) {
-                future.cancel(true)
-                state.set(SearchTaskState.PENDING)
-            }
-            // Unregister the in-flight observer.
-            observerRegistrationManager.onCanceled()
-            synchronized(supersededCursors) {
-                if (supersededCursors.isNotEmpty()) {
-                    // Close the in-flight cursor and restore the previously delivered cursor so it
-                    // remains actively observed and is not prematurely closed.
-                    cursor.getAndSet(supersededCursors.removeLast())?.close()
-                }
-            }
         }
 
         /**
@@ -292,6 +333,10 @@ constructor(
                 observer.setPaused(true)
             } else if (state.get() == SearchTaskState.COMPLETED) {
                 observer.setPaused(false)
+            } else {
+                debugLog(
+                    "$taskId: setObserverPaused($paused) ignored current: ${observer.getDbgState()}"
+                )
             }
         }
 
@@ -407,6 +452,7 @@ constructor(
             if (!task.isCompleted()) {
                 allDone = false
                 if (task.hasFailed()) {
+                    debugLog("failed searchTask: ${task.searchUris.joinToString(", ")}")
                     failedSearchUris.add(task.searchUris.joinToString { SharedMinimal.redact(it) })
                 }
             } else {
@@ -427,29 +473,23 @@ constructor(
                 }
             }
         }
+
         debugLog("search complete with ${cursorList.size} cursors collected")
         if (cursorList.isEmpty() && !isLoadInBackgroundCanceled) {
             Log.e(TAG, "Failed to get any cursors for ${failedSearchUris.joinToString("|")}")
         }
 
+        debugLog("Merging cursors allDone: $allDone")
+
         // Assign the cursor, after adding filtering and sorting, to the results.
         val cursorExtras = Bundle().apply { putBoolean(DocumentsContract.EXTRA_LOADING, !allDone) }
         val mergedCursor = toSingleCursor(cursorList).apply { setExtras(cursorExtras) }
-        val nonClosingFilteringCursor =
-            object : FilteringCursorWrapper(mergedCursor) {
+        val nonClosingCursor =
+            object : CursorWrapper(mergedCursor) {
                 override fun close() {
                     debugLog("ignoring close action; closing in onReset")
                 }
             }
-        nonClosingFilteringCursor.filterHiddenFiles(options.showHidden)
-        nonClosingFilteringCursor.filterMimes(
-            computeAcceptableMimeTypes(options),
-            if (query.isNullOrEmpty()) arrayOf(Document.MIME_TYPE_DIR) else null,
-        )
-        val rejectBeforeTimestamp = options.getRejectBeforeTimestamp()
-        if (rejectBeforeTimestamp > 0L) {
-            nonClosingFilteringCursor.filterLastModified(rejectBeforeTimestamp)
-        }
         val oneSortedSource =
             cursorList.size == 1 &&
                 cursorList[0].extras.containsKey(ContentResolver.QUERY_ARG_SORT_COLUMNS)
@@ -461,11 +501,11 @@ constructor(
         result.query = query
         result.cursor =
             if (isInMemorySortingEnabled()) {
-                sortModel.sortCursor(nonClosingFilteringCursor, mimeTypeLookup, true)
+                sortModel.sortCursor(nonClosingCursor, mimeTypeLookup, true)
             } else if (oneSortedSource) {
-                nonClosingFilteringCursor
+                nonClosingCursor
             } else {
-                sortModel.sortCursor(nonClosingFilteringCursor, mimeTypeLookup)
+                sortModel.sortCursor(nonClosingCursor, mimeTypeLookup)
             }
 
         // TODO(b:388336095): Record the total time it took to complete search.
@@ -609,10 +649,19 @@ constructor(
     }
 
     override fun onCanceled(result: DirectoryResult?) {
-        for (i in 0 until searchTaskList.length()) {
-            searchTaskList[i]?.onCanceled()
-        }
-        super.onCanceled(result)
+        // ContinuousSearchLoader defers all the cancellation to `onStopLoading()` and `onReset()`,
+        // because Task and AsyncTaskLoader call `onCanceled()` and `cancelLoadInBackground()` when
+        // `onContentChanged()` is called which happens in:
+        // 1. When we have partial results and the 500ms threshold is reached; or
+        // 2. When an observer gets a notification to reload.
+    }
+
+    override fun cancelLoadInBackground() {
+        // ContinuousSearchLoader defers all the cancellation to `onStopLoading()` and `onReset()`,
+        // because Task and AsyncTaskLoader call `onCanceled()` and `cancelLoadInBackground()` when
+        // `onContentChanged()` is called which happens in:
+        // 1. When we have partial results and the 500ms threshold is reached; or
+        // 2. When an observer gets a notification to reload.
     }
 
     override fun onStopLoading() {

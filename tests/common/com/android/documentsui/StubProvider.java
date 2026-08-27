@@ -23,7 +23,9 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.ProviderInfo;
 import android.content.res.AssetFileDescriptor;
+import android.database.CrossProcessCursorWrapper;
 import android.database.Cursor;
+import android.database.CursorWindow;
 import android.database.MatrixCursor;
 import android.database.MatrixCursor.RowBuilder;
 import android.graphics.Point;
@@ -77,6 +79,14 @@ public class StubProvider extends DocumentsProvider {
     public static final String EXTRA_PATH = "com.android.documentsui.stubprovider.PATH";
     public static final String EXTRA_STREAM_TYPES
             = "com.android.documentsui.stubprovider.STREAM_TYPES";
+    public static final String EXTRA_SIMULATE_SLOW_IPC =
+            "com.android.documentsui.stubprovider.SIMULATE_SLOW_IPC";
+    public static final String EXTRA_SIMULATE_STUCK_IPC =
+            "com.android.documentsui.stubprovider.SIMULATE_STUCK_IPC";
+    public static final String EXTRA_SIMULATE_STUCK_IPC_CALL_COUNT =
+            "com.android.documentsui.stubprovider.SIMULATE_STUCK_IPC_CALL_COUNT";
+    public static final String EXTRA_SIMULATE_STUCK_IPC_DURATION_MS =
+            "com.android.documentsui.stubprovider.SIMULATE_STUCK_IPC_DURATION_MS";
     public static final String EXTRA_CONTENT = "com.android.documentsui.stubprovider.CONTENT";
     public static final String EXTRA_ENABLE_ROOT_NOTIFICATION
             = "com.android.documentsui.stubprovider.ROOT_NOTIFICATION";
@@ -111,6 +121,52 @@ public class StubProvider extends DocumentsProvider {
     private boolean mRootNotification = true;
     private int mMoveDocumentCount = 0;
     private volatile boolean mSimulateEjectFailure = false;
+    private boolean mSimulateSlowIpc = false;
+    private boolean mSimulateStuckIpc = false;
+    private int mSimulateStuckIpcCallCount = 0;
+    private long mSimulateStuckIpcDurationMs = 4000;
+    private final java.util.concurrent.atomic.AtomicBoolean mNotificationThreadRunning =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
+    private void startMockNotificationThread(android.net.Uri notifyUri) {
+        if (mNotificationThreadRunning.compareAndSet(false, true)) {
+            new Thread(
+                            () -> {
+                                Log.d(TAG, "Starting Mock Notification Thread...");
+                                long startTime = android.os.SystemClock.elapsedRealtime();
+                                for (int iterations = 0;
+                                        iterations < 8;
+                                        iterations++) { // 4 seconds total
+                                    try {
+                                        Thread.sleep(500);
+                                    } catch (InterruptedException e) {
+                                        // If the sleeping thread is stopped, just continue on.
+                                    }
+                                    Log.d(TAG, "StubProvider sending notifyChange...");
+                                    // Note: third arg (notifyForDescendants) set to true to ensure
+                                    // SearchLoader receives it!
+                                    getContext()
+                                            .getContentResolver()
+                                            .notifyChange(
+                                                    notifyUri != null
+                                                            ? notifyUri
+                                                            : DocumentsContract.buildRootsUri(
+                                                                    mAuthority),
+                                                    null,
+                                                    true);
+                                }
+                                long timeSpent =
+                                        android.os.SystemClock.elapsedRealtime() - startTime;
+                                Log.d(
+                                        TAG,
+                                        "Mock Notification Thread finished after "
+                                                + timeSpent
+                                                + "ms.");
+                                mNotificationThreadRunning.set(false);
+                            })
+                    .start();
+        }
+    }
 
     @Override
     public void attachInfo(Context context, ProviderInfo info) {
@@ -503,12 +559,47 @@ public class StubProvider extends DocumentsProvider {
     @Override
     public Cursor queryRecentDocuments(String rootId, String[] projection)
             throws FileNotFoundException {
-        final MatrixCursor result = new MatrixCursor(projection != null ? projection
-                : DEFAULT_DOCUMENT_PROJECTION);
+        final MatrixCursor result =
+                new MatrixCursor(projection != null ? projection : DEFAULT_DOCUMENT_PROJECTION);
         for (StubDocument document : mStorage.values()) {
             if (!document.file.isDirectory() && document.parentId != null) {
                 includeDocument(result, document);
             }
+        }
+        if (mSimulateSlowIpc || mSimulateStuckIpc) {
+            android.net.Uri notifyUri =
+                    DocumentsContract.buildRecentDocumentsUri(mAuthority, rootId);
+            result.setNotificationUri(getContext().getContentResolver(), notifyUri);
+
+            return new CrossProcessCursorWrapper(result) {
+                private boolean mDelayed = false;
+
+                @Override
+                public void fillWindow(int position, CursorWindow window) {
+                    if (!mDelayed) {
+                        startMockNotificationThread(notifyUri);
+                        Log.d(TAG, "Simulating slow IPC inside fillWindow()");
+                        if (mSimulateStuckIpc && mSimulateStuckIpcCallCount > 0) {
+                            mSimulateStuckIpcCallCount--;
+                            try {
+                                Thread.sleep(mSimulateStuckIpcDurationMs); // block
+                            } catch (InterruptedException e) {
+                                // If the sleeping thread is stopped, just continue on.
+                            }
+                            throw new RuntimeException("Simulated Binder/IPC failure");
+                        } else if (mSimulateSlowIpc) {
+                            try {
+                                Thread.sleep(3000); // block for 3s
+                            } catch (InterruptedException e) {
+                                // If the sleeping thread is stopped, just continue on.
+                            }
+                        }
+                        Log.d(TAG, "Finished simulating IPC");
+                        mDelayed = true;
+                    }
+                    super.fillWindow(position, window);
+                }
+            };
         }
         return result;
     }
@@ -1007,6 +1098,11 @@ public class StubProvider extends DocumentsProvider {
         setSize(rootName, rootSize);
         mRootNotification = extras.getBoolean(EXTRA_ENABLE_ROOT_NOTIFICATION, true);
         mSimulateEjectFailure = extras.getBoolean(EXTRA_SIMULATE_EJECT_FAILURE, false);
+        mSimulateSlowIpc = extras.getBoolean(EXTRA_SIMULATE_SLOW_IPC, false);
+        mSimulateStuckIpc = extras.getBoolean(EXTRA_SIMULATE_STUCK_IPC, false);
+        mSimulateStuckIpcCallCount =
+                extras.getInt(EXTRA_SIMULATE_STUCK_IPC_CALL_COUNT, mSimulateStuckIpc ? 1 : 0);
+        mSimulateStuckIpcDurationMs = extras.getLong(EXTRA_SIMULATE_STUCK_IPC_DURATION_MS, 1000);
     }
 
     private void notifyParentChanged(String parentId) {

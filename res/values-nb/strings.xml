@@ -63,6 +63,8 @@
     <string name="menu_browse" msgid="6007716414766674967">"Bla gjennom"</string>
     <string name="menu_rename" msgid="1883113442688817554">"Gi nytt navn"</string>
     <string name="menu_inspect" msgid="7279855349299446224">"Hent informasjon"</string>
+    <!-- no translation found for menu_preview (3341023513495462000) -->
+    <skip />
     <string name="menu_show_hidden_files" msgid="5140676344684492769">"Vis skjulte filer"</string>
     <string name="menu_hide_hidden_files" msgid="5654495713350153702">"Ikke vis skjulte filer"</string>
     <string name="menu_refresh" msgid="1724946627254685997">"Last inn på nytt"</string>
@@ -422,8 +424,7 @@
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"Skjul informasjonspanelet"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"Vis informasjonspanelet"</string>
     <string name="spacebar_peek_action" msgid="8810914376944019481">"trykk på mellomromstasten for å forhåndsvise den valgte filen"</string>
-    <!-- no translation found for a11y_action_alternative_separator (1452394899855625908) -->
-    <skip />
+    <string name="a11y_action_alternative_separator" msgid="1452394899855625908">", eller "</string>
     <string name="a11y_action_peek" msgid="1105336422573524158">"Forhåndsvis filen"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"Papirkurven er tom"</string>
     <string name="empty_trash_banner_message" msgid="2993707579621525486">"Elementer som har ligget i papirkurven i mer enn 30 dager, slettes automatisk."</string>

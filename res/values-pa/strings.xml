@@ -63,6 +63,8 @@
     <string name="menu_browse" msgid="6007716414766674967">"ਬ੍ਰਾਊਜ਼ ਕਰੋ"</string>
     <string name="menu_rename" msgid="1883113442688817554">"ਨਾਮ ਬਦਲੋ"</string>
     <string name="menu_inspect" msgid="7279855349299446224">"ਜਾਣਕਾਰੀ ਪ੍ਰਾਪਤ ਕਰੋ"</string>
+    <!-- no translation found for menu_preview (3341023513495462000) -->
+    <skip />
     <string name="menu_show_hidden_files" msgid="5140676344684492769">"ਲੁਕਾਈਆਂ ਗਈਆਂ ਫ਼ਾਈਲਾਂ ਦਿਖਾਓ"</string>
     <string name="menu_hide_hidden_files" msgid="5654495713350153702">"ਲੁਕਾਈਆਂ ਗਈਆਂ ਫ਼ਾਈਲਾਂ ਨਾ ਦਿਖਾਓ"</string>
     <string name="menu_refresh" msgid="1724946627254685997">"ਰਿਫ੍ਰੈਸ਼ ਕਰੋ"</string>
@@ -422,8 +424,7 @@
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"ਜਾਣਕਾਰੀ ਪੈਨਲ ਲੁਕਾਓ"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"ਜਾਣਕਾਰੀ ਪੈਨਲ ਦਿਖਾਓ"</string>
     <string name="spacebar_peek_action" msgid="8810914376944019481">"ਚੁਣੀ ਗਈ ਫ਼ਾਈਲ ਦੀ ਪੂਰਵ-ਝਲਕ ਦੇਖਣ ਲਈ Space Bar ਦਬਾਓ"</string>
-    <!-- no translation found for a11y_action_alternative_separator (1452394899855625908) -->
-    <skip />
+    <string name="a11y_action_alternative_separator" msgid="1452394899855625908">", ਜਾਂ "</string>
     <string name="a11y_action_peek" msgid="1105336422573524158">"ਫ਼ਾਈਲ ਦੀ ਪੂਰਵ-ਝਲਕ ਦੇਖੋ"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"ਰੱਦੀ ਖਾਲੀ ਹੈ"</string>
     <string name="empty_trash_banner_message" msgid="2993707579621525486">"ਰੱਦੀ ਫੋਲਡਰ ਵਿੱਚ 30 ਦਿਨਾਂ ਤੋਂ ਜ਼ਿਆਦਾ ਪੁਰਾਣੀਆਂ ਆਈਟਮਾਂ ਨੂੰ ਸਵੈਚਲਿਤ ਤੌਰ \'ਤੇ ਮਿਟਾ ਦਿੱਤਾ ਜਾਵੇਗਾ"</string>

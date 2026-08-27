@@ -106,9 +106,12 @@ abstract class BaseFileLoader(
     private var lastRequerySequence = EMPTY_SEQUENCE_NUMBER
 
     /**
-     * The cancellation signal passed to the `client.query()` method that allows us to notify the
-     * client about the query being canceled while it is still being run. Extending classes need to
-     * set it to a non-null value if they wish to be able to cancel queries in progress.
+     * Single-threaded fallback cancellation signal passed to the `client.query()` method. Extending
+     * classes need to set it to a non-null value if they wish to cancel queries in progress.
+     *
+     * Note: Highly concurrent subclasses (like ContinuousSearchLoader) must NOT use this shared
+     * variable, as it would cancel all sub-tasks. Instead, they should pass isolated, per-task
+     * signals directly into the `queryLocation()` method's `signal` parameter.
      */
     protected var cancelNotifier: CancellationSignal? = null
     private var storedResult: DirectoryResult? = null
@@ -268,11 +271,21 @@ abstract class BaseFileLoader(
      * to obtain a non-null cursor from the content provider client obtained for the given
      * locationUri. It returns a non-null cursor, if it can access the location given by the
      * `locationUri`, or null, if it fails to query the given location for the current user.
+     *
+     * @param signal The local CancellationSignal for overriding the class scope. Highly concurrent
+     *   loaders (like ContinuousSearchLoader) need to construct multiple independent task signals
+     *   because they cannot safely share the base class cancelNotifier instance across threads
+     *   without collisions.
      */
-    fun queryLocation(rootInfo: RootInfo, locationUri: Uri, queryArgs: Bundle?): Cursor? {
+    fun queryLocation(
+        rootInfo: RootInfo,
+        locationUri: Uri,
+        queryArgs: Bundle?,
+        signal: CancellationSignal? = null,
+    ): Cursor? {
         try {
             Trace.beginSection("documentsui.searchv2.BaseFileLoader#queryLocation")
-            return queryLocationTraced(rootInfo, locationUri, queryArgs)
+            return queryLocationTraced(rootInfo, locationUri, queryArgs, signal)
         } finally {
             Trace.endSection()
         }
@@ -283,13 +296,22 @@ abstract class BaseFileLoader(
         rootInfo: RootInfo,
         locationUri: Uri,
         queryArgs: Bundle?,
+        signal: CancellationSignal? = null,
     ): Cursor? {
         val authority = locationUri.authority ?: return null
         val resolver = rootInfo.userId.getContentResolver(context) ?: return null
         DocumentsApplication.acquireUnstableProviderOrThrow(resolver, authority).use { client ->
-            // TODO(b:440453094): Fix handling of cancel signal is documents providers.
-            val cursor = client.query(locationUri, null, queryArgs, cancelNotifier) ?: return null
-            return createRootCursorWrapper(rootInfo, locationUri, cursor)
+            val cursor =
+                client.query(locationUri, null, queryArgs, signal ?: cancelNotifier) ?: return null
+            try {
+                return createRootCursorWrapper(rootInfo, locationUri, cursor)
+            } catch (e: Exception) {
+                // If cursor wrapper extraction (like reading extras) throws a timeout, we must
+                // close the raw cursor to prevent IPC binder resource leaks!
+                Log.w(TAG, "Exception during cursor wrapping. Closing raw cursor.", e)
+                cursor.close()
+                throw e
+            }
         }
     }
 

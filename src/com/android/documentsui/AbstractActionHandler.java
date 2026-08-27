@@ -1373,6 +1373,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                 mExecutors,
                 mInjector.fileTypeLookup,
                 userId);
+        observer.setTag("TrashFileLoader-" + loader.getMyInstance());
         loader.setObserver(observer);
         return loader;
     }
@@ -1492,6 +1493,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
             if (mState.stack.isRecents()) {
                 final LockingContentObserver observer = new LockingContentObserver(
                         mContentLock, AbstractActionHandler.this::loadDocumentsForCurrentStack);
+                observer.setTag("MultiRootDocumentsLoader-" + id);
                 MultiRootDocumentsLoader loader;
 
                 if (mSearchMgr.isSearching()) {
@@ -1727,16 +1729,19 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                 // one of the searched content providers reports a change.
                 final LockingContentObserver observer = new LockingContentObserver(
                         mContentLock, AbstractActionHandler.this::loadDocumentsForCurrentStack);
-                return new SearchLoader(
-                        mActivity,
-                        searchableLocations,
-                        localSearchRoot,
-                        mInjector.fileTypeLookup,
-                        observer,
-                        query,
-                        options,
-                        mState.sortModel,
-                        mExecutorService);
+                final SearchLoader loader =
+                        new SearchLoader(
+                                mActivity,
+                                searchableLocations,
+                                localSearchRoot,
+                                mInjector.fileTypeLookup,
+                                observer,
+                                query,
+                                options,
+                                mState.sortModel,
+                                mExecutorService);
+                observer.setTag("SearchLoader-" + loader.getMyInstance());
+                return loader;
             }
             if (DEBUG) {
                 Log.d(TAG, "Creating folder loader V2");

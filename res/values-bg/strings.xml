@@ -63,6 +63,8 @@
     <string name="menu_browse" msgid="6007716414766674967">"Преглед"</string>
     <string name="menu_rename" msgid="1883113442688817554">"Преименуване"</string>
     <string name="menu_inspect" msgid="7279855349299446224">"Получаване на информация"</string>
+    <!-- no translation found for menu_preview (3341023513495462000) -->
+    <skip />
     <string name="menu_show_hidden_files" msgid="5140676344684492769">"Показване на скрити файлове"</string>
     <string name="menu_hide_hidden_files" msgid="5654495713350153702">"Без показв. на скрити файлове"</string>
     <string name="menu_refresh" msgid="1724946627254685997">"Опресняване"</string>
@@ -411,19 +413,14 @@
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"Скриване на визуализацията на файла"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"Визуализация на <xliff:g id="FILENAME">%s</xliff:g> като изображение"</string>
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"Визуализация на „<xliff:g id="FILENAME">%s</xliff:g>“ като PDF файл"</string>
-    <!-- no translation found for a11y_peek_video_preview (4432201242281529647) -->
-    <skip />
-    <!-- no translation found for a11y_peek_web_preview (4170322062848705260) -->
-    <skip />
-    <!-- no translation found for a11y_peek_thumbnail_preview (1886156775171853301) -->
-    <skip />
-    <!-- no translation found for a11y_peek_no_preview (2877599335047126779) -->
-    <skip />
+    <string name="a11y_peek_video_preview" msgid="4432201242281529647">"Видеовизуализация на „<xliff:g id="FILENAME">%s</xliff:g>“"</string>
+    <string name="a11y_peek_web_preview" msgid="4170322062848705260">"Визуализация на изгледа в мрежата на „<xliff:g id="FILENAME">%s</xliff:g>“"</string>
+    <string name="a11y_peek_thumbnail_preview" msgid="1886156775171853301">"Визуализация с миниизображение на „<xliff:g id="FILENAME">%s</xliff:g>“"</string>
+    <string name="a11y_peek_no_preview" msgid="2877599335047126779">"Няма визуализация за „<xliff:g id="FILENAME">%s</xliff:g>“"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"Скриване на информационния панел"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"Показване на информационния панел"</string>
     <string name="spacebar_peek_action" msgid="8810914376944019481">"натиснете клавиша за интервал, за да визуализирате избрания файл"</string>
-    <!-- no translation found for a11y_action_alternative_separator (1452394899855625908) -->
-    <skip />
+    <string name="a11y_action_alternative_separator" msgid="1452394899855625908">"или "</string>
     <string name="a11y_action_peek" msgid="1105336422573524158">"Визуализация на файла"</string>
     <string name="trash_page_empty_title" msgid="7738038596025884023">"Кошчето е празно"</string>
     <string name="empty_trash_banner_message" msgid="2993707579621525486">"Елементите, които престоят в кошчето повече от 30 дни, ще бъдат изтрити автоматично."</string>
