@@ -64,6 +64,7 @@ import com.android.documentsui.filters.HugeLongTest;
 import com.android.documentsui.inspector.InspectorActivity;
 import com.android.documentsui.rules.OverrideFlagsRule;
 import com.android.documentsui.rules.TestFilesRule;
+import com.android.documentsui.util.FlagUtils;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -206,7 +207,11 @@ public class FilesActivityUiTest extends ActivityTestJunit4<FilesActivity> {
         Instrumentation.ActivityMonitor monitor = new Instrumentation.ActivityMonitor(
                 InspectorActivity.class.getName(), null, false);
         bots.directory.selectDocument("file0.log", 1);
-        bots.main.clickActionItem("Get info");
+        if (FlagUtils.isUsePeekPreviewFlagEnabled()) {
+            bots.main.clickActionItem(context.getString(getRes(R.string.menu_preview)));
+        } else {
+            bots.main.clickActionItem(context.getString(getRes(R.string.menu_inspect)));
+        }
         monitor.waitForActivityWithTimeout(TIMEOUT);
     }
 
