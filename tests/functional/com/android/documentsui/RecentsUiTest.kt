@@ -24,6 +24,7 @@ import com.android.documentsui.flags.Flags.FLAG_CONTINUOUS_SEARCH
 import com.android.documentsui.flags.Flags.FLAG_INCLUDE_REMOTE_ROOTS_IN_RECENTS
 import com.android.documentsui.flags.Flags.FLAG_IN_MEMORY_SORTING
 import com.android.documentsui.flags.Flags.FLAG_OBSERVE_URI
+import com.android.documentsui.flags.Flags.FLAG_USE_CONTINUOUS_SEARCH_ONLY
 import com.android.documentsui.flags.Flags.FLAG_USE_MATERIAL3
 import com.android.documentsui.flags.Flags.FLAG_USE_SEARCH_V2_READ_ONLY
 import com.android.documentsui.rules.OverrideFlagsRule
@@ -78,6 +79,7 @@ class RecentsUiTest : ActivityTestJunit4<FilesActivity>() {
         FLAG_USE_MATERIAL3,
         FLAG_USE_SEARCH_V2_READ_ONLY,
         FLAG_CONTINUOUS_SEARCH,
+        FLAG_USE_CONTINUOUS_SEARCH_ONLY,
         FLAG_IN_MEMORY_SORTING,
         FLAG_OBSERVE_URI,
         FLAG_INCLUDE_REMOTE_ROOTS_IN_RECENTS,
@@ -91,6 +93,7 @@ class RecentsUiTest : ActivityTestJunit4<FilesActivity>() {
         FLAG_USE_MATERIAL3,
         FLAG_USE_SEARCH_V2_READ_ONLY,
         FLAG_CONTINUOUS_SEARCH,
+        FLAG_USE_CONTINUOUS_SEARCH_ONLY,
         FLAG_IN_MEMORY_SORTING,
         FLAG_OBSERVE_URI,
         FLAG_INCLUDE_REMOTE_ROOTS_IN_RECENTS,
@@ -106,7 +109,7 @@ class RecentsUiTest : ActivityTestJunit4<FilesActivity>() {
         FLAG_IN_MEMORY_SORTING,
         FLAG_INCLUDE_REMOTE_ROOTS_IN_RECENTS,
     )
-    @DisableFlags(FLAG_CONTINUOUS_SEARCH, FLAG_OBSERVE_URI)
+    @DisableFlags(FLAG_CONTINUOUS_SEARCH, FLAG_USE_CONTINUOUS_SEARCH_ONLY, FLAG_OBSERVE_URI)
     fun testRecents_SlowIpcProvider_doesNotHangUi_ContinuousDisabled() {
         doTestRecents_SlowIpcProvider_doesNotHangUi()
     }
@@ -118,7 +121,7 @@ class RecentsUiTest : ActivityTestJunit4<FilesActivity>() {
         FLAG_IN_MEMORY_SORTING,
         FLAG_INCLUDE_REMOTE_ROOTS_IN_RECENTS,
     )
-    @DisableFlags(FLAG_CONTINUOUS_SEARCH, FLAG_OBSERVE_URI)
+    @DisableFlags(FLAG_CONTINUOUS_SEARCH, FLAG_USE_CONTINUOUS_SEARCH_ONLY, FLAG_OBSERVE_URI)
     fun testRecents_StuckIpcProvider_doesNotHangUi_ContinuousDisabled() {
         doTestRecents_StuckIpcProvider_doesNotHangUi()
     }

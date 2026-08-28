@@ -38,6 +38,7 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 
 import androidx.recyclerview.selection.SelectionTracker;
@@ -49,6 +50,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.documentsui.base.UserId;
 import com.android.documentsui.dirlist.DocumentHolder;
 import com.android.documentsui.dirlist.TestData;
+import com.android.documentsui.dirlist.TestDocumentsAdapter;
 import com.android.documentsui.rules.OverrideFlagsRule;
 import com.android.documentsui.testing.KeyEvents;
 import com.android.documentsui.testing.TestFeatures;
@@ -79,14 +81,74 @@ public class FocusManagerTest {
     private static final List<String> ITEMS = TestData.create(10);
 
     private FocusManager mManager;
-    private TestRecyclerView mView;
+    private FocusTestRecyclerView mView;
     private TestGridLayoutManager mTestGridLayoutManager;
     private SelectionTracker<String> mSelectionMgr;
     private TestFeatures mFeatures;
 
+    private static class FocusTestRecyclerView extends TestRecyclerView {
+        private TestDocumentsAdapter mAdapter;
+
+        FocusTestRecyclerView(Context context) {
+            super(context);
+        }
+
+        @Override
+        protected LayoutParams generateDefaultLayoutParams() {
+            // Provide default LayoutParams when child views are added to this RecyclerView.
+            // By default, RecyclerView delegates layout params generation to its LayoutManager,
+            // which throws an IllegalStateException if no real LayoutManager is attached.
+            return new RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+
+        @Override
+        protected boolean checkLayoutParams(ViewGroup.LayoutParams p) {
+            // Allow direct addition of mock child views without strict LayoutParams type checks.
+            return true;
+        }
+
+        @Override
+        public RecyclerView.Adapter getAdapter() {
+            return mAdapter != null ? mAdapter : super.getAdapter();
+        }
+
+        @Override
+        public void setItems(List<String> modelIds) {
+            removeAllViews();
+            List<RecyclerView.ViewHolder> holders = new ArrayList<>();
+            for (String modelId : modelIds) {
+                View itemView = Views.createTestView();
+                when(itemView.isEnabled()).thenReturn(true);
+                holders.add(new TestViewHolder(getContext(), itemView));
+                // Add the view to the ViewGroup so view.getParent() returns this RecyclerView.
+                addView(itemView);
+            }
+            setHolders(holders);
+            if (mAdapter == null) {
+                mAdapter = new TestDocumentsAdapter(modelIds);
+            } else {
+                mAdapter.updateTestModelIds(modelIds);
+            }
+            if (getLayoutManager() instanceof TestGridLayoutManager) {
+                // Ensure the layout manager reports the last item as visible for bounds checks.
+                ((TestGridLayoutManager) getLayoutManager())
+                        .setLastVisibleItemPosition(modelIds.size() - 1);
+            }
+        }
+
+        public static FocusTestRecyclerView create(List<String> modelIds) {
+            FocusTestRecyclerView view =
+                    new FocusTestRecyclerView(
+                            InstrumentationRegistry.getInstrumentation().getTargetContext());
+            view.setItems(modelIds);
+            return view;
+        }
+    }
+
     @Before
     public void setUp() throws Exception {
-        mView = TestRecyclerView.create(ITEMS);
+        mView = FocusTestRecyclerView.create(ITEMS);
         mTestGridLayoutManager = TestGridLayoutManager.create();
         mView.setLayoutManager(mTestGridLayoutManager);
 
@@ -131,7 +193,7 @@ public class FocusManagerTest {
 
     @Test
     public void testFocusDirectoryList_noItemsToFocus() {
-        mView = TestRecyclerView.create(new ArrayList<>());
+        mView = FocusTestRecyclerView.create(new ArrayList<>());
         mManager = new FocusManager(
                 mFeatures, SelectionHelpers.createTestInstance(), null, null, 0)
                 .reset(mView, new TestModel(UserId.DEFAULT_USER, TEST_AUTHORITY, mFeatures));
@@ -316,5 +378,74 @@ public class FocusManagerTest {
 
         assertTrue(mManager.isFocusRingActive());
     }
+
+    @Test
+    public void testHandleKey_dpadRight_inListMode_focusesNextItem() {
+        assumeTrue(
+                "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is disabled",
+                isUsePeekPreviewFlagEnabled());
+        when(mTestGridLayoutManager.getSpanCount()).thenReturn(1);
+        DocumentHolder doc = (DocumentHolder) mView.findViewHolderForAdapterPosition(1);
+        View currentView = doc.itemView;
+        View nextView = mView.findViewHolderForAdapterPosition(2).itemView;
+        when(currentView.focusSearch(View.FOCUS_FORWARD)).thenReturn(nextView);
+
+        KeyEvent event =
+                KeyEvents.createTestEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, 0);
+        assertTrue(mManager.handleKey(doc, KeyEvent.KEYCODE_DPAD_RIGHT, event));
+        mView.assertItemViewFocused(2);
+    }
+
+    @Test
+    public void testHandleKey_dpadLeft_inListMode_focusesPreviousItem() {
+        assumeTrue(
+                "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is disabled",
+                isUsePeekPreviewFlagEnabled());
+        when(mTestGridLayoutManager.getSpanCount()).thenReturn(1);
+        DocumentHolder doc = (DocumentHolder) mView.findViewHolderForAdapterPosition(1);
+        View currentView = doc.itemView;
+        View prevView = mView.findViewHolderForAdapterPosition(0).itemView;
+        when(currentView.focusSearch(View.FOCUS_BACKWARD)).thenReturn(prevView);
+
+        KeyEvent event =
+                KeyEvents.createTestEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, 0);
+        assertTrue(mManager.handleKey(doc, KeyEvent.KEYCODE_DPAD_LEFT, event));
+        mView.assertItemViewFocused(0);
+    }
+
+    @Test
+    public void testHandleKey_dpadRight_inGridMode_focusesNextItem() {
+        assumeTrue(
+                "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is disabled",
+                isUsePeekPreviewFlagEnabled());
+        when(mTestGridLayoutManager.getSpanCount()).thenReturn(4);
+        DocumentHolder doc = (DocumentHolder) mView.findViewHolderForAdapterPosition(1);
+        View currentView = doc.itemView;
+        View nextView = mView.findViewHolderForAdapterPosition(2).itemView;
+        when(currentView.focusSearch(View.FOCUS_FORWARD)).thenReturn(nextView);
+
+        KeyEvent event =
+                KeyEvents.createTestEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, 0);
+        assertTrue(mManager.handleKey(doc, KeyEvent.KEYCODE_DPAD_RIGHT, event));
+        mView.assertItemViewFocused(2);
+    }
+
+    @Test
+    public void testHandleKey_dpadLeft_inGridMode_focusesPreviousItem() {
+        assumeTrue(
+                "Skipping test because FLAG_USE_PEEK_PREVIEW_RO is disabled",
+                isUsePeekPreviewFlagEnabled());
+        when(mTestGridLayoutManager.getSpanCount()).thenReturn(4);
+        DocumentHolder doc = (DocumentHolder) mView.findViewHolderForAdapterPosition(1);
+        View currentView = doc.itemView;
+        View prevView = mView.findViewHolderForAdapterPosition(0).itemView;
+        when(currentView.focusSearch(View.FOCUS_BACKWARD)).thenReturn(prevView);
+
+        KeyEvent event =
+                KeyEvents.createTestEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, 0);
+        assertTrue(mManager.handleKey(doc, KeyEvent.KEYCODE_DPAD_LEFT, event));
+        mView.assertItemViewFocused(0);
+    }
 }
+
 

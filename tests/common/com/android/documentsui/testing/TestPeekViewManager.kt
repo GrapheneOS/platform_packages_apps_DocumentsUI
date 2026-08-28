@@ -23,6 +23,7 @@ import com.android.documentsui.base.DocumentInfo
 import com.android.documentsui.dirlist.FocusHandler
 import com.android.documentsui.peek.PeekController
 import com.android.documentsui.peek.PeekInputHandler
+import java.util.function.IntSupplier
 import org.mockito.kotlin.mock
 
 class TestPeekViewManager : PeekController {
@@ -61,6 +62,7 @@ class TestPeekViewManager : PeekController {
         model: Model,
         selectionHelper: SelectionTracker<String>,
         focusHandler: FocusHandler,
+        columnCountProvider: IntSupplier,
     ): PeekInputHandler {
         return mock<PeekInputHandler>()
     }

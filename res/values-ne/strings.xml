@@ -413,14 +413,10 @@
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"फाइलको प्रिभ्यू लुकाउनुहोस्"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"<xliff:g id="FILENAME">%s</xliff:g> को फोटोको प्रिभ्यू"</string>
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"<xliff:g id="FILENAME">%s</xliff:g> को PDF प्रिभ्यू"</string>
-    <!-- no translation found for a11y_peek_video_preview (4432201242281529647) -->
-    <skip />
-    <!-- no translation found for a11y_peek_web_preview (4170322062848705260) -->
-    <skip />
-    <!-- no translation found for a11y_peek_thumbnail_preview (1886156775171853301) -->
-    <skip />
-    <!-- no translation found for a11y_peek_no_preview (2877599335047126779) -->
-    <skip />
+    <string name="a11y_peek_video_preview" msgid="4432201242281529647">"<xliff:g id="FILENAME">%s</xliff:g> को भिडियो प्रिभ्यू"</string>
+    <string name="a11y_peek_web_preview" msgid="4170322062848705260">"<xliff:g id="FILENAME">%s</xliff:g> को वेब भ्यू प्रिभ्यू"</string>
+    <string name="a11y_peek_thumbnail_preview" msgid="1886156775171853301">"<xliff:g id="FILENAME">%s</xliff:g> को थम्बनेल प्रिभ्यू"</string>
+    <string name="a11y_peek_no_preview" msgid="2877599335047126779">"<xliff:g id="FILENAME">%s</xliff:g> को प्रिभ्यू उपलब्ध छैन"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"जानकारी दिने प्यानल लुकाउनुहोस्"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"जानकारी दिने प्यानल देखाउनुहोस्"</string>
     <string name="spacebar_peek_action" msgid="8810914376944019481">"चयन गरिएको फाइलको प्रिभ्यू गर्न स्पेस बार थिच्नुहोस्"</string>

@@ -254,7 +254,7 @@ class PeekInputHandlerTest {
     }
 
     @Test
-    fun testNavigateForward() {
+    fun testNavigateForward_dpadRight() {
         whenever(peekController.isPeekActive).thenReturn(true)
         whenever(selection.iterator()).thenReturn(mutableListOf(modelId0).iterator())
 
@@ -268,12 +268,29 @@ class PeekInputHandlerTest {
     }
 
     @Test
-    fun testNavigateForward_boundary() {
+    fun testNavigateForward_dpadDown_inListMode() {
         whenever(peekController.isPeekActive).thenReturn(true)
-        whenever(selection.iterator()).thenReturn(mutableListOf(modelId2).iterator())
+        whenever(selection.iterator()).thenReturn(mutableListOf(modelId0).iterator())
 
         val eventDown = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
         assertTrue(handler.onKeyDown(eventDown.keyCode, eventDown))
+
+        verify(selectionHelper).clearSelection()
+        verify(selectionHelper).select(modelId1)
+        verify(focusHandler).updateFocusPosition(modelId1)
+        verify(peekController).updateDocument(doc1)
+    }
+
+    @Test
+    fun testNavigateForward_boundary() {
+        whenever(peekController.isPeekActive).thenReturn(true)
+        whenever(selection.iterator()).thenAnswer { mutableListOf(modelId2).iterator() }
+
+        val eventDown = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        assertTrue(handler.onKeyDown(eventDown.keyCode, eventDown))
+
+        val eventRight = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertTrue(handler.onKeyDown(eventRight.keyCode, eventRight))
 
         verify(selectionHelper, never()).clearSelection()
         verify(selectionHelper, never()).select(any())
@@ -282,7 +299,7 @@ class PeekInputHandlerTest {
     }
 
     @Test
-    fun testNavigateBackward() {
+    fun testNavigateBackward_dpadLeft() {
         whenever(peekController.isPeekActive).thenReturn(true)
         whenever(selection.iterator()).thenReturn(mutableListOf(modelId1).iterator())
 
@@ -296,13 +313,182 @@ class PeekInputHandlerTest {
     }
 
     @Test
-    fun testNavigateBackward_boundary() {
+    fun testNavigateBackward_dpadUp_inListMode() {
         whenever(peekController.isPeekActive).thenReturn(true)
-        whenever(selection.iterator()).thenReturn(mutableListOf(modelId0).iterator())
+        whenever(selection.iterator()).thenReturn(mutableListOf(modelId1).iterator())
 
         val eventUp = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_UP)
         assertTrue(handler.onKeyDown(eventUp.keyCode, eventUp))
 
+        verify(selectionHelper).clearSelection()
+        verify(selectionHelper).select(modelId0)
+        verify(focusHandler).updateFocusPosition(modelId0)
+        verify(peekController).updateDocument(doc0)
+    }
+
+    @Test
+    fun testNavigateBackward_boundary() {
+        whenever(peekController.isPeekActive).thenReturn(true)
+        whenever(selection.iterator()).thenAnswer { mutableListOf(modelId0).iterator() }
+
+        val eventUp = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_UP)
+        assertTrue(handler.onKeyDown(eventUp.keyCode, eventUp))
+
+        val eventLeft = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT)
+        assertTrue(handler.onKeyDown(eventLeft.keyCode, eventLeft))
+
+        verify(selectionHelper, never()).clearSelection()
+        verify(selectionHelper, never()).select(any())
+        verify(focusHandler, never()).updateFocusPosition(any())
+        verify(peekController, never()).updateDocument(any())
+    }
+
+    @Test
+    fun testNavigate_dpadDown_inGridMode_navigatesToDocumentInNextRow() {
+        val gridHandler =
+            PeekInputHandler(
+                peekController,
+                model,
+                selectionHelper,
+                focusHandler,
+                delegate,
+                columnCountProvider = { 2 },
+            )
+        whenever(peekController.isPeekActive).thenReturn(true)
+        whenever(selection.iterator()).thenReturn(mutableListOf(modelId0).iterator())
+        val eventDown = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+
+        assertTrue(gridHandler.onKeyDown(eventDown.keyCode, eventDown))
+
+        verify(selectionHelper).clearSelection()
+        verify(selectionHelper).select(modelId2)
+        verify(focusHandler).updateFocusPosition(modelId2)
+        verify(peekController).updateDocument(doc2)
+    }
+
+    @Test
+    fun testNavigate_dpadUp_inGridMode_navigatesToDocumentInPreviousRow() {
+        val gridHandler =
+            PeekInputHandler(
+                peekController,
+                model,
+                selectionHelper,
+                focusHandler,
+                delegate,
+                columnCountProvider = { 2 },
+            )
+        whenever(peekController.isPeekActive).thenReturn(true)
+        whenever(selection.iterator()).thenReturn(mutableListOf(modelId2).iterator())
+        val eventUp = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_UP)
+
+        assertTrue(gridHandler.onKeyDown(eventUp.keyCode, eventUp))
+
+        verify(selectionHelper).clearSelection()
+        verify(selectionHelper).select(modelId0)
+        verify(focusHandler).updateFocusPosition(modelId0)
+        verify(peekController).updateDocument(doc0)
+    }
+
+    @Test
+    fun testNavigate_dpadRight_inGridMode_navigatesToAdjacentDocument() {
+        val gridHandler =
+            PeekInputHandler(
+                peekController,
+                model,
+                selectionHelper,
+                focusHandler,
+                delegate,
+                columnCountProvider = { 2 },
+            )
+        whenever(peekController.isPeekActive).thenReturn(true)
+        whenever(selection.iterator()).thenReturn(mutableListOf(modelId0).iterator())
+        val eventRight = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
+
+        assertTrue(gridHandler.onKeyDown(eventRight.keyCode, eventRight))
+
+        verify(selectionHelper).clearSelection()
+        verify(selectionHelper).select(modelId1)
+        verify(focusHandler).updateFocusPosition(modelId1)
+        verify(peekController).updateDocument(doc1)
+    }
+
+    @Test
+    fun testNavigate_dpadLeft_inGridMode_navigatesToAdjacentDocument() {
+        val gridHandler =
+            PeekInputHandler(
+                peekController,
+                model,
+                selectionHelper,
+                focusHandler,
+                delegate,
+                columnCountProvider = { 2 },
+            )
+        whenever(peekController.isPeekActive).thenReturn(true)
+        whenever(selection.iterator()).thenReturn(mutableListOf(modelId1).iterator())
+        val eventLeft = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT)
+
+        assertTrue(gridHandler.onKeyDown(eventLeft.keyCode, eventLeft))
+
+        verify(selectionHelper).clearSelection()
+        verify(selectionHelper).select(modelId0)
+        verify(focusHandler).updateFocusPosition(modelId0)
+        verify(peekController).updateDocument(doc0)
+    }
+
+    @Test
+    fun testNavigate_dpadDown_inGridMode_navigatesToLastItemWhenNoItemDirectlyBelow() {
+        // Grid setup with 3 items in a 2-column grid:
+        // Row 0: [modelId0 (index 0), modelId1 (index 1)]
+        // Row 1: [modelId2 (index 2), <empty>]
+        val gridHandler =
+            PeekInputHandler(
+                peekController,
+                model,
+                selectionHelper,
+                focusHandler,
+                delegate,
+                columnCountProvider = { 2 },
+            )
+        whenever(peekController.isPeekActive).thenReturn(true)
+        // Currently previewing modelId1 at index 1 (Row 0, Col 1)
+        whenever(selection.iterator()).thenReturn(mutableListOf(modelId1).iterator())
+
+        val eventDown = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        assertTrue(gridHandler.onKeyDown(eventDown.keyCode, eventDown))
+
+        verify(selectionHelper).clearSelection()
+        verify(selectionHelper).select(modelId2)
+        verify(focusHandler).updateFocusPosition(modelId2)
+        verify(peekController).updateDocument(doc2)
+    }
+
+    @Test
+    fun testNavigate_dpadUpDown_inGridMode_boundary() {
+        // Grid setup with 3 items in a 2-column grid:
+        // Row 0: [modelId0 (index 0), modelId1 (index 1)]
+        // Row 1: [modelId2 (index 2), <empty>]
+        val gridHandler =
+            PeekInputHandler(
+                peekController,
+                model,
+                selectionHelper,
+                focusHandler,
+                delegate,
+                columnCountProvider = { 2 },
+            )
+        whenever(peekController.isPeekActive).thenReturn(true)
+
+        // Moving down (+2 span) from the last row (index 2)
+        whenever(selection.iterator()).thenAnswer { mutableListOf(modelId2).iterator() }
+        val eventDown = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        assertTrue(gridHandler.onKeyDown(eventDown.keyCode, eventDown))
+
+        // Moving up (-2 span) from the top row (index 1)
+        whenever(selection.iterator()).thenAnswer { mutableListOf(modelId1).iterator() }
+        val eventUp = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_UP)
+        assertTrue(gridHandler.onKeyDown(eventUp.keyCode, eventUp))
+
+        // Ensure key events are consumed without updating selection/focus to invalid positions
         verify(selectionHelper, never()).clearSelection()
         verify(selectionHelper, never()).select(any())
         verify(focusHandler, never()).updateFocusPosition(any())

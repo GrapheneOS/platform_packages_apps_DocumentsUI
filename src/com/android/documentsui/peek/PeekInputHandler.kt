@@ -26,6 +26,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.android.documentsui.Model
 import com.android.documentsui.dirlist.FocusHandler
 import com.android.documentsui.dirlist.KeyboardEventListener
+import java.util.function.IntSupplier
 
 /** Handles keyboard events in the scope of Peek. */
 class PeekInputHandler(
@@ -34,8 +35,12 @@ class PeekInputHandler(
     val selectionHelper: SelectionTracker<String>,
     private val focusHandler: FocusHandler,
     var delegate: KeyboardEventListener<ItemDetails<String>>? = null,
+    var columnCountProvider: IntSupplier = IntSupplier { 1 },
 ) : KeyboardEventListener<ItemDetails<String>>() {
-
+    companion object {
+        private val DIRECTION_NEXT = 1
+        private val DIRECTION_PREVIOUS = -1
+    }
     private var handledEscape = false
     private var lastNavigatedIndex: Int = RecyclerView.NO_POSITION
 
@@ -105,6 +110,9 @@ class PeekInputHandler(
             return false
         }
 
+        // The up and down arrow keys will be dependent on the column span of the current directory
+        // list view. For list mode, the column span will always be 1. For grid mode, the column
+        // span will depend on the width of the app window.
         when (keyCode) {
             KeyEvent.KEYCODE_TAB -> {
                 return onTab(event)
@@ -114,14 +122,22 @@ class PeekInputHandler(
                 handledEscape = true
                 return true
             }
-            KeyEvent.KEYCODE_DPAD_UP,
-            KeyEvent.KEYCODE_DPAD_LEFT -> {
-                navigateToAdjacentDocument(-1)
+            KeyEvent.KEYCODE_DPAD_UP -> {
+                val span = columnCountProvider.asInt.coerceAtLeast(1)
+                navigateToAdjacentDocument(-span)
                 return true
             }
-            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_DOWN -> {
+                val span = columnCountProvider.asInt.coerceAtLeast(1)
+                navigateToAdjacentDocument(span)
+                return true
+            }
+            KeyEvent.KEYCODE_DPAD_LEFT -> {
+                navigateToAdjacentDocument(DIRECTION_PREVIOUS)
+                return true
+            }
             KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                navigateToAdjacentDocument(1)
+                navigateToAdjacentDocument(DIRECTION_NEXT)
                 return true
             }
         }
@@ -180,25 +196,7 @@ class PeekInputHandler(
                 RecyclerView.NO_POSITION
             }
 
-        val targetIndex =
-            if (currentIndex != RecyclerView.NO_POSITION) {
-                currentIndex + direction
-            } else {
-                val baseIndex =
-                    if (lastNavigatedIndex != RecyclerView.NO_POSITION) {
-                        lastNavigatedIndex
-                    } else if (focusHandler.focusedPosition != RecyclerView.NO_POSITION) {
-                        focusHandler.focusedPosition
-                    } else {
-                        0
-                    }
-
-                if (direction > 0) {
-                    baseIndex.coerceIn(0, modelIds.lastIndex)
-                } else {
-                    (baseIndex - 1).coerceIn(0, modelIds.lastIndex)
-                }
-            }
+        val targetIndex = calculateTargetIndex(currentIndex, direction, modelIds)
 
         if (targetIndex in modelIds.indices) {
             val targetModelId = modelIds[targetIndex]
@@ -210,6 +208,46 @@ class PeekInputHandler(
                 peekController.updateDocument(targetDoc)
                 lastNavigatedIndex = targetIndex
             }
+        }
+    }
+
+    /** Calculates the target adapter index when navigating in the specified direction. */
+    private fun calculateTargetIndex(
+        currentIndex: Int,
+        direction: Int,
+        modelIds: Array<String>,
+    ): Int {
+        if (currentIndex != RecyclerView.NO_POSITION) {
+            // In grid mode for down arrow navigation, if the target index exceeds the bounds of
+            // the list, check if there are still items in that row below that can be navigated to.
+            if (direction > DIRECTION_NEXT && currentIndex + direction >= modelIds.size) {
+                val currentRow = currentIndex / direction
+                val lastRow = modelIds.lastIndex / direction
+                return if (currentRow < lastRow) {
+                    // Navigate to the final item in the last row.
+                    modelIds.lastIndex
+                } else {
+                    // Already in the last row so no further rows to navigate to.
+                    currentIndex + direction
+                }
+            }
+            return currentIndex + direction
+        }
+
+        val baseIndex =
+            if (lastNavigatedIndex != RecyclerView.NO_POSITION) {
+                lastNavigatedIndex
+            } else if (focusHandler.focusedPosition != RecyclerView.NO_POSITION) {
+                focusHandler.focusedPosition
+            } else {
+                0
+            }
+
+        // Clamp the target index to valid bounds based on forward or backward navigation.
+        return if (direction > 0) {
+            baseIndex.coerceIn(0, modelIds.lastIndex)
+        } else {
+            (baseIndex - 1).coerceIn(0, modelIds.lastIndex)
         }
     }
 

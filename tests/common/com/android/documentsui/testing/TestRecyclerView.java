@@ -144,8 +144,8 @@ public class TestRecyclerView extends RecyclerView {
         Mockito.when(itemView.isEnabled()).thenReturn(enabled);
     }
 
-    private static class TestViewHolder extends DocumentHolder {
-        TestViewHolder(Context context, View itemView) {
+    public static class TestViewHolder extends DocumentHolder {
+        public TestViewHolder(Context context, View itemView) {
             super(context, itemView, new TestConfigStore());
         }
 
