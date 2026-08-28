@@ -438,7 +438,7 @@
     <string name="storage_unmount_success" msgid="3655361784644479550">"<xliff:g id="NAME">%1$s</xliff:g>を安全に取り出しました"</string>
     <string name="storage_unmount_failure" msgid="9058420973958042506">"<xliff:g id="NAME">%1$s</xliff:g>を安全に取り出せませんでした"</string>
     <string name="confirm_eject_title" msgid="8230219073325113862">"ストレージ デバイスを取り外しますか？"</string>
-    <string name="confirm_eject_body" msgid="7827598289578799833">"このデバイスは使用中です。取り出すとデータが失われる可能性があります。"</string>
+    <string name="confirm_eject_body" msgid="7827598289578799833">"このデバイスは使用中です。取り外すとデータが失われる可能性があります。"</string>
     <string name="storage_device_disconnected" msgid="537489103119188771">"ストレージ デバイスの接続が解除されました"</string>
     <string name="unmountable_root_summary" msgid="3357638365463568646">"このデバイスはサポートされていません"</string>
 </resources>

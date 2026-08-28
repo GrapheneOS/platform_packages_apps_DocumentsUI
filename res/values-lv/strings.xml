@@ -427,14 +427,10 @@
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"Paslēpt faila priekšskatījumu"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"Attēla <xliff:g id="FILENAME">%s</xliff:g> priekšskatījums"</string>
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"<xliff:g id="FILENAME">%s</xliff:g> PDF priekšskatījums"</string>
-    <!-- no translation found for a11y_peek_video_preview (4432201242281529647) -->
-    <skip />
-    <!-- no translation found for a11y_peek_web_preview (4170322062848705260) -->
-    <skip />
-    <!-- no translation found for a11y_peek_thumbnail_preview (1886156775171853301) -->
-    <skip />
-    <!-- no translation found for a11y_peek_no_preview (2877599335047126779) -->
-    <skip />
+    <string name="a11y_peek_video_preview" msgid="4432201242281529647">"<xliff:g id="FILENAME">%s</xliff:g> video priekšskatījums"</string>
+    <string name="a11y_peek_web_preview" msgid="4170322062848705260">"<xliff:g id="FILENAME">%s</xliff:g> tīmekļa skata priekšskatījums"</string>
+    <string name="a11y_peek_thumbnail_preview" msgid="1886156775171853301">"<xliff:g id="FILENAME">%s</xliff:g> sīktēla priekšskatījums"</string>
+    <string name="a11y_peek_no_preview" msgid="2877599335047126779">"Nav pieejams <xliff:g id="FILENAME">%s</xliff:g> priekšskatījums"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"Paslēpt informācijas paneli"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"Rādīt informācijas paneli"</string>
     <string name="spacebar_peek_action" msgid="8810914376944019481">"nospiediet atstarpes taustiņu, lai priekšskatītu atlasīto failu"</string>

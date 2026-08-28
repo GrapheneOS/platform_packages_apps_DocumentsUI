@@ -413,14 +413,10 @@
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"ফাইলের প্রিভিউ লুকান"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"<xliff:g id="FILENAME">%s</xliff:g>-এর ছবির প্রিভিউ"</string>
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"<xliff:g id="FILENAME">%s</xliff:g>-এর PDF প্রিভিউ"</string>
-    <!-- no translation found for a11y_peek_video_preview (4432201242281529647) -->
-    <skip />
-    <!-- no translation found for a11y_peek_web_preview (4170322062848705260) -->
-    <skip />
-    <!-- no translation found for a11y_peek_thumbnail_preview (1886156775171853301) -->
-    <skip />
-    <!-- no translation found for a11y_peek_no_preview (2877599335047126779) -->
-    <skip />
+    <string name="a11y_peek_video_preview" msgid="4432201242281529647">"<xliff:g id="FILENAME">%s</xliff:g>-এর ভিডিও প্রিভিউ"</string>
+    <string name="a11y_peek_web_preview" msgid="4170322062848705260">"<xliff:g id="FILENAME">%s</xliff:g>-এর ওয়েব ভিউ প্রিভিউ"</string>
+    <string name="a11y_peek_thumbnail_preview" msgid="1886156775171853301">"<xliff:g id="FILENAME">%s</xliff:g>-এর থাম্বনেল প্রিভিউ"</string>
+    <string name="a11y_peek_no_preview" msgid="2877599335047126779">"<xliff:g id="FILENAME">%s</xliff:g>-এর জন্য কোনও প্রিভিউ উপলভ্য নেই"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"তথ্যের প্যানেল লুকান"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"তথ্যের প্যানেল দেখান"</string>
     <string name="spacebar_peek_action" msgid="8810914376944019481">"বেছে নেওয়া ফাইলের প্রিভিউ দেখতে স্পেস বার প্রেস করুন"</string>
