@@ -420,21 +420,17 @@
     <string name="peek_metadata_general_info_title" msgid="5805064715498467299">"Informations générales"</string>
     <string name="peek_metadata_description" msgid="7421899754020596517">"Description"</string>
     <string name="peek_metadata_size" msgid="2377426288276139988">"Taille"</string>
-    <string name="peek_metadata_type" msgid="1386923517471758392">"Saisie"</string>
+    <string name="peek_metadata_type" msgid="1386923517471758392">"Type"</string>
     <string name="peek_metadata_date_modified" msgid="5403086549396155362">"Date de modification"</string>
     <string name="get_info_positive_button" msgid="667388202590744953">"OK"</string>
     <string name="get_info_unknown_file_type" msgid="7976646447316381912">"Inconnu"</string>
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"Masquer l\'aperçu du fichier"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"Aperçu de l\'image <xliff:g id="FILENAME">%s</xliff:g>"</string>
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"Aperçu PDF de <xliff:g id="FILENAME">%s</xliff:g>"</string>
-    <!-- no translation found for a11y_peek_video_preview (4432201242281529647) -->
-    <skip />
-    <!-- no translation found for a11y_peek_web_preview (4170322062848705260) -->
-    <skip />
-    <!-- no translation found for a11y_peek_thumbnail_preview (1886156775171853301) -->
-    <skip />
-    <!-- no translation found for a11y_peek_no_preview (2877599335047126779) -->
-    <skip />
+    <string name="a11y_peek_video_preview" msgid="4432201242281529647">"Aperçu vidéo de <xliff:g id="FILENAME">%s</xliff:g>"</string>
+    <string name="a11y_peek_web_preview" msgid="4170322062848705260">"Aperçu de la vue Web de <xliff:g id="FILENAME">%s</xliff:g>"</string>
+    <string name="a11y_peek_thumbnail_preview" msgid="1886156775171853301">"Aperçu de la miniature de <xliff:g id="FILENAME">%s</xliff:g>"</string>
+    <string name="a11y_peek_no_preview" msgid="2877599335047126779">"Aucun aperçu disponible pour <xliff:g id="FILENAME">%s</xliff:g>"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"Masquer le panneau d\'informations"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"Afficher le panneau d\'informations"</string>
     <string name="spacebar_peek_action" msgid="8810914376944019481">"appuyer sur la barre d\'espace pour prévisualiser le fichier sélectionné"</string>
@@ -457,6 +453,6 @@
     <string name="storage_unmount_failure" msgid="9058420973958042506">"Impossible d\'éjecter \"<xliff:g id="NAME">%1$s</xliff:g>\" de manière sécurisée"</string>
     <string name="confirm_eject_title" msgid="8230219073325113862">"Éjecter le périphérique de stockage ?"</string>
     <string name="confirm_eject_body" msgid="7827598289578799833">"Comme il est utilisé, cela peut entraîner une perte de données."</string>
-    <string name="storage_device_disconnected" msgid="537489103119188771">"Appareil de stockage déconnecté"</string>
+    <string name="storage_device_disconnected" msgid="537489103119188771">"Périphérique de stockage déconnecté"</string>
     <string name="unmountable_root_summary" msgid="3357638365463568646">"Cet appareil n\'est pas compatible"</string>
 </resources>

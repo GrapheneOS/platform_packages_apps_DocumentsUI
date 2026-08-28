@@ -413,14 +413,10 @@
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"Sembunyikan pratonton fail"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"Pratonton imej <xliff:g id="FILENAME">%s</xliff:g>"</string>
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"Pratonton PDF <xliff:g id="FILENAME">%s</xliff:g>"</string>
-    <!-- no translation found for a11y_peek_video_preview (4432201242281529647) -->
-    <skip />
-    <!-- no translation found for a11y_peek_web_preview (4170322062848705260) -->
-    <skip />
-    <!-- no translation found for a11y_peek_thumbnail_preview (1886156775171853301) -->
-    <skip />
-    <!-- no translation found for a11y_peek_no_preview (2877599335047126779) -->
-    <skip />
+    <string name="a11y_peek_video_preview" msgid="4432201242281529647">"Pratonton video <xliff:g id="FILENAME">%s</xliff:g>"</string>
+    <string name="a11y_peek_web_preview" msgid="4170322062848705260">"Pratonton paparan web <xliff:g id="FILENAME">%s</xliff:g>"</string>
+    <string name="a11y_peek_thumbnail_preview" msgid="1886156775171853301">"Pratonton lakaran kecil <xliff:g id="FILENAME">%s</xliff:g>"</string>
+    <string name="a11y_peek_no_preview" msgid="2877599335047126779">"Tiada pratonton tersedia untuk <xliff:g id="FILENAME">%s</xliff:g>"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"Sembunyikan panel maklumat"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"Tunjukkan panel maklumat"</string>
     <string name="spacebar_peek_action" msgid="8810914376944019481">"tekan bar ruang untuk mempratonton fail yang dipilih"</string>

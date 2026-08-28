@@ -413,14 +413,10 @@
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"Fshih pamjen paraprake të skedarëve"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"Pamja paraprake e imazhit për <xliff:g id="FILENAME">%s</xliff:g>"</string>
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"Pamja paraprake e PDF-së për \"<xliff:g id="FILENAME">%s</xliff:g>\""</string>
-    <!-- no translation found for a11y_peek_video_preview (4432201242281529647) -->
-    <skip />
-    <!-- no translation found for a11y_peek_web_preview (4170322062848705260) -->
-    <skip />
-    <!-- no translation found for a11y_peek_thumbnail_preview (1886156775171853301) -->
-    <skip />
-    <!-- no translation found for a11y_peek_no_preview (2877599335047126779) -->
-    <skip />
+    <string name="a11y_peek_video_preview" msgid="4432201242281529647">"Pamja paraprake e videos për \"<xliff:g id="FILENAME">%s</xliff:g>\""</string>
+    <string name="a11y_peek_web_preview" msgid="4170322062848705260">"Pamja paraprake e pamjes së uebit për \"<xliff:g id="FILENAME">%s</xliff:g>\""</string>
+    <string name="a11y_peek_thumbnail_preview" msgid="1886156775171853301">"Pamja paraprake e miniaturës për \"<xliff:g id="FILENAME">%s</xliff:g>\""</string>
+    <string name="a11y_peek_no_preview" msgid="2877599335047126779">"Nuk ofrohet pamje paraprake për \"<xliff:g id="FILENAME">%s</xliff:g>\""</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"Fshih panelin e informacioneve"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"Shfaq panelin e informacioneve"</string>
     <string name="spacebar_peek_action" msgid="8810914376944019481">"shtyp shiritin e hapësirës për të parë paraprakisht skedarin e zgjedhur"</string>
