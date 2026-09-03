@@ -63,8 +63,7 @@
     <string name="menu_browse" msgid="6007716414766674967">"ເລືອກເບິ່ງ"</string>
     <string name="menu_rename" msgid="1883113442688817554">"ປ່ຽນຊື່"</string>
     <string name="menu_inspect" msgid="7279855349299446224">"ຂໍຂໍ້ມູນ"</string>
-    <!-- no translation found for menu_preview (3341023513495462000) -->
-    <skip />
+    <string name="menu_preview" msgid="3341023513495462000">"ສະແດງຕົວຢ່າງ"</string>
     <string name="menu_show_hidden_files" msgid="5140676344684492769">"ສະ​ແດງ​ໄຟ​ລ໌​ທີ່​ເຊື່ອງ​ໄວ້"</string>
     <string name="menu_hide_hidden_files" msgid="5654495713350153702">"ຢ່າສະແດງໄຟລ໌ທີ່ຖືກເຊື່ອງໄວ້"</string>
     <string name="menu_refresh" msgid="1724946627254685997">"ໂຫຼດຂໍ້ມູນຄືນໃໝ່"</string>

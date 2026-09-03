@@ -63,8 +63,7 @@
     <string name="menu_browse" msgid="6007716414766674967">"Duyệt xem"</string>
     <string name="menu_rename" msgid="1883113442688817554">"Đổi tên"</string>
     <string name="menu_inspect" msgid="7279855349299446224">"Xem thông tin"</string>
-    <!-- no translation found for menu_preview (3341023513495462000) -->
-    <skip />
+    <string name="menu_preview" msgid="3341023513495462000">"Bản xem trước"</string>
     <string name="menu_show_hidden_files" msgid="5140676344684492769">"Hiện các tệp bị ẩn"</string>
     <string name="menu_hide_hidden_files" msgid="5654495713350153702">"Không hiện các tệp bị ẩn"</string>
     <string name="menu_refresh" msgid="1724946627254685997">"Làm mới"</string>
