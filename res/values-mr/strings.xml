@@ -63,8 +63,7 @@
     <string name="menu_browse" msgid="6007716414766674967">"ब्राउझ करा"</string>
     <string name="menu_rename" msgid="1883113442688817554">"नाव बदला"</string>
     <string name="menu_inspect" msgid="7279855349299446224">"माहिती मिळवा"</string>
-    <!-- no translation found for menu_preview (3341023513495462000) -->
-    <skip />
+    <string name="menu_preview" msgid="3341023513495462000">"पूर्वावलोकन करा"</string>
     <string name="menu_show_hidden_files" msgid="5140676344684492769">"लपवलेल्या फाइल दाखवा"</string>
     <string name="menu_hide_hidden_files" msgid="5654495713350153702">"लपवलेल्या फाइल दाखवू नका"</string>
     <string name="menu_refresh" msgid="1724946627254685997">"रिफ्रेश करा"</string>

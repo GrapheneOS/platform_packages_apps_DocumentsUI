@@ -63,8 +63,7 @@
     <string name="menu_browse" msgid="6007716414766674967">"参照"</string>
     <string name="menu_rename" msgid="1883113442688817554">"名前を変更"</string>
     <string name="menu_inspect" msgid="7279855349299446224">"詳細情報"</string>
-    <!-- no translation found for menu_preview (3341023513495462000) -->
-    <skip />
+    <string name="menu_preview" msgid="3341023513495462000">"プレビュー"</string>
     <string name="menu_show_hidden_files" msgid="5140676344684492769">"隠しファイルを表示"</string>
     <string name="menu_hide_hidden_files" msgid="5654495713350153702">"隠しファイルを表示しない"</string>
     <string name="menu_refresh" msgid="1724946627254685997">"更新"</string>
