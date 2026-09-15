@@ -412,10 +412,10 @@
     <string name="a11y_peek_navigation_icon" msgid="6692873662104342476">"隐藏文件预览"</string>
     <string name="a11y_peek_image_preview" msgid="3917148390186060263">"<xliff:g id="FILENAME">%s</xliff:g>的图片预览"</string>
     <string name="a11y_peek_pdf_preview" msgid="8053711864075442979">"“<xliff:g id="FILENAME">%s</xliff:g>”的 PDF 预览"</string>
-    <string name="a11y_peek_video_preview" msgid="4432201242281529647">"<xliff:g id="FILENAME">%s</xliff:g> 的视频预览"</string>
-    <string name="a11y_peek_web_preview" msgid="4170322062848705260">"<xliff:g id="FILENAME">%s</xliff:g> 的网页视图预览"</string>
-    <string name="a11y_peek_thumbnail_preview" msgid="1886156775171853301">"<xliff:g id="FILENAME">%s</xliff:g> 的缩略图预览"</string>
-    <string name="a11y_peek_no_preview" msgid="2877599335047126779">"无法预览 <xliff:g id="FILENAME">%s</xliff:g>"</string>
+    <string name="a11y_peek_video_preview" msgid="4432201242281529647">"“<xliff:g id="FILENAME">%s</xliff:g>”的视频预览"</string>
+    <string name="a11y_peek_web_preview" msgid="4170322062848705260">"“<xliff:g id="FILENAME">%s</xliff:g>”的网页视图预览"</string>
+    <string name="a11y_peek_thumbnail_preview" msgid="1886156775171853301">"“<xliff:g id="FILENAME">%s</xliff:g>”的缩略图预览"</string>
+    <string name="a11y_peek_no_preview" msgid="2877599335047126779">"无法预览“<xliff:g id="FILENAME">%s</xliff:g>”"</string>
     <string name="a11y_peek_hide_info_button" msgid="918293386310947930">"隐藏信息面板"</string>
     <string name="a11y_peek_show_info_button" msgid="9028075652389911413">"显示信息面板"</string>
     <string name="spacebar_peek_action" msgid="8810914376944019481">"按空格键可预览所选文件"</string>
